@@ -46,7 +46,7 @@ Promotion connects the rule to its work/review trigger, action and necessary pas
 
 ## Knowledge
 
-New native development follows RimWorld **1.7** APIs/namespaces without a game minor-build whitelist; this B root retains its FL0.8 / RimWorld1.6 / net472 maintenance contract and c3-dev acceptance responsibilities. Normative tooling/stage boundaries: `docs/openspec/specs/developer-preview/spec.md`; implementation gaps remain in the specification's linked status page. Historical fixed-input evidence is not a support ceiling.
+New native development follows RimWorld **1.7** APIs/namespaces without a game minor-build whitelist. This integration tree adopts US0.6.x / FL0.9 with separate 1.6 net472 and 1.7 net10 inputs and payloads; engineering adoption is not native acceptance. See `docs/openspec/changes/us06-fl09-dual-target/proposal.md` and `docs/build-and-debug.md`. The B / FL0.8 and c3-dev material below retains its historical line and acceptance boundaries; it is not this tree's current dependency. Historical fixed-input evidence is not a support ceiling.
 
 > Durable facts, rules and pointers only. Session narrative, finished-implementation detail, raw logs and
 > commit chains live in `OBLIVIONIS.md` (cold archive); per-incident history lives in the git log. The action
@@ -58,6 +58,12 @@ New native development follows RimWorld **1.7** APIs/namespaces without a game m
 > keeping every durable rule; that removed prose remains in **Git history only** - the cold archive was NOT
 > extended this round and a later round may archive it. Neither section is a verbatim copy. Read the cold
 > archive only for a historical conflict.
+
+### Integration and evidence boundaries
+
+- Kernel service identity is broader than Pawn: preserve the stable subject owner and distinguish service object, participant role, facts and output. Pawn-specific qualifications do not define the generic subject boundary. The planned SR shared-core dual-mode direction is not an implemented SR integration or an exclusive/reservation capability; its compatibility and adoption remain separate decisions.
+- The fixed r6 offline full-window preview is a historical carrier, not this integration source. This tree's `Source/UniversalSqueaker.Preview/UsBehaviorPreviewProvider.cs` registers `coahuilite.universalsqueaker/behavior` and `us.behavior.author` and requires the Legacy08 workbench; identify actual capability and carrier before pairing. Character-cell preview, real native context and game input are distinct evidence layers. UI/UX iteration remains with its designated expert.
+- Preserve the observed context and sampling boundary: a same-Host/session position change in a Repaint sample establishes that observation only, not map-click routing, pointer pass-through, performance or physical-input qualification. Product defects and outstanding acceptance remain in their responsible task records, not this knowledge section.
 
 ### Development state (US0.6.x first-publication baseline)
 
