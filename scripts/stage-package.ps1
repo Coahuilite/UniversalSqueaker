@@ -29,7 +29,9 @@ param(
     [string]$ArchiveName,
     # Opt into the complete dual-target package. Omission keeps the original1.6-only caller.
     [string]$FerriteLib17ArtifactPath,
-    [string]$RimWorld17PayloadDllPath
+    [string]$RimWorld17PayloadDllPath,
+    # Explicit single-target delivery; existing one-carrier and dual callers are unchanged.
+    [switch]$RimWorld17Only
 )
 
 Set-StrictMode -Version Latest
@@ -46,14 +48,17 @@ $payloadDll = if ([string]::IsNullOrWhiteSpace($PayloadDllPath)) {
     Resolve-NormalizedPath $PayloadDllPath
 } else { Resolve-NormalizedPath (Join-Path $root $PayloadDllPath) }
 
-$carrierDll = & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -FerriteLibArtifactPath $FerriteLibArtifactPath
-$pairs = @([pscustomobject]@{ Version='1.6'; Framework='.NETFramework,Version=v4.7.2'; Payload=$payloadDll; Carrier=$carrierDll })
+$pairs = @()
+if (-not $RimWorld17Only) {
+    $carrierDll = & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -FerriteLibArtifactPath $FerriteLibArtifactPath
+    $pairs += [pscustomobject]@{ Version='1.6'; Framework='.NETFramework,Version=v4.7.2'; Payload=$payloadDll; Carrier=$carrierDll }
+}
 if ($FerriteLib17ArtifactPath) {
     $carrier17 = & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -FerriteLibArtifactPath $FerriteLib17ArtifactPath
     $payload17 = if ($RimWorld17PayloadDllPath) { [IO.Path]::GetFullPath($RimWorld17PayloadDllPath, $root) }
         else { Join-Path $root "dist/build/$configuration/RimWorld17/UniversalSqueaker.dll" }
     $pairs += [pscustomobject]@{ Version='1.7'; Framework='.NETCoreApp,Version=v10.0'; Payload=$payload17; Carrier=$carrier17 }
-} elseif ($RimWorld17PayloadDllPath) { throw 'RimWorld17PayloadDllPath requires the matching FerriteLib17ArtifactPath.' }
+} elseif ($RimWorld17Only -or $RimWorld17PayloadDllPath) { throw 'RimWorld17Only and RimWorld17PayloadDllPath require the matching FerriteLib17ArtifactPath.' }
 $aboutXml = Join-Path $root 'About\About.xml'
 $loadFolders = Join-Path $root 'LoadFolders.xml'
 $license = Join-Path $root 'LICENSE'
@@ -162,7 +167,7 @@ function Measure-Pair($Pair) {
 }
 foreach ($pair in $pairs) { Measure-Pair $pair }
 # Keep the original version.txt identity fields for existing one-target consumers.
-$stamp = Get-AssemblyConfiguration -Path $payloadDll
+$stamp = Get-AssemblyConfiguration -Path $pairs[0].Payload
 $carrierStamp = $pairs[0].CarrierStamp
 $carrierInfo = $pairs[0].CarrierInfo
 $carrierHash = $pairs[0].CarrierHash

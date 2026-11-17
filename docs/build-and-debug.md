@@ -36,6 +36,15 @@ publication of the folder. No FL payload is bundled. Optional `PayloadDllPath` a
 and build-dev callers still produce an honest **1.6-only** package (including About/LoadFolders),
 not a package that claims1.7 with a missing or mislabelled DLL.
 
+For a **1.7-only** ordinary Release archive, explicitly select `-RimWorld17Only`. Only the native1.7
+payload and its matching carrier are required; the same framework, Release identity, compiler-reference
+and closed-content checks still apply. About/LoadFolders advertise only1.7, and no FL DLL is bundled.
+This does not build or certify1.6. Omit the switch to retain the existing one-carrier/dual behavior.
+
+```powershell
+pwsh -NoProfile -File scripts/stage-package.ps1 -StageDir dist/<fresh-native17>/UniversalSqueaker -VersionLabel 0.6.0 -BuildFlavor release -CommitLabel <full-source-commit> -RimWorld17Only -FerriteLib17ArtifactPath $fl17 -RimWorld17PayloadDllPath '<isolated-native17-build>/UniversalSqueaker.dll' -RequireReleaseIdentity -CreateZip -ArchiveName 'UniversalSqueaker-RW17-<short-source-commit>-Release'
+```
+
 For a dual Dev rehearsal, use existing `scripts/build-dev.ps1` with the same two carrier arguments,
 `-RimWorld17Dir $rw17`, the optional `-Harmony17ArtifactPath $harmony17` override for this candidate,
 and a fresh `-OutputRoot dist/<attempt>`. Both the original one-carrier command and legacy native1.7
