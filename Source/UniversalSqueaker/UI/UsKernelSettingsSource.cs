@@ -101,6 +101,9 @@ public sealed partial class UsKernelSettingsSource : IUsKernelSettingsSource, IU
             long configuration = settings.CaptureBehaviorConfiguration().Id;
             var policy = SqueakerRuntime.CurrentPolicy;
             if (cachedView == null || revision != cachedRevision || configuration != cachedConfiguration
+#if US_RW17
+                || state.FallbackMemo != null && !state.FallbackMemo.Current(state)
+#endif
                 || !ReferenceEquals(cachedDefinitions, SqueakerRuntime.Definitions) || !ReferenceEquals(cachedPolicy, policy))
             {
                 if (uiCostActive) uiViewBuilds++;
@@ -113,6 +116,14 @@ public sealed partial class UsKernelSettingsSource : IUsKernelSettingsSource, IU
 
             return cachedView;
         }
+#if US_RW17
+        catch
+        {
+            // Retain the business last-good view and original exception; revoke only memo credentials.
+            state.FallbackMemo?.Invalidate();
+            throw;
+        }
+#endif
         finally
         {
             if (uiCostActive)
@@ -291,6 +302,11 @@ public sealed partial class UsKernelSettingsSource : IUsKernelSettingsSource, IU
     /// </summary>
     public void AttachHost(UiHost host)
     {
+#if US_RW17
+        state.FallbackMemo?.Retire();
+        state.FallbackMemo = new FallbackProjectionMemo();
+        cachedView = null;
+#endif
         this.host = host;
         observedPolicy = SqueakerRuntime.CurrentPolicy;
         // Also pairs the legal direct Host factory path, where no WindowStack raises HostDetached.
@@ -301,6 +317,10 @@ public sealed partial class UsKernelSettingsSource : IUsKernelSettingsSource, IU
     internal void DetachHost(UiHost released)
     {
         if (!ReferenceEquals(host, released)) return;
+#if US_RW17
+        state.FallbackMemo?.Retire();
+        state.FallbackMemo = null;
+#endif
         behaviorDisplayAttachment?.Dispose();
         behaviorDisplayAttachment = null;
         displayRows = Array.Empty<ActionTuningRecord>();

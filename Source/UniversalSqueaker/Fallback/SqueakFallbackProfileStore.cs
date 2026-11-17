@@ -67,6 +67,11 @@ internal static class SqueakFallbackProfileStore
     private static string Directory => ConfigDirectoryForTests ?? GenFilePaths.ConfigFolderPath;
 
     public static BuiltInFallbackTable? Current => current;
+#if US_RW17
+    // Both tables are immutable publications. A player commit can replace Current without
+    // replacing the maintainer source, and a rebuild can replace the source before Current.
+    internal static BuiltInFallbackTable? ProjectionSource => lastSource;
+#endif
 
     public static BuiltInFallbackTable LoadOrRebuild(BuiltInFallbackTable source)
     {

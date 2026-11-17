@@ -59,6 +59,30 @@ US界面 SHALL履行以下已定消费与状态规则。
 
 Core声音先取完整合法库存，再按关键词／来源筛选和排序，八项一页；不再不可达地截断前四十个声音或前二十个Race。声音不套生命类别，也不因此开放其他模组音源。每个窗口复用已发布定义快照，Core声音库存按该快照捕获；稳定Draw不重扫DefDatabase。新建Race接入仍需完整重启。
 
+#### RW1.7 Fallback 窄投影复用
+
+RW1.7 开发实现 SHALL 在实际依赖不变时复用未选中／已取消表的 Fallback 纯投影，不缓存整个 page、当前原生编辑状态或已排几何。页面／whole-root refresh 继续合法，仍可完整执行 `BuildView` 和布局；是否局部刷新不是本优化的资格或通过前提。当前标量、保存反馈及相关搜索结果继续按原 owner 更新，不因无关音量／名册查询变化而重新派生相同 Fallback 浏览资料。RW1.6 原路径及本页其他合同保持。
+
+资格 SHALL 包含实际 fallback 表和维护者来源的发布身份／版本、选择／取消状态、独立 Table／Candidate／SoundBrowse 的查询、来源、分组、分页及开合值、definitions 发布身份、locale／当前译文事实与声音 availability 的真实变化。引用可作身份只在实际来源保证不可变发布时成立；可变来源按真实写边或当前值核对，不能用条数、mtime、宽泛配置 revision 或全页 ContentRevision 替代内容等价。未闭合的来源不取得复用资格，旧合法调用者无需新增 Host、通知或版本前提，原同步路径仍可用。
+
+选中表 SHALL 保留原 live player-delta 读取、字段存在含义、实时条目可用性和原失败路径，不纳入本轮 memo；其保存／采用仍由 [FA](../fallback-adoption/spec.md) 拥有。展示容器与私有保留结果不得通过可变别名互相污染；复用仍按原顺序更新必要页面状态，选择、草稿、焦点、IME、读回及当前命中语义不变。同值／no-op 不得制造业务发布或重放请求；同 scope 刷新仍核对真实依赖，依赖变化时先完成当前投影再供布局消费。
+
+memo SHALL 归当前 window／有效 epoch 所有。关闭、替换、Reset 或失效的 owner 撤销旧结果；重开不得沿用旧 epoch 的采用凭据。只有完整成功且提交时 owner／epoch／依赖仍当前的结果可以发布，晚到或生成中失效的候选丢弃。真实失败保原错误、业务 last-good 及界面故障／恢复合同，不把半成品或旧投影标为当前成功；恢复后按当前来源重建。不以缓存或诊断开关吞掉原异常／反馈。
+
+验证 SHALL 分开记录真实输入消费／业务结果、`BuildView` 分配和 elapsed、full-layout 的调用／成本，以及观察器对照；相同可比条件才作 A/B。实际 query、选中 live／cancel、可演练底层数据／locale／availability、no-op、同 scope 刷新、window／epoch 与错误恢复沿真实调用／交互和现有检查覆盖，不能演练的明确列出原因及缺口。旧 E 诊断证据不代签开发候选，候选／精确通过 gate 与未通过项分别记录；失败不得推进后续 layout 设计或宣称产品通过。
+
+设计备注：已考虑 stock Waylith 的协作 coroutine 作为真实依赖 miss 后有界新工作的可选办法，本条不采用 coroutine 实现、不引入 RimUnity／RU。缓存命中优先；native／绑定仍在主线程，离线程仅处理不可变 snapshot，并须有取消与发布前 generation／依赖核对。协作分片不是 render backpressure 修复。
+
+#### Scenario: whole-root 刷新而 Fallback 依赖未变
+- **WHEN** 音量或不相关名册查询变化引发当前 page／whole-root 刷新
+- **THEN** 标量、保存反馈和必要搜索结果采用当前值，未变 Fallback 投影可复用，完整布局仍合法执行
+- **AND** 不复用旧 hit／editor，也不以 local refresh 作为前提
+
+#### Scenario: Fallback 查询变化后取消并重开
+- **WHEN** 实际独立浏览查询改变，随后选中 live 表、取消或关闭／重开
+- **THEN** 查询采用当前筛选结果，选中分支仍实时读取；恢复和新 epoch 只采用当前完整成功投影
+- **AND** 失败和晚到候选不覆盖有效结果或重放原请求
+
 #### Scenario: 超过原前20／40库存
 - **WHEN** 玩家翻页或搜索完整合法Race／Core声音集
 - **THEN** 所有符合结果可达；选择新Race候选不落盘，明确创建才写

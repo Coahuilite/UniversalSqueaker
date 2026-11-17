@@ -13,6 +13,10 @@ namespace UniversalSqueaker.UI;
 /// </summary>
 public sealed class VoicePacksPageState
 {
+#if US_RW17
+    // Only the real source/Host lifetime enrolls a window. Standalone callers keep the old path.
+    internal FallbackProjectionMemo? FallbackMemo;
+#endif
     // Navigation and layout are per-window, never persisted or used as runtime policy.
     public string Page = "Voices";
     public string LastToolPage = "Behavior";
@@ -142,6 +146,9 @@ public sealed class VoicePacksPageState
 
     public void Reset()
     {
+#if US_RW17
+        FallbackMemo?.Invalidate();
+#endif
         Page = "Voices"; LastToolPage = "Behavior"; PinnedHelpRef = ""; PinnedHelpContext = "";
         FollowHelpRef = FollowHelpContext = FollowHelpLabel = HelpScope = "";
         HelpHeight = 128f; HelpViewWidth = HelpViewHeight = 0; HelpLayoutRevision = -1; HelpLayoutText = "";

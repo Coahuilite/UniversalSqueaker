@@ -30,6 +30,14 @@ public readonly struct UsBrowseItem
 /// <summary>Complete eligibility, then conjunction, stable order, then bounded presentation.</summary>
 public sealed class UsBrowseListView
 {
+#if US_RW17
+    internal UsBrowseListView CopyPresentation() => new()
+    {
+        Rows = Rows.ToArray(), Sources = Sources.ToArray(), Eligible = Eligible, Filtered = Filtered,
+        Page = Page, Pages = Pages, SourceCount = SourceCount, SourcePage = SourcePage,
+        SourcePages = SourcePages, SelectedSourceLabel = SelectedSourceLabel
+    };
+#endif
     public static readonly UsBrowseListView Empty = Project(Array.Empty<UsBrowseItem>(), new UsBrowseListState(), false);
     public IReadOnlyList<UsBrowseItem> Rows { get; private set; } = Array.Empty<UsBrowseItem>();
     public IReadOnlyList<UsBrowseItem> Sources { get; private set; } = Array.Empty<UsBrowseItem>();

@@ -47,6 +47,10 @@ public sealed class SqueakSoundAvailability
 public static class SqueakSoundAvailabilityCache
 {
     private static readonly Dictionary<SoundDef, SqueakSoundAvailability> cache = new();
+#if US_RW17
+    private static long projectionRevision;
+    internal static long ProjectionRevision => System.Threading.Interlocked.Read(ref projectionRevision);
+#endif
     private static readonly SqueakSoundAvailability Empty = new(SqueakSoundAvailabilityState.Empty, SqueakSoundContextKind.NoAudio, Array.Empty<SqueakResolvedClip>());
 
     public static SqueakSoundAvailabilityState PeekState(SoundDef? sound) => sound == null
@@ -92,10 +96,22 @@ public static class SqueakSoundAvailabilityCache
         string diagnostic = failed ? "unsafe:" + failure : clips.Count > 0 ? "native-pool-ready" : "silence-or-no-result";
         SqueakSoundAvailability result = new(state, GetContext(sound), clips.AsReadOnly(), diagnostic);
         cache[sound] = result;
+#if US_RW17
+        System.Threading.Interlocked.Increment(ref projectionRevision);
+#endif
         return result;
     }
 
-    public static void Clear() => cache.Clear();
+    public static void Clear()
+    {
+#if US_RW17
+        bool changed = cache.Count != 0;
+#endif
+        cache.Clear();
+#if US_RW17
+        if (changed) System.Threading.Interlocked.Increment(ref projectionRevision);
+#endif
+    }
 
     public static SqueakSoundPlayability GetNativePlayability(SoundDef? sound, Map? sourceMap, TargetInfo? sourceTarget)
     {

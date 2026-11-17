@@ -13,7 +13,10 @@ Native1.7 accepts an optional `Harmony17ArtifactPath` compiler-reference overrid
 the original Lib.Harmony2.4.2 build graph and entry conditions;1.6 retains that package regardless
 of this native1.7-only option. For the current5011 candidate, explicitly select the fixed official
 Harmony3/net10 main assembly as shown below; the prepared six-package5011 candidate fixes that selection.
-An explicitly selected missing path fails instead of choosing another reference.
+An explicitly selected missing path fails instead of choosing another reference. Ordinary native1.7 Release
+enables the window-owned UI-03 Fallback memo without diagnostics or logging. Unattached callers
+retain the synchronous path; selected tables retain live player-delta reads. Closing/replacing the
+Host or Reset revokes the memo epoch. This does not skip BuildView, native editing or full layout.
 
 ```powershell
 $fl16 = '<fixed-FL09-net472>/FerriteLib.UiKit.dll'

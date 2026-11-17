@@ -39,6 +39,10 @@
     <DefineConstants>$(DefineConstants);US_DEV</DefineConstants>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(UsRimWorldTarget)' == 'RimWorld17'">
+    <DefineConstants>$(DefineConstants);US_RW17</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <!-- 与本地 NuGet 缓存/SR 参考项目解析结果一致的固定版本；离线可还原。 -->
     <PackageReference Condition="'$(UsRimWorldTarget)' == ''" Include="Krafs.Rimworld.Ref" Version="1.6.4871" />

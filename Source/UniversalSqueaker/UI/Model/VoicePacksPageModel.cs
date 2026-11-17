@@ -1440,6 +1440,15 @@ public static partial class VoicePacksPageModel
         out List<FilterOptionView> soundOptions,
         out List<FilterOptionView> candidateOptions)
     {
+#if US_RW17
+        FallbackProjectionMemo.Attempt attempt = state.FallbackMemo?.Begin(state) ?? default;
+        if (attempt.Cached != null)
+        {
+            FallbackProjectionMemo.Replay(state, attempt, out tuningArea, out races, out selectedRace,
+                out entries, out soundOptions, out candidateOptions);
+            return;
+        }
+#endif
         tuningArea = state.TuningArea;
         races = new List<FallbackRaceView>();
         entries = new List<FallbackEntryView>();
@@ -1563,6 +1572,11 @@ public static partial class VoicePacksPageModel
             };
             soundOptions.Add(new FilterOptionView(item.Label + "  " + item.Value + suffix, item.Value));
         }
+#if US_RW17
+        if (attempt.Owner != null && !attempt.Owner.Complete(state, attempt, tuningArea, races,
+            selectedRace, entries, soundOptions, candidateOptions))
+            throw new InvalidOperationException("Fallback projection invalidated before current-result publication.");
+#endif
     }
 
     /// <summary>VF1 selection/query writes (page state only; they move the layout clock through the
