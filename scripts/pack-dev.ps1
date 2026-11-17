@@ -9,7 +9,8 @@ param(
     # Optional fixed delivery; omitted preserves the existing dist/dev and build slots.
     [string]$OutputRoot,
     [string]$FerriteLib17ArtifactPath,
-    [string]$RimWorld17Dir
+    [string]$RimWorld17Dir,
+    [string]$Harmony17ArtifactPath
 )
 
 Set-StrictMode -Version Latest
@@ -26,6 +27,9 @@ $carrierDll = & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $ro
 $carrier17 = if ($FerriteLib17ArtifactPath) {
     & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -FerriteLibArtifactPath $FerriteLib17ArtifactPath
 } else { $null }
+if ($carrier17 -and $Harmony17ArtifactPath -and -not (Test-Path -LiteralPath $Harmony17ArtifactPath -PathType Leaf)) {
+    throw 'The explicitly selected Harmony17ArtifactPath is not a file.'
+}
 $projectFile = Join-Path $root 'Source\UniversalSqueaker\UniversalSqueaker.csproj'
 $devDir = if ($OutputRoot) { [IO.Path]::GetFullPath($OutputRoot, $root) } else { Join-Path $root 'dist/dev' }
 $stageDir = Join-Path $devDir 'UniversalSqueaker'
@@ -57,7 +61,7 @@ $payload17 = $null
 if ($carrier17) {
     $arguments17 = @()
     if ($OutputRoot) { $arguments17 = @("-p:BaseIntermediateOutputPath=$devDir/obj17/", "-p:OutputPath=$devDir/build/RimWorld17/") }
-    & dotnet build $projectFile -c Dev --no-incremental "-p:FerriteLibArtifactPath=$carrier17" -p:UsRimWorldTarget=RimWorld17 "-p:RimWorld17Dir=$RimWorld17Dir" @arguments17 --nologo -v minimal
+    & dotnet build $projectFile -c Dev --no-incremental "-p:FerriteLibArtifactPath=$carrier17" -p:UsRimWorldTarget=RimWorld17 "-p:RimWorld17Dir=$RimWorld17Dir" "-p:Harmony17ArtifactPath=$Harmony17ArtifactPath" @arguments17 --nologo -v minimal
     if ($LASTEXITCODE -ne 0) { throw 'Native1.7 Dev build failed.' }
     $payload17 = if ($OutputRoot) { Join-Path $devDir 'build/RimWorld17/UniversalSqueaker.dll' }
         else { Join-Path $root 'dist/build/Dev/RimWorld17/UniversalSqueaker.dll' }

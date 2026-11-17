@@ -42,7 +42,8 @@
   <ItemGroup>
     <!-- 与本地 NuGet 缓存/SR 参考项目解析结果一致的固定版本；离线可还原。 -->
     <PackageReference Condition="'$(UsRimWorldTarget)' == ''" Include="Krafs.Rimworld.Ref" Version="1.6.4871" />
-    <PackageReference Include="Lib.Harmony" Version="2.4.2" ExcludeAssets="runtime" />
+    <!-- Omitted native1.7 override preserves the original compiler-reference graph. -->
+    <PackageReference Condition="'$(UsRimWorldTarget)' != 'RimWorld17' Or '$(Harmony17ArtifactPath)' == ''" Include="Lib.Harmony" Version="2.4.2" ExcludeAssets="runtime" />
   </ItemGroup>
 
   <ItemGroup>
@@ -63,12 +64,14 @@
   <!-- Native1.7 uses the exact installed/snapshotted four-reference set, as in 48b8fab.
        These are compile inputs only: no game or FL DLL enters the US package. -->
   <ItemGroup Condition="'$(UsRimWorldTarget)' == 'RimWorld17'">
+    <Reference Include="0Harmony" Condition="'$(Harmony17ArtifactPath)' != ''"><HintPath>$(Harmony17ArtifactPath)</HintPath><Private>false</Private></Reference>
     <Reference Include="Assembly-CSharp"><HintPath>$(RimWorld17Dir)/Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityStubs"><HintPath>$(RimWorld17Dir)/UnityStubs.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="RimWorld"><HintPath>$(RimWorld17Dir)/RimWorld.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Waylith"><HintPath>$(RimWorld17Dir)/Waylith.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
   <Target Name="RequireNativeTargetInputs" BeforeTargets="ResolveReferences">
+    <Error Condition="'$(UsRimWorldTarget)' == 'RimWorld17' And '$(Harmony17ArtifactPath)' != '' And !Exists('$(Harmony17ArtifactPath)')" Text="The explicitly selected Harmony17ArtifactPath does not exist." />
     <Error Condition="'$(UsRimWorldTarget)' != '' And '$(UsRimWorldTarget)' != 'RimWorld17'" Text="UsRimWorldTarget must be empty (RW1.6/net472) or RimWorld17 (RW1.7/net10)." />
     <Error Condition="'$(UsRimWorldTarget)' == 'RimWorld17' And (!Exists('$(RimWorld17Dir)/Assembly-CSharp.dll') Or !Exists('$(RimWorld17Dir)/UnityStubs.dll') Or !Exists('$(RimWorld17Dir)/RimWorld.dll') Or !Exists('$(RimWorld17Dir)/Waylith.dll'))" Text="Select the four exact native1.7 compiler references with RimWorld17Dir. No1.6 fallback or game download is used." />
   </Target>

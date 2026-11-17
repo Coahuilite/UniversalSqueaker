@@ -9,12 +9,19 @@ and `Waylith` references. Its restore graph and output are separate. Neither gam
 FL are copied into US. The target/reference seam is adapted from remote `48b8fab`, not its separate
 UI/diagnostics design or the occupied1.7 tree's work.
 
+Native1.7 accepts an optional `Harmony17ArtifactPath` compiler-reference override. Omission retains
+the original Lib.Harmony2.4.2 build graph and entry conditions;1.6 retains that package regardless
+of this native1.7-only option. For the current5011 candidate, explicitly select the fixed official
+Harmony3/net10 main assembly as shown below; the prepared six-package5011 candidate fixes that selection.
+An explicitly selected missing path fails instead of choosing another reference.
+
 ```powershell
 $fl16 = '<fixed-FL09-net472>/FerriteLib.UiKit.dll'
 $fl17 = '<fixed-FL09-native17-net10>/FerriteLib.UiKit.dll'
 $rw17 = '<exact-1.7-reference-directory>'
+$harmony17 = '<fixed-official-1.7-Harmony>/0Harmony.dll'
 dotnet build Source/UniversalSqueaker/UniversalSqueaker.csproj -c Release --no-incremental "-p:FerriteLibArtifactPath=$fl16"
-dotnet build Source/UniversalSqueaker/UniversalSqueaker.csproj -c Release --no-incremental -p:UsRimWorldTarget=RimWorld17 "-p:RimWorld17Dir=$rw17" "-p:FerriteLibArtifactPath=$fl17"
+dotnet build Source/UniversalSqueaker/UniversalSqueaker.csproj -c Release --no-incremental -p:UsRimWorldTarget=RimWorld17 "-p:RimWorld17Dir=$rw17" "-p:Harmony17ArtifactPath=$harmony17" "-p:FerriteLibArtifactPath=$fl17"
 pwsh -NoProfile -File scripts/stage-package.ps1 -StageDir dist/<fresh-pair>/UniversalSqueaker -VersionLabel 0.6.0 -BuildFlavor release -CommitLabel <source-commit> -FerriteLibArtifactPath $fl16 -FerriteLib17ArtifactPath $fl17 -RequireReleaseIdentity
 ```
 
@@ -27,8 +34,10 @@ and build-dev callers still produce an honest **1.6-only** package (including Ab
 not a package that claims1.7 with a missing or mislabelled DLL.
 
 For a dual Dev rehearsal, use existing `scripts/build-dev.ps1` with the same two carrier arguments,
-`-RimWorld17Dir $rw17` and a fresh `-OutputRoot dist/<attempt>`. The original one-carrier command
-still works. Do not install either rehearsal into the formal environment without authorization.
+`-RimWorld17Dir $rw17`, the optional `-Harmony17ArtifactPath $harmony17` override for this candidate,
+and a fresh `-OutputRoot dist/<attempt>`. Both the original one-carrier command and legacy native1.7
+omission remain valid build entries. Do not install either rehearsal into the formal environment
+without authorization.
 
 ### Development CI is not the release acquisition path
 
