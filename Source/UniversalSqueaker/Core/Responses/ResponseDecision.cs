@@ -86,7 +86,14 @@ public sealed class FactSnapshot
     {
         Ingestion = ingestion;
         facts = values.ToDictionary(x => x.Key, x => x.Value, StringComparer.Ordinal);
-        this.diagnostics = (diagnostics ?? Array.Empty<FactDiagnostic>()).ToDictionary(x => x.Key, StringComparer.Ordinal);
+        // Multiple missing seams can explain the same fact, even when some seams remain available.
+        this.diagnostics = (diagnostics ?? Array.Empty<FactDiagnostic>())
+            .GroupBy(x => x.Key, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Count() == 1
+                ? group.First()
+                : new FactDiagnostic(group.Key,
+                    string.Join("; ", group.Select(x => x.Provider).Distinct(StringComparer.Ordinal)),
+                    string.Join("; ", group.Select(x => x.Reason))), StringComparer.Ordinal);
     }
 
     public Truth Read(string key) => facts.TryGetValue(key, out var value) ? value : Truth.Unknown;
