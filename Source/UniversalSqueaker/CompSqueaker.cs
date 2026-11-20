@@ -142,7 +142,7 @@ public partial class CompSqueaker : ThingComp
     private bool IdentityGateAllows(SqueakTriggerInvocation invocation)
         => !invocation.IsActiveCommand || Pawn.IsPlayerControlled; // Explicit player-command provenance, not a Select qualification.
 
-    private void SynchronizePeriodicMembership()
+    internal void SynchronizePeriodicMembership()
     {
         Map? map = Pawn.Spawned ? Pawn.MapHeld : null;
         if (ReferenceEquals(map, registeredMap)) return;

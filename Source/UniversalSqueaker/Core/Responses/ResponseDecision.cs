@@ -517,18 +517,13 @@ public sealed class ResponseDecision
         bool interaction = input.Interaction.HasValue;
         if (input.StateOpportunity && input.EventFact != "")
             return Stop(state, policy, input, "", "StateOpportunityCannotCarryEventFact");
-        if (!interaction && (input.Facts.Read("us.core/SelectEvent") == Truth.True
-            || input.Facts.Read("us.core/DraftEvent") == Truth.True || input.Facts.Read("us.core/UndraftEvent") == Truth.True))
+        if (!interaction && HasAcceptedInteractionFact(input.Facts))
             return Stop(state, policy, input, "", "AcceptedInteractionRequired:UpdateResponseOpportunity");
-        if (!input.StateOpportunity && string.IsNullOrWhiteSpace(input.EventFact))
-            return Stop(state, policy, input, "", "EventFactRequired:UpdateResponseOpportunity");
-        if (!interaction && InteractionOpportunity.IsOfficialInteractionFact(input.EventFact))
-            return Stop(state, policy, input, "", "AcceptedInteractionRequired:UpdateResponseOpportunity");
+        string? opportunityRejection = OpportunityRejection(input.StateOpportunity, input.EventFact, input.Interaction);
+        if (opportunityRejection != null)
+            return Stop(state, policy, input, "", opportunityRejection);
         if (input.Interaction is InteractionOpportunity opportunity)
         {
-            if (input.StateOpportunity || input.EventFact != opportunity.EventFact || string.IsNullOrWhiteSpace(opportunity.EventFact) || opportunity.OperationId <= 0
-                || double.IsNaN(opportunity.MonotonicSeconds) || double.IsInfinity(opportunity.MonotonicSeconds) || opportunity.MonotonicSeconds < 0)
-                return Stop(state, policy, input, "", "InvalidInteractionOpportunity");
             // Consume before conditions/random/backend: recursion and delayed older roots cannot replay.
             if (!state.Consume(opportunity)) return Stop(state, policy, input, "", "InteractionConsumedOrStale");
         }
@@ -536,9 +531,7 @@ public sealed class ResponseDecision
         {
             return Stop(state, policy, input, "", "Ineligible");
         }
-        if (double.IsNaN(input.Activity) || double.IsInfinity(input.Activity) || input.Activity <= 0
-            || double.IsNaN(input.StateWaitFactor) || double.IsInfinity(input.StateWaitFactor) || input.StateWaitFactor <= 0
-            || state.PhaseActive(policy) && (double.IsNaN(input.TargetSpeedFactor) || double.IsInfinity(input.TargetSpeedFactor)))
+        if (!ValidRhythm(state, policy, input.Activity, input.StateWaitFactor, input.TargetSpeedFactor))
         {
             return Stop(state, policy, input, "", "InvalidSoftRhythm");
         }
@@ -627,6 +620,27 @@ public sealed class ResponseDecision
             return new DecisionOutcome(action.Key, "UnhandledDispatchFault", receipt, diagnostics);
         }
     }
+
+    internal static bool HasAcceptedInteractionFact(FactSnapshot facts) => facts.Read("us.core/SelectEvent") == Truth.True
+        || facts.Read("us.core/DraftEvent") == Truth.True || facts.Read("us.core/UndraftEvent") == Truth.True;
+
+    internal static string? OpportunityRejection(bool stateOpportunity, string eventFact, InteractionOpportunity? interaction)
+    {
+        if (!stateOpportunity && string.IsNullOrWhiteSpace(eventFact)) return "EventFactRequired:UpdateResponseOpportunity";
+        if (!interaction.HasValue && InteractionOpportunity.IsOfficialInteractionFact(eventFact))
+            return "AcceptedInteractionRequired:UpdateResponseOpportunity";
+        if (interaction is InteractionOpportunity opportunity
+            && (stateOpportunity || eventFact != opportunity.EventFact || string.IsNullOrWhiteSpace(opportunity.EventFact)
+                || opportunity.OperationId <= 0 || double.IsNaN(opportunity.MonotonicSeconds)
+                || double.IsInfinity(opportunity.MonotonicSeconds) || opportunity.MonotonicSeconds < 0))
+            return "InvalidInteractionOpportunity";
+        return null;
+    }
+
+    internal static bool ValidRhythm(DecisionState state, StatePolicy policy, double activity, double waitFactor, double targetSpeedFactor)
+        => !double.IsNaN(activity) && !double.IsInfinity(activity) && activity > 0
+            && !double.IsNaN(waitFactor) && !double.IsInfinity(waitFactor) && waitFactor > 0
+            && (!state.PhaseActive(policy) || !double.IsNaN(targetSpeedFactor) && !double.IsInfinity(targetSpeedFactor));
 
     private static ActionPlan? ChooseAction(DecisionInput input, out string reason, out IReadOnlyList<FactDiagnostic> diagnostics)
     {

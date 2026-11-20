@@ -228,6 +228,9 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         reviewedConfiguration = null;
     }
 
+    private static string EventFactFor(string eventKey, string? notificationFact, bool hasIngestionResult)
+        => notificationFact ?? (hasIngestionResult ? EatPolicy.Result : BuiltInPawnContracts.FactKey(eventKey));
+
     private ResponseFrame Capture(BehaviorConfiguration accepted, string? eventKey, bool activeCommand = false, string? registeredAction = null,
         UsIngestionObservation.Result? result = null, string? notificationFact = null,
         InteractionOpportunity? interaction = null, bool captureEvidence = true)
@@ -255,7 +258,7 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         {
             Subject = owner.Subject, Domain = new BehaviorDomain("Pawn", "", pawn.def.defName, context.Xenotype?.defName ?? ""),
             Tick = Find.TickManager.TicksGame, StateOpportunity = eventKey == null, ActionFilter = registeredAction,
-            EventFact = eventKey == null ? "" : notificationFact ?? (result != null ? EatPolicy.Result : BuiltInPawnContracts.FactKey(eventKey)), Interaction = interaction,
+            EventFact = eventKey == null ? "" : EventFactFor(eventKey, notificationFact, result != null), Interaction = interaction,
             SubjectRole = eventKey == CoreActions.Select ? "SelectedSubject" : eventKey == CoreActions.Attack ? "Attacker"
                 : eventKey == CoreActions.Wounded ? "DamageRecipient" : result != null ? "ActualIngester" : "Subject",
             ActiveCommand = activeCommand || eventKey == null && values["us.core/ActiveCommand"] == Truth.True,
@@ -278,6 +281,12 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         UsIngestionObservation.Result? ingestionResult = null, string evidence = "", string? notificationFact = null,
         InteractionOpportunity? interaction = null)
     {
+        if (eventKey != null)
+        {
+            string fact = EventFactFor(eventKey, notificationFact, ingestionResult != null);
+            if (ResponseDecision.OpportunityRejection(false, fact, interaction) == null
+                && !SqueakerRuntime.HasEventConsumer(catalog, fact, registeredAction)) return;
+        }
         long now = Find.TickManager.TicksGame;
         if (!state.PhaseInput.HasValue && SqueakerRuntime.PhaseInputFor(pawn) is StatePhaseInput phase)
             state.BindPhaseInput(phase);
@@ -602,6 +611,7 @@ public static class SqueakerRuntime
     internal static bool TryProcessDeclaredNotification(Pawn pawn, string actionId)
     {
         if (!catalog.TryGetNotificationFact(actionId, out string fact)) return false;
+        if (!HasEventConsumer(catalog, fact)) return false;
         var session = SessionFor(pawn);
         if (session == null) return false;
         session.Tick(actionId, notificationFact: fact, evidence: "DeclaredNotification:" + actionId);
@@ -846,7 +856,7 @@ public static class SqueakerRuntime
     internal static void IngestionResult(UsIngestionObservation.Result result)
     {
         // No consumer means no decision, owner allocation, random draw or settlement.
-        if (!catalog.Actions.Any(BehaviorContract.ConsumesIngestionResult)) return;
+        if (!HasEventConsumer(catalog, EatPolicy.Result)) return;
         SessionFor(result.Ingester)?.Tick(EatPolicy.Result, ingestionResult: result);
     }
     public static bool TryTick(Pawn pawn)
@@ -873,10 +883,17 @@ public static class SqueakerRuntime
         return true;
     }
 
-    internal static bool TryObservedEvent(Pawn pawn, string key, SqueakTriggerOrigin origin, SqueakInvocationSource source, string evidence,
+    internal static bool HasEventConsumer(DefinitionCatalog definitions, string fact, string? actionFilter = null)
+        => definitions.Actions.Any(action => (actionFilter == null || action.Key == actionFilter)
+            && action.Condition.RequiredFacts().Contains(fact, StringComparer.Ordinal));
+
+    internal static bool TryObservedEvent(Pawn pawn, CompSqueaker notifyingComp, string key, SqueakTriggerOrigin origin, SqueakInvocationSource source, string evidence,
         InteractionOpportunity? interaction = null)
     {
         if (!Kernel.BuiltInActionKeys.Contains(key) || !BuiltInPawnContracts.IsEvent(key) || !catalog.HasAction(key)) return false;
+        string fact = BuiltInPawnContracts.FactKey(key);
+        if (ResponseDecision.OpportunityRejection(false, fact, interaction) == null && !HasEventConsumer(catalog, fact)) return true;
+        notifyingComp.SynchronizePeriodicMembership();
         var session = SessionFor(pawn);
         if (session == null)
         {

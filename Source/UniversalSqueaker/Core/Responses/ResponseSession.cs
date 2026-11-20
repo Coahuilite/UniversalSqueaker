@@ -80,16 +80,26 @@ public sealed class ResponseSession
     public DecisionOutcome Respond(RuntimeView view, ResponseFrame frame, UsResponsePolicy selectedPolicy,
         IResponseRandom random, IResponseOutput output)
     {
+        if (frame.Subject != Subject) throw new ArgumentException("SubjectOwnerMismatch", nameof(frame));
+        var candidates = view.Definitions.Actions.Where(action =>
+            (frame.StateOpportunity || action.Condition.RequiredFacts().Contains(frame.EventFact, StringComparer.Ordinal))
+            && (frame.ActionFilter == null || action.Key == frame.ActionFilter)).ToArray();
+        if (!frame.StateOpportunity && candidates.Length == 0 && frame.Domain != null && frame.Facts != null
+            && !string.IsNullOrWhiteSpace(frame.SubjectRole)
+            && (frame.Interaction.HasValue || !ResponseDecision.HasAcceptedInteractionFact(frame.Facts))
+            && ResponseDecision.OpportunityRejection(false, frame.EventFact, frame.Interaction) == null
+            && ResponseDecision.ValidRhythm(State, policy, view.Configuration.Activity,
+                selectedPolicy.StateWaitFactor * frame.StateWaitFactor, frame.TargetSpeedFactor))
+            return new DecisionOutcome("", "NoTrueAction");
+
         var plans = new List<ActionPlan>();
         var modulation = new Dictionary<string, ModulationPlan>(StringComparer.Ordinal);
         var blocked = new HashSet<string>(StringComparer.Ordinal);
         var reasons = new Dictionary<string, string>(StringComparer.Ordinal);
         var interactionIntervals = new Dictionary<string, double>(StringComparer.Ordinal);
         effectiveActions.Clear();
-        foreach (var action in view.Definitions.Actions)
+        foreach (var action in candidates)
         {
-            if (!frame.StateOpportunity && !action.Condition.RequiredFacts().Contains(frame.EventFact, StringComparer.Ordinal)
-                || frame.ActionFilter != null && action.Key != frame.ActionFilter) continue;
             var effective = view.Configuration.Resolve(frame.Domain, action.Key, BehaviorContract.Defaults(action, selectedPolicy, frame.Domain.Family),
                 view.Definitions.BehaviorSources, frame.AvailableFacts.Contains, action.Condition.RequiredFacts());
             effectiveActions.Add(action.Key, effective);
@@ -140,6 +150,7 @@ public sealed class ResponseSession
 
     public string Review(RuntimeView view, ResponseFrame frame, UsResponsePolicy selectedPolicy, bool force)
     {
+        if (frame.Subject != Subject) throw new ArgumentException("SubjectOwnerMismatch", nameof(frame));
         var action = view.Definitions.Actions.FirstOrDefault(x => x.Key == ActiveAction);
         if (action == null) { Stop("CurrentContractUnavailable"); return LastEndReason; }
         var effective = view.Configuration.Resolve(frame.Domain, action.Key, BehaviorContract.Defaults(action, selectedPolicy, frame.Domain.Family),
