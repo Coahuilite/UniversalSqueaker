@@ -63,11 +63,14 @@ public sealed class ResponseSession
     public bool ReviewDue(long tick) => sustained.ReviewDue(tick);
 
     public DecisionOutcome Respond(DecisionInput input, IResponseRandom random, IResponseOutput output)
+        => Respond(input, random, output, catalogCandidates: false);
+
+    private DecisionOutcome Respond(DecisionInput input, IResponseRandom random, IResponseOutput output, bool catalogCandidates)
     {
         if (input.Subject != Subject) throw new ArgumentException("SubjectOwnerMismatch", nameof(input));
         input.ActiveSustainedKey = sustained.ActiveKey;
         // Decision reserves AttemptTick before output. Re-entry observes this same State immediately.
-        LastOutcome = decision.Run(State, policy, input, random, output);
+        LastOutcome = decision.Run(State, policy, input, random, output, catalogCandidates);
         observedTick = input.Tick;
         checksShared = input.Actions.FirstOrDefault(x => x.Key == LastOutcome.Action)?.CheckShared ?? false;
         return LastOutcome;
@@ -79,11 +82,13 @@ public sealed class ResponseSession
 
     public DecisionOutcome Respond(RuntimeView view, ResponseFrame frame, UsResponsePolicy selectedPolicy,
         IResponseRandom random, IResponseOutput output)
+        => Respond(view, frame, selectedPolicy, random, output, candidates: null);
+
+    internal DecisionOutcome Respond(RuntimeView view, ResponseFrame frame, UsResponsePolicy selectedPolicy,
+        IResponseRandom random, IResponseOutput output, ActionPlan[]? candidates)
     {
         if (frame.Subject != Subject) throw new ArgumentException("SubjectOwnerMismatch", nameof(frame));
-        var candidates = view.Definitions.Actions.Where(action =>
-            (frame.StateOpportunity || action.Condition.RequiredFacts().Contains(frame.EventFact, StringComparer.Ordinal))
-            && (frame.ActionFilter == null || action.Key == frame.ActionFilter)).ToArray();
+        candidates ??= view.Definitions.Candidates(frame.StateOpportunity, frame.EventFact, frame.ActionFilter);
         if (!frame.StateOpportunity && candidates.Length == 0 && frame.Domain != null && frame.Facts != null
             && !string.IsNullOrWhiteSpace(frame.SubjectRole)
             && (frame.Interaction.HasValue || !ResponseDecision.HasAcceptedInteractionFact(frame.Facts))
@@ -101,7 +106,7 @@ public sealed class ResponseSession
         foreach (var action in candidates)
         {
             var effective = view.Configuration.Resolve(frame.Domain, action.Key, BehaviorContract.Defaults(action, selectedPolicy, frame.Domain.Family),
-                view.Definitions.BehaviorSources, frame.AvailableFacts.Contains, action.Condition.RequiredFacts());
+                view.Definitions.BehaviorSources, frame.AvailableFacts.Contains, action.RequiredFacts);
             effectiveActions.Add(action.Key, effective);
             var behavior = effective.Read();
             if (behavior.InteractionIntervalSeconds.HasValue) interactionIntervals[action.Key] = behavior.InteractionIntervalSeconds.Value;
@@ -142,7 +147,7 @@ public sealed class ResponseSession
             BlockedActions = blocked, BlockedActionReasons = reasons, AudioCatalog = view.Audio,
             AudioContext = new Kernel.SelectionContext(domain, "", frame.Age, true, view.Configuration.AllowEggs),
             SoundGate = frame.SoundGate, SourceMode = view.Configuration.SourceMode, SelectedPacks = view.Configuration.IsPackSelected
-        }, random, output);
+        }, random, output, catalogCandidates: true);
     }
 
     public string Review(RuntimeView view, ResponseFrame frame, UsDevelopmentPolicy selectedPolicy, bool force)
@@ -154,7 +159,7 @@ public sealed class ResponseSession
         var action = view.Definitions.Actions.FirstOrDefault(x => x.Key == ActiveAction);
         if (action == null) { Stop("CurrentContractUnavailable"); return LastEndReason; }
         var effective = view.Configuration.Resolve(frame.Domain, action.Key, BehaviorContract.Defaults(action, selectedPolicy, frame.Domain.Family),
-            view.Definitions.BehaviorSources, frame.AvailableFacts.Contains, action.Condition.RequiredFacts());
+            view.Definitions.BehaviorSources, frame.AvailableFacts.Contains, action.RequiredFacts);
         var behavior = effective.Read();
         var active = sustained.ActiveAudio;
         if (active != null && !view.Audio.Authorizes(active,

@@ -113,6 +113,8 @@ public sealed class Condition
     public readonly string Operation;
     public readonly string Fact;
     public IReadOnlyList<Condition> Children { get; }
+    private readonly HashSet<string> requiredFacts = new(StringComparer.Ordinal);
+    internal IReadOnlyList<string> OrderedRequiredFacts { get; }
     public Condition(string operation, string fact = "", params Condition[] children)
     {
         Operation = operation;
@@ -124,7 +126,12 @@ public sealed class Condition
             || operation == "ref" && (string.IsNullOrWhiteSpace(fact) || children.Length != 0))
             throw new ArgumentException("Invalid condition shape");
         Children = Array.AsReadOnly((Condition[])children.Clone());
+        // Keep first occurrence order for diagnostics while using exact membership for routing.
+        IEnumerable<string> keys = operation == "ref" ? new[] { fact } : Children.SelectMany(x => x.OrderedRequiredFacts);
+        OrderedRequiredFacts = Array.AsReadOnly(keys.Where(requiredFacts.Add).ToArray());
     }
+
+    internal bool RequiresFact(string key) => requiredFacts.Contains(key);
 
     public Truth Evaluate(FactSnapshot facts)
     {
@@ -197,6 +204,8 @@ public sealed class ActionPlan
     public readonly int Priority;
     public readonly string BaseAction;
     public readonly Condition Condition;
+    public IReadOnlyList<string> RequiredFacts => Condition.OrderedRequiredFacts;
+    internal bool RequiresFact(string key) => Condition.RequiresFact(key);
     public readonly long Interval;
     public readonly double InteractionIntervalSeconds;
     public readonly bool CheckShared;
@@ -496,6 +505,10 @@ public readonly struct DecisionOutcome
 public sealed class ResponseDecision
 {
     public DecisionOutcome Run(DecisionState state, StatePolicy policy, DecisionInput input, IResponseRandom random, IResponseOutput backend)
+        => Run(state, policy, input, random, backend, catalogCandidates: false);
+
+    internal DecisionOutcome Run(DecisionState state, StatePolicy policy, DecisionInput input, IResponseRandom random, IResponseOutput backend,
+        bool catalogCandidates)
     {
         state.LastGate = "";
         if (input.StateOpportunity && input.Tick < state.NextStateTick)
@@ -541,7 +554,7 @@ public sealed class ResponseDecision
             return Stop(state, policy, input, "", "TickOccupied");
         }
 
-        ActionPlan? action = ChooseAction(input, out string selectionReason, out var diagnostics);
+        ActionPlan? action = ChooseAction(input, catalogCandidates, out string selectionReason, out var diagnostics);
         if (action == null)
         {
             return Stop(state, policy, input, "", selectionReason, diagnostics);
@@ -642,14 +655,14 @@ public sealed class ResponseDecision
             && !double.IsNaN(waitFactor) && !double.IsInfinity(waitFactor) && waitFactor > 0
             && (!state.PhaseActive(policy) || !double.IsNaN(targetSpeedFactor) && !double.IsInfinity(targetSpeedFactor));
 
-    private static ActionPlan? ChooseAction(DecisionInput input, out string reason, out IReadOnlyList<FactDiagnostic> diagnostics)
+    private static ActionPlan? ChooseAction(DecisionInput input, bool catalogCandidates, out string reason, out IReadOnlyList<FactDiagnostic> diagnostics)
     {
         reason = "NoTrueAction";
         var failures = new List<FactDiagnostic>();
         diagnostics = failures.AsReadOnly();
         foreach (var action in input.Actions.OrderByDescending(x => x.Priority).ThenBy(x => x.Key, StringComparer.Ordinal))
         {
-            if (!input.StateOpportunity && !action.Condition.RequiredFacts().Contains(input.EventFact, StringComparer.Ordinal)) continue;
+            if (!catalogCandidates && !input.StateOpportunity && !action.RequiresFact(input.EventFact)) continue;
             Truth result;
             try
             {
@@ -669,7 +682,7 @@ public sealed class ResponseDecision
 
             if (result == Truth.Unknown)
             {
-                foreach (string key in action.Condition.RequiredFacts().Distinct(StringComparer.Ordinal))
+                foreach (string key in action.RequiredFacts)
                 {
                     if (input.Facts.Read(key) == Truth.Unknown && !failures.Any(x => x.Key == key))
                     {

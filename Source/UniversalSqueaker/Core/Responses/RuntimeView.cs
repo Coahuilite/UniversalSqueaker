@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using UniversalSqueaker.Authoring;
 using UniversalSqueaker.Kernel;
 
@@ -43,10 +42,9 @@ public sealed class ResponseFrame
 /// <summary>The same fixed/default/options explanation is used by response, sustained review and readers.</summary>
 public static class BehaviorContract
 {
-    public static bool UsesEat(Condition condition) => condition.Operation == "ref"
-        && (condition.Fact == EatPolicy.Process || condition.Fact == EatPolicy.Execution) || condition.Children.Any(UsesEat);
+    public static bool UsesEat(Condition condition) => condition.RequiresFact(EatPolicy.Process) || condition.RequiresFact(EatPolicy.Execution);
     public static bool ConsumesIngestionResult(ActionPlan action)
-        => action.Condition.RequiredFacts().Contains(EatPolicy.Result, StringComparer.Ordinal);
+        => action.RequiresFact(EatPolicy.Result);
     public static Condition EffectiveCondition(ActionPlan action, BehaviorValues behavior)
     {
         var condition = UsesEat(action.Condition) ? new Condition("all", "", action.Condition, EatConditions.Restriction(

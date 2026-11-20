@@ -74,8 +74,8 @@ public sealed class UsOfflineBehaviorSource : IUsBehaviorPageSource, IUsBehavior
         var plan = actions[action];
         var defaults = BehaviorContract.Defaults(plan, policy);
         var result = race == "" ? configuration.ResolveProfile("Pawn", "", action, defaults, definitions.BehaviorSources,
-            definitions.HasFact, plan.Condition.RequiredFacts()) : configuration.Resolve(new BehaviorDomain("Pawn", "", race, child),
-            action, defaults, definitions.BehaviorSources, definitions.HasFact, plan.Condition.RequiredFacts());
+            definitions.HasFact, plan.RequiredFacts) : configuration.Resolve(new BehaviorDomain("Pawn", "", race, child),
+            action, defaults, definitions.BehaviorSources, definitions.HasFact, plan.RequiredFacts);
         var values = result.Read();
         string invalid = BehaviorContract.InvalidParameters(plan, values);
         if (!result.Paused && invalid != "") result = new EffectiveBehavior(values, true, invalid,

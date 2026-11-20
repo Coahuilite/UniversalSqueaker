@@ -353,7 +353,7 @@ public sealed class DefinitionCatalog
     {
         foreach (var builtIn in BuiltInPawnContracts.Create(workInterval, woundedInterval, fullDevCandidate))
         {
-            foreach (string fact in builtIn.Condition.RequiredFacts())
+            foreach (string fact in builtIn.RequiredFacts)
             {
                 if (!facts.ContainsKey(fact))
                 {
@@ -373,6 +373,10 @@ public sealed class DefinitionCatalog
     }
 
     public ActionPlan[] Actions => actions.Values.ToArray();
+    internal ActionPlan[] Candidates(bool stateOpportunity, string eventFact, string? actionFilter = null)
+        => actions.Values.Where(action => (actionFilter == null || action.Key == actionFilter)
+            && (stateOpportunity || action.RequiresFact(eventFact))).ToArray();
+
     public bool HasAction(string key) => actions.ContainsKey(key);
     public bool TryGetNotificationFact(string actionId, out string factId) => notifications.TryGetValue(actionId, out factId!);
     internal string? KnownAction(string? key) => key != null && actions.TryGetValue(key, out var action) ? action.Key : null;
@@ -500,11 +504,11 @@ public sealed class DefinitionCatalog
                     if (!Resolve(declaration.BaseAction)) throw new ArgumentException("Unavailable parent " + declaration.BaseAction);
                     parent = actions[declaration.BaseAction];
                 }
-                foreach (string fact in declaration.Condition.RequiredFacts())
-                    if (!facts.ContainsKey(fact)) throw new ArgumentException("Missing required fact " + fact);
                 // Inherit fixed conditions only. Routing, priority and mutable configuration are not inherited identities.
                 var condition = parent == null ? declaration.Condition
                     : new Condition("all", "", parent.Condition, declaration.Condition);
+                foreach (string fact in condition.OrderedRequiredFacts)
+                    if (!facts.ContainsKey(fact)) throw new ArgumentException("Missing required fact " + fact);
                 actions.Add(key, new ActionPlan(key, declaration.Priority, condition,
                     declaration.Interval, declaration.CheckShared, declaration.WriteShared, declaration.Chance,
                     declaration.BaseAction, !declaration.TalkingEnabled, sustained: declaration.Sustained,

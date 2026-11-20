@@ -279,13 +279,14 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
 
     internal void Tick(string? eventKey = null, bool activeCommand = false, string? registeredAction = null,
         UsIngestionObservation.Result? ingestionResult = null, string evidence = "", string? notificationFact = null,
-        InteractionOpportunity? interaction = null)
+        InteractionOpportunity? interaction = null, ActionPlan[]? candidates = null)
     {
         if (eventKey != null)
         {
             string fact = EventFactFor(eventKey, notificationFact, ingestionResult != null);
+            candidates ??= catalog.Candidates(false, fact, registeredAction);
             if (ResponseDecision.OpportunityRejection(false, fact, interaction) == null
-                && !SqueakerRuntime.HasEventConsumer(catalog, fact, registeredAction)) return;
+                && candidates.Length == 0) return;
         }
         long now = Find.TickManager.TicksGame;
         if (!state.PhaseInput.HasValue && SqueakerRuntime.PhaseInputFor(pawn) is StatePhaseInput phase)
@@ -304,7 +305,7 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         draws.Clear(); preparedSound = null; lastRequest = null;
         ObserveSlot();
         long previousSchedule = state.ScheduleRevision;
-        LastOutcome = owner.Respond(view, frame, candidate, this, this);
+        LastOutcome = owner.Respond(view, frame, candidate, this, this, candidates);
         lastObservation = now;
         HasEvaluation = true;
         ObservationSequence++;
@@ -611,10 +612,11 @@ public static class SqueakerRuntime
     internal static bool TryProcessDeclaredNotification(Pawn pawn, string actionId)
     {
         if (!catalog.TryGetNotificationFact(actionId, out string fact)) return false;
-        if (!HasEventConsumer(catalog, fact)) return false;
+        var candidates = catalog.Candidates(false, fact);
+        if (candidates.Length == 0) return false;
         var session = SessionFor(pawn);
         if (session == null) return false;
-        session.Tick(actionId, notificationFact: fact, evidence: "DeclaredNotification:" + actionId);
+        session.Tick(actionId, notificationFact: fact, evidence: "DeclaredNotification:" + actionId, candidates: candidates);
         return true;
     }
 
@@ -686,8 +688,8 @@ public static class SqueakerRuntime
         var action = catalog.Actions.First(x => x.Key == actionId);
         var policy = CurrentPolicy;
         var defaults = policy == null ? BehaviorContract.DeclaredDefaults(action) : BehaviorContract.Defaults(action, policy);
-        var effective = race == "" ? configuration.ResolveProfile("Pawn", "", actionId, defaults, catalog.BehaviorSources, ImplementationAvailable, action.Condition.RequiredFacts())
-            : configuration.Resolve(new BehaviorDomain("Pawn", "", race, child), actionId, defaults, catalog.BehaviorSources, ImplementationAvailable, action.Condition.RequiredFacts());
+        var effective = race == "" ? configuration.ResolveProfile("Pawn", "", actionId, defaults, catalog.BehaviorSources, ImplementationAvailable, action.RequiredFacts)
+            : configuration.Resolve(new BehaviorDomain("Pawn", "", race, child), actionId, defaults, catalog.BehaviorSources, ImplementationAvailable, action.RequiredFacts);
         string invalid = BehaviorContract.InvalidParameters(action, effective.Read());
         return !effective.Paused && invalid != "" ? new EffectiveBehavior(effective.Read(), true, invalid,
             effective.Origins.ToDictionary(x => x.Key, x => x.Value, StringComparer.Ordinal), effective.Dependencies) : effective;
@@ -856,8 +858,9 @@ public static class SqueakerRuntime
     internal static void IngestionResult(UsIngestionObservation.Result result)
     {
         // No consumer means no decision, owner allocation, random draw or settlement.
-        if (!HasEventConsumer(catalog, EatPolicy.Result)) return;
-        SessionFor(result.Ingester)?.Tick(EatPolicy.Result, ingestionResult: result);
+        var candidates = catalog.Candidates(false, EatPolicy.Result);
+        if (candidates.Length == 0) return;
+        SessionFor(result.Ingester)?.Tick(EatPolicy.Result, ingestionResult: result, candidates: candidates);
     }
     public static bool TryTick(Pawn pawn)
     {
@@ -883,16 +886,13 @@ public static class SqueakerRuntime
         return true;
     }
 
-    internal static bool HasEventConsumer(DefinitionCatalog definitions, string fact, string? actionFilter = null)
-        => definitions.Actions.Any(action => (actionFilter == null || action.Key == actionFilter)
-            && action.Condition.RequiredFacts().Contains(fact, StringComparer.Ordinal));
-
     internal static bool TryObservedEvent(Pawn pawn, CompSqueaker notifyingComp, string key, SqueakTriggerOrigin origin, SqueakInvocationSource source, string evidence,
         InteractionOpportunity? interaction = null)
     {
         if (!Kernel.BuiltInActionKeys.Contains(key) || !BuiltInPawnContracts.IsEvent(key) || !catalog.HasAction(key)) return false;
         string fact = BuiltInPawnContracts.FactKey(key);
-        if (ResponseDecision.OpportunityRejection(false, fact, interaction) == null && !HasEventConsumer(catalog, fact)) return true;
+        var candidates = catalog.Candidates(false, fact);
+        if (ResponseDecision.OpportunityRejection(false, fact, interaction) == null && candidates.Length == 0) return true;
         notifyingComp.SynchronizePeriodicMembership();
         var session = SessionFor(pawn);
         if (session == null)
@@ -904,7 +904,7 @@ public static class SqueakerRuntime
         if (SqueakerMod.Settings.CaptureBehaviorConfiguration().SystemEnabled && pawn.GetComp<CompSqueaker>().ControlledInvocationAllowed(invocation))
         {
             // Explicit fact consumers, including independent roots/children, share this owner.
-            session.Tick(key, invocation.IsActiveCommand, evidence: evidence, interaction: interaction);
+            session.Tick(key, invocation.IsActiveCommand, evidence: evidence, interaction: interaction, candidates: candidates);
         }
 
         // Only declared contracts reach the owner. Unknown strings never synthesize a default plan.
