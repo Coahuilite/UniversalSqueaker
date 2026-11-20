@@ -88,10 +88,12 @@ public sealed class ResponseSession
         IResponseRandom random, IResponseOutput output, ActionPlan[]? candidates)
     {
         if (frame.Subject != Subject) throw new ArgumentException("SubjectOwnerMismatch", nameof(frame));
+        var domain = frame.Domain ?? throw new ArgumentException("Response frame requires a domain", nameof(frame));
+        var facts = frame.Facts ?? throw new ArgumentException("Response frame requires a fact snapshot", nameof(frame));
         candidates ??= view.Definitions.Candidates(frame.StateOpportunity, frame.EventFact, frame.ActionFilter);
-        if (!frame.StateOpportunity && candidates.Length == 0 && frame.Domain != null && frame.Facts != null
+        if (!frame.StateOpportunity && candidates.Length == 0
             && !string.IsNullOrWhiteSpace(frame.SubjectRole)
-            && (frame.Interaction.HasValue || !ResponseDecision.HasAcceptedInteractionFact(frame.Facts))
+            && (frame.Interaction.HasValue || !ResponseDecision.HasAcceptedInteractionFact(facts))
             && ResponseDecision.OpportunityRejection(false, frame.EventFact, frame.Interaction) == null
             && ResponseDecision.ValidRhythm(State, policy, view.Configuration.Activity,
                 selectedPolicy.StateWaitFactor * frame.StateWaitFactor, frame.TargetSpeedFactor))
@@ -106,7 +108,7 @@ public sealed class ResponseSession
         effectiveActions.Clear();
         foreach (var action in candidates)
         {
-            var effective = view.Configuration.Resolve(frame.Domain, action.Key, BehaviorContract.Defaults(action, selectedPolicy, frame.Domain.Family),
+            var effective = view.Configuration.Resolve(domain, action.Key, BehaviorContract.Defaults(action, selectedPolicy, domain.Family),
                 view.Definitions.BehaviorSources, frame.AvailableFacts.Contains, action.RequiredFacts);
             effectiveActions.Add(action.Key, effective);
             var behavior = effective.Read();
@@ -121,7 +123,7 @@ public sealed class ResponseSession
             else
             {
                 // Only a source mismatch may let another action compete; configuration failures still block after selection.
-                string? sourceRejection = action.Key == CoreActions.Equip ? selectedPolicy.EquipSourceRejection(frame.Facts) : null;
+                string? sourceRejection = action.Key == CoreActions.Equip ? selectedPolicy.EquipSourceRejection(facts) : null;
                 if (sourceRejection == null && !BehaviorContract.MatchesCommandScope(behavior, frame))
                     sourceRejection = "ActionOrScopeRejected";
                 if (sourceRejection != null)
@@ -130,25 +132,24 @@ public sealed class ResponseSession
             plans.Add(new ActionPlan(action.Key, action.Priority, BehaviorContract.EffectiveCondition(action, behavior),
                 behavior.SimulationIntervalTicks ?? action.Interval, selectedPolicy.ChecksShared(action), action.WriteShared,
                 frame.StateOpportunity ? action.Chance : action.Chance * selectedPolicy.EventProbability, action.BaseAction,
-                frame.Domain.Family != "Pawn" || (behavior.TalkingEnabled.HasValue ? !behavior.TalkingEnabled.Value : action.SkipTalking),
+                domain.Family != "Pawn" || (behavior.TalkingEnabled.HasValue ? !behavior.TalkingEnabled.Value : action.SkipTalking),
                 behavior.Volume ?? 1, behavior.Pitch ?? 1, action.Sustained, action.RequiresVocal, action.SubjectRole, action.Scope));
-            modulation.Add(action.Key, ResponseModulation.Resolve(frame.Subject, behavior, frame.NumericFacts, view.Definitions.Responses, frame.Facts.Ingestion));
+            modulation.Add(action.Key, ResponseModulation.Resolve(frame.Subject, behavior, frame.NumericFacts, view.Definitions.Responses, facts.Ingestion));
         }
-        var domain = frame.Domain.Identity;
         return Respond(new DecisionInput
         {
-            Subject = frame.Subject, Domain = frame.Domain.Target, ChildDomain = frame.Domain.Child,
-            Family = frame.Domain.Family == "Pawn" ? SubjectFamily.PawnRace : SubjectFamily.NonPawn,
-            TargetNamespace = frame.Domain.Namespace, SubjectRole = frame.SubjectRole, Tick = frame.Tick,
+            Subject = frame.Subject, Domain = domain.Target, ChildDomain = domain.Child,
+            Family = domain.Family == "Pawn" ? SubjectFamily.PawnRace : SubjectFamily.NonPawn,
+            TargetNamespace = domain.Namespace, SubjectRole = frame.SubjectRole, Tick = frame.Tick,
             StateOpportunity = frame.StateOpportunity, Eligible = frame.Eligible, Interaction = frame.Interaction,
             EventFact = frame.EventFact,
             InteractionIntervals = interactionIntervals,
             HasVocalOrgans = frame.HasVocalOrgans, TalkingChance = frame.TalkingChance,
             Activity = view.Configuration.Activity, StateWaitFactor = selectedPolicy.StateWaitFactor * frame.StateWaitFactor,
             TargetSpeedFactor = frame.TargetSpeedFactor,
-            Facts = frame.Facts, Actions = plans.ToArray(), ActionModulation = modulation,
+            Facts = facts, Actions = plans.ToArray(), ActionModulation = modulation,
             BlockedActions = blocked, BlockedActionReasons = reasons, CandidateSourceRejections = sourceRejections, AudioCatalog = view.Audio,
-            AudioContext = new Kernel.SelectionContext(domain, "", frame.Age, true, view.Configuration.AllowEggs),
+            AudioContext = new Kernel.SelectionContext(domain.Identity, "", frame.Age, true, view.Configuration.AllowEggs),
             SoundGate = frame.SoundGate, SourceMode = view.Configuration.SourceMode, SelectedPacks = view.Configuration.IsPackSelected
         }, random, output, catalogCandidates: true);
     }

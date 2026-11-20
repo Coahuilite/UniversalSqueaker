@@ -11,6 +11,6 @@ public partial class CompSqueaker
     internal void NotifyObservedByKey(string actionKey, SqueakTriggerOrigin origin, SqueakInvocationSource source, string evidence,
         Responses.InteractionOpportunity? interaction = null)
     {
-        SqueakerRuntime.TryObservedEvent(Pawn, this, actionKey, origin, source, evidence, interaction);
+        SqueakerRuntime.TryObservedEvent(Pawn, SynchronizePeriodicMembership, actionKey, origin, source, evidence, interaction);
     }
 }

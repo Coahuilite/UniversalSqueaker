@@ -886,14 +886,14 @@ public static class SqueakerRuntime
         return true;
     }
 
-    internal static bool TryObservedEvent(Pawn pawn, CompSqueaker notifyingComp, string key, SqueakTriggerOrigin origin, SqueakInvocationSource source, string evidence,
+    internal static bool TryObservedEvent(Pawn pawn, Action synchronizeMembership, string key, SqueakTriggerOrigin origin, SqueakInvocationSource source, string evidence,
         InteractionOpportunity? interaction = null)
     {
         if (!Kernel.BuiltInActionKeys.Contains(key) || !BuiltInPawnContracts.IsEvent(key) || !catalog.HasAction(key)) return false;
         string fact = BuiltInPawnContracts.FactKey(key);
         var candidates = catalog.Candidates(false, fact);
         if (ResponseDecision.OpportunityRejection(false, fact, interaction) == null && candidates.Length == 0) return true;
-        notifyingComp.SynchronizePeriodicMembership();
+        synchronizeMembership();
         var session = SessionFor(pawn);
         if (session == null)
         {
