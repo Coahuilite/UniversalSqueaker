@@ -308,6 +308,7 @@
   <US.Tuning.Scope.Joy.Any>Joy occurrence</US.Tuning.Scope.Joy.Any>
   <US.Tuning.Scope.Death.Any>Death event</US.Tuning.Scope.Death.Any>
   <US.Tuning.Scope.Attack.Any>Any eligible Core attack</US.Tuning.Scope.Attack.Any>
+  <US.Tuning.Scope.Equip.Any>Any equipment added</US.Tuning.Scope.Equip.Any>
   <US.Tuning.Scope.Work.Any>Any work job</US.Tuning.Scope.Work.Any>
   <US.Tuning.Scope.MentalBreak.Any>Mental-break event</US.Tuning.Scope.MentalBreak.Any>
   <US.Tuning.Scope.Draft.Command>Draft command</US.Tuning.Scope.Draft.Command>

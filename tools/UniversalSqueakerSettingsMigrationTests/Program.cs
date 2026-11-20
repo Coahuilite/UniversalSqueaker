@@ -57,9 +57,12 @@ internal static partial class Program
             "one ApplyToRuntime publishes one captured configuration revision, not two", ref failures);
         settings.SetActionTuningScope(CoreActions.Equip, "R1", "", BehaviorScope.AnyOccurrence);
         settings.SetActionTuningScope(CoreActions.Work, "R1", "", BehaviorScope.AnyOccurrence);
-        Check(settings.ReadPlayerActionOverride(CoreActions.Equip, "R1", "").Scope == BehaviorScope.ActiveCommand
-            && settings.ReadPlayerActionOverride(CoreActions.Work, "R1", "").Scope == BehaviorScope.AnyOccurrence,
-            "settings normalize command-only Equip but preserve supported Any Work through canonical contracts", ref failures);
+        Check(settings.ReadPlayerActionOverride(CoreActions.Equip, "R1", "").Scope == BehaviorScope.AnyOccurrence
+            && settings.ReadPlayerActionOverride(CoreActions.Work, "R1", "").Scope == BehaviorScope.AnyOccurrence
+            && Authoring.BuiltInPawnContracts.NormalizeScope(CoreActions.Equip, BehaviorScope.ActiveCommand) == BehaviorScope.ActiveCommand
+            && Authoring.BuiltInPawnContracts.NormalizeScope(CoreActions.Draft, BehaviorScope.AnyOccurrence) == BehaviorScope.ActiveCommand
+            && Authoring.BuiltInPawnContracts.NormalizeScope(CoreActions.Undraft, BehaviorScope.AnyOccurrence) == BehaviorScope.ActiveCommand,
+            "settings preserve supported Any Equip and Work; the canonical contract keeps Equip Command and normalizes Draft/Undraft to Command", ref failures);
     }
     private static void Scenario(string name) => Console.WriteLine("Scenario " + name);
     private static void Check(bool value, string name, ref int errors)

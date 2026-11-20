@@ -25,7 +25,7 @@
 | Work | 720游戏tick | 是 | AnyOccurrence |
 | Wounded | 216游戏tick | 是 | AnyOccurrence |
 | Attack | 216游戏tick | 是 | AnyOccurrence |
-| Equip | 216游戏tick | 是 | ActiveCommand＋PlayerCoreEquip |
+| Equip | 216游戏tick | 是 | AnyOccurrence |
 | Select | 0.3真实秒 | 否 | AnyOccurrence；三项资格见ACT-Select |
 | Draft | 0.6真实秒 | 否 | ActiveCommand |
 | Undraft | 0.6真实秒 | 否 | ActiveCommand |
@@ -33,6 +33,8 @@
 | MentalBreak | 0游戏tick | 否 | AnyOccurrence |
 
 全部官方动作WRITE共享H，包括免CHECK的五项；默认OneShot。总序为Death>Wounded>MentalBreak>Attack>Draft>Undraft>Equip>Select>Sleep>Eat>Social>Joy>Move>Work>Call。Select无隐藏器官／Talking门；Death只免Talking仍查器官；其余保器官／Talking。状态chance=1、所有事件p_base=1，无额外概率豁免。
+
+已有显式有效的Equip ActiveCommand偏好继续生效。未设或选择Auto时继承适用层；没有显式覆盖才用普通AnyOccurrence。
 #### Scenario: 死亡动作间隔为零
 - **WHEN** Death自己的I已满足
 - **THEN** 仍须真实事实、器官、模拟槽、音源和输出资格；I0不等无条件必响
@@ -48,7 +50,7 @@ A SHALL为有限正数，1中性，不夹断大值，0不是禁用。状态W只�
 - **THEN** 已排等待和硬保护不变，下一排程／事件才用新A；输出区域／全局恢复A为1
 
 ### Requirement: POL-04 Dev是显式进程输入
-Dev策略 SHALL保DevMode要求和进程一次不同策略选择；同引用幂等，可对已有owner原位换后续输入，不清保护、占额、W或重新错峰。高频W20/H40/I120不成为普通默认。未选明确Equip资格仍Unselected，不暗放开。
+Dev策略 SHALL保DevMode要求和进程一次不同策略选择；同引用幂等，可对已有owner原位换后续输入，不清保护、占额、W或重新错峰。高频W20/H40/I120不成为普通默认。显式Dev的Equip仍须选择PlayerCoreEquip并满足PlayerEquipCommand；Unselected不参与同tick候选竞争。普通AnyOccurrence不替显式Dev选择资格。
 #### Scenario: 普通owner存在后选择Dev
 - **WHEN** 合法显式Dev选择作用于已有owner
 - **THEN** owner身份与原期限保持，活动Sustained于原维护点复核，OneShot自然尾；地图释放不卸载进程输入

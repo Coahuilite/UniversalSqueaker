@@ -22,14 +22,14 @@ public static class BuiltInPawnContracts
     // same definition; presentation labels cannot change a saved value or runtime default.
     public static ActionScopeSupport SupportedScopes(string key) => key switch
     {
-        CoreActions.Draft or CoreActions.Undraft or CoreActions.Equip => ActionScopeSupport.ActiveCommand,
-        CoreActions.Attack or CoreActions.Work => ActionScopeSupport.AnyOccurrence | ActionScopeSupport.ActiveCommand,
+        CoreActions.Draft or CoreActions.Undraft => ActionScopeSupport.ActiveCommand,
+        CoreActions.Attack or CoreActions.Work or CoreActions.Equip => ActionScopeSupport.AnyOccurrence | ActionScopeSupport.ActiveCommand,
         _ when Kernel.BuiltInActionKeys.Contains(key) => ActionScopeSupport.AnyOccurrence,
         _ => throw new ArgumentException("NoOfficialScopeContract:" + key, nameof(key))
     };
 
     // Retained declaration/Dev default. Ordinary runtime inputs can supply another supported scope.
-    public static BehaviorScope DefaultScope(string key) => key == CoreActions.Work
+    public static BehaviorScope DefaultScope(string key) => key == CoreActions.Work || key == CoreActions.Equip
         || SupportedScopes(key) == ActionScopeSupport.ActiveCommand ? BehaviorScope.ActiveCommand : BehaviorScope.AnyOccurrence;
 
     public static BehaviorScope NormalizeScope(string key, BehaviorScope scope)

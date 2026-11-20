@@ -80,7 +80,7 @@ SelectInternal与PlaySelectionSoundFor共同实现一个观察能力。仅发现
 | Death／us.core/DeathEvent | DyingSubject；4871 Pawn.Kill prefix进入，SetDead／DeSpawn在其后 | 不是死亡完成或任意Destroy／消耗；异常不倒推prefix完成。缺方法隔离，不造尸体／凶手主体 | Death；DcNativeTests检查请求在Kill体前，离图清理owner |
 | Attack／us.core/AttackEvent | Attacker；4871显式近战／发射／束流喷射／点火／明确轰击根 | 近战成对scope＋实际挥击marker，正常返回可false；早退false无marker不成立。其他根按已核true含义。工具／跳跃／支援／任意生成排除，完整清单见导读；普通支持集，逐项原生未签 | Attack及明确执行根；DcNativeTests包装单通知、false早退／挥击、throw、工具／NonPawn与未激活反例 |
 | Move／us.core/MoveState | SelfMover；自己Pawn.pather.Moving，当前状态采样 | pather缺失Unknown；未动False。被搬运位移、世界旅行不算；无按位置差猜测 | Move；DcNativeTests自身移动／被动未动、Sustained失效 |
-| Equip／us.core/EquipEvent | EquipmentWearer＋实际eq；4871 tracker.Notify_EquipmentAdded正常返回，eq仍在该equipment列表 | 失败／throw／非成员不发布；非服装、卸下、库存拾取。关系事实与显式PlayerCoreEquip回应资格分开，缺目标隔离 | Equip普通／显式Dev合法资格及独立关系根；DcNativeTests添加／失败／已移除、未选资格、准确主体／物品 |
+| Equip／us.core/EquipEvent | EquipmentWearer＋实际eq；4871 tracker.Notify_EquipmentAdded正常返回，wearer已Spawned且在当前地图，eq仍在该equipment列表 | 失败／throw／非成员不发布；非服装、卸下、库存拾取。普通AnyOccurrence不要求命令；显式Dev PlayerCoreEquip资格独立，缺目标隔离 | Equip普通／显式Dev合法资格及独立关系根；既有DcNativeTests覆盖添加／失败／已移除、未选资格、准确主体／物品，不代签普通非玩家装备的原生行为 |
 | Call／us.core/CallState | IdlePawn；4871 Pawn_MindState.IsIdle＋!pather.Moving＋Wait/Wait_Wander准确Job | 缺mindState/pather Unknown；Wait_Combat／其他Job False，不是排除所有别包后的兜底。IsIdle的原版Downed／Spawned条件仅属该事实 | Call；DcNativeTests正向Wait两种及战斗等待反例，S3PawnFactTests保未知Job不落Call |
 | Eat／us.core/IngestionProcess | ActualIngester；4871 Ingest自身或FoodFeedPatient.Deliveree，过程／阶段／属性／结果分列上表 | Whole/Any/Any不要求未选可选事实；精确Unknown不宽化。结果事件仅显式Result合同消费，无消费者不建owner | Eat、InjuredEat、AfterIngestion；DbEatTests127、DbResultRoutingTests68及缺Chewfixture |
 | Sleep／us.core/SleepState | Sleeper；当前JobDriver.asleep，4871 JobDriver字段／RestUtility相互区分 | driver缺失Unknown、未睡False；姿势／Job名称／!Awake不足为据。不是所有第三方睡眠系统 | Sleep；DcNativeTests清醒／睡眠及被喂重叠正确角色 |
@@ -93,10 +93,10 @@ SelectInternal与PlaySelectionSoundFor共同实现一个观察能力。仅发现
 
 ### 参数／共享事实的准确依赖
 
-- PlayerControlled：Pawn.IsPlayerControlled；ActiveCommand：当前Job.playerForced且玩家可控。状态捕获为所有完整ActionId带真实命令来源，不只识别Work尾名；事件由实际调用来源传入。scope=ActiveCommand是额外回应资格，不修改事实本体。
+- PlayerControlled：Pawn.IsPlayerControlled；ActiveCommand：当前Job.playerForced且玩家可控。状态捕获不按动作尾名猜测；Attack事件仅在玩家可控且playerForced时标记主动命令，Equip还须准确Equip Job。其他合法Attack／Equip仍发布发生事实；scope=ActiveCommand只限制回应。
 - Awake：4871 RestUtility.Awake先查health.capacities.CanBeAwake，再在有当前Job/driver时取!driver.asleep，否则true。health缺失Unknown，不把“缺jobs”额外规定为Unknown。NotDowned：health存在时!Pawn.Downed，否则Unknown。只在有效Select参数true时成为所选必需依赖；false／缺省不适用扩展不会借其缺口暂停。
 - Responsive保留供已有明确作者扩展使用，不再作为官方Select三项合并开关。HasCurrentInjury为当前Hediff_Injury且Severity>0，含仍存在伤疤；不从Wounded事件取值。
-- PlayerEquipCommand：玩家可控且当前准确JobDefOf.Equip/playerForced；仅所选Equip资格候选消费，原tracker关系通知不因该政策被预过滤。
+- PlayerEquipCommand：玩家可控且当前准确JobDefOf.Equip/playerForced；内置Equip仅在显式Dev PlayerCoreEquip资格检查时消费该事实，原tracker关系通知不因该政策被预过滤。
 - 年龄／心情数值取当前Pawn life stage与mood need；缺数据按响应的显式required/optional规则，不由声音名字决定，也不把任意MentalState分类Break。未启用响应恒等，不因退休两专属包装删除他包仍需的共同事实。
 
 ### 版本与覆盖缺口的实际影响

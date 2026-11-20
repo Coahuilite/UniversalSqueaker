@@ -20,10 +20,11 @@ public partial class CompSqueaker
             drafted ? SqueakTriggerOrigin.Draft : SqueakTriggerOrigin.Undraft, SqueakInvocationSource.ActiveCommand,
             "DraftGizmo:Changed:" + !drafted + "->" + drafted, opportunity);
     internal void Notify_Attack(string mechanism = "CallerSupplied") => NotifyExternal(CoreActions.Attack,
-        SqueakTriggerOrigin.Attack, Pawn.CurJob?.playerForced == true ? SqueakInvocationSource.ActiveCommand : SqueakInvocationSource.StateEvent,
+        SqueakTriggerOrigin.Attack, Pawn.IsPlayerControlled && Pawn.CurJob?.playerForced == true
+            ? SqueakInvocationSource.ActiveCommand : SqueakInvocationSource.StateEvent,
         "AttackExecution:" + mechanism);
     internal void Notify_Equip(ThingWithComps equipment) => NotifyExternal(CoreActions.Equip,
-        SqueakTriggerOrigin.Equip, Pawn.CurJob?.playerForced == true && Pawn.CurJob.def == JobDefOf.Equip
+        SqueakTriggerOrigin.Equip, Pawn.IsPlayerControlled && Pawn.CurJob?.playerForced == true && Pawn.CurJob.def == JobDefOf.Equip
             ? SqueakInvocationSource.ActiveCommand : SqueakInvocationSource.StateEvent,
         "Pawn_EquipmentTracker.Notify_EquipmentAdded:Returned,wearer=" + Pawn.ThingID + ",item=" + equipment.ThingID);
     internal void Notify_MentalBreak(string mechanism = "CallerSupplied") => NotifyExternal(CoreActions.MentalBreak, SqueakTriggerOrigin.MentalBreak,

@@ -225,7 +225,7 @@ public partial class GameSettings : ModSettings
         }
 
         BehaviorScope effective = scope.Value;
-        // 内置键按 SupportedScopes 归一（Draft/Undraft/Equip 仅支持 ActiveCommand），避免写入运行时永远不匹配的作用域。
+        // 按内置合同归一作用域：Draft/Undraft 仅支持 ActiveCommand，Equip 支持任意发生或仅主动命令。
         if (Kernel.BuiltInActionKeys.Contains(actionKey))
             effective = Authoring.BuiltInPawnContracts.NormalizeScope(actionKey, effective);
 

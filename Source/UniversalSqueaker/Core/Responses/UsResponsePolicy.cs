@@ -11,7 +11,6 @@ namespace UniversalSqueaker;
 public sealed class UsResponsePolicy
 {
     internal readonly StatePolicy State;
-    internal readonly UsEquipQualification EquipQualification;
     internal readonly long InitialSpread;
     internal readonly double EventProbability, StateWaitFactor;
     internal readonly bool UsesNativeRhythm;
@@ -22,7 +21,6 @@ public sealed class UsResponsePolicy
 
     /// <summary>Ordinary Release defaults, folded before explicit author and player values.</summary>
     internal static UsResponsePolicy CreateOrdinary() => new(new StatePolicy(216, 600, StatePhasePolicy.Ordinary), 600,
-        UsEquipQualification.PlayerCoreEquip,
         new Dictionary<string, long>(StringComparer.Ordinal)
         {
             [CoreActions.Eat] = 144, [CoreActions.Call] = 900, [CoreActions.Move] = 504,
@@ -35,7 +33,7 @@ public sealed class UsResponsePolicy
         {
             [CoreActions.Work] = BehaviorScope.AnyOccurrence,
             [CoreActions.Attack] = BehaviorScope.AnyOccurrence,
-            [CoreActions.Equip] = BehaviorScope.ActiveCommand
+            [CoreActions.Equip] = BehaviorScope.AnyOccurrence
         },
         new[] { CoreActions.Select, CoreActions.Draft, CoreActions.Undraft, CoreActions.Death, CoreActions.MentalBreak });
 
@@ -43,7 +41,6 @@ public sealed class UsResponsePolicy
     {
         this.development = development;
         State = development.State;
-        EquipQualification = development.EquipQualification;
         InitialSpread = development.InitialSpread;
         EventProbability = development.EventProbability;
         StateWaitFactor = development.StateWaitFactor;
@@ -52,24 +49,31 @@ public sealed class UsResponsePolicy
         sharedExemptions = new HashSet<string>(StringComparer.Ordinal);
     }
 
-    internal UsResponsePolicy(StatePolicy state, long initialSpread, UsEquipQualification equip,
+    internal UsResponsePolicy(StatePolicy state, long initialSpread,
         IReadOnlyDictionary<string, long> intervals, IReadOnlyDictionary<string, BehaviorScope> scopes,
         IEnumerable<string> sharedExemptions)
     {
         State = state ?? throw new ArgumentNullException(nameof(state));
-        if (initialSpread < 0 || !Enum.IsDefined(typeof(UsEquipQualification), equip))
+        if (initialSpread < 0)
             throw new ArgumentException("Invalid ordinary runtime inputs");
         foreach (string key in BuiltInPawnContracts.CandidateOrder)
             if (!intervals.TryGetValue(key, out long interval) || interval < 0)
                 throw new ArgumentException("OrdinaryActionIntervalRequired:" + key, nameof(intervals));
         InitialSpread = initialSpread;
-        EquipQualification = equip;
         this.intervals = intervals.ToDictionary(x => x.Key, x => x.Value, StringComparer.Ordinal);
         this.scopes = scopes.ToDictionary(x => x.Key, x => x.Value, StringComparer.Ordinal);
         this.sharedExemptions = new HashSet<string>(sharedExemptions, StringComparer.Ordinal);
         EventProbability = StateWaitFactor = 1;
         UsesNativeRhythm = true;
     }
+
+    internal string? EquipSourceRejection(FactSnapshot facts) => development?.EquipQualification switch
+    {
+        UsEquipQualification.Unselected => "EquipQualificationRequired",
+        UsEquipQualification.PlayerCoreEquip when facts.Read("us.core/PlayerEquipCommand") != Truth.True
+            => "ExplicitPlayerCoreEquipQualification",
+        _ => null
+    };
 
     internal BehaviorValues Defaults(ActionPlan action) => Defaults(action, "Pawn");
 

@@ -302,6 +302,7 @@
   <US.Tuning.Scope.Joy.Any>娱乐时发生</US.Tuning.Scope.Joy.Any>
   <US.Tuning.Scope.Death.Any>死亡事件</US.Tuning.Scope.Death.Any>
   <US.Tuning.Scope.Attack.Any>任意符合资格的 Core 攻击</US.Tuning.Scope.Attack.Any>
+  <US.Tuning.Scope.Equip.Any>任意装备加入</US.Tuning.Scope.Equip.Any>
   <US.Tuning.Scope.Work.Any>任意工作任务</US.Tuning.Scope.Work.Any>
   <US.Tuning.Scope.MentalBreak.Any>精神崩溃事件</US.Tuning.Scope.MentalBreak.Any>
   <US.Tuning.Scope.Draft.Command>玩家征召指令</US.Tuning.Scope.Draft.Command>

@@ -101,6 +101,7 @@ public sealed class ResponseSession
         var modulation = new Dictionary<string, ModulationPlan>(StringComparer.Ordinal);
         var blocked = new HashSet<string>(StringComparer.Ordinal);
         var reasons = new Dictionary<string, string>(StringComparer.Ordinal);
+        Dictionary<string, string>? sourceRejections = null;
         var interactionIntervals = new Dictionary<string, double>(StringComparer.Ordinal);
         effectiveActions.Clear();
         foreach (var action in candidates)
@@ -111,18 +112,20 @@ public sealed class ResponseSession
             var behavior = effective.Read();
             if (behavior.InteractionIntervalSeconds.HasValue) interactionIntervals[action.Key] = behavior.InteractionIntervalSeconds.Value;
             string invalid = BehaviorContract.InvalidParameters(action, behavior);
-            if (!BehaviorContract.Authorized(view.Configuration, effective, behavior, frame) || invalid != "")
+            if (!BehaviorContract.ConfigurationAllows(view.Configuration, effective, behavior) || invalid != "")
             {
                 blocked.Add(action.Key);
                 if (effective.Paused) reasons[action.Key] = effective.Failure;
                 else if (invalid != "") reasons[action.Key] = invalid;
             }
-            if (action.Key == CoreActions.Equip && (selectedPolicy.EquipQualification == UsEquipQualification.Unselected
-                || frame.Facts.Read("us.core/PlayerEquipCommand") != Truth.True))
+            else
             {
-                blocked.Add(action.Key);
-                reasons[action.Key] = selectedPolicy.EquipQualification == UsEquipQualification.Unselected
-                    ? "EquipQualificationRequired" : "ExplicitPlayerCoreEquipQualification";
+                // Only a source mismatch may let another action compete; configuration failures still block after selection.
+                string? sourceRejection = action.Key == CoreActions.Equip ? selectedPolicy.EquipSourceRejection(frame.Facts) : null;
+                if (sourceRejection == null && !BehaviorContract.MatchesCommandScope(behavior, frame))
+                    sourceRejection = "ActionOrScopeRejected";
+                if (sourceRejection != null)
+                    (sourceRejections ??= new Dictionary<string, string>(StringComparer.Ordinal)).Add(action.Key, sourceRejection);
             }
             plans.Add(new ActionPlan(action.Key, action.Priority, BehaviorContract.EffectiveCondition(action, behavior),
                 behavior.SimulationIntervalTicks ?? action.Interval, selectedPolicy.ChecksShared(action), action.WriteShared,
@@ -144,7 +147,7 @@ public sealed class ResponseSession
             Activity = view.Configuration.Activity, StateWaitFactor = selectedPolicy.StateWaitFactor * frame.StateWaitFactor,
             TargetSpeedFactor = frame.TargetSpeedFactor,
             Facts = frame.Facts, Actions = plans.ToArray(), ActionModulation = modulation,
-            BlockedActions = blocked, BlockedActionReasons = reasons, AudioCatalog = view.Audio,
+            BlockedActions = blocked, BlockedActionReasons = reasons, CandidateSourceRejections = sourceRejections, AudioCatalog = view.Audio,
             AudioContext = new Kernel.SelectionContext(domain, "", frame.Age, true, view.Configuration.AllowEggs),
             SoundGate = frame.SoundGate, SourceMode = view.Configuration.SourceMode, SelectedPacks = view.Configuration.IsPackSelected
         }, random, output, catalogCandidates: true);

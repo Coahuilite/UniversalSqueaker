@@ -93,6 +93,11 @@ public static class BehaviorContract
                 ? "SelectParametersRequireSelectionContract" : "";
     }
     public static bool Authorized(BehaviorConfiguration configuration, EffectiveBehavior effective, BehaviorValues behavior, ResponseFrame frame)
-        => configuration.SystemEnabled && !effective.Paused && behavior.Enabled != false && behavior.Scope != BehaviorScope.Disabled
-            && (behavior.Scope != BehaviorScope.ActiveCommand || frame.ActiveCommand && frame.Facts.Read("us.core/PlayerControlled") == Truth.True);
+        => ConfigurationAllows(configuration, effective, behavior) && MatchesCommandScope(behavior, frame);
+
+    internal static bool ConfigurationAllows(BehaviorConfiguration configuration, EffectiveBehavior effective, BehaviorValues behavior)
+        => configuration.SystemEnabled && !effective.Paused && behavior.Enabled != false && behavior.Scope != BehaviorScope.Disabled;
+
+    internal static bool MatchesCommandScope(BehaviorValues behavior, ResponseFrame frame)
+        => behavior.Scope != BehaviorScope.ActiveCommand || frame.ActiveCommand && frame.Facts.Read("us.core/PlayerControlled") == Truth.True;
 }

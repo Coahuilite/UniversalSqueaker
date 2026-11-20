@@ -6,7 +6,7 @@
 
 ## Requirements
 ### Requirement: ACT-Common 固定条件和参数独立
-仅True SHALL可入候选。enabled／scope／合法间隔／局部volume／pitch与显式响应可由作者后玩家逐字段覆盖，不得删固定条件或制造原生事实。子动作的配置、优先、声音及形态独立；失败不补其他动作。所有动作OneShot自然尾，Sustained按所选真实依据维护，瞬时事件不自动成为永久状态。官方支持scope：Draft／Undraft／Equip仅ActiveCommand；Attack／Work支持AnyOccurrence和ActiveCommand；其余AnyOccurrence，所有动作可Disabled。ActiveCommand另需真实playerForced且玩家可控，不由标签造命令。
+固定条件仅True SHALL可入候选；命令来源不符或显式Dev未选择Equip资格的动作不参加同tick竞争，保留拒绝诊断。若无合格候选，不占模拟尝试槽、不抽随机、不返回播放收据。enabled／scope／合法间隔／局部volume／pitch与显式响应可由作者后玩家逐字段覆盖，不得删固定条件或制造原生事实。子动作的配置、优先、声音及形态独立；中选后的Disabled、无效参数、缺音或输出拒绝等失败不让位给其他动作。所有动作OneShot自然尾，Sustained按所选真实依据维护，瞬时事件不自动成为永久状态。Draft／Undraft仅ActiveCommand；Attack／Work／Equip支持AnyOccurrence和ActiveCommand；其余AnyOccurrence，所有动作可Disabled。ActiveCommand另需玩家可控和对应动作的真实命令来源，不由标签造命令。
 #### Scenario: 独立子合同与父合同共用声音
 - **WHEN** InjuredSelect显式映射同AudioId
 - **THEN** 保自己的完整键、优先、配置及保护，不因缺音回父动作
@@ -43,10 +43,10 @@ Move SHALL来自本主体自己的pather.Moving；缺pather为Unknown，被搬�
 - **THEN** 不成立Move；停止自身移动只停止新起播，已有OneShot自然尾
 
 ### Requirement: ACT-Equip 装备关系
-Equip SHALL在装备tracker正常加入且实际equipment成员关系仍成立时，归实际EquipmentWearer及物品；不把穿衣、卸下或库存拾取算该事件。PlayerCoreEquip是显式回应资格，不预先篡改关系事实。
+Equip SHALL在装备tracker正常返回、实际EquipmentWearer已Spawned且在当前地图、物品仍在该tracker的equipment列表时，归实际wearer及物品；不把穿衣、卸下或库存拾取算该事件。普通缺省AnyOccurrence不要求玩家命令；ActiveCommand要求玩家可控、playerForced及准确Equip Job。PlayerCoreEquip只约束显式Dev回应，不修改关系事实。
 #### Scenario: 正常返回前物品已移除
 - **WHEN** 最终eq不在实际wearer的equipment中
-- **THEN** 不发布成功加入；普通资格仍另查玩家控制、playerForced及准确Equip Job
+- **THEN** 不发布成功加入，不因普通AnyOccurrence放宽关系边界
 
 ### Requirement: ACT-Call 正向闲置等待
 Call SHALL要求IsIdle、自己未移动及准确Wait／Wait_Wander，不以“无别动作”兜底。IsIdle内的原生Spawned／未倒地条件只属该事实。

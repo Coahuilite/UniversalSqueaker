@@ -53,7 +53,7 @@ public static class ActionScopeRules
     {
         CoreActions.Call, CoreActions.Eat, CoreActions.Sleep, CoreActions.Wounded, CoreActions.Select,
         CoreActions.Move, CoreActions.Social, CoreActions.Joy, CoreActions.Death, CoreActions.Attack,
-        CoreActions.Work, CoreActions.MentalBreak,
+        CoreActions.Work, CoreActions.MentalBreak, CoreActions.Equip,
     };
 
     /// <summary>SR's per-action "player command" captions (US.Tuning.Scope.&lt;Action&gt;.Command).</summary>

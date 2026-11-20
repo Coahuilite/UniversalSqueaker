@@ -469,6 +469,7 @@ public sealed class DecisionInput
     public bool Eligible = true;
     public ISet<string> BlockedActions = new HashSet<string>(StringComparer.Ordinal);
     public IDictionary<string, string> BlockedActionReasons = new Dictionary<string, string>(StringComparer.Ordinal);
+    internal IReadOnlyDictionary<string, string>? CandidateSourceRejections;
     public bool HasVocalOrgans = true;
     public double TalkingChance = 1;
     public FactSnapshot Facts = new(Array.Empty<KeyValuePair<string, Truth>>());
@@ -554,10 +555,10 @@ public sealed class ResponseDecision
             return Stop(state, policy, input, "", "TickOccupied");
         }
 
-        ActionPlan? action = ChooseAction(input, catalogCandidates, out string selectionReason, out var diagnostics);
+        ActionPlan? action = ChooseAction(input, catalogCandidates, out string rejectedAction, out string selectionReason, out var diagnostics);
         if (action == null)
         {
-            return Stop(state, policy, input, "", selectionReason, diagnostics);
+            return Stop(state, policy, input, rejectedAction, selectionReason, diagnostics);
         }
         if (input.BlockedActions.Contains(action.Key))
         {
@@ -655,8 +656,11 @@ public sealed class ResponseDecision
             && !double.IsNaN(waitFactor) && !double.IsInfinity(waitFactor) && waitFactor > 0
             && (!state.PhaseActive(policy) || !double.IsNaN(targetSpeedFactor) && !double.IsInfinity(targetSpeedFactor));
 
-    private static ActionPlan? ChooseAction(DecisionInput input, bool catalogCandidates, out string reason, out IReadOnlyList<FactDiagnostic> diagnostics)
+    private static ActionPlan? ChooseAction(DecisionInput input, bool catalogCandidates, out string rejectedAction, out string reason,
+        out IReadOnlyList<FactDiagnostic> diagnostics)
     {
+        rejectedAction = "";
+        string? sourceRejection = null;
         reason = "NoTrueAction";
         var failures = new List<FactDiagnostic>();
         diagnostics = failures.AsReadOnly();
@@ -677,7 +681,14 @@ public sealed class ResponseDecision
 
             if (result == Truth.True)
             {
-                return action;
+                if (input.CandidateSourceRejections == null || !input.CandidateSourceRejections.TryGetValue(action.Key, out var rejected))
+                    return action;
+                if (sourceRejection == null)
+                {
+                    rejectedAction = action.Key;
+                    sourceRejection = rejected;
+                }
+                failures.Add(new FactDiagnostic(action.Key, "CandidateSource", rejected));
             }
 
             if (result == Truth.Unknown)
@@ -697,6 +708,7 @@ public sealed class ResponseDecision
             }
         }
 
+        reason = sourceRejection ?? reason;
         return null;
     }
 

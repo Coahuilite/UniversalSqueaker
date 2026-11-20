@@ -7,8 +7,8 @@
 2. 已采用普通Release factory、W600/R60/H216、十五独立I／scope／总序／共享CHECK与WRITE取代“普通policy待裁”；216不是所有动作自身间隔。Dev20/40/120和历史T例仍各自原输入。
 3. Work声明／Dev默认ActiveCommand与普通运行AnyOccurrence不同；仅事实支持集相同，不能将scope等同“是不是工作”。
 4. 唯一作者来源自动采用只是早期候选；现行为Unconfigured／Inherit／Bound，普通仍显式选择。
-5. Attack明确执行根、MentalBreak四成功来源、Equip PlayerCoreEquip＋ActiveCommand已经采用，旧“仅Dev／待范围裁定”归历史；逐包未记录处不补造通过或失败；2026-10-28总体RC接受保持，不因记录粒度新增RC前全矩阵门。
-6. UI采用直接工具／当前文本底栏和后续尺寸规则，取代五工作区／整catalog最大Help／800×600或永久底栏。新正文不改语言／帮助资源。
+5. Attack明确执行根、MentalBreak四成功来源保持。Equip旧PlayerCoreEquip＋ActiveCommand是历史普通口径；Phase 2普通缺省改用AnyOccurrence，保留显式ActiveCommand偏好与Dev PlayerCoreEquip门。逐包未记录处不补造通过或失败；2026-10-28总体RC接受保留原范围，不代签Phase 2非玩家Equip原生行为。
+6. UI采用直接工具／当前文本底栏和后续尺寸规则，取代五工作区／整catalog最大Help／800×600或永久底栏。此前的规格整理不涉及语言／帮助资源；Phase 2 为 Equip 增加双语 Any 文案，保留 Command 文案。
 7. 保存与运行采用诚实结果已是前序r2义务；VF1新reapply、持久pending／跨窗口恢复仍未裁，未进入现行必做。
 8. 固定FL标识是候选证据，不是API规范。各阶段0.7／fc010bd／a0／36fa／833c／6ec保持各自身份；首次公开0.8范围不回退旧0.7或捏造rc2坐标。
 9. 原“稳定后兼容”与发布前授权分开：US0.6允许破坏性更新直到用户明确确认面向玩家公开发布；公开仓库／push／tag不终止，也不授予发布。FL稳定ABI不受此US授权改变。

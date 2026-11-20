@@ -305,7 +305,7 @@ public readonly struct FallbackEntryView
 }
 /// <summary>S5 分层：动作 × 当前层的作用域行。行携带本层记录与有效作用域。
 /// Carries the built-in <see cref="string"/> so the widget can skip scope states the action
-/// does not support (e.g. Draft/Undraft/Equip are ActiveCommand-only).</summary>
+/// does not support (e.g. Draft/Undraft are ActiveCommand-only; Equip also offers AnyOccurrence).</summary>
 public readonly struct ActionScopeRowView
 {
     public readonly string ActionKey;
