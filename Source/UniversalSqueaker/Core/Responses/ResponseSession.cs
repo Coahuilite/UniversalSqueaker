@@ -125,7 +125,11 @@ public sealed class ResponseSession
                 // Only a source mismatch may let another action compete; configuration failures still block after selection.
                 string? sourceRejection = action.Key == CoreActions.Equip ? selectedPolicy.EquipSourceRejection(facts) : null;
                 if (sourceRejection == null && !BehaviorContract.MatchesCommandScope(behavior, frame))
-                    sourceRejection = "ActionOrScopeRejected";
+                {
+                    // A state sample can fail its configured scope without an event source to exclude.
+                    if (frame.StateOpportunity) blocked.Add(action.Key);
+                    else sourceRejection = "ActionOrScopeRejected";
+                }
                 if (sourceRejection != null)
                     (sourceRejections ??= new Dictionary<string, string>(StringComparer.Ordinal)).Add(action.Key, sourceRejection);
             }
