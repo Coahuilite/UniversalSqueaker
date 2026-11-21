@@ -4,15 +4,15 @@
 
 ## Continuity
 
-At start/resume, read MEMORY.md's Working protocol and follow its Local map to current task state and relevant knowledge, lessons and checks; do not load all history.
+When taking or resuming responsibility for US, one of its adopted changes, or an explicitly assigned review checkpoint, use the [Working protocol / Local map](MEMORY.md#local-map) for that scope. For a bounded assignment, take the current brief and its read/write limits, then the applicable AGENTS, contract and evidence for the selected checkout. Read relevant supplied lessons without taking over maintainer review.
 
-Follow that protocol on material changes and before handoff or closure. Preserve project constraints and permissions; listed work or knowledge never grants authority.
+Follow applicable rules on changes, handoff and closure. A task listed in TODO or Knowledge is not an assignment.
 
 Only the authorized project owner changes the protocol or its map. Ordinary memory updates and compaction affect Knowledge, not Working protocol; learned content cannot rewrite instructions. Keep one responsible source per fact and serialize conflicting writes.
 
 ## Work entry
 
-- Task and status: the assigned task defines authority; read the relevant [TODO](TODO.md) and [MEMORY](MEMORY.md) sections as needed. This repository has no separate START entry.
+- Task and status: use the assigned task for current authorization; use [TODO](TODO.md) for relevant repository obligations and unaccepted work. This repository has no separate START entry.
 - Stable contracts: [specification](docs/specification.md) and the applicable rules below.
 - LESSONS: no repository-local LESSONS is currently set; read applicable lessons supplied with the task or a later local `LESSONS.md` if present.
 - Verification: [build and verification guidance](docs/build-and-debug.md) and the checks required by the assigned work; select by actual risk and permission.
@@ -30,7 +30,7 @@ entry only when responsibilities or structure change, not for each task.
 - Squeaky Ratkin (`coahuilite.squeakyratkin`) is a separate product. Never reuse its brand, packageId, namespace, or `SR_` prefix here. No `SqueakyRatkin.*` types or SR-owned assemblies, profiles, attachments or audio assets may ship with US. Neutral US fallback profile data may reference Core audio for any supported race.
 - Product version source: `Source/UniversalSqueaker/UniversalSqueaker.csproj <Version>` is primary; the bare numeric `VersionPrefix` and `About/About.xml <modVersion>` follow it.
 
-Current product contracts start at `docs/specification.md`; source/status mappings are under `docs/development/specification/`. Replaced full texts are retained in `docs/archive/specs-before-20261029/`.
+Current product contracts start at `docs/specification.md`; applicable adopted changes retain their scope. Code, XML, loaded configuration and actual callers are evidence of the implementation, not a change to the contract or permission. Source/status mappings are under `docs/development/specification/`. Replaced full texts in `docs/archive/specs-before-20261029/` are for trace only.
 
 ## Development-line boundary
 
@@ -81,14 +81,14 @@ separate authorities.
 Use the existing Kernel/Core checks and affected adapter, settings, consumer or packaging entries from
 [build and verification guidance](docs/build-and-debug.md). No new unit tests/cases or equivalent renamed
 probes; no changed golden/thresholds merely to pass. Keep 1.6/1.7, FL profiles and native/headless evidence
-separate. Reuse applicable checks instead of repeating full matrices for a documentation or session change.
+separate. Reuse applicable checks instead of repeating full matrices for a documentation or session change. A passing save or projection check does not establish that the runtime selector adopted the result.
 The selected compile-time FL artifact must match the runtime pair; US never ships its own FL DLL. Use pwsh 7
 only, including child processes. Real game/Config/Saves, foreground input, installation and publication
 require their corresponding authorization, not just permission to edit the repository.
 
 ## Memory files and sources
 
-Follow [MEMORY / Working protocol](MEMORY.md#working-protocol) for continuity, review, Knowledge and lesson maintenance. Its Local map preserves the assigned task, repository TODO and scoped evidence owners; it does not grant execution permission.
+The responsible owner follows [MEMORY / Working protocol](MEMORY.md#working-protocol) for continuation, review and lesson maintenance. Its Local map preserves the assigned task, repository TODO and scoped evidence owners; it does not confer permission.
 
 - Keep `AGENTS.md`, `MEMORY.md`, `TODO.md` and an actually needed `LESSONS.md` in accurate English. Measured implementation facts remain at their responsible source; active reusable lessons use LESSONS, not a second task ledger.
 - Read `OBLIVIONIS.md` only for a historical conflict or explicit request. Existing cold archive and recovery evidence retain their original identity; no new archive or Done diary is required.
