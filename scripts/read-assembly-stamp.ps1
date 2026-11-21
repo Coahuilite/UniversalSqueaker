@@ -24,6 +24,9 @@ $ErrorActionPreference = 'Stop'
 $resolved = (Resolve-Path -LiteralPath $Path -ErrorAction SilentlyContinue)
 if ($null -eq $resolved) { throw "Cannot read a stamp from a missing file: $Path" }
 
+$previousTarget = $env:UNIVERSALSQUEAKER_STAMP_TARGET
+$previousAttribute = $env:UNIVERSALSQUEAKER_STAMP_ATTRIBUTE
+$previousKey = $env:UNIVERSALSQUEAKER_STAMP_KEY
 $env:UNIVERSALSQUEAKER_STAMP_TARGET = $resolved.Path
 $env:UNIVERSALSQUEAKER_STAMP_ATTRIBUTE = $AttributeName
 $env:UNIVERSALSQUEAKER_STAMP_KEY = $MetadataKey
@@ -35,7 +38,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Child probe failed (exit $LASTEXITCODE) reading the stamp of $Path." }
     (@($out | ForEach-Object { [string]$_ } | ForEach-Object { $_.Trim() } | Where-Object { $_ }) -join '')
 } finally {
-    Remove-Item Env:UNIVERSALSQUEAKER_STAMP_TARGET -ErrorAction SilentlyContinue
-    Remove-Item Env:UNIVERSALSQUEAKER_STAMP_ATTRIBUTE -ErrorAction SilentlyContinue
-    Remove-Item Env:UNIVERSALSQUEAKER_STAMP_KEY -ErrorAction SilentlyContinue
+    $env:UNIVERSALSQUEAKER_STAMP_TARGET = $previousTarget
+    $env:UNIVERSALSQUEAKER_STAMP_ATTRIBUTE = $previousAttribute
+    $env:UNIVERSALSQUEAKER_STAMP_KEY = $previousKey
 }

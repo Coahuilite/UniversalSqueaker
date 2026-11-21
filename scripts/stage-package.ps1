@@ -1,7 +1,7 @@
 # The one staging engine behind every US channel (dev rehearsal, GitHub release asset). Thin packers
 # own flavor identity; everything that decides what a package IS lives here.
 #
-# Order is load-bearing: prove the inputs before wiping anything, prove the result after the last write.
+# Order is load-bearing: prove the inputs before retiring anything, prove the result after the last write.
 # An assertion that runs against a tree that is still about to be rewritten proves nothing about what
 # ships.
 #
@@ -50,11 +50,11 @@ $payloadDll = if ([string]::IsNullOrWhiteSpace($PayloadDllPath)) {
 
 $pairs = @()
 if (-not $RimWorld17Only) {
-    $carrierDll = & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -FerriteLibArtifactPath $FerriteLibArtifactPath
+    $carrierDll = & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -Configuration $configuration -FerriteLibArtifactPath $FerriteLibArtifactPath
     $pairs += [pscustomobject]@{ Version='1.6'; Framework='.NETFramework,Version=v4.7.2'; Payload=$payloadDll; Carrier=$carrierDll }
 }
 if ($FerriteLib17ArtifactPath) {
-    $carrier17 = & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -FerriteLibArtifactPath $FerriteLib17ArtifactPath
+    $carrier17 = & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -Configuration $configuration -RimWorld17 -FerriteLibArtifactPath $FerriteLib17ArtifactPath
     $payload17 = if ($RimWorld17PayloadDllPath) { [IO.Path]::GetFullPath($RimWorld17PayloadDllPath, $root) }
         else { Join-Path $root "dist/build/$configuration/RimWorld17/UniversalSqueaker.dll" }
     $pairs += [pscustomobject]@{ Version='1.7'; Framework='.NETCoreApp,Version=v10.0'; Payload=$payload17; Carrier=$carrier17 }
@@ -92,7 +92,7 @@ $forbiddenDirs = @('Extras') + @($pairs | ForEach-Object { "$($_.Version)/Sounds
 # asserted absent on the way out.
 $copyExclude = @('*.pdb', '*.gitkeep')
 
-# --- inputs, before anything is deleted -----------------------------------------------------------
+# --- inputs, before anything is retired -----------------------------------------------------------
 foreach ($required in (@($projectFile, $aboutXml, $loadFolders, $license) + @($pairs | ForEach-Object { $_.Payload; $_.Carrier }))) {
     if (-not (Test-Path -LiteralPath $required -PathType Leaf)) {
         throw "Missing packaging input: $required"
@@ -111,12 +111,16 @@ if (Test-Path -LiteralPath (Join-Path $root '1.6\Assemblies\FerriteLib.UiKit.dll
 # release-axis label in About (the rc suffix lives in the tag and the artifact name only, never in
 # About - same discipline as the carrier).
 [xml]$aboutXmlDoc = Get-Content -LiteralPath $aboutXml -Raw
+$buildIdentity = & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -Configuration $configuration -RimWorld17:$RimWorld17Only -BuildIdentity
+if ($VersionLabel.Trim() -cne $buildIdentity.Version) {
+    throw "Package label ($VersionLabel) must match evaluated US Version ($($buildIdentity.Version))."
+}
 $modVersionNode = $aboutXmlDoc.SelectSingleNode('/ModMetaData/modVersion')
 if ($null -eq $modVersionNode -or [string]::IsNullOrWhiteSpace($modVersionNode.InnerText)) {
     throw 'About.xml is missing <modVersion>; the product version source must stay in sync.'
 }
 if ($modVersionNode.InnerText.Trim() -ne $VersionLabel.Trim()) {
-    throw "About.xml <modVersion> ($($modVersionNode.InnerText.Trim())) does not match package label ($VersionLabel). Update About.xml or the csproj <Version>."
+    throw "About.xml <modVersion> ($($modVersionNode.InnerText.Trim())) does not match package label ($VersionLabel). Synchronize About.xml with Directory.Build.props."
 }
 
 # --- measure, do not trust the caller's word ------------------------------------------------------
@@ -176,8 +180,29 @@ if (-not $deliveryDir.StartsWith($distPrefix, [StringComparison]::OrdinalIgnoreC
     throw 'StageDir must be a child of this repository''s dist directory.'
 }
 
+function Move-RetiredPackageItem([string]$Path, [string]$Reason) {
+    if (-not (Test-Path -LiteralPath $Path)) { return }
+    $source = [IO.Path]::GetFullPath($Path)
+    if (-not $source.StartsWith($distPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Package retirement escaped dist: $source"
+    }
+    $retireRoot = if ($env:US_RETIRE_ROOT) { [IO.Path]::GetFullPath($env:US_RETIRE_ROOT, $root) }
+        else { Join-Path $root 'dist/.retired-packages' }
+    if ([IO.Path]::GetPathRoot($retireRoot) -ine [IO.Path]::GetPathRoot($source)) {
+        throw "Package retirement must stay on the source volume: $source -> $retireRoot"
+    }
+    $slot = Join-Path $retireRoot ([guid]::NewGuid().ToString('N'))
+    $destination = Join-Path $slot 'payload'
+    $null = New-Item -ItemType Directory -Path $slot
+    $manifest = Join-Path $slot 'RESTORE-MANIFEST.json'
+    [ordered]@{ originalPath=$source; retiredPath=$destination; reason=$Reason; recordedAt=[DateTimeOffset]::UtcNow.ToString('o') } |
+        ConvertTo-Json | Set-Content -LiteralPath $manifest -Encoding utf8
+    Move-Item -LiteralPath $source -Destination $destination
+    Write-Host "[stage-package] retained $source -> $destination ($manifest)"
+}
+
 # --- stage from scratch ---------------------------------------------------------------------------
-if (Test-Path -LiteralPath $stageDir) { Remove-Item -LiteralPath $stageDir -Recurse -Force }
+Move-RetiredPackageItem $stageDir 'Replace an earlier staging candidate'
 foreach ($pair in $pairs) { $null = New-Item -ItemType Directory -Path (Join-Path $stageDir "$($pair.Version)/Assemblies") -Force }
 $null = New-Item -ItemType Directory -Path (Join-Path $stageDir 'About') -Force
 
@@ -291,7 +316,7 @@ if ($assemblyCount -ne $pairs.Count) {
 }
 
 # --- commit: every assertion above passed, so replace the delivered folder now ---------------------
-if (Test-Path -LiteralPath $deliveryDir) { Remove-Item -LiteralPath $deliveryDir -Recurse -Force }
+Move-RetiredPackageItem $deliveryDir 'Replace a previously delivered package after candidate validation'
 Move-Item -LiteralPath $stageDir -Destination $deliveryDir
 $stageDir = $deliveryDir
 Write-Host "[stage-package] delivered $deliveryDir"
@@ -312,7 +337,7 @@ if ($CreateZip) {
     $commitDate = [DateTimeOffset]::Parse((& git -C $root log -1 --format=%aI)).ToUniversalTime()
     $name = if ([string]::IsNullOrWhiteSpace($ArchiveName)) { "UniversalSqueaker-$BuildFlavor-v$VersionLabel-$CommitLabel" } else { $ArchiveName }
     $zipPath = Join-Path (Split-Path -Parent $stageDir) "$name.zip"
-    if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
+    Move-RetiredPackageItem $zipPath 'Replace the existing package archive'
 
     $top = Split-Path -Leaf $stageDir
     Add-Type -AssemblyName System.IO.Compression

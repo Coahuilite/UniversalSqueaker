@@ -57,11 +57,11 @@ jobs:
           if (@(git -C ci-ferritelib status --porcelain).Count) { throw 'FL source must be clean before compilation.' }
           dotnet build ci-ferritelib/Source/FerriteLib.UiKit/FerriteLib.UiKit.csproj -c Release --no-incremental -p:FerriteTestHooks=false --nologo -v minimal
           if ($LASTEXITCODE -ne 0) { throw 'Ordinary FL0.9 net472 Release failed.' }
-          $carrier = 'ci-ferritelib/dist/build/Release/FerriteLib.UiKit.dll'
+          $carrier = ./scripts/resolve-carrier.ps1 -FerriteLibArtifactPath 'ci-ferritelib/dist/build/Release/FerriteLib.UiKit.dll'
           $info = ./scripts/read-assembly-stamp.ps1 -Path $carrier -AttributeName AssemblyInformationalVersionAttribute
           $config = ./scripts/read-assembly-stamp.ps1 -Path $carrier
           $framework = ./scripts/read-assembly-stamp.ps1 -Path $carrier -AttributeName TargetFrameworkAttribute
-          if ($config -ne 'Release' -or $framework -ne '.NETFramework,Version=v4.7.2' -or $info -notmatch ('^0\.9\.[^+]+\+' + $head + '$')) { throw 'FL compiler input identity differs from the selected ordinary0.9/net472 source.' }
+          if ($config -ne 'Release' -or $framework -ne '.NETFramework,Version=v4.7.2' -or $info -notmatch ('^\d+\.\d+\.[^+]+\+' + $head + '$')) { throw 'FL compiler input identity differs from the selected ordinary net472 source.' }
           New-Item -ItemType Directory -Path dist/verify-input -Force | Out-Null
           @{ repository='Coahuilite/FerriteLib'; commit=$head; configuration=$config; framework=$framework; informationalVersion=$info; sha256=(Get-FileHash $carrier).Hash } | ConvertTo-Json | Set-Content dist/verify-input/fl09.json
       - name: Verify existing US groups against the ordinary FL0.9 input
@@ -70,7 +70,8 @@ jobs:
       - name: Stage the verified RW1.6 payload (native1.7 remains local evidence)
         shell: pwsh
         run: |
-          ./scripts/stage-package.ps1 -StageDir dist/ci/UniversalSqueaker -VersionLabel 0.6.0 -BuildFlavor release -CommitLabel $env:GITHUB_SHA -FerriteLibArtifactPath ci-ferritelib/dist/build/Release/FerriteLib.UiKit.dll -RequireReleaseIdentity
+          $version = (./scripts/resolve-carrier.ps1 -BuildIdentity).Version
+          ./scripts/stage-package.ps1 -StageDir dist/ci/UniversalSqueaker -VersionLabel $version -BuildFlavor release -CommitLabel $env:GITHUB_SHA -FerriteLibArtifactPath ci-ferritelib/dist/build/Release/FerriteLib.UiKit.dll -RequireReleaseIdentity
       - name: Preserve verification and source-input receipts, including failures
         if: always()
         uses: actions/upload-artifact@v4

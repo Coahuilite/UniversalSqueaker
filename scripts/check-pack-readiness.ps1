@@ -3,20 +3,24 @@ param(
     [string]$FerriteLibArtifactPath,
     [string]$PayloadDllPath,
     [switch]$SkipVerify,
-    [switch]$RequireReleaseMetadata
+    [switch]$RequireReleaseMetadata,
+    [switch]$RimWorld17
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $root = [System.IO.Path]::GetFullPath($ProjectRoot)
-# All callers select the fixed 0.9 net472 carrier; never infer a stale sibling package.
-$FerriteLibArtifactPath = & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -FerriteLibArtifactPath $FerriteLibArtifactPath
-$projectFile = Join-Path $root 'Source\UniversalSqueaker\UniversalSqueaker.csproj'
+# Select an explicit carrier for the requested target; never infer a sibling package.
+if ($RimWorld17 -and -not $SkipVerify) { throw 'The full verify-local entry is RW1.6 only. For an RW1.7 payload select -SkipVerify.' }
+$identityReader = Join-Path $PSScriptRoot 'resolve-carrier.ps1'
+$FerriteLibArtifactPath = & $identityReader -ProjectRoot $root -RimWorld17:$RimWorld17 -FerriteLibArtifactPath $FerriteLibArtifactPath
+$buildIdentity = & $identityReader -ProjectRoot $root -RimWorld17:$RimWorld17 -BuildIdentity
 $aboutFile = Join-Path $root 'About\About.xml'
 $versionedDir = Join-Path $root '1.6'
 $payloadDll = if ([string]::IsNullOrWhiteSpace($PayloadDllPath)) {
-    Join-Path $root 'dist\build\Release\UniversalSqueaker.dll'
+    if ($RimWorld17) { Join-Path $root 'dist/build/Release/RimWorld17/UniversalSqueaker.dll' }
+    else { Join-Path $root 'dist/build/Release/UniversalSqueaker.dll' }
 } elseif ([IO.Path]::IsPathRooted($PayloadDllPath)) { [IO.Path]::GetFullPath($PayloadDllPath) }
 else { [IO.Path]::GetFullPath((Join-Path $root $PayloadDllPath)) }
 $assembliesDir = Split-Path -Parent $payloadDll
@@ -33,16 +37,14 @@ function Assert-Check {
 }
 
 # A. Version and identity
-$projectXml = [xml](Get-Content -LiteralPath $projectFile -Raw)
-$versionNode = $projectXml.SelectSingleNode('/Project/PropertyGroup/Version')
-$version = if ($null -ne $versionNode) { $versionNode.InnerText.Trim() } else { '' }
-Assert-Check 'csproj <Version> present' (-not [string]::IsNullOrWhiteSpace($version))
+$version = $buildIdentity.Version
+Assert-Check 'MSBuild Version present' (-not [string]::IsNullOrWhiteSpace($version))
 
 $aboutXml = [xml](Get-Content -LiteralPath $aboutFile -Raw)
 $modVersionNode = $aboutXml.SelectSingleNode('/ModMetaData/modVersion')
 $modVersion = if ($null -ne $modVersionNode) { $modVersionNode.InnerText.Trim() } else { '' }
 Assert-Check 'About.xml <modVersion> present' (-not [string]::IsNullOrWhiteSpace($modVersion))
-Assert-Check 'About.xml <modVersion> matches csproj <Version>' ($version -eq $modVersion) "($modVersion vs $version)"
+Assert-Check 'About.xml <modVersion> matches MSBuild Version' ($version -eq $modVersion) "($modVersion vs $version)"
 
 $packageIdNode = $aboutXml.SelectSingleNode('/ModMetaData/packageId')
 $packageId = if ($null -ne $packageIdNode) { $packageIdNode.InnerText.Trim() } else { '' }
@@ -71,18 +73,19 @@ if ($RequireReleaseMetadata) {
     Assert-Check 'release description is not placeholder' ($desc -notmatch 'Placeholder|TODO') "($desc)"
 
     # Version-axis lock (the lib MEMORY 0.1.0/0.2.0 drift lesson; see MEMORY.md "First cloud
-    # upload: durable decisions"). This pins the axes that are statically visible in THIS repo and
-    # are release-specific. The csproj <Version> == About.xml <modVersion> agreement is already asserted above (section A); here we
-    # add the two release-only facts: a release pack must not carry the -dev suffix, and GameBootstrap must
-    # declare the prerequisite range. The stronger invariant - that the range actually contains the
-    # Api of the carrier DLL this build linked - is proven by the KernelHost harness gate
-    # (PrerequisiteRangeTracksCompiledApi), which reflects the loaded assembly; reading the sibling
-    # repo's source here would be both redundant and CI-fragile (the runner keeps the carrier source
-    # under ci-ferritelib/, not ../ferritelib/Source/), so it is deliberately not done.
+    # upload: durable decisions"). The evaluated Version == About.xml <modVersion> agreement is
+    # already asserted above (section A); here we
+    # add two release-only facts: the version has no -dev suffix, and startup uses the range
+    # embedded by this build. Staging separately checks the actual carrier's compiler receipt.
     Assert-Check 'release modVersion carries no -dev suffix' ($modVersion -notmatch '-dev') "($modVersion)"
 
     $bootstrap = Get-Content -LiteralPath (Join-Path $root 'Source\UniversalSqueaker\Game\GameBootstrap.cs') -Raw
-    Assert-Check 'GameBootstrap enforces the supported FL0.9 range' ($bootstrap -match 'FerriteLibVersion.Require\(new Version\(0, 9, 0\), new Version\(0, 10, 0\)')
+    $stamp = Join-Path $PSScriptRoot 'read-assembly-stamp.ps1'
+    $minimum = & $stamp -Path $payloadDll -MetadataKey 'UniversalSqueaker.CarrierApiMinimum'
+    $maximum = & $stamp -Path $payloadDll -MetadataKey 'UniversalSqueaker.CarrierApiExclusiveMaximum'
+    Assert-Check 'GameBootstrap enforces the evaluated carrier API range' (
+        $bootstrap -match 'FerriteLibVersion.Require\(UsBuildIdentity.CarrierApiMinimum, UsBuildIdentity.CarrierApiExclusiveMaximum,' -and
+        $minimum -ceq $buildIdentity.ApiMinimum.ToString() -and $maximum -ceq $buildIdentity.ApiExclusiveMaximum.ToString())
 }
 
 # C. Assemblies

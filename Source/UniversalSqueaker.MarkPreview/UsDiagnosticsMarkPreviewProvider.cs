@@ -19,7 +19,7 @@ public static class UsDiagnosticsMarkPreviewProvider
     public static IEnumerable<UiPreviewRegistration> Register(UiPreviewContext context)
     {
         if (context == null) throw new ArgumentNullException(nameof(context));
-        if (FerriteLibVersion.Api < new Version(0, 8, 0) || FerriteLibVersion.Api >= new Version(0, 9, 0))
+        if (FerriteLibVersion.Api < UsBuildIdentity.CarrierApiMinimum || FerriteLibVersion.Api >= UsBuildIdentity.CarrierApiExclusiveMaximum)
             throw new InvalidOperationException("US mark preview requires the fixed Legacy08 workbench extension.");
         if (context.Watch && context.AuthorDirectory == null) throw new ArgumentException("Watch requires --author-directory.", nameof(context));
         var registrations = new List<UiPreviewRegistration>();

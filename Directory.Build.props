@@ -1,5 +1,11 @@
 <Project>
   <PropertyGroup>
+    <UsVersion>0.6.0</UsVersion>
+    <UsFerriteLibApiMinimum>0.9.0</UsFerriteLibApiMinimum>
+    <UsFerriteLibApiExclusiveMaximum>0.10.0</UsFerriteLibApiExclusiveMaximum>
+    <!-- The existing offline Preview providers still require the separate Legacy08 extension. -->
+    <UsLegacyPreviewApiMinimum>0.8.0</UsLegacyPreviewApiMinimum>
+    <UsLegacyPreviewApiExclusiveMaximum>0.9.0</UsLegacyPreviewApiExclusiveMaximum>
     <!-- Relocated intermediates must not cause SDK globs to consume historical obj/bin sources. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);**/obj/**;**/bin/**</DefaultItemExcludes>
     <!-- One explicit fixed input shared by production, harnesses and nested builds.

@@ -8,10 +8,8 @@ name: Release
 # package that must contain exactly UniversalSqueaker.dll and never a second carrier.
 #
 # Version identity is set in the repository, not injected here: the release commit must already
-# carry a clean <Version> and a matching About.xml <modVersion>. The csproj pins
-# <Version> explicitly, so `-p:VersionSuffix=` does NOT clear a -dev suffix (measured) - the
-# release-metadata gate below is what refuses a -dev tag, and it fails the build rather than
-# silently shipping a mislabelled DLL.
+# carry a numeric evaluated Version sourced from Directory.Build.props and a matching About.xml
+# modVersion. Only an rc suffix on the tag is allowed; a mislabelled DLL is refused.
 
 on:
   push:
@@ -38,7 +36,15 @@ jobs:
         with:
           fetch-depth: 0   # the ancestry check below needs origin/main, not a depth-1 clone
 
-      - name: Require approved FerriteLib 0.8 release coordinates
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          # Match ci.yml: the identity query/build needs SDK10; existing net8 tools need runtime8.
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Require approved FerriteLib release coordinates in the evaluated range
         shell: pwsh
         env:
           FL_CARRIER_REPOSITORY: ${{ vars.FERRITELIB_CARRIER_REPOSITORY }}
@@ -68,14 +74,6 @@ jobs:
         with:
           path: dist/carrier-download-cache
           key: ${{ runner.os }}-us-carrier-${{ vars.FERRITELIB_CARRIER_REPOSITORY }}-${{ vars.FERRITELIB_CARRIER_TAG }}-${{ vars.FERRITELIB_CARRIER_COMMIT }}
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          # Must match ci.yml (see the note there for why 10.0.x is the pinned major).
-          dotnet-version: |
-            8.0.x
-            10.0.x
-
       - name: Verify the tag is a release of this exact commit on main
         shell: pwsh
         env:
@@ -93,12 +91,11 @@ jobs:
           $base = $tag -replace '^v', '' -replace '-rc.*$', ''
 
           # 2. The repo's product version must equal the tag base, with no -dev suffix. This is the
-          #    version-axis lock (MEMORY.md "First cloud upload"): csproj <Version>, About.xml <modVersion> and
+          #    version-axis lock: evaluated Version, About.xml <modVersion> and
           #    the tag must agree, and none may still say -dev. check-pack-readiness enforces the same
           #    invariants; doing it here too fails before any build minutes are spent.
-          [xml]$csproj = Get-Content -LiteralPath 'Source/UniversalSqueaker/UniversalSqueaker.csproj' -Raw
-          $version = $csproj.SelectSingleNode('/Project/PropertyGroup/Version').InnerText.Trim()
-          if ($version -ne $base) { throw "csproj <Version>$version does not match tag base v$base. Bump the version in the release commit, do not rename the artifact." }
+          $version = (./scripts/resolve-carrier.ps1 -BuildIdentity).Version
+          if ($version -ne $base) { throw "Evaluated US Version $version does not match tag base v$base. Update Directory.Build.props in the release commit, do not rename the artifact." }
           [xml]$about = Get-Content -LiteralPath 'About/About.xml' -Raw
           $modVersion = $about.SelectSingleNode('/ModMetaData/modVersion').InnerText.Trim()
           if ($modVersion -ne $base) { throw "About.xml <modVersion>$modVersion does not match tag base v$base." }
@@ -119,7 +116,7 @@ jobs:
       # sibling reads (licence + stub-coverage scanner) and the COMPILE PAYLOAD is the verified CI-built
       # release asset - never a second FerriteLib runtime build (single carrier). Step outputs carry the
       # pairing facts (tag, commit, DLL hash) into the release body below.
-      - name: Acquire the FerriteLib release carrier (approved 0.8 coordinates)
+      - name: Acquire the approved FerriteLib release carrier
         id: carrier
         shell: pwsh
         env:

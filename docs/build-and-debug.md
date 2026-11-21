@@ -9,6 +9,13 @@ and `Waylith` references. Its restore graph and output are separate. Neither gam
 FL are copied into US. The target/reference seam is adapted from remote `48b8fab`, not its separate
 UI/diagnostics design or the occupied1.7 tree's work.
 
+`Directory.Build.props` owns the product version and carrier bounds. Ask the product project
+for its evaluated identity with `./scripts/resolve-carrier.ps1 -BuildIdentity`; add
+`-RimWorld17` for the native1.7 project configuration. Keep `About/About.xml`'s
+`modVersion` in sync. The runtime reads the evaluated bounds from assembly metadata; the two
+offline Preview projects share the product version source but retain their separate Legacy08
+workbench profile and API bounds. They are not part of either runtime package.
+
 Native1.7 accepts an optional `Harmony17ArtifactPath` compiler-reference override. Omission retains
 the original Lib.Harmony2.4.2 build graph and entry conditions;1.6 retains that package regardless
 of this native1.7-only option. For the current5011 candidate, explicitly select the fixed official
@@ -23,9 +30,10 @@ $fl16 = '<fixed-FL09-net472>/FerriteLib.UiKit.dll'
 $fl17 = '<fixed-FL09-native17-net10>/FerriteLib.UiKit.dll'
 $rw17 = '<exact-1.7-reference-directory>'
 $harmony17 = '<fixed-official-1.7-Harmony>/0Harmony.dll'
+$version = (./scripts/resolve-carrier.ps1 -BuildIdentity).Version
 dotnet build Source/UniversalSqueaker/UniversalSqueaker.csproj -c Release --no-incremental "-p:FerriteLibArtifactPath=$fl16"
 dotnet build Source/UniversalSqueaker/UniversalSqueaker.csproj -c Release --no-incremental -p:UsRimWorldTarget=RimWorld17 "-p:RimWorld17Dir=$rw17" "-p:Harmony17ArtifactPath=$harmony17" "-p:FerriteLibArtifactPath=$fl17"
-pwsh -NoProfile -File scripts/stage-package.ps1 -StageDir dist/<fresh-pair>/UniversalSqueaker -VersionLabel 0.6.0 -BuildFlavor release -CommitLabel <source-commit> -FerriteLibArtifactPath $fl16 -FerriteLib17ArtifactPath $fl17 -RequireReleaseIdentity
+pwsh -NoProfile -File scripts/stage-package.ps1 -StageDir dist/<fresh-pair>/UniversalSqueaker -VersionLabel $version -BuildFlavor release -CommitLabel <source-commit> -FerriteLibArtifactPath $fl16 -FerriteLib17ArtifactPath $fl17 -RequireReleaseIdentity
 ```
 
 The combined package routes1.6 to `1.6/Assemblies/UniversalSqueaker.dll` and1.7 to its distinct
@@ -42,7 +50,7 @@ and closed-content checks still apply. About/LoadFolders advertise only1.7, and 
 This does not build or certify1.6. Omit the switch to retain the existing one-carrier/dual behavior.
 
 ```powershell
-pwsh -NoProfile -File scripts/stage-package.ps1 -StageDir dist/<fresh-native17>/UniversalSqueaker -VersionLabel 0.6.0 -BuildFlavor release -CommitLabel <full-source-commit> -RimWorld17Only -FerriteLib17ArtifactPath $fl17 -RimWorld17PayloadDllPath '<isolated-native17-build>/UniversalSqueaker.dll' -RequireReleaseIdentity -CreateZip -ArchiveName 'UniversalSqueaker-RW17-<short-source-commit>-Release'
+pwsh -NoProfile -File scripts/stage-package.ps1 -StageDir dist/<fresh-native17>/UniversalSqueaker -VersionLabel $version -BuildFlavor release -CommitLabel <full-source-commit> -RimWorld17Only -FerriteLib17ArtifactPath $fl17 -RimWorld17PayloadDllPath '<isolated-native17-build>/UniversalSqueaker.dll' -RequireReleaseIdentity -CreateZip -ArchiveName 'UniversalSqueaker-RW17-<short-source-commit>-Release'
 ```
 
 For a dual Dev rehearsal, use existing `scripts/build-dev.ps1` with the same two carrier arguments,
@@ -259,10 +267,16 @@ pwsh -NoProfile -File scripts/build-dev.ps1 -FerriteLibArtifactPath $carrier
 The carrier must already exist. Obtain it from its owner or the agreed paired delivery; do not replace a frozen carrier while another build or test uses it. These commands build/test and stage files; run them only within an authorized development task.
 
 - `FerriteLibArtifactPath` is shared by scripts and MSBuild. Relative paths resolve against the US root.
-- Scripts and production MSBuild require an explicit carrier; no old sibling fallback remains. Pass `-p:FerriteLibArtifactPath=...` to direct builds. Scripts reject a carrier outside `[0.8.0,0.9.0)`.
+- Scripts and production MSBuild require an explicit carrier; no old sibling fallback remains.
+  Pass `-p:FerriteLibArtifactPath=...` to direct builds. The carrier selector checks the current
+  project's evaluated range; the retained 0.8 examples above use their historical range.
 - `-DevelopmentCarrier` selects Dev integration and the Dev Host lane. Without it, verification checks the selected Release carrier and its required source attribution.
 - US builds into `dist/build/<Configuration>`. `build-dev.ps1` stages `dist/dev/UniversalSqueaker`; `pack-dev.ps1 -Zip` additionally creates an archive.
 - The compiler records the carrier identity. Staging rejects a different selected DLL and records the pairing in `version.txt`; failed staging preserves the previous delivered folder.
+- When a staging location is deliberately reused, the stager moves the previous package or
+  scratch output to a unique same-volume slot with `RESTORE-MANIFEST.json`. Set
+  `US_RETIRE_ROOT` to the authorized location when assigned one; the default is
+  `dist/.retired-packages`. Use fresh staging locations when an attempt must remain untouched.
 
 For an isolated fixed delivery, append `-OutputRoot 'dist/<fresh-attempt>'` to `build-dev.ps1`
 or `pack-dev.ps1`. Build/obj/package outputs must not already exist there; omitting the option retains
@@ -278,7 +292,10 @@ Explicit Release verification:
 pwsh -NoProfile -File scripts/verify-local.ps1 -FerriteLibArtifactPath '<fixed-release-package>/1.6/Assemblies/FerriteLib.UiKit.dll'
 ```
 
-CI/release require approved `FERRITELIB_CARRIER_REPOSITORY`, `FERRITELIB_CARRIER_TAG` (0.8) and full `FERRITELIB_CARRIER_COMMIT` before checkout. They acquire the exact Release asset and pair it to that source; there is no 0.7 or default-branch fallback. A local Dev package does not satisfy this Release input.
+The release job requires approved `FERRITELIB_CARRIER_REPOSITORY`, a `FERRITELIB_CARRIER_TAG`
+within the evaluated API range, and the full `FERRITELIB_CARRIER_COMMIT` before carrier checkout.
+It acquires the exact Release asset and pairs it to that source; there is no default-branch
+fallback. A local Dev package does not satisfy this Release input.
 
 ## Isolated candidates and the r2 boundaries
 

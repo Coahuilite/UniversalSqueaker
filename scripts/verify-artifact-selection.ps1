@@ -18,8 +18,7 @@ function Read-TreeIdentity([string]$Directory) {
 }
 try {
     $carrierBefore = (Get-FileHash -LiteralPath $carrier).Hash + ':' + (Get-Item -LiteralPath $carrier).LastWriteTimeUtc.Ticks
-    [xml]$project = Get-Content -LiteralPath (Join-Path $root 'Source/UniversalSqueaker/UniversalSqueaker.csproj') -Raw
-    $version = $project.SelectSingleNode('/Project/PropertyGroup/Version').InnerText
+    $version = (& (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -Configuration Dev -BuildIdentity).Version
     $arguments = @{ ProjectRoot = $root; StageDir = $stage; BuildFlavor = 'dev'; VersionLabel = $version; CommitLabel = 'verification-fixture' }
     & (Join-Path $PSScriptRoot 'stage-package.ps1') @arguments -FerriteLibArtifactPath $carrier
     $built = Join-Path $root 'dist/build/Dev/UniversalSqueaker.dll'

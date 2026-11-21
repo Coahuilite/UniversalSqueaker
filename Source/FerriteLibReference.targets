@@ -1,4 +1,8 @@
 <Project>
+  <ItemGroup>
+    <AssemblyMetadata Include="UniversalSqueaker.CarrierApiMinimum" Value="$(UsCarrierApiMinimum)" />
+    <AssemblyMetadata Include="UniversalSqueaker.CarrierApiExclusiveMaximum" Value="$(UsCarrierApiExclusiveMaximum)" />
+  </ItemGroup>
   <Target Name="RequireFerriteLibSelection" BeforeTargets="ResolveReferences">
     <Error Condition="'$(FerriteLibArtifactPath)' == ''" Text="Select a fixed FerriteLib package with -p:FerriteLibArtifactPath; no implicit carrier is used." />
   </Target>

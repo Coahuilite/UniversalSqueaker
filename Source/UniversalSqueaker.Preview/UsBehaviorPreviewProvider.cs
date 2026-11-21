@@ -30,7 +30,7 @@ public static class UsBehaviorPreviewProvider
     public static UiPreviewRegistration Register(UiPreviewContext context)
     {
         if (context == null) throw new ArgumentNullException(nameof(context));
-        if (FerriteLibVersion.Api < new Version(0, 8, 0) || FerriteLibVersion.Api >= new Version(0, 9, 0)
+        if (FerriteLibVersion.Api < UsBuildIdentity.CarrierApiMinimum || FerriteLibVersion.Api >= UsBuildIdentity.CarrierApiExclusiveMaximum
             || UiOfflineWorkbench.Profile != "Legacy08" || UiOfflineWorkbench.Capability != "uikit.offline-workbench.v1")
             throw new InvalidOperationException("US offline behavior requires the fixed Legacy08 workbench extension.");
         if (context.Watch && context.AuthorDirectory == null)

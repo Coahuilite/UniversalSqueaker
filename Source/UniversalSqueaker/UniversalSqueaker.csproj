@@ -13,13 +13,11 @@
     <Nullable>enable</Nullable>
     <AssemblyName>UniversalSqueaker</AssemblyName>
     <RootNamespace>UniversalSqueaker</RootNamespace>
-    <Version>0.6.0</Version>
-    <!-- VersionPrefix must stay a bare numeric prefix and must never point at a suffixed Version:
-         $(VersionPrefix) is what AssemblyVersion/FileVersion below are built from, so a suffix there
-         produces an illegal assembly version. The identity axis moves with the release (<Version>,
-         <VersionPrefix> and About.xml <modVersion> together); the suffix stays in the tag and the
-         artifact name only, never in the identity axis. -->
-    <VersionPrefix>0.6.0</VersionPrefix>
+    <!-- The tag can carry an rc suffix; the installed product version and assembly axes are numeric. -->
+    <Version>$(UsVersion)</Version>
+    <VersionPrefix>$(UsVersion)</VersionPrefix>
+    <UsCarrierApiMinimum>$(UsFerriteLibApiMinimum)</UsCarrierApiMinimum>
+    <UsCarrierApiExclusiveMaximum>$(UsFerriteLibApiExclusiveMaximum)</UsCarrierApiExclusiveMaximum>
     <VersionSuffix></VersionSuffix>
     <AssemblyVersion>$(VersionPrefix).0</AssemblyVersion>
     <FileVersion>$(VersionPrefix).0</FileVersion>
@@ -79,35 +77,7 @@
     <Error Condition="'$(UsRimWorldTarget)' != '' And '$(UsRimWorldTarget)' != 'RimWorld17'" Text="UsRimWorldTarget must be empty (RW1.6/net472) or RimWorld17 (RW1.7/net10)." />
     <Error Condition="'$(UsRimWorldTarget)' == 'RimWorld17' And (!Exists('$(RimWorld17Dir)/Assembly-CSharp.dll') Or !Exists('$(RimWorld17Dir)/UnityStubs.dll') Or !Exists('$(RimWorld17Dir)/RimWorld.dll') Or !Exists('$(RimWorld17Dir)/Waylith.dll'))" Text="Select the four exact native1.7 compiler references with RimWorld17Dir. No1.6 fallback or game download is used." />
   </Target>
-  <!-- Include the actual compiler reference in the assembly identity. A changed hash changes this
-       generated source, so an incremental build cannot retain a receipt for a different carrier. -->
-  <Target Name="RequireFerriteLibSelection" BeforeTargets="ResolveReferences">
-    <Error Condition="'$(FerriteLibArtifactPath)' == ''" Text="Select a fixed FerriteLib 0.9 package matching the selected game target with -p:FerriteLibArtifactPath; no implicit carrier is used." />
-  </Target>
-  <Target Name="RecordFerriteLibReference" BeforeTargets="CoreCompile" DependsOnTargets="ResolveReferences">
-    <PropertyGroup>
-      <_SelectedFerriteLibPath>$([System.IO.Path]::GetFullPath('$(FerriteLibArtifactFullPath)'))</_SelectedFerriteLibPath>
-    </PropertyGroup>
-    <Error Condition="!Exists('$(FerriteLibArtifactFullPath)')" Text="Selected FerriteLib artifact is missing: $(FerriteLibArtifactFullPath)" />
-    <ItemGroup>
-      <_FerriteLibReference Include="@(ReferencePath)" Condition="'%(ReferencePath.Filename)' == 'FerriteLib.UiKit'" />
-    </ItemGroup>
-    <Error Condition="'@(_FerriteLibReference->Count())' != '1'" Text="Expected exactly one resolved FerriteLib compiler reference." />
-    <Error Condition="'@(_FerriteLibReference->'%(FullPath)')' != '$(_SelectedFerriteLibPath)'" Text="Resolved FerriteLib reference differs from the selected artifact." />
-    <GetFileHash Files="@(_FerriteLibReference)" Algorithm="SHA256">
-      <Output TaskParameter="Items" ItemName="_FerriteLibHash" />
-    </GetFileHash>
-    <ItemGroup>
-      <_FerriteLibIdentity Include="System.Reflection.AssemblyMetadataAttribute">
-        <_Parameter1>FerriteLib.SHA256</_Parameter1>
-        <_Parameter2>%(_FerriteLibHash.FileHash)</_Parameter2>
-      </_FerriteLibIdentity>
-    </ItemGroup>
-    <WriteCodeFragment AssemblyAttributes="@(_FerriteLibIdentity)" Language="C#" OutputFile="$(IntermediateOutputPath)FerriteLibIdentity.g.cs">
-      <Output TaskParameter="OutputFile" ItemName="Compile" />
-      <Output TaskParameter="OutputFile" ItemName="FileWrites" />
-    </WriteCodeFragment>
-  </Target>
+  <Import Project="../FerriteLibReference.targets" />
 
   <ItemGroup>
     <!-- Schema=2 is the only shipped page vocabulary: settings page, camera-indicator overlay and the

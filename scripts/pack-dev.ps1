@@ -23,9 +23,9 @@ function Resolve-NormalizedPath {
 }
 
 $root = Resolve-NormalizedPath -Path $ProjectRoot
-$carrierDll = & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -FerriteLibArtifactPath $FerriteLibArtifactPath
+$carrierDll = & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -Configuration Dev -FerriteLibArtifactPath $FerriteLibArtifactPath
 $carrier17 = if ($FerriteLib17ArtifactPath) {
-    & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -FerriteLibArtifactPath $FerriteLib17ArtifactPath
+    & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -Configuration Dev -RimWorld17 -FerriteLibArtifactPath $FerriteLib17ArtifactPath
 } else { $null }
 if ($carrier17 -and $Harmony17ArtifactPath -and -not (Test-Path -LiteralPath $Harmony17ArtifactPath -PathType Leaf)) {
     throw 'The explicitly selected Harmony17ArtifactPath is not a file.'
@@ -43,16 +43,7 @@ if ($OutputRoot) {
     $buildArguments = @("-p:BaseIntermediateOutputPath=$devDir/obj/", "-p:OutputPath=$devDir/build/")
 }
 
-[xml]$projectXml = Get-Content -LiteralPath $projectFile -Raw
-$versionNode = $projectXml.SelectSingleNode('/Project/PropertyGroup/Version')
-if ($null -eq $versionNode -or [string]::IsNullOrWhiteSpace($versionNode.InnerText)) {
-    throw "Missing <Version> in project file: $projectFile"
-}
-
-# US version is the full release-axis label (the base the csproj currently carries);
-# About.xml must carry the same value exactly. One source for the number, so the folder and the DLL
-# inside it cannot disagree.
-$versionLabel = $versionNode.InnerText.Trim()
+$versionLabel = (& (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -Configuration Dev -BuildIdentity).Version
 
 # Build Dev into its own directory, against precisely the selected read-only carrier.
 & dotnet build $projectFile -c Dev --no-incremental "-p:FerriteLibArtifactPath=$carrierDll" @buildArguments --nologo -v minimal

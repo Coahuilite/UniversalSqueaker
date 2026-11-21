@@ -5,7 +5,10 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors><NuGetAudit>false</NuGetAudit>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <AssemblyName>UniversalSqueaker.MarkPreview</AssemblyName><RootNamespace>UniversalSqueaker</RootNamespace>
-    <Version>0.6.0</Version>
+    <Version>$(UsVersion)</Version>
+    <VersionPrefix>$(UsVersion)</VersionPrefix>
+    <UsCarrierApiMinimum>$(UsLegacyPreviewApiMinimum)</UsCarrierApiMinimum>
+    <UsCarrierApiExclusiveMaximum>$(UsLegacyPreviewApiExclusiveMaximum)</UsCarrierApiExclusiveMaximum>
     <DefineConstants>$(DefineConstants);US_PREVIEW_NEUTRAL;US_OFFLINE_WORKBENCH</DefineConstants>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <OutputPath>../../dist/offline-workbench-20261106/mark-a002/provider/</OutputPath>
@@ -13,6 +16,7 @@
   <ItemGroup>
     <Reference Include="FerriteLib.UiKit"><HintPath>$(FerriteLibArtifactFullPath)</HintPath><Private>false</Private></Reference>
     <Compile Include="UsDiagnosticsMarkPreviewProvider.cs" />
+    <Compile Include="../UniversalSqueaker/UsBuildIdentity.cs" Link="Production/UsBuildIdentity.cs" />
     <Compile Include="../UniversalSqueaker/UI/Diagnostics/UsDiagnosticsMarkWidget.cs;../UniversalSqueaker/UI/Diagnostics/UsDiagnosticsMarkWidget.Description.cs" />
     <Compile Include="../UniversalSqueaker/UsTheme.cs;../UniversalSqueaker/UsAttention.cs;../UniversalSqueaker/Themes/UsSwatches.cs;../UniversalSqueaker/Themes/UsSwatchIds.cs" />
     <EmbeddedResource Include="../UniversalSqueaker/UI/Layout.DiagnosticsMark.Schema2.xml" LogicalName="UniversalSqueaker.UI.Layout.DiagnosticsMark.Schema2.xml" />
