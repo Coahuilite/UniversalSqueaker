@@ -49,15 +49,16 @@ $payloadDll = if ([string]::IsNullOrWhiteSpace($PayloadDllPath)) {
 } else { Resolve-NormalizedPath (Join-Path $root $PayloadDllPath) }
 
 $pairs = @()
+$identityReader = Join-Path $PSScriptRoot 'resolve-carrier.ps1'
 if (-not $RimWorld17Only) {
-    $carrierDll = & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -Configuration $configuration -FerriteLibArtifactPath $FerriteLibArtifactPath
-    $pairs += [pscustomobject]@{ Version='1.6'; Framework='.NETFramework,Version=v4.7.2'; Payload=$payloadDll; Carrier=$carrierDll }
+    $pairIdentity = & $identityReader -ProjectRoot $root -PackageIdentity -PayloadDllPath $payloadDll -FerriteLibArtifactPath $FerriteLibArtifactPath
+    $pairs += [pscustomobject]@{ Version='1.6'; Framework='.NETFramework,Version=v4.7.2'; Payload=$payloadDll; Carrier=$pairIdentity.CarrierPath; ProductVersion=$pairIdentity.Version }
 }
 if ($FerriteLib17ArtifactPath) {
-    $carrier17 = & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -Configuration $configuration -RimWorld17 -FerriteLibArtifactPath $FerriteLib17ArtifactPath
     $payload17 = if ($RimWorld17PayloadDllPath) { [IO.Path]::GetFullPath($RimWorld17PayloadDllPath, $root) }
         else { Join-Path $root "dist/build/$configuration/RimWorld17/UniversalSqueaker.dll" }
-    $pairs += [pscustomobject]@{ Version='1.7'; Framework='.NETCoreApp,Version=v10.0'; Payload=$payload17; Carrier=$carrier17 }
+    $pairIdentity = & $identityReader -ProjectRoot $root -PackageIdentity -PayloadDllPath $payload17 -FerriteLibArtifactPath $FerriteLib17ArtifactPath
+    $pairs += [pscustomobject]@{ Version='1.7'; Framework='.NETCoreApp,Version=v10.0'; Payload=$payload17; Carrier=$pairIdentity.CarrierPath; ProductVersion=$pairIdentity.Version }
 } elseif ($RimWorld17Only -or $RimWorld17PayloadDllPath) { throw 'RimWorld17Only and RimWorld17PayloadDllPath require the matching FerriteLib17ArtifactPath.' }
 $aboutXml = Join-Path $root 'About\About.xml'
 $loadFolders = Join-Path $root 'LoadFolders.xml'
@@ -111,9 +112,10 @@ if (Test-Path -LiteralPath (Join-Path $root '1.6\Assemblies\FerriteLib.UiKit.dll
 # release-axis label in About (the rc suffix lives in the tag and the artifact name only, never in
 # About - same discipline as the carrier).
 [xml]$aboutXmlDoc = Get-Content -LiteralPath $aboutXml -Raw
-$packageIdentity = & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -PackageIdentity
-if ($VersionLabel.Trim() -cne $packageIdentity.Version) {
-    throw "Package label ($VersionLabel) must match US Version ($($packageIdentity.Version)) in Directory.Build.props."
+foreach ($pair in $pairs) {
+    if ($VersionLabel.Trim() -cne $pair.ProductVersion) {
+        throw "Package label ($VersionLabel) must match the RW$($pair.Version) payload version ($($pair.ProductVersion))."
+    }
 }
 $modVersionNode = $aboutXmlDoc.SelectSingleNode('/ModMetaData/modVersion')
 if ($null -eq $modVersionNode -or [string]::IsNullOrWhiteSpace($modVersionNode.InnerText)) {

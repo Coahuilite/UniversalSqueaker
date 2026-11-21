@@ -14,12 +14,6 @@ $root = [System.IO.Path]::GetFullPath($ProjectRoot)
 # Select an explicit carrier for the requested target; never infer a sibling package.
 if ($RimWorld17 -and -not $SkipVerify) { throw 'The full verify-local entry is RW1.6 only. For an RW1.7 payload select -SkipVerify.' }
 $identityReader = Join-Path $PSScriptRoot 'resolve-carrier.ps1'
-$FerriteLibArtifactPath = & $identityReader -ProjectRoot $root -RimWorld17:$RimWorld17 -FerriteLibArtifactPath $FerriteLibArtifactPath
-$buildIdentity = if ($SkipVerify) {
-    & $identityReader -ProjectRoot $root -PackageIdentity
-} else {
-    & $identityReader -ProjectRoot $root -BuildIdentity
-}
 $aboutFile = Join-Path $root 'About\About.xml'
 $versionedDir = Join-Path $root '1.6'
 $payloadDll = if ([string]::IsNullOrWhiteSpace($PayloadDllPath)) {
@@ -27,6 +21,14 @@ $payloadDll = if ([string]::IsNullOrWhiteSpace($PayloadDllPath)) {
     else { Join-Path $root 'dist/build/Release/UniversalSqueaker.dll' }
 } elseif ([IO.Path]::IsPathRooted($PayloadDllPath)) { [IO.Path]::GetFullPath($PayloadDllPath) }
 else { [IO.Path]::GetFullPath((Join-Path $root $PayloadDllPath)) }
+$payloadExists = Test-Path -LiteralPath $payloadDll -PathType Leaf
+$packageIdentity = if ($payloadExists) {
+    & $identityReader -ProjectRoot $root -PackageIdentity -PayloadDllPath $payloadDll -FerriteLibArtifactPath $FerriteLibArtifactPath
+}
+$FerriteLibArtifactPath = if ($payloadExists) { $packageIdentity.CarrierPath }
+    else { & $identityReader -ProjectRoot $root -FerriteLibArtifactPath $FerriteLibArtifactPath }
+$buildIdentity = if (-not $SkipVerify) { & $identityReader -ProjectRoot $root -BuildIdentity }
+    else { $packageIdentity }
 $assembliesDir = Split-Path -Parent $payloadDll
 $failures = @()
 
@@ -41,7 +43,7 @@ function Assert-Check {
 }
 
 # A. Version and identity
-$version = $buildIdentity.Version
+$version = if ($null -ne $buildIdentity) { $buildIdentity.Version } else { '' }
 Assert-Check 'US Version present' (-not [string]::IsNullOrWhiteSpace($version))
 
 $aboutXml = [xml](Get-Content -LiteralPath $aboutFile -Raw)
@@ -84,16 +86,19 @@ if ($RequireReleaseMetadata) {
     Assert-Check 'release modVersion carries no -dev suffix' ($modVersion -notmatch '-dev') "($modVersion)"
 
     $bootstrap = Get-Content -LiteralPath (Join-Path $root 'Source\UniversalSqueaker\Game\GameBootstrap.cs') -Raw
-    $stamp = Join-Path $PSScriptRoot 'read-assembly-stamp.ps1'
-    $minimum = & $stamp -Path $payloadDll -MetadataKey 'UniversalSqueaker.CarrierApiMinimum'
-    $maximum = & $stamp -Path $payloadDll -MetadataKey 'UniversalSqueaker.CarrierApiExclusiveMaximum'
+    $startupUsesRange = if ($payloadExists -and $packageIdentity.RangeStamped) {
+        $bootstrap -match 'FerriteLibVersion.Require\(UsBuildIdentity.CarrierApiMinimum, UsBuildIdentity.CarrierApiExclusiveMaximum,'
+    } elseif ($payloadExists) {
+        # The old payload format is valid with the original fixed-range startup contract.
+        $bootstrap -match 'FerriteLibVersion.Require\(new Version\(0, 9, 0\), new Version\(0, 10, 0\)'
+    } else { $false }
     Assert-Check 'GameBootstrap enforces the configured carrier API range' (
-        $bootstrap -match 'FerriteLibVersion.Require\(UsBuildIdentity.CarrierApiMinimum, UsBuildIdentity.CarrierApiExclusiveMaximum,' -and
-        $minimum -ceq $buildIdentity.ApiMinimum.ToString() -and $maximum -ceq $buildIdentity.ApiExclusiveMaximum.ToString())
+        $startupUsesRange -and $packageIdentity.ApiMinimum -eq $buildIdentity.ApiMinimum -and
+        $packageIdentity.ApiExclusiveMaximum -eq $buildIdentity.ApiExclusiveMaximum)
 }
 
 # C. Assemblies
-Assert-Check 'UniversalSqueaker.dll exists' (Test-Path -LiteralPath $payloadDll -PathType Leaf)
+Assert-Check 'UniversalSqueaker.dll exists' $payloadExists
 # Inverted since FerriteLib became its own prerequisite mod: coahuilite.ferritelib is the single
 # carrier, and a second copy would bind by load order through RimWorld's global AssemblyResolve with
 # no other detector for whichever copy lost.
