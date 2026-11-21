@@ -16,6 +16,10 @@ for its evaluated identity with `./scripts/resolve-carrier.ps1 -BuildIdentity`; 
 offline Preview projects share the product version source but retain their separate Legacy08
 workbench profile and API bounds. They are not part of either runtime package.
 
+With a prebuilt payload, carrier selection, staging and `check-pack-readiness.ps1 -SkipVerify`
+don't need the .NET SDK. They use the unconditional package values from the same root props;
+staging still checks the assembly's identity and its recorded compiler carrier.
+
 Native1.7 accepts an optional `Harmony17ArtifactPath` compiler-reference override. Omission retains
 the original Lib.Harmony2.4.2 build graph and entry conditions;1.6 retains that package regardless
 of this native1.7-only option. For the current5011 candidate, explicitly select the fixed official

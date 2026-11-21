@@ -111,9 +111,9 @@ if (Test-Path -LiteralPath (Join-Path $root '1.6\Assemblies\FerriteLib.UiKit.dll
 # release-axis label in About (the rc suffix lives in the tag and the artifact name only, never in
 # About - same discipline as the carrier).
 [xml]$aboutXmlDoc = Get-Content -LiteralPath $aboutXml -Raw
-$buildIdentity = & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -Configuration $configuration -RimWorld17:$RimWorld17Only -BuildIdentity
-if ($VersionLabel.Trim() -cne $buildIdentity.Version) {
-    throw "Package label ($VersionLabel) must match evaluated US Version ($($buildIdentity.Version))."
+$packageIdentity = & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -PackageIdentity
+if ($VersionLabel.Trim() -cne $packageIdentity.Version) {
+    throw "Package label ($VersionLabel) must match US Version ($($packageIdentity.Version)) in Directory.Build.props."
 }
 $modVersionNode = $aboutXmlDoc.SelectSingleNode('/ModMetaData/modVersion')
 if ($null -eq $modVersionNode -or [string]::IsNullOrWhiteSpace($modVersionNode.InnerText)) {
