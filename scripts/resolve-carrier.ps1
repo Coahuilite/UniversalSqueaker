@@ -30,14 +30,25 @@ No FerriteLib carrier selected. Pass -FerriteLibArtifactPath <path to FerriteLib
     throw $message
 }
 
-function New-Identity([string]$Version, [string]$VersionPrefix, [string]$ApiMinimum, [string]$ApiExclusiveMaximum) {
+function New-Identity([string]$Version, [string]$VersionPrefix, [string]$ApiMinimum, [string]$ApiExclusiveMaximum, [switch]$LegacyVersion) {
     $minimum = [Version]::Parse($ApiMinimum)
     $maximum = [Version]::Parse($ApiExclusiveMaximum)
     if ($Version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$' -or
-        $Version -cne $VersionPrefix -or $minimum -ge $maximum) {
+        (-not $LegacyVersion -and -not [string]::Equals($Version, $VersionPrefix, [StringComparison]::Ordinal)) -or
+        $minimum -ge $maximum) {
         throw 'The US version must be numeric and equal to VersionPrefix, and its carrier range must be ordered.'
     }
     [pscustomobject]@{ Version = $Version; ApiMinimum = $minimum; ApiExclusiveMaximum = $maximum }
+}
+
+function Read-MetadataPair($Entries, [string]$FirstKey, [string]$SecondKey) {
+    $first = @($Entries | Where-Object { [string]::Equals($_.Key, $FirstKey, [StringComparison]::Ordinal) })
+    $second = @($Entries | Where-Object { [string]::Equals($_.Key, $SecondKey, [StringComparison]::Ordinal) })
+    if ($first.Count -eq 0 -and $second.Count -eq 0) { return $null }
+    if ($first.Count -ne 1 -or $second.Count -ne 1) {
+        throw "Payload must contain exactly one '$FirstKey' and one '$SecondKey' stamp when either is present."
+    }
+    [pscustomobject]@{ First = $first[0].Value; Second = $second[0].Value }
 }
 
 if ($BuildIdentity) {
@@ -66,20 +77,22 @@ if ($PackageIdentity) {
     if ([string]::IsNullOrWhiteSpace($PayloadDllPath)) { throw '-PackageIdentity requires a prebuilt -PayloadDllPath.' }
     $payload = [IO.Path]::GetFullPath($PayloadDllPath, $root)
     if (-not (Test-Path -LiteralPath $payload -PathType Leaf)) { throw "Missing packaging input: $payload" }
-    # The product emits AssemblyVersion as the evaluated VersionPrefix plus a revision of zero.
-    $payloadVersion = [Reflection.AssemblyName]::GetAssemblyName($payload).Version.ToString(3)
     $stamp = Join-Path $PSScriptRoot 'read-assembly-stamp.ps1'
-    $lower = & $stamp -Path $payload -MetadataKey 'UniversalSqueaker.CarrierApiMinimum'
-    $upper = & $stamp -Path $payload -MetadataKey 'UniversalSqueaker.CarrierApiExclusiveMaximum'
-    $stamped = -not ([string]::IsNullOrEmpty($lower) -and [string]::IsNullOrEmpty($upper))
-    # Use the build's evaluated values, not its property syntax. A partial/malformed stamp is an error.
-    if ($stamped) {
-        $package = New-Identity $payloadVersion $payloadVersion $lower $upper
-        $minimum = $package.ApiMinimum
-        $maximum = $package.ApiExclusiveMaximum
+    $entries = @(& $stamp -Path $payload -MetadataEntries)
+    $range = Read-MetadataPair $entries 'UniversalSqueaker.CarrierApiMinimum' 'UniversalSqueaker.CarrierApiExclusiveMaximum'
+    $versions = Read-MetadataPair $entries 'UniversalSqueaker.Version' 'UniversalSqueaker.VersionPrefix'
+    $stamped = $null -ne $range
+    $lower = if ($stamped) { $range.First } else { $minimum.ToString() }
+    $upper = if ($stamped) { $range.Second } else { $maximum.ToString() }
+    if ($null -eq $versions) {
+        # Older payloads recorded only the numeric assembly version, not two evaluated properties.
+        $payloadVersion = [Reflection.AssemblyName]::GetAssemblyName($payload).Version.ToString(3)
+        $package = New-Identity -Version $payloadVersion -ApiMinimum $lower -ApiExclusiveMaximum $upper -LegacyVersion
     } else {
-        $package = New-Identity $payloadVersion $payloadVersion $minimum.ToString() $maximum.ToString()
+        $package = New-Identity $versions.First $versions.Second $lower $upper
     }
+    $minimum = $package.ApiMinimum
+    $maximum = $package.ApiExclusiveMaximum
 }
 
 $identity = [Diagnostics.FileVersionInfo]::GetVersionInfo($selected).ProductVersion

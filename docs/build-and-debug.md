@@ -17,10 +17,12 @@ offline Preview projects share the product version source but retain their separ
 workbench profile and API bounds. They are not part of either runtime package.
 
 Standalone carrier selection only needs the explicit DLL and checks the original FL0.9 range.
-Staging and `check-pack-readiness.ps1 -SkipVerify` need no SDK: they read the version and
-evaluated carrier bounds from the selected prebuilt payload, not from project XML.
-Payloads built before range stamps retain their original fixed range; staging still checks
-the recorded compiler carrier, and release readiness checks the matching startup contract.
+Staging and `check-pack-readiness.ps1 -SkipVerify` need no SDK: they validate the payload's
+evaluated `Version` and `VersionPrefix` and read its evaluated carrier bounds from assembly
+metadata. Older payloads with neither version stamp use their numeric assembly version;
+those with neither range stamp keep their original fixed range. A partial, empty or
+duplicate stamp isn't a legacy payload. Staging still checks the recorded compiler carrier,
+and release readiness checks the matching startup contract.
 
 Native1.7 accepts an optional `Harmony17ArtifactPath` compiler-reference override. Omission retains
 the original Lib.Harmony2.4.2 build graph and entry conditions;1.6 retains that package regardless

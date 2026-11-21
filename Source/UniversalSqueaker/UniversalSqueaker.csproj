@@ -80,6 +80,12 @@
   <Import Project="../FerriteLibReference.targets" />
 
   <ItemGroup>
+    <!-- Prebuilt packaging can validate both evaluated version properties without an SDK. -->
+    <AssemblyMetadata Include="UniversalSqueaker.Version" Value="$(Version)" />
+    <AssemblyMetadata Include="UniversalSqueaker.VersionPrefix" Value="$(VersionPrefix)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Schema=2 is the only shipped page vocabulary: settings page, camera-indicator overlay and the
          SA1.3 Remix confirmation dialog, and diagnostics screen mark. All four are read through Assembly.GetManifestResourceStream
          by their kernel-side owner (the two settings hosts, then the per-window RemixConfirmationFlow). -->

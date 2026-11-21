@@ -1,4 +1,4 @@
-# The one implementation of "read one named attribute off these bytes", shared by the staging engine
+# The assembly stamp reader, shared by the staging engine
 # (scripts/stage-package.ps1) and the carrier gate (scripts/verify-local.ps1 gate 6). The default is the
 # configuration stamp ("which configuration produced these bytes"); AssemblyInformationalVersion is the
 # other caller, because it embeds the source commit and is how a payload gets attributed to a checkout.
@@ -15,7 +15,9 @@ param(
     [Parameter(Mandatory = $true)][string]$Path,
     # Attribute type name to read. Default keeps every existing caller's contract byte-for-byte.
     [string]$AttributeName = 'AssemblyConfigurationAttribute',
-    [string]$MetadataKey
+    [string]$MetadataKey,
+    # Preserve actual metadata rows, including duplicate keys and null or empty values.
+    [switch]$MetadataEntries
 )
 
 Set-StrictMode -Version Latest
@@ -33,9 +35,37 @@ $env:UNIVERSALSQUEAKER_STAMP_KEY = $MetadataKey
 try {
     $shell = Join-Path $PSHOME 'pwsh.exe'
     if (-not (Test-Path -LiteralPath $shell -PathType Leaf)) { $shell = 'pwsh' }
-    $probe = '$a=[System.Reflection.Assembly]::LoadFile($env:UNIVERSALSQUEAKER_STAMP_TARGET); foreach ($t in [System.Reflection.CustomAttributeData]::GetCustomAttributes($a)) { if ($env:UNIVERSALSQUEAKER_STAMP_KEY) { if ($t.AttributeType.Name -eq "AssemblyMetadataAttribute" -and $t.ConstructorArguments[0].Value -eq $env:UNIVERSALSQUEAKER_STAMP_KEY) { $t.ConstructorArguments[1].Value; break } } elseif ($t.AttributeType.Name -eq $env:UNIVERSALSQUEAKER_STAMP_ATTRIBUTE) { $t.ConstructorArguments[0].Value; break } }'
+    $readAttributes = @'
+$assembly = [Reflection.Assembly]::LoadFile($env:UNIVERSALSQUEAKER_STAMP_TARGET)
+$attributes = [Reflection.CustomAttributeData]::GetCustomAttributes($assembly)
+'@
+    $probe = if ($MetadataEntries) {
+        '$ErrorActionPreference = "Stop";' + $readAttributes + [Environment]::NewLine + @'
+$entries = @(foreach ($attribute in $attributes) {
+    if ($attribute.AttributeType -eq [Reflection.AssemblyMetadataAttribute]) {
+        [pscustomobject]@{ Key = $attribute.ConstructorArguments[0].Value; Value = $attribute.ConstructorArguments[1].Value }
+    }
+})
+ConvertTo-Json -InputObject $entries -Compress
+'@
+    } else {
+        $readAttributes + [Environment]::NewLine + @'
+foreach ($attribute in $attributes) {
+    if ($env:UNIVERSALSQUEAKER_STAMP_KEY) {
+        if ($attribute.AttributeType.Name -eq 'AssemblyMetadataAttribute' -and $attribute.ConstructorArguments[0].Value -eq $env:UNIVERSALSQUEAKER_STAMP_KEY) {
+            $attribute.ConstructorArguments[1].Value
+            break
+        }
+    } elseif ($attribute.AttributeType.Name -eq $env:UNIVERSALSQUEAKER_STAMP_ATTRIBUTE) {
+        $attribute.ConstructorArguments[0].Value
+        break
+    }
+}
+'@
+    }
     $out = @(& $shell -NoProfile -NonInteractive -Command $probe)
     if ($LASTEXITCODE -ne 0) { throw "Child probe failed (exit $LASTEXITCODE) reading the stamp of $Path." }
+    if ($MetadataEntries) { return ($out -join [Environment]::NewLine | ConvertFrom-Json) }
     (@($out | ForEach-Object { [string]$_ } | ForEach-Object { $_.Trim() } | Where-Object { $_ }) -join '')
 } finally {
     $env:UNIVERSALSQUEAKER_STAMP_TARGET = $previousTarget
