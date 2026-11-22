@@ -58,6 +58,8 @@ Select work under the assigned task and permissions. The current0.6.x line adopt
 - RW17 remaining acceptance requires human observation of actual 1.6/1.7 sound, rendering, ordinary interaction and the adopted phase with the fixed pair. C2 preserves the original single-string CLR entry and author-log provenance boundary. Historical Core/audio/logging evidence remains in `docs/development/specification/open-issues.md` and the action/phase interface `dist/rw16-17-action-ux-20261031/INTERFACE-r4.md`. The pack-layout correction and its native-picture limitation are linked by `dist/rw16-17-pack-layout-20261101/INTERFACE-r1.md`; the rejected R5 pack geometry is not restored by old identity checks. Current mechanical delivery contains only FL and US and retains its separate owner; installed audio/races remain external. Earlier failure logs and packages remain unchanged.
 ## Local review checkpoint
 
+The current paired-carrier/package review is in [LESSONS](LESSONS.md). The earlier scoped reviews below retain their original evidence and dates.
+
 ### Native-r3 engineering receipt and documentation closeout
 
 - **Owner / reviewed_at:** Astra, ASTRA-UI-ATTACK-20261110 / native-doc-closeout; 2026-11-10T08:58:51.2331124+08:00 (Asia/Hong_Kong).

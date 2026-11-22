@@ -14,7 +14,7 @@ Only the authorized project owner changes the protocol or its map. Ordinary memo
 
 - Task and status: use the assigned task for current authorization; use [TODO](TODO.md) for relevant repository obligations and unaccepted work. This repository has no separate START entry.
 - Stable contracts: [specification](docs/specification.md) and the applicable rules below.
-- LESSONS: no repository-local LESSONS is currently set; read applicable lessons supplied with the task or a later local `LESSONS.md` if present.
+- LESSONS: read relevant [repository lessons](LESSONS.md) and lessons supplied with the task.
 - Verification: [build and verification guidance](docs/build-and-debug.md) and the checks required by the assigned work; select by actual risk and permission.
 
 Read applicable AGENTS first, then the responsibility entry and task evidence. The project owner controls
