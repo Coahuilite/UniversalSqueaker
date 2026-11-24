@@ -31,7 +31,7 @@
 ## V01–V15保留的验收目的
 V01准确域→CORE／AUDIO／GAME；V02正向动作→CORE／ACT；V03单机会→RESP；V04事件与切状态→RESP／GAME；V05四结果→RESP／OUT；V06竞争与重叠→RESP／OUT；V07作者接入→CORE／作者例；V08资源来源→GAME-08；V09局部故障→CORE-04／GAME；V10路由抽样→AUDIO；V11默认权限→CFG／POL；V12缺源恢复→CFG／PUB；V13调制→OUT-01至03；V14实例输出→OUT-05／06／09；V15生命周期保存→RESP-08／OUT-08／CFG／PUB。
 
-旧T01–T12及T06延迟变体是固定历史模拟fixture，不是普通W/H/I默认。原17项、未声明字符串通知、旧tick交互与自动唯一来源叙述均按后续决定替代，不能重启为当前要求。原详细记录保在[验收历史](../../archive/specs-before-20261029/us-kernel-0.6-acceptance-zh.md)与[夹具迁移历史](../../archive/specs-before-20261029/us-kernel-0.6-test-migration-zh.md)。
+旧T01–T12及T06延迟变体是固定历史模拟fixture，不是普通W/H/I默认。原17项、未声明字符串通知、旧tick交互与自动唯一来源叙述均按后续决定替代，不能重启为当前要求。原详细记录保在`git show 537e930:docs/archive/specs-before-20261029/us-kernel-0.6-acceptance-zh.md`与`git show 537e930:docs/archive/specs-before-20261029/us-kernel-0.6-test-migration-zh.md`。
 
 ## 十五包逐项记录与总体接受
 2026-10-28内部试玩对US ea610fa／FL833c14f4给出work fine并获准进入US rc1／FL rc2准备；响应合同审查WO r6明确记录该RC级总体接受。它没有附逐包案例、分辨率／输入法或十五动作明细。下表“未逐项记录”仅表示没有该粒度记录，不表示通过、失败或等待另一轮完整人工矩阵；不撤销总体接受，不增加本次文档／RC准备前置条件，不要求重跑已接受性能。具体未记录范围继续如实保留；未来实际受改行为仍按其具体影响验证。阶段说明可参见[RC范围与升级说明](../../releases/v0.6.0-rc1.md)。

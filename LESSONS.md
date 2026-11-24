@@ -2,7 +2,7 @@
 
 - **Review owner:** ProjectManager, matched FL input and local package acceptance scope.
 - **Reviewed at:** 2026-11-22T19:51:02+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** Local US `efc952d` net472 and net10.0 builds and packages, independent readback of compiler inputs and archives, and the unmodified consumer in both the ordinary-directory and deferred-discovery cases on RimWorld 1.6.4871 rev591 and 1.7.5014 rev1195. The [earlier native review](TODO.md#local-review-checkpoint) retains its own evidence. This review does not cover hosted 1.6 CI, upgrade/migration, or native 1.7 sound and UI.
+- **Reviewed through:** Local US `efc952d` net472 and net10.0 builds and packages, independent readback of compiler inputs and archives, and the unmodified consumer in both the ordinary-directory and deferred-discovery cases on RimWorld 1.6.4871 rev591 and 1.7.5014 rev1195. The earlier native review retains its own evidence at `git show 537e930:TODO.md`. This review does not cover hosted 1.6 CI, upgrade/migration, or native 1.7 sound and UI.
 
 ## Record what the compiler consumed and what the player gets
 

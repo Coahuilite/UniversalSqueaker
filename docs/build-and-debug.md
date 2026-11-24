@@ -139,12 +139,12 @@ An API-only carrier reporting Fallback/legacy-layout can establish compilation, 
 
 ## Retained0.8 baseline history
 
-The following records keep their old branch/artifact identities and are not this branch's FL0.9 build input.
+The following records keep their old branch/artifact identities and are not this branch's FL0.9 build input. Paths under `dist/` identify historical, locally ignored outputs relative to the repository root; a public checkout does not include them.
 
 
-Select the fixed FerriteLib 0.8 package you intend to test with, then build US against that exact DLL. US does not build or ship FerriteLib. Game use also requires the external [Harmony mod](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) (`brrainz.harmony`); the Lib.Harmony compilation reference does not supply the game runtime. Neither `0Harmony.dll` nor `FerriteLib.UiKit.dll` is bundled with US. The current identity and migration conditions are in the [0.8 consumer guide](fl08-consumer-migration-zh.md).
+Select the fixed FerriteLib 0.8 package you intend to test with, then build US against that exact DLL. US does not build or ship FerriteLib. Game use also requires the external [Harmony mod](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) (`brrainz.harmony`); the Lib.Harmony compilation reference does not supply the game runtime. Neither `0Harmony.dll` nor `FerriteLib.UiKit.dll` is bundled with US. The historical identity and migration conditions are in the [0.8 consumer guide](fl08-consumer-migration-zh.md).
 
-The RW17 basic-compatibility candidate explicitly maps both game versions to the shared `1.6` payload. It still targets net472 and compiles against Krafs.Rimworld.Ref 1.6.4871; the 1.7 API/IL review is a separate evidence layer. The release-gate repair uses the fixed `ferritelib/dist/release-gate-20261101/producer-release-r1/FerriteLib` input with `Private=false`; its actual US compiler/runtime pairing is recorded in [the fixed interface](../dist/release-gate-20261101/INTERFACE-r1.md). The earlier `rw17-basic-compat-20261030` input remains a preserved historical candidate. Native 1.7 sound and rendering remain awaiting human verification.
+The RW17 basic-compatibility candidate explicitly maps both game versions to the shared `1.6` payload. It still targets net472 and compiles against Krafs.Rimworld.Ref 1.6.4871; the 1.7 API/IL review is a separate evidence layer. The release-gate repair uses the fixed `ferritelib/dist/release-gate-20261101/producer-release-r1/FerriteLib` input with `Private=false`; its actual US compiler/runtime pairing is recorded in the fixed interface (`dist/release-gate-20261101/INTERFACE-r1.md`). The earlier `rw17-basic-compat-20261030` input remains a preserved historical candidate. Native 1.7 sound and rendering remain awaiting human verification.
 
 ## Published FL rc2 Release baseline
 
@@ -166,11 +166,11 @@ The complete local fixed pair, original downloaded ZIP, exact Source Forms and i
 outputs; a public checkout can obtain the same FL from the release link above and the US source from
 the full source commit. Later adoption-document/workflow commits do not relabel this binary's source.
 Pass its exact `game-release-pair/FerriteLib/1.6/Assemblies/FerriteLib.UiKit.dll` as ArtifactPath;
-retain Private=false and [0.8.0,0.9.0). US is not independently released by this baseline.
+retain Private=false and 0.8.0,0.9.0). US is not independently released by this baseline.
 
 ## US06 Kernel maintenance candidate
 
-The separate [US06 maintenance candidate r2](../dist/us06-kernel-maintenance-20261109/a001-r2/USE-zh.md)
+The separate [US06 maintenance candidate r2 (`dist/us06-kernel-maintenance-20261109/a001-r2/USE-zh.md`)
 contains the new B-source Release build and the unchanged published FL rc2 input above.
 `game-release-pair` is the usable pair; `support/US-source-form.zip` and `support/US-working.diff`
 identify this uncommitted implementation over `d2c02db547373a93a787a981d9a7c7b354d59f9d`.
@@ -190,7 +190,7 @@ or change the separate 0.9 line.
 
 ## Historical response-a001 volume candidate
 
-The isolated [responsiveness candidate](../dist/us06-ui-responsiveness-20261110/a001/USE-zh.md)
+The isolated responsiveness candidate (`dist/us06-ui-responsiveness-20261110/a001/USE-zh.md`)
 built its then-current B source against the same fixed published FL rc2 Release. Both global-volume
 bindings now invalidate only after the production setter's adopted volume changes; an optional
 uncached readback preserves independent legacy sources without a new prerequisite. Live editing,
@@ -204,8 +204,8 @@ performance were not run at that original delivery; later native comparisons are
 
 The [current F06–F09 engineering record](development/ui-attack-20261110.md) owns the accepted engineering /
 partial native scope, outstanding performance, next owner and local private evidence archive.
-Use the fixed [native-a001-r3 pair](../dist/usfl08-ui-attack-20261110/a001-native-r3/USE-zh.md) and its
-[IDENTITY](../dist/usfl08-ui-attack-20261110/a001-native-r3/IDENTITY.json), not pre-native `a001-r3` or
+Use the fixed native-a001-r3 pair (`dist/usfl08-ui-attack-20261110/a001-native-r3/USE-zh.md`) and its
+IDENTITY (`dist/usfl08-ui-attack-20261110/a001-native-r3/IDENTITY.json`), not pre-native `a001-r3` or
 published rc2. Source Forms and compiler receipt belong to that immutable pair. The following focused
 existing Host commands were run with its exact DLLs; they are not commands to execute during closeout.
 
@@ -222,7 +222,7 @@ containing native-r3 DLLs; directory names do not identify the carrier. Select a
 ```
 
 The corresponding native-r3 logs (32/479/55/13/550 assertions) and actual build recipes are in the
-[private archive index](../dist/usfl08-ui-attack-20261110/handoff-evidence-local/INDEX.md).
+private archive index (`dist/usfl08-ui-attack-20261110/handoff-evidence-local/INDEX.md`).
 Spaces in `ordinary getters` and `existing diagnostics` are significant; using the log filename's
 hyphens as lane names does not select those entries. Original source is
 `tools/UniversalSqueakerKernelHostTests/Current/Program.cs`. These are platform-double checks, not native FPS.
@@ -231,7 +231,7 @@ before the click, in both pre-native r2/r3. Do not weaken it or call the combine
 
 ## Retained accurate 1.6 Dev acceptance pair
 
-The separate instrumented local pair is [vc-us-a002-r2](../dist/rw16-validation-closure-20261109/us-a002-r2/USE-zh.md).
+The separate instrumented local pair is vc-us-a002-r2 (`dist/rw16-validation-closure-20261109/us-a002-r2/USE-zh.md`).
 Keep it unchanged for Dev use and whole-pair recovery; its old local Release variant is not the published rc2 baseline above.
 Its default `game-dev-pair` actually consumes the CO-cleared FL08 A002 Dev carrier (MVID
 `bf3ca125-fb06-46a1-b3d5-52289260434e`) with a freshly compiled US Dev and the existing compiler-reference
@@ -252,11 +252,11 @@ New Dev product/Host builds have zero warnings/errors; actual new-US/new-FL O5 p
 manifest/bilingual-help/layout entry passed479, with compiler receipt and original staging gates passing.
 Release retains r1's32/479 on its unchanged exact DLLs. These are product-DLL/platform-double checks,
 not full Host-suite, game/input/IME acceptance or the original32-Host-pass sampling gate.
-The [evidence sheet](../dist/rw16-validation-closure-20261109/us-a002-r2/EVIDENCE-zh.md) identifies actual
+The evidence sheet (`dist/rw16-validation-closure-20261109/us-a002-r2/EVIDENCE-zh.md`) identifies actual
 inputs, reuse and original failures. The candidate includes paired ZIPs, identities, current US Source
 Form and separate FL Dev/Release Source Forms matching their actual build origins.
 
-The [A001 saving follow-up](../dist/rw16-validation-closure-20261109/us-a001-r1/EVIDENCE-zh.md) retains
+The A001 saving follow-up (`dist/rw16-validation-closure-20261109/us-a001-r1/EVIDENCE-zh.md`) retains
 accepted SettingsMigration Release results: commit27/0 and ordinary133/0, with saving source/fixture
 unchanged. FL's accepted independent checks retain their original inputs. PM selection and accurate1.6
 rendering/input/IME/audio/lifetime, B-browse/A-record, Report continuity and original32-Host-pass/partial

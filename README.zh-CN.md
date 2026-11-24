@@ -15,8 +15,8 @@ Universal Squeaker（US）让 RimWorld 的角色按**准确的种族与异种**�
 | 版本 | 0.6.0 |
 | 发布 | v0.6.0-rc1 准备中，尚未发布 |
 | RimWorld 1.6 | 主要目标 |
-| RimWorld 1.7 | 基础兼容候选，须与同批 FerriteLib 一起使用；声音和界面尚未经实机验收 |
-| 前置 | Harmony、FerriteLib 0.8.x |
+| RimWorld 1.7 | 独立 net10 开发目标，须使用匹配的 FerriteLib；声音和界面原生验收待完成 |
+| 前置 | Harmony、FerriteLib 0.9.x |
 
 发布范围与升级注意见[发布说明](docs/releases/v0.6.0-rc1.md)；已知偏差与证据范围见[开放问题](docs/development/specification/open-issues.md)。
 
@@ -24,8 +24,10 @@ Universal Squeaker（US）让 RimWorld 的角色按**准确的种族与异种**�
 
 ### 安装与更新
 
+此开发线需要 **FerriteLib 0.9.x**；该版本尚无面向玩家的公开正式下载包。仅在已取得匹配的开发载体时，按下列顺序验证开发包。已发布的 0.8 包不能替代 0.9 前置。
+
 1. 安装 **[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)**（`brrainz.harmony`）和
-   **FerriteLib**（`coahuilite.ferritelib`，0.8.x），并排在 US 之前。两者都单独安装，不在 US 压缩包内。
+   **FerriteLib**（`coahuilite.ferritelib`，0.9.x），并排在 US 之前。两者都单独安装，不在 US 压缩包内。
 2. 安装至少一个语音包模组。US 本身不发声。
 3. 更新时完全退出游戏，把旧的 US 目录整个移出 Mods，再放入新的完整目录。不要只覆盖 DLL。
    **保持原来的目录名**即可沿用原有设置；无需清理 Config 或存档。
@@ -102,12 +104,7 @@ Universal Squeaker（US）让 RimWorld 的角色按**准确的种族与异种**�
 
 ## 给贡献者
 
-构建需要一份固定的 FerriteLib 载体 DLL：
-
-```powershell
-pwsh -NoProfile -File scripts/verify-local.ps1 -FerriteLibArtifactPath '<FerriteLib包>/1.6/Assemblies/FerriteLib.UiKit.dll'
-pwsh -NoProfile -File scripts/build-dev.ps1 -FerriteLibArtifactPath '<FerriteLib包>/1.6/Assemblies/FerriteLib.UiKit.dll'
-```
+按[构建与调试](docs/build-and-debug.md)分别使用固定的 **RW1.6/net472** 或 **RW1.7/net10** 引用及配套 FerriteLib 0.9.x 载体。1.7 必须显式选择目标，不能只替换 1.6 的载体 DLL。
 
 | 文档 | 用途 |
 | --- | --- |
@@ -115,7 +112,7 @@ pwsh -NoProfile -File scripts/build-dev.ps1 -FerriteLibArtifactPath '<FerriteLib
 | [docs/openspec/specs/](docs/openspec/specs/) | 按能力拆分的规格正文 |
 | [docs/development/specification/open-issues.md](docs/development/specification/open-issues.md) | 实现偏差与证据状态 |
 | [docs/build-and-debug.md](docs/build-and-debug.md) | 构建、门禁与诊断 |
-| [docs/fl08-consumer-migration-zh.md](docs/fl08-consumer-migration-zh.md) | 如何消费固定的 FerriteLib 0.8 |
+| [docs/fl08-consumer-migration-zh.md](docs/fl08-consumer-migration-zh.md) | 历史参考：如何消费固定的 FerriteLib 0.8 |
 | [docs/release-runbook-zh.md](docs/release-runbook-zh.md)、[docs/push-privacy-gate.md](docs/push-privacy-gate.md) | 发布流程与隐私门禁 |
 | [docs/README.md](docs/README.md) | 完整文档目录与历史 |
 | `AGENTS.md`、`MEMORY.md`、`TODO.md` | 开发代理的工作规则、持久事实与待办，不是用户文档 |
@@ -124,5 +121,5 @@ pwsh -NoProfile -File scripts/build-dev.ps1 -FerriteLibArtifactPath '<FerriteLib
 
 - packageId：`coahuilite.universalsqueaker`
 - 命名空间 / Def 前缀 / 诊断前缀：`UniversalSqueaker` / `US_` / `usdiag`
-- FerriteLib API 区间在启动时检查：`[0.8.0, 0.9.0)`；US 不随包携带 FerriteLib 或 `0Harmony.dll`
+- FerriteLib API 区间在启动时检查：`[0.9.0, 0.10.0)`；US 不随包携带 FerriteLib 或 `0Harmony.dll`
 - 许可：[MPL-2.0](LICENSE)

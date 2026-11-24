@@ -30,7 +30,7 @@ entry only when responsibilities or structure change, not for each task.
 - Squeaky Ratkin (`coahuilite.squeakyratkin`) is a separate product. Never reuse its brand, packageId, namespace, or `SR_` prefix here. No `SqueakyRatkin.*` types or SR-owned assemblies, profiles, attachments or audio assets may ship with US. Neutral US fallback profile data may reference Core audio for any supported race.
 - Product version and supported FerriteLib API range come from root `Directory.Build.props`; the evaluated `Version`/`VersionPrefix` and `About/About.xml <modVersion>` agree on the numeric package version.
 
-Current product contracts start at `docs/specification.md`; applicable adopted changes retain their scope. Code, XML, loaded configuration and actual callers are evidence of the implementation, not a change to the contract or permission. Source/status mappings are under `docs/development/specification/`. Replaced full texts in `docs/archive/specs-before-20261029/` are for trace only.
+Current product contracts start at `docs/specification.md`; applicable adopted changes retain their scope. Code, XML, loaded configuration and actual callers are evidence of the implementation, not a change to the contract or permission. Source/status mappings are under `docs/development/specification/`. Trace replaced full texts at the fixed commit with `git show 537e930:docs/archive/specs-before-20261029/README.md`.
 
 ## Development-line boundary
 
@@ -91,8 +91,8 @@ require their corresponding authorization, not just permission to edit the repos
 The responsible owner follows [MEMORY / Working protocol](MEMORY.md#working-protocol) for continuation, review and lesson maintenance. Its Local map preserves the assigned task, repository TODO and scoped evidence owners; it does not confer permission.
 
 - Keep `AGENTS.md`, `MEMORY.md`, `TODO.md` and an actually needed `LESSONS.md` in accurate English. Measured implementation facts remain at their responsible source; active reusable lessons use LESSONS, not a second task ledger.
-- Read `OBLIVIONIS.md` only for a historical conflict or explicit request. Existing cold archive and recovery evidence retain their original identity; no new archive or Done diary is required.
-- Settled release/implementation detail stays in `docs/release_review/` and the runbook; preserve useful pointers instead of duplicating it in Knowledge.
+- Keep durable knowledge in topic cards, open work in TODO and history in Git. Root `HANDOFF.md` is locally ignored, sanitized and single-use: transfer still-used content and redirect its readers first, retire it only under explicit authorization, and do not append to it.
+- Use the [release runbook](docs/release-runbook-zh.md) for current procedure. `docs/release_review/` is the intended home for a future formal release Claim Pack, not an existing reference.
 - This is a local fork of SR. Source SR state from its own repository, never infer it here.
 
 ## Privacy and security

@@ -1,6 +1,6 @@
 # 历史结论与证据边界
 
-本文保留会影响维护判断的历史结论。逐轮调查、代理任务书、旧实现计划和重复修订不再作为随文档分发的执行入口；当前实现见 [0.5.x 架构](../architecture-0.5-zh.md)，下一版见 [0.6.x 规格](../us-kernel-0.6-spec-zh.md)。
+本文保留会影响维护判断的历史结论。逐轮调查、代理任务书、旧实现计划和重复修订不再作为随文档分发的执行入口；现行行为见 [0.6.x 规格](../specification.md)。0.5 历史以 `git show d35dee7` 为入口；后来收录的历史架构原稿见 `git show 537e930:docs/archive/specs-before-20261029/architecture-0.5-zh.md`。
 
 ## 已被后继实现取代的设计
 
@@ -33,4 +33,4 @@ MeowingKiiro 在 2026-09-14 的试作记录包含 53 条素材、15 个普通动
 
 ## 阅读旧稿
 
-78 份旧稿已移入 [archive](../archive/README.md)，保持旧稿之间的相对子目录，顶部历史标记给出当前内容归属。需要阅读当时原文时可从 [重建记录](../archive/uikit-rebuild/README.md)、[早期 UI 迁移](../archive/us-ui-migration-plan-zh.md)、[0.7 UI 设计线](../archive/ui-redesign-0.7-zh.md)进入；这些不是当前开发任务清单。当前有效内容以文档主入口列出的页为准。
+0.6 收敛前的规格原稿从 `git show 537e930:docs/archive/specs-before-20261029/README.md` 进入；旧 UI、重建及调查稿从 `git show 537e930:docs/archive/README.md` 查找，再在同一提交按原路径读取。这些旧稿保留当时的范围和证据，不是当前开发入口。

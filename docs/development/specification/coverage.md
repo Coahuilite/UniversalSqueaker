@@ -1,6 +1,6 @@
 # 来源覆盖与已解决冲突
 
-本页是整理对账，不是第二份规格。完整逐条定位见[coverage.csv](coverage.csv)；旧正文按原文件名保在[归档](../../archive/specs-before-20261029/README.md)，新唯一权威从[人类入口](../../specification.md)进入。
+本页是整理对账，不是第二份规格。完整逐条定位见[coverage.csv](coverage.csv)；旧正文按原文件名保在`git show 537e930:docs/archive/specs-before-20261029/README.md`，新唯一权威从[人类入口](../../specification.md)进入。
 
 ## 采用顺序与实质修正
 1. 后续显式机会合同优先于主规格／旧导读里的统一game-tick叙述：交互真实秒、模拟game tick，无legacy回退或旧tick附加门，混合消费者按本次机会选单位。

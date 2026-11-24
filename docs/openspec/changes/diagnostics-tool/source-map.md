@@ -41,7 +41,7 @@
 ## 责任与直接检查映射
 
 - **US native adapter**：结算事实、初态、序号与 typed read；**US Overlay**：阅读角色、录制、快照失败状态与生命期；**US UI**：可达入口、状态、复制动作；**US Logging**：既有 mode、保护、可续期限流。Core／FL 均不新增写需求。
-- FL [有界观察](../../../../../ferritelib/docs/openspec/specs/core/observation/spec.md)／[出站边界](../../../../../ferritelib/docs/openspec/specs/contracts/observation-boundary/spec.md)是通用边界参考，不提供 US 回应会话、业务事实或报告。此处 repo 外链接仅用于本机阶段 A 审阅；不作为产品发布导航。
+- FerriteLib 的通用有界观察接口（`docs/openspec/specs/core/observation/spec.md`）和出站边界接口（`docs/openspec/specs/contracts/observation-boundary/spec.md`）仅作职责参考；US 回应会话、业务事实和报告仍由 US 提供。接口路径相对于 FerriteLib 仓库根。
 - `tools/UniversalSqueakerUiLogicTests/UsDiagnosticsLogicTests.cs`：现有 SessionModelRules、ProvenanceRules、PreviousBandRules、CooldownPairRules、CollapsedBarRules 等只覆盖中立 model／投影。`UiSourceInvariantTests.cs:119–126` 对原 Host raw 写绑定精确 pin=12；新控制优先走已有 `UsWriteBindings`，不扩大 raw 豁免或改 pin 来绕过。
 - `tools/UniversalSqueakerKernelHostTests/Current/Program.cs:69` 实际包含 DiagnosticsPanelLaneTests；`--lane=existing-…` 可选既有子项。覆盖原 Host 构造、写路由、collapse、窄导航、原 shell 几何／已种植投影失败；fake source 不是 Overlay／PawnResponseAdapter。旧 `DeclarativeDiagnosticsLaneTests.cs` 未列入当前 csproj 的 root 编译清单，不能计作当前可执行覆盖。
 - AudioBinding csproj 链入真实 `Game/SqueakerRuntime.cs`／Logging／Core，但 `RuntimeDoubles.cs` 的 Comp 只是保存 LastCandidateRequest；没有真实 Comp 快照／Overlay／64 条限流。已有 `--refactor-through`、S4 caller 和 DaSelect 的 DiagnosticText／请求／owner 断言可保其层次，不能据此签新 ring 或初态。若新增 native 诊断读门使该 double 缺编译成员，阶段 B 只可作必要形状接续，不能因此新增场景／改变行为断言或声称覆盖真实 Comp。

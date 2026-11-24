@@ -289,14 +289,14 @@ Xenotype 包必须同时指定种族和 Xenotype，不能只按同名 Xenotype �
 | [SqueakXenotypeCatalog.cs](../Source/UniversalSqueaker/Catalog/SqueakXenotypeCatalog.cs) | 接纳、重复键、目标发现与歧义 |
 | [VoicePackCompAttach.cs](../Source/UniversalSqueaker/Catalog/VoicePackCompAttach.cs) | 声明种族自动挂载及跳过原因 |
 | [SqueakKernelAdapter.cs](../Source/UniversalSqueaker/Runtime/SqueakKernelAdapter.cs) | 已勾选域投影、动作项固定权重、fallback profile 数据源 |
-| [SqueakPoolRegistry.cs](../Source/UniversalSqueaker/Kernel/SqueakPoolRegistry.cs) | 年龄先行过滤、包权重、精确域 fallback、模式选层 |
+| `git show d35dee7:Source/UniversalSqueaker/Kernel/SqueakPoolRegistry.cs` | 年龄先行过滤、包权重、精确域 fallback、模式选层 |
 | [SqueakLifeStageResolver.cs](../Source/UniversalSqueaker/Runtime/SqueakLifeStageResolver.cs) | 生产年龄映射，无 Toddler 输出 |
 | [SqueakSoundAvailability.cs](../Source/UniversalSqueaker/Runtime/SqueakSoundAvailability.cs) | clip 解析缓存、预览与生产可播放门控 |
 | [CompSqueaker.cs](../Source/UniversalSqueaker/CompSqueaker.cs) | `CreateDefault`、一次性/持续派发、距离覆盖和 Disabled 入口 |
-| [SqueakActionModel.cs](../Source/UniversalSqueaker/Runtime/SqueakActionModel.cs) | 17 个动作及 `Unconfigured` 基线 |
-| [UniversalSqueakerTuningBaselineDef.cs](../Source/UniversalSqueaker/Runtime/UniversalSqueakerTuningBaselineDef.cs) | 独立预设 XML 形状与可表达字段 |
-| [BaselinePresetImporter.cs](../Source/UniversalSqueaker/Settings/BaselinePresetImporter.cs) | 手动导入、Race/Xenotype 域、继承与同身份覆写 |
-| [SqueakRuntimeResolver.cs](../Source/UniversalSqueaker/Runtime/SqueakRuntimeResolver.cs) | settings 调音层投影为运行时 action/mood delta |
-| [SqueakTimingModel.cs](../Source/UniversalSqueaker/Pure/SqueakTimingModel.cs) | 基础 action interval 与各倍率、全局 cooldown 的计算边界 |
+| `git show d35dee7:Source/UniversalSqueaker/Runtime/SqueakActionModel.cs` | 17 个动作及 `Unconfigured` 基线 |
+| `git show d35dee7:Source/UniversalSqueaker/Runtime/UniversalSqueakerTuningBaselineDef.cs` | 独立预设 XML 形状与可表达字段 |
+| `git show d35dee7:Source/UniversalSqueaker/Settings/BaselinePresetImporter.cs` | 手动导入、Race/Xenotype 域、继承与同身份覆写 |
+| `git show d35dee7:Source/UniversalSqueaker/Runtime/SqueakRuntimeResolver.cs` | settings 调音层投影为运行时 action/mood delta |
+| `git show d35dee7:Source/UniversalSqueaker/Pure/SqueakTimingModel.cs` | 基础 action interval 与各倍率、全局 cooldown 的计算边界 |
 
 维护这些部分时同步复核本指南；AI 作者 skill 引用这里，不再复制第二份教程。XML 解析只能证明语法，源码对照只能证明当前实现语义，两者都不能代替音频与生产路径的实机测试。

@@ -15,8 +15,8 @@ Derived from Squeaky Ratkin under MPL-2.0. The tree includes one Ratkin final-fa
 | Version | 0.6.0 |
 | Release | v0.6.0-rc1 in preparation, not yet published |
 | RimWorld 1.6 | Primary target |
-| RimWorld 1.7 | Basic-compatibility candidate, to be used with the matching FerriteLib package; sound and UI not yet verified in game |
-| Prerequisites | Harmony, FerriteLib 0.8.x |
+| RimWorld 1.7 | Separate net10 development target with a matching FerriteLib carrier; native sound and UI acceptance are pending |
+| Prerequisites | Harmony, FerriteLib 0.9.x |
 
 See the [release notes](docs/releases/v0.6.0-rc1.md) for scope and upgrade notes, and
 [open issues](docs/development/specification/open-issues.md) for known deviations and evidence limits.
@@ -25,8 +25,10 @@ See the [release notes](docs/releases/v0.6.0-rc1.md) for scope and upgrade notes
 
 ### Install and update
 
+This development line requires **FerriteLib 0.9.x**, which has no public player release package yet. Use these steps only if you already have the matching development carrier. The published 0.8 package cannot substitute for it.
+
 1. Install **[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)** (`brrainz.harmony`) and
-   **FerriteLib** (`coahuilite.ferritelib`, 0.8.x) and load both before US. Neither is included in the US archive.
+   **FerriteLib** (`coahuilite.ferritelib`, 0.9.x) and load both before US. Neither is included in the US archive.
 2. Install at least one voice-pack mod. US makes no sound on its own.
 3. To update, quit the game completely, move the old US folder out of Mods, then put the new complete folder in its place.
    Do not overwrite only the DLL. **Keep the same folder name** to keep your settings; there is no need to clear Config or saves.
@@ -109,12 +111,7 @@ The UI only sends requests; the business side decides whether and when anything 
 
 ## For contributors
 
-Building requires a fixed FerriteLib carrier DLL:
-
-```powershell
-pwsh -NoProfile -File scripts/verify-local.ps1 -FerriteLibArtifactPath '<FerriteLib package>/1.6/Assemblies/FerriteLib.UiKit.dll'
-pwsh -NoProfile -File scripts/build-dev.ps1 -FerriteLibArtifactPath '<FerriteLib package>/1.6/Assemblies/FerriteLib.UiKit.dll'
-```
+Follow [Build and debug](docs/build-and-debug.md) for the fixed **RW1.6/net472** or **RW1.7/net10** references and matching FerriteLib 0.9.x carriers. Select the 1.7 target explicitly; swapping the carrier DLL alone does not build 1.7.
 
 | Document | Purpose |
 | --- | --- |
@@ -122,7 +119,7 @@ pwsh -NoProfile -File scripts/build-dev.ps1 -FerriteLibArtifactPath '<FerriteLib
 | [docs/openspec/specs/](docs/openspec/specs/) | specification text, one folder per capability |
 | [docs/development/specification/open-issues.md](docs/development/specification/open-issues.md) | implementation deviations and evidence status |
 | [docs/build-and-debug.md](docs/build-and-debug.md) | building, gates and diagnostics |
-| [docs/fl08-consumer-migration-zh.md](docs/fl08-consumer-migration-zh.md) | consuming the fixed FerriteLib 0.8 package |
+| [docs/fl08-consumer-migration-zh.md](docs/fl08-consumer-migration-zh.md) | historical reference: consuming the fixed FerriteLib 0.8 package |
 | [docs/release-runbook-zh.md](docs/release-runbook-zh.md), [docs/push-privacy-gate.md](docs/push-privacy-gate.md) | release flow and privacy gate |
 | [docs/README.md](docs/README.md) | full documentation index and history |
 | `AGENTS.md`, `MEMORY.md`, `TODO.md` | working rules, durable facts and open actions for development agents, not user documentation |
@@ -131,5 +128,5 @@ pwsh -NoProfile -File scripts/build-dev.ps1 -FerriteLibArtifactPath '<FerriteLib
 
 - packageId: `coahuilite.universalsqueaker`
 - Namespace / Def prefix / diagnostic prefix: `UniversalSqueaker` / `US_` / `usdiag`
-- The FerriteLib API range is checked at startup: `[0.8.0, 0.9.0)`. US ships neither FerriteLib nor `0Harmony.dll`.
+- The FerriteLib API range is checked at startup: `[0.9.0, 0.10.0)`. US ships neither FerriteLib nor `0Harmony.dll`.
 - License: [MPL-2.0](LICENSE)

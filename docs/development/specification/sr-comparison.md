@@ -21,5 +21,5 @@ SR旧方法：CompSqueaker.IdentityGateAllows／TryTrigger／CurrentMood、Kerne
 | Undraft | 同gizmo反向，36实时tick，ignoreGlobal | 独立动作秒截止和条目，尾音可重叠 |
 | MentalBreak | 只基类成功，0、ignoreGlobal | 补三个直达成功override，Humanity一次；任意MentalState不替代 |
 
-SR ignoreGlobal动作仍更新共享钟，许多无声／失败尝试也写旧时钟；US四结果、独立W／H／I和双时钟机会不可从旧XML数值推等频。SR CurrentMood用任意InMentalState分类Break、心情显式值覆盖年龄；US年龄×心情独立乘算，不复制该误分类。SR没有US自有Sustained单槽；共享SubSoundDef距离写入不移植。对比须固定实际素材／年龄／彩蛋／局部调制／距离／配置，频率由真实轨迹支持。原始逐包导读保在[归档](../../archive/specs-before-20261029/us-kernel-0.6-contract-review-zh.md)，其中过时pending不再是当前政策。
+SR ignoreGlobal动作仍更新共享钟，许多无声／失败尝试也写旧时钟；US四结果、独立W／H／I和双时钟机会不可从旧XML数值推等频。SR CurrentMood用任意InMentalState分类Break、心情显式值覆盖年龄；US年龄×心情独立乘算，不复制该误分类。SR没有US自有Sustained单槽；共享SubSoundDef距离写入不移植。对比须固定实际素材／年龄／彩蛋／局部调制／距离／配置，频率由真实轨迹支持。原始逐包导读保在`git show 537e930:docs/archive/specs-before-20261029/us-kernel-0.6-contract-review-zh.md`，其中过时pending不再是当前政策。
 
