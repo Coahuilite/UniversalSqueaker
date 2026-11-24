@@ -3,6 +3,7 @@ param(
     [string]$Tag = $env:FL_CARRIER_TAG,
     [string]$Commit = $env:FL_CARRIER_COMMIT
 )
+if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Use pwsh 7+.' }
 $ErrorActionPreference = 'Stop'
 # The maintainer supplies real published coordinates. Empty input must fail before checkout can
 # interpret an empty ref as a moving default branch; the former 0.7 carrier is not a fallback.

@@ -2,6 +2,7 @@ param(
     [string]$ProjectRoot = (Split-Path -Parent $PSScriptRoot),
     [Parameter(Mandatory = $true)][string]$FerriteLibArtifactPath
 )
+if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Use pwsh 7+.' }
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath($ProjectRoot)
@@ -9,6 +10,8 @@ $carrier = & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root 
 $dist = [IO.Path]::GetFullPath((Join-Path $root 'dist'))
 $fixture = Join-Path $dist ('.verify-artifact-' + [guid]::NewGuid().ToString('N'))
 $stage = Join-Path $fixture 'UniversalSqueaker'
+Import-Module (Join-Path $PSScriptRoot 'UsRetirement.psm1')
+Assert-UsPlainPath $fixture
 $null = New-Item -ItemType Directory -Path $fixture
 
 function Read-TreeIdentity([string]$Directory) {
@@ -47,5 +50,5 @@ try {
     if (-not $resolvedFixture.StartsWith($dist + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
         throw 'Fixture cleanup escaped dist.'
     }
-    if (Test-Path -LiteralPath $resolvedFixture) { Remove-Item -LiteralPath $resolvedFixture -Recurse -Force }
+    Move-UsRetiredItem $root $resolvedFixture 'Retain artifact selection fixture'
 }

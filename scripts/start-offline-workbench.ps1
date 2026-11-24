@@ -9,6 +9,7 @@ param(
     [string] $Page = 'coahuilite.universalsqueaker/behavior',
     [switch] $Background
 )
+if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Use pwsh 7+.' }
 $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Run with pwsh 7+, not Windows PowerShell.' }
 $package = [IO.Path]::GetFullPath($PackageRoot)

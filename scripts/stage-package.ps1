@@ -34,6 +34,7 @@ param(
     [switch]$RimWorld17Only
 )
 
+if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Use pwsh 7+.' }
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -182,25 +183,26 @@ if (-not $deliveryDir.StartsWith($distPrefix, [StringComparison]::OrdinalIgnoreC
     throw 'StageDir must be a child of this repository''s dist directory.'
 }
 
+Import-Module (Join-Path $PSScriptRoot 'UsRetirement.psm1')
+Assert-UsPlainPath $deliveryDir
+Assert-UsPlainPath $stageDir
+if ($env:US_RETIRE_ROOT) {
+    $recovery = [IO.Path]::GetFullPath($env:US_RETIRE_ROOT, $root)
+    if ((Test-UsContainsPath $deliveryDir $recovery) -or (Test-UsContainsPath $stageDir $recovery)) {
+        throw 'US_RETIRE_ROOT must stay outside the package and its staging candidate.'
+    }
+}
+$zipPath = $null
+if ($CreateZip) {
+    $name = if ([string]::IsNullOrWhiteSpace($ArchiveName)) { "UniversalSqueaker-$BuildFlavor-v$VersionLabel-$CommitLabel" } else { $ArchiveName }
+    if ($name -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') { throw 'Archive name must be a filename stem.' }
+    $zipPath = Join-Path (Split-Path -Parent $deliveryDir) "$name.zip"
+    Assert-UsPlainPath $zipPath
+    if ($zipPath -ieq $deliveryDir) { throw 'Archive overlaps the delivery directory.' }
+}
+
 function Move-RetiredPackageItem([string]$Path, [string]$Reason) {
-    if (-not (Test-Path -LiteralPath $Path)) { return }
-    $source = [IO.Path]::GetFullPath($Path)
-    if (-not $source.StartsWith($distPrefix, [StringComparison]::OrdinalIgnoreCase)) {
-        throw "Package retirement escaped dist: $source"
-    }
-    $retireRoot = if ($env:US_RETIRE_ROOT) { [IO.Path]::GetFullPath($env:US_RETIRE_ROOT, $root) }
-        else { Join-Path $root 'dist/.retired-packages' }
-    if ([IO.Path]::GetPathRoot($retireRoot) -ine [IO.Path]::GetPathRoot($source)) {
-        throw "Package retirement must stay on the source volume: $source -> $retireRoot"
-    }
-    $slot = Join-Path $retireRoot ([guid]::NewGuid().ToString('N'))
-    $destination = Join-Path $slot 'payload'
-    $null = New-Item -ItemType Directory -Path $slot
-    $manifest = Join-Path $slot 'RESTORE-MANIFEST.json'
-    [ordered]@{ originalPath=$source; retiredPath=$destination; reason=$Reason; recordedAt=[DateTimeOffset]::UtcNow.ToString('o') } |
-        ConvertTo-Json | Set-Content -LiteralPath $manifest -Encoding utf8
-    Move-Item -LiteralPath $source -Destination $destination
-    Write-Host "[stage-package] retained $source -> $destination ($manifest)"
+    Move-UsRetiredItem $root $Path $Reason
 }
 
 # --- stage from scratch ---------------------------------------------------------------------------
@@ -337,8 +339,6 @@ Write-Host "[stage-package] staged $($stagedFiles.Count) files -> $stageDir"
 # shape inline; that workaround is gone because the producer no longer needs it.
 if ($CreateZip) {
     $commitDate = [DateTimeOffset]::Parse((& git -C $root log -1 --format=%aI)).ToUniversalTime()
-    $name = if ([string]::IsNullOrWhiteSpace($ArchiveName)) { "UniversalSqueaker-$BuildFlavor-v$VersionLabel-$CommitLabel" } else { $ArchiveName }
-    $zipPath = Join-Path (Split-Path -Parent $stageDir) "$name.zip"
     Move-RetiredPackageItem $zipPath 'Replace the existing package archive'
 
     $top = Split-Path -Leaf $stageDir

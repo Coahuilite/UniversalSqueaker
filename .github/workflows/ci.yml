@@ -43,6 +43,9 @@ jobs:
           path: ${{ env.NUGET_PACKAGES }}
           key: ${{ runner.os }}-us-nuget-${{ hashFiles('**/*.csproj', 'Directory.Build.*') }}
           restore-keys: ${{ runner.os }}-us-nuget-
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
@@ -54,33 +57,42 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $head = (git -C ci-ferritelib rev-parse HEAD).Trim()
           if ($LASTEXITCODE -ne 0 -or $head -cne $env:FL_CARRIER_COMMIT -or $head -notmatch '^[0-9a-f]{40}$') { throw 'FL source is not the selected immutable public commit.' }
-          if (@(git -C ci-ferritelib status --porcelain).Count) { throw 'FL source must be clean before compilation.' }
-          dotnet build ci-ferritelib/Source/FerriteLib.UiKit/FerriteLib.UiKit.csproj -c Release --no-incremental -p:FerriteTestHooks=false --nologo -v minimal
+          $status = @(git -C ci-ferritelib status --porcelain)
+          if ($LASTEXITCODE -ne 0 -or $status.Count) { throw 'FL source must be clean before compilation.' }
+          $log = Join-Path $env:RUNNER_TEMP ('us-fl-build-' + $env:GITHUB_RUN_ID + '-' + $env:GITHUB_RUN_ATTEMPT + '.log')
+          dotnet build ci-ferritelib/Source/FerriteLib.UiKit/FerriteLib.UiKit.csproj -c Release --no-incremental -p:FerriteTestHooks=false --nologo -v minimal *> $log
           if ($LASTEXITCODE -ne 0) { throw 'Ordinary FL0.9 net472 Release failed.' }
-          $carrier = ./scripts/resolve-carrier.ps1 -FerriteLibArtifactPath 'ci-ferritelib/dist/build/Release/FerriteLib.UiKit.dll'
+          $carrier = 'ci-ferritelib/dist/build/Release/FerriteLib.UiKit.dll'
           $info = ./scripts/read-assembly-stamp.ps1 -Path $carrier -AttributeName AssemblyInformationalVersionAttribute
           $config = ./scripts/read-assembly-stamp.ps1 -Path $carrier
           $framework = ./scripts/read-assembly-stamp.ps1 -Path $carrier -AttributeName TargetFrameworkAttribute
           if ($config -ne 'Release' -or $framework -ne '.NETFramework,Version=v4.7.2' -or $info -notmatch ('^\d+\.\d+\.[^+]+\+' + $head + '$')) { throw 'FL compiler input identity differs from the selected ordinary net472 source.' }
-          New-Item -ItemType Directory -Path dist/verify-input -Force | Out-Null
-          @{ repository='Coahuilite/FerriteLib'; commit=$head; configuration=$config; framework=$framework; informationalVersion=$info; sha256=(Get-FileHash $carrier).Hash } | ConvertTo-Json | Set-Content dist/verify-input/fl09.json
       - name: Verify existing US groups against the ordinary FL0.9 input
         shell: pwsh
-        run: ./scripts/verify-local.ps1 -FerriteLibSourceRoot ci-ferritelib -FerriteLibArtifactPath ci-ferritelib/dist/build/Release/FerriteLib.UiKit.dll
+        run: node scripts/verify-local.mjs --ci-mode --ci-projection-dir dist/ci-artifacts/${{ github.run_id }} --task-temp-dir dist/ci-fixtures/${{ github.run_id }}-${{ github.run_attempt }} --ferritelib-source-root ci-ferritelib --ferritelib-artifact-path ci-ferritelib/dist/build/Release/FerriteLib.UiKit.dll
       - name: Stage the verified RW1.6 payload (native1.7 remains local evidence)
         shell: pwsh
         run: |
-          $version = (./scripts/resolve-carrier.ps1 -BuildIdentity).Version
-          ./scripts/stage-package.ps1 -StageDir dist/ci/UniversalSqueaker -VersionLabel $version -BuildFlavor release -CommitLabel $env:GITHUB_SHA -FerriteLibArtifactPath ci-ferritelib/dist/build/Release/FerriteLib.UiKit.dll -RequireReleaseIdentity
-      - name: Preserve verification and source-input receipts, including failures
+          $identity = node scripts/resolve-carrier.mjs --build-identity
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version = ($identity | ConvertFrom-Json).version
+          node scripts/stage-package.mjs --stage-dir dist/ci/UniversalSqueaker --version-label $version --build-flavor release --commit-label $env:GITHUB_SHA --ferritelib-artifact-path ci-ferritelib/dist/build/Release/FerriteLib.UiKit.dll --require-release-identity
+      - name: Privacy audit
+        id: privacy
         if: always()
+        shell: pwsh
+        run: node scripts/privacy-audit.mjs
+      - name: Verify the closed public projection
+        id: projection
+        if: always()
+        shell: pwsh
+        run: node scripts/verify-local.mjs --check-ci-projection --ci-projection-dir dist/ci-artifacts/${{ github.run_id }}
+      - name: Upload only the verified public receipts
+        if: always() && steps.projection.outcome == 'success' && steps.projection.outputs.projection-verified == 'true' && steps.privacy.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: us-verification-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            dist/verify/**
-            dist/verify-input/**
-          if-no-files-found: ignore
-      - name: Privacy audit
-        shell: pwsh
-        run: ./scripts/privacy-audit.ps1
+            dist/ci-artifacts/${{ github.run_id }}/ci-summary.json
+            dist/ci-artifacts/${{ github.run_id }}/verification.json
+          if-no-files-found: error

@@ -262,7 +262,49 @@ unchanged. FL's accepted independent checks retain their original inputs. PM sel
 rendering/input/IME/audio/lifetime, B-browse/A-record, Report continuity and original32-Host-pass/partial
 conditions stay with their existing owners. Original a001-r2/r1/c3-dev/C4/r6 recovery pairs remain unchanged.
 
-## Local Dev workflow
+## Node script workflow
+
+Use Node.js 20+ (CI pins Node 22); no npm install is needed. Build and full verification
+use .NET SDK 10 and the .NET 8 runtime for existing tools. Assembly identity and the
+pinned checkout's stub scanner use PowerShell 7. File-only selectors, prebuilt staging
+and readiness with `--skip-verify` do not need an SDK.
+
+```powershell
+$carrier = '<fixed-dev-package>/1.6/Assemblies/FerriteLib.UiKit.dll'
+node scripts/verify-local.mjs --ferritelib-artifact-path $carrier --development-carrier
+node scripts/pack-dev.mjs --ferritelib-artifact-path $carrier --output-root 'dist/<fresh-attempt>'
+```
+
+- Use `--zip` for an archive. An explicit output root protects this run's package,
+  build, obj and staging slots; RW1.7 adds `obj17` and `--zip` adds the actual archive
+  filename. An existing parent and unrelated files are kept.
+- For prebuilt staging, use `stage-package.mjs` with `--payload-dll-path` and
+  `--ferritelib-artifact-path`. For dual packaging add the paired
+  `--ferritelib17-artifact-path` and `--rimworld17-payload-dll-path`; add
+  `--rimworld17-only` for 1.7-only. `check-pack-readiness.mjs --skip-verify`
+  takes the same target's payload and carrier; add `--rimworld17` for RW1.7.
+- Rehearse published RW1.6 acquisition using `acquire-ferritelib-carrier.mjs` with
+  `--tag`, `--asset-zip-path`, the pinned `--source-checkout` and a separate
+  non-Git `--sibling-root`. Pass `--expected-digest sha256:<lowercase-hex>` when
+  available. The historical five-line receipt and current ten-line `RimWorld16`
+  receipt are accepted; 1.7/Dual are refused. Offline mode does not observe release
+  flags. Cache hits get the same checks as fresh downloads.
+- Default acquisition drafts and superseded package outputs go to same-volume recovery
+  slots under `US_RETIRE_ROOT` (default `dist/.retired-packages`). An explicit
+  `--work-dir` keeps its new child in place. Keep the restoration manifests. If a
+  delivery was interrupted and a transaction marker remains, inspect recovery before retrying.
+
+After an authorized publication, reconcile the exact local ZIP with the GitHub platform:
+`node scripts/verify-release.mjs --tag <tag> --asset-path <exact-local-zip>`.
+This read-only check uses the GitHub CLI and verifies the release, tag flags, asset,
+server digest, Latest pointer and version-tag coverage. US does not enforce a FerriteLib RC chain.
+
+The existing PowerShell 7 scripts still work without Node. The file-only selector,
+prebuilt stager and readiness with `-SkipVerify` still work without an SDK.
+`acquire-ferritelib-carrier.ps1` accepts the same two formats and keeps its
+`-WorkDir` and `-ExpectedDigest` contracts.
+
+## Legacy PowerShell 7 Dev workflow
 
 From the US repository root:
 
@@ -325,7 +367,7 @@ The [r2 contract](specification.md) and [author guide](us-kernel-0.6-authoring-z
 
 ## What verification covers
 
-`scripts/verify-local.ps1` retains gate IDs1–37; gate16 is now a separate historical-input entry, so the current entry executes36 groups. Coverage includes Kernel/corpus, configuration, Release/Dev logs and product, selected-carrier/stage identity, current Schema Host/UI, adapter contracts and isolated missing-target builds. Gates32–37 retain whole-Core, exact-domain, through-chain, atomic commit, public-template and DLL-only author coverage. The workflows install .NET8 for the two net8.0 fixtures and .NET10 as SDK; neither is removed.
+`scripts/verify-local.mjs` and the preserved `.ps1` entry retain Gate IDs 1–37. Gate 16 is historical and separately callable, leaving 36 current groups. Coverage includes Kernel/corpus, configuration, Release/Dev logs and product, selected-carrier/stage identity, current Schema Host/UI, adapter contracts and isolated missing-target builds. Gates32–37 retain whole-Core, exact-domain, through-chain, atomic commit, public-template and DLL-only author coverage. The workflows install .NET8 for the two net8.0 fixtures and .NET10 as SDK; neither is removed.
 
 Gate15 scans the payload and Host against `tools/FerriteLib08.Stubs`. Host builds these through the Verse and InputLegacy roots: their ProjectReferences supply the same five doubles. No current csproj references `tools/FerriteLib.Stubs`; the separate definition-directory harness also references the0.8 sources. Historical gate16 is preserved in `scripts/verify-historical-inputs.ps1`, with its original recorded integrity expectations. It protects archived0.7 sources, not the current product. The producer and its package are never build targets. Standalone Reset/DefinitionDirectory projects remain separately callable; they are not silently counted in the current full-entry groups.
 
@@ -340,17 +382,25 @@ dotnet run --project tools/UniversalSqueakerKernelTests -c Release
 dotnet run --project tools/UniversalSqueakerRefactorCoreTests -c Release
 ```
 
-The first checks selector contracts, the frozen routing corpus and determinism; the second checks the current response, configuration and authoring contracts. Run the entry relevant to the changed contract, and run both when both are affected. Neither checks native adapters or the game. For a changed adapter, carrier or package, also exercise its affected existing path; keep the complete `verify-local.ps1` entry for its CI and release purpose. A documentation-only edit does not by itself invalidate unchanged code evidence.
+The first checks selector contracts, the frozen routing corpus and determinism; the second checks the current response, configuration and authoring contracts. Run the entry relevant to the changed contract, and run both when both are affected. Neither checks native adapters or the game. For a changed adapter, carrier or package, also exercise its affected existing path; keep the complete `verify-local.mjs` entry for CI and release. A documentation-only edit does not by itself invalidate unchanged code evidence.
 
 ### One restore owner, one build per identical tool input
 
-CI/release call verify-local without `-NoRestore`: that entry restores the current graph, then all builds use `--no-restore`, including the Host's nested doubles. A manual `-NoRestore` asserts that the exact graph/properties/SDK are already restored; the mere presence of `project.assets.json` is not freshness evidence. Cache NuGet downloads, not bin/obj.
+CI/release call `verify-local.mjs` without `--no-restore`: that entry restores the current graph, then all builds use `--no-restore`, including the Host's nested doubles. A manual `--no-restore` (legacy: `-NoRestore`) asserts that the exact graph/properties/SDK are already restored; the mere presence of `project.assets.json` is not freshness evidence. Cache NuGet downloads, not bin/obj.
 
 Within one invocation the ordinary AudioBinding Release is built once; every existing mode still gets a separate process, including failed-startup partial observation. Dev and five genuine missing-target compile variants remain distinct. SettingsMigration similarly reuses its build for ordinary/commit/template processes. The Host consumes the product already built by gates7/8 rather than rebuilding it. Release workflow retains the final clean Release identity build before packaging.
 
-Every group writes a complete `gate-NN.log` under a new `dist/verify/<run>/`, with actual build/run arguments, configuration, fixed carrier, exit and elapsed seconds. `summary.json` keeps successful/failed/unrun IDs and source dirty state; failures keep full logs and print a usable tail. Gate15 can report failure and continue independent Core/adapter groups, but final success/stage still fails. `dotnet-info.log` and `restore.log` identify environment/preparation. `-LogDirectory` selects a fresh explicit directory; CI uploads logs even on failure. Same-run deterministic build-call reduction is not a measured speedup; timings are comparable only on the same inputs and environment.
+Every group writes a complete `gate-NN.log` under a new `dist/verify/<run>/`, with actual build/run arguments, configuration, fixed carrier, exit and elapsed seconds. `summary.json` keeps successful/failed/unrun IDs and source dirty state; failures keep full logs and print a usable tail. Gate15 can report failure and continue independent Core/adapter groups, but final success/stage still fails. `dotnet-info.log` and `restore.log` identify environment/preparation. `--log-directory` (legacy: `-LogDirectory`) selects a fresh explicit directory under `dist` for the Node entry. Same-run deterministic build-call reduction is not a measured speedup; timings are comparable only on the same inputs and environment.
 
-For immutable local delivery, pass `-FerriteLibSourceRoot <fixed-checkout>` as well as the exact artifact path. Source identity, licence and stub scanner then come from that checkout. CI explicitly supplies its pinned checkout. Download cache keys include the real repo/tag/full commit; cache hits still run fresh release flag/digest, closed payload and source-pair validation. Missing futureRC2 coordinates never silently select RC1 or a moving branch.
+On hosted runs, raw logs stay on the runner. Pass `--ci-mode --ci-projection-dir
+dist/ci-artifacts/<run-id>` to produce the fixed two-file JSON projection. An always-run check
+validates its schema and closed file set before upload, including available failure receipts.
+
+Gates 2, 3 and 35 delete files in their own temporary fixtures. Run them only with permission and
+pass a new `--task-temp-dir dist/<task-temp>` to isolate `TEMP` and `TMP`. Otherwise use
+`--skip-temp-fixture-gates`: the other groups still run, but full verification remains incomplete.
+
+For immutable local delivery, pass `--ferritelib-source-root <fixed-checkout>` (legacy: `-FerriteLibSourceRoot`) as well as the exact artifact path. Source identity, licence and stub scanner then come from that checkout. CI explicitly supplies its pinned checkout. Download cache keys include the real repo/tag/full commit; cache hits still run fresh release flag/digest, closed payload and source-pair validation. Missing futureRC2 coordinates never silently select RC1 or a moving branch.
 
 ## Focused game verification
 

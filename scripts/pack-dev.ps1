@@ -13,6 +13,7 @@ param(
     [string]$Harmony17ArtifactPath
 )
 
+if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Use pwsh 7+.' }
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -33,17 +34,28 @@ if ($carrier17 -and $Harmony17ArtifactPath -and -not (Test-Path -LiteralPath $Ha
 $projectFile = Join-Path $root 'Source\UniversalSqueaker\UniversalSqueaker.csproj'
 $devDir = if ($OutputRoot) { [IO.Path]::GetFullPath($OutputRoot, $root) } else { Join-Path $root 'dist/dev' }
 $stageDir = Join-Path $devDir 'UniversalSqueaker'
+Import-Module (Join-Path $PSScriptRoot 'UsRetirement.psm1')
+Assert-UsPlainPath $devDir
+$versionLabel = (& (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -Configuration Dev -BuildIdentity).Version
+$shortCommit = ((& git -C $root rev-parse --short HEAD) -join '').Trim()
+if ($LASTEXITCODE -ne 0 -or $shortCommit -notmatch '^[0-9a-f]+$') { throw 'Cannot read the dev package commit.' }
+$statusOutput = @(& git -C $root status --porcelain --untracked-files=normal)
+if ($LASTEXITCODE -ne 0) { throw 'Cannot read Git working tree status.' }
+$dirtySuffix = if ($statusOutput.Count -gt 0) { '-dirty' } else { '' }
+$archiveName = "UniversalSqueaker-dev-v$versionLabel-$shortCommit$dirtySuffix"
 $buildArguments = @()
 if ($OutputRoot) {
     $distPrefix = [IO.Path]::GetFullPath((Join-Path $root 'dist')) + [IO.Path]::DirectorySeparatorChar
     if (-not $devDir.StartsWith($distPrefix, [StringComparison]::OrdinalIgnoreCase)) { throw 'OutputRoot must be under this repository dist.' }
-    foreach ($output in @($stageDir, (Join-Path $devDir 'build'), (Join-Path $devDir 'obj'), (Join-Path $devDir '.staging-UniversalSqueaker'))) {
+    $outputs = @($stageDir, (Join-Path $devDir 'build'), (Join-Path $devDir 'obj'), (Join-Path $devDir '.staging-UniversalSqueaker'))
+    if ($carrier17) { $outputs += Join-Path $devDir 'obj17' }
+    if ($Zip) { $outputs += Join-Path $devDir "$archiveName.zip" }
+    foreach ($output in $outputs) {
+        Assert-UsPlainPath $output
         if (Test-Path -LiteralPath $output) { throw "Choose a fresh OutputRoot; output already exists: $output" }
     }
     $buildArguments = @("-p:BaseIntermediateOutputPath=$devDir/obj/", "-p:OutputPath=$devDir/build/")
 }
-
-$versionLabel = (& (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -Configuration Dev -BuildIdentity).Version
 
 # Build Dev into its own directory, against precisely the selected read-only carrier.
 & dotnet build $projectFile -c Dev --no-incremental "-p:FerriteLibArtifactPath=$carrierDll" @buildArguments --nologo -v minimal
@@ -58,32 +70,6 @@ if ($carrier17) {
         else { Join-Path $root 'dist/build/Dev/RimWorld17/UniversalSqueaker.dll' }
 }
 
-try {
-    $null = Get-Command -Name git -CommandType Application -ErrorAction Stop
-}
-catch {
-    throw 'Git is required to label the dev package, but was not found on PATH.'
-}
-
-$shortCommitOutput = @(& git -C $root rev-parse --short HEAD 2>$null)
-if ($LASTEXITCODE -ne 0 -or $shortCommitOutput.Count -ne 1) {
-    throw 'Failed to determine the current Git commit for dev package labeling.'
-}
-
-$shortCommit = ([string]$shortCommitOutput[0]).Trim()
-if ([string]::IsNullOrWhiteSpace($shortCommit)) {
-    throw 'Git returned an empty commit for dev package labeling.'
-}
-
-# A dirty rehearsal is still labelable, but it has to say so: this is the only place a dev folder can
-# tell you it does not correspond to a commit anybody else can check out.
-$statusOutput = @(& git -C $root status --porcelain --untracked-files=normal 2>$null)
-if ($LASTEXITCODE -ne 0) {
-    throw 'Failed to determine whether the Git working tree is dirty for dev package labeling.'
-}
-
-$dirtySuffix = if ($statusOutput.Count -gt 0) { '-dirty' } else { '' }
-
 # Named splatting, never positional: with @array the first element binds as the first PARAMETER, which is
 # how a stage directory once ended up inside -BuildFlavor and ValidateSet did the shouting.
 $stageArgs = @{
@@ -95,16 +81,16 @@ $stageArgs = @{
     CommitLabel  = "$shortCommit$dirtySuffix"
 }
 if ($carrier17) { $stageArgs.FerriteLib17ArtifactPath = $carrier17; $stageArgs.RimWorld17PayloadDllPath = $payload17 }
-if ($Zip) { $stageArgs['CreateZip'] = $true }
+if ($Zip) { $stageArgs['CreateZip'] = $true; $stageArgs['ArchiveName'] = $archiveName }
 if ($OutputRoot) { $stageArgs.PayloadDllPath = Join-Path $devDir 'build/UniversalSqueaker.dll' }
 
 & (Join-Path $PSScriptRoot 'stage-package.ps1') @stageArgs
 
-# The old flow dropped an empty marker file beside the folder. It duplicated version.txt - which now
-# carries flavor, commit and the carrier it linked - and invited anyone to read the identity off the
-# marker instead of the package, so the leftovers are cleared.
-Get-ChildItem -LiteralPath $devDir -File -Filter 'UniversalSqueaker-dev-v*.txt' -ErrorAction SilentlyContinue |
-    Remove-Item -Force
-
+# Explicit output roots leave unrelated files alone. Preserve old default-slot markers.
+if (-not $OutputRoot) {
+    foreach ($marker in Get-ChildItem -LiteralPath $devDir -File -Filter 'UniversalSqueaker-dev-v*.txt') {
+        Move-UsRetiredItem $root $marker.FullName 'Retain superseded dev identity marker'
+    }
+}
 $fileCount = (Get-ChildItem -LiteralPath $stageDir -Recurse -File | Measure-Object).Count
-Write-Host "[pack-dev] dev rehearsal (folder, no archive) -> $stageDir ($fileCount files)"
+Write-Host "[pack-dev] dev rehearsal -> $stageDir ($fileCount files)"

@@ -17,9 +17,11 @@ param(
     [string]$AttributeName = 'AssemblyConfigurationAttribute',
     [string]$MetadataKey,
     # Preserve actual metadata rows, including duplicate keys and null or empty values.
-    [switch]$MetadataEntries
+    [switch]$MetadataEntries,
+    [switch]$ModuleVersionId
 )
 
+if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Use pwsh 7+.' }
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -30,7 +32,7 @@ $previousTarget = $env:UNIVERSALSQUEAKER_STAMP_TARGET
 $previousAttribute = $env:UNIVERSALSQUEAKER_STAMP_ATTRIBUTE
 $previousKey = $env:UNIVERSALSQUEAKER_STAMP_KEY
 $env:UNIVERSALSQUEAKER_STAMP_TARGET = $resolved.Path
-$env:UNIVERSALSQUEAKER_STAMP_ATTRIBUTE = $AttributeName
+$env:UNIVERSALSQUEAKER_STAMP_ATTRIBUTE = if ($ModuleVersionId) { '#ModuleVersionId' } else { $AttributeName }
 $env:UNIVERSALSQUEAKER_STAMP_KEY = $MetadataKey
 try {
     $shell = Join-Path $PSHOME 'pwsh.exe'
@@ -50,6 +52,10 @@ ConvertTo-Json -InputObject $entries -Compress
 '@
     } else {
         $readAttributes + [Environment]::NewLine + @'
+if ($env:UNIVERSALSQUEAKER_STAMP_ATTRIBUTE -eq '#ModuleVersionId') {
+    $assembly.ManifestModule.ModuleVersionId.ToString()
+    return
+}
 foreach ($attribute in $attributes) {
     if ($env:UNIVERSALSQUEAKER_STAMP_KEY) {
         if ($attribute.AttributeType.Name -eq 'AssemblyMetadataAttribute' -and $attribute.ConstructorArguments[0].Value -eq $env:UNIVERSALSQUEAKER_STAMP_KEY) {

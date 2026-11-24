@@ -4,7 +4,7 @@ name: Release
 #
 # US ships NO audio and NO copy of FerriteLib.UiKit.dll: it is a routing kernel that compiles
 # against the carrier mod (coahuilite.ferritelib) by a sibling relative path. So this pipeline
-# acquires the approved carrier into the sibling path (same trick as ci.yml), builds US Release, and stages a
+# acquires the approved carrier into the sibling path (separate from the ordinary CI source build), builds US Release, and stages a
 # package that must contain exactly UniversalSqueaker.dll and never a second carrier.
 #
 # Version identity is set in the repository, not injected here: the release commit must already
@@ -36,6 +36,9 @@ jobs:
         with:
           fetch-depth: 0   # the ancestry check below needs origin/main, not a depth-1 clone
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
@@ -50,7 +53,7 @@ jobs:
           FL_CARRIER_REPOSITORY: ${{ vars.FERRITELIB_CARRIER_REPOSITORY }}
           FL_CARRIER_TAG: ${{ vars.FERRITELIB_CARRIER_TAG }}
           FL_CARRIER_COMMIT: ${{ vars.FERRITELIB_CARRIER_COMMIT }}
-        run: ./scripts/require-ferritelib-ci-input.ps1
+        run: node scripts/require-ferritelib-ci-input.mjs
 
       # Pinned at the approved full commit - NEVER the default branch (same contract as ci.yml: the source tree
       # carries the harness support and gate 6's pairing commit; the compile payload comes from the
@@ -94,7 +97,9 @@ jobs:
           #    version-axis lock: evaluated Version, About.xml <modVersion> and
           #    the tag must agree, and none may still say -dev. check-pack-readiness enforces the same
           #    invariants; doing it here too fails before any build minutes are spent.
-          $version = (./scripts/resolve-carrier.ps1 -BuildIdentity).Version
+          $identity = node scripts/resolve-carrier.mjs --build-identity
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version = ($identity | ConvertFrom-Json).version
           if ($version -ne $base) { throw "Evaluated US Version $version does not match tag base v$base. Update Directory.Build.props in the release commit, do not rename the artifact." }
           [xml]$about = Get-Content -LiteralPath 'About/About.xml' -Raw
           $modVersion = $about.SelectSingleNode('/ModMetaData/modVersion').InnerText.Trim()
@@ -109,11 +114,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Tag commit $commit is not in origin/main history. Merge to main, then tag." }
 
       - name: Privacy gate on the complete reachable release history
+        id: privacy
         shell: pwsh
-        run: ./scripts/privacy-audit.ps1 -FullHistory
+        run: node scripts/privacy-audit.mjs --full-history
 
-      # Same acquisition contract as ci.yml (read its comment): the carrier SOURCE is staged for the
-      # sibling reads (licence + stub-coverage scanner) and the COMPILE PAYLOAD is the verified CI-built
+      # Unlike development CI, release does not build the dependency. The pinned checkout serves the
+      # source reads (licence + stub-coverage scanner) and the COMPILE PAYLOAD is the verified CI-built
       # release asset - never a second FerriteLib runtime build (single carrier). Step outputs carry the
       # pairing facts (tag, commit, DLL hash) into the release body below.
       - name: Acquire the approved FerriteLib release carrier
@@ -125,38 +131,34 @@ jobs:
           FL_CARRIER_COMMIT: ${{ vars.FERRITELIB_CARRIER_COMMIT }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $sibling = Join-Path (Split-Path -Parent $env:GITHUB_WORKSPACE) 'ferritelib'
-          New-Item -ItemType Directory -Path $sibling -Force | Out-Null
-          Get-ChildItem -LiteralPath 'ci-ferritelib' -Force |
-            Where-Object { $_.Name -ne '.git' } |
-            Copy-Item -Destination $sibling -Recurse -Force
           $head = (git -C ci-ferritelib rev-parse HEAD).Trim()
           if ($LASTEXITCODE -ne 0 -or $head -cne $env:FL_CARRIER_COMMIT) { throw 'Pinned FerriteLib checkout identity differs.' }
-          ./scripts/acquire-ferritelib-carrier.ps1 -Repo $env:FL_CARRIER_REPOSITORY -Tag $env:FL_CARRIER_TAG -SourceCheckout 'ci-ferritelib' -SiblingRoot $sibling -DownloadCacheDirectory dist/carrier-download-cache
-          # US never authors or builds the carrier: nothing in this workflow writes into ci-ferritelib/.
+          $sibling = Join-Path $env:RUNNER_TEMP ('us-release-carrier-' + [guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $sibling | Out-Null
+          node scripts/acquire-ferritelib-carrier.mjs --repo $env:FL_CARRIER_REPOSITORY --tag $env:FL_CARRIER_TAG --source-checkout ci-ferritelib --sibling-root $sibling --download-cache-directory dist/carrier-download-cache
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "US_FL_RELEASE_DLL=$(Join-Path $sibling '1.6/Assemblies/FerriteLib.UiKit.dll')" >> $env:GITHUB_ENV
 
-      - name: Verify current groups (stable gate IDs; archived gate16 separate)
+      - name: Verify current groups (historical Gate 16 is separate)
         shell: pwsh
-        # Explicit carrier selection, same reason and same path as ci.yml: the acquisition step above
-        # staged the verified release-asset DLL at the sibling path, and resolve-carrier no longer has a
-        # default.
-        run: ./scripts/verify-local.ps1 -FerriteLibSourceRoot ci-ferritelib -FerriteLibArtifactPath '../ferritelib/1.6/Assemblies/FerriteLib.UiKit.dll'
+        run: node scripts/verify-local.mjs --ci-mode --ci-projection-dir dist/ci-artifacts/${{ github.run_id }} --task-temp-dir dist/ci-fixtures/${{ github.run_id }}-${{ github.run_attempt }} --ferritelib-source-root ci-ferritelib --ferritelib-artifact-path $env:US_FL_RELEASE_DLL
 
       - name: Build the release payload
         shell: pwsh
-        # Build the final Release input; staging independently checks its configuration and identity.
         run: |
-          $log = 'dist/verify/release-payload.log'
-          @('configuration=Release', 'carrier=../ferritelib/1.6/Assemblies/FerriteLib.UiKit.dll', ('commit=' + (git rev-parse HEAD))) | Set-Content -LiteralPath $log
-          dotnet build Source/UniversalSqueaker/UniversalSqueaker.csproj -c Release --no-restore --disable-build-servers --no-incremental --nologo '-p:FerriteLibArtifactPath=../ferritelib/1.6/Assemblies/FerriteLib.UiKit.dll' *>> $log
+          $logs = Join-Path dist/verify ('release-payload-' + $env:GITHUB_RUN_ID + '-' + $env:GITHUB_RUN_ATTEMPT)
+          New-Item -ItemType Directory -Path $logs | Out-Null
+          $log = Join-Path $logs 'release-payload.log'
+          @('configuration=Release', ('commit=' + (git rev-parse HEAD))) | Set-Content -LiteralPath $log
+          dotnet build Source/UniversalSqueaker/UniversalSqueaker.csproj -c Release --no-restore --disable-build-servers --no-incremental --nologo "-p:FerriteLibArtifactPath=$env:US_FL_RELEASE_DLL" *>> $log
           $code = $LASTEXITCODE
           ('exit=' + $code) | Add-Content -LiteralPath $log
-          Get-Content -LiteralPath $log -Tail 16
-          if ($code -ne 0) { throw "Final Release build failed; full log $log" }
+          Write-Host "[release-payload] exit=$code"
+          if ($code -ne 0) { exit $code }
 
       - name: Pack-readiness with release metadata (version axis + non-placeholder description)
         shell: pwsh
-        run: ./scripts/check-pack-readiness.ps1 -SkipVerify -RequireReleaseMetadata -FerriteLibArtifactPath '../ferritelib/1.6/Assemblies/FerriteLib.UiKit.dll'
+        run: node scripts/check-pack-readiness.mjs --skip-verify --require-release-metadata --ferritelib-artifact-path $env:US_FL_RELEASE_DLL
 
       - name: Stage the release asset
         id: pack
@@ -175,9 +177,10 @@ jobs:
           # this commit's author date, which is what makes the digest below a check another run can
           # reproduce instead of a receipt only this run believes. The asset name stays
           # UniversalSqueaker-<tag>.zip because that name is a reconciliation target.
-          ./scripts/stage-package.ps1 -StageDir $stageDir -VersionLabel $base -BuildFlavor release `
-            -CommitLabel $commit -RequireReleaseIdentity -CreateZip -ArchiveName "UniversalSqueaker-$tag" `
-            -FerriteLibArtifactPath '../ferritelib/1.6/Assemblies/FerriteLib.UiKit.dll'
+          node scripts/stage-package.mjs --stage-dir $stageDir --version-label $base --build-flavor release `
+            --commit-label $commit --require-release-identity --create-zip --archive-name "UniversalSqueaker-$tag" `
+            --ferritelib-artifact-path $env:US_FL_RELEASE_DLL
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $zip = "dist/github/UniversalSqueaker-$tag.zip"
           if (-not (Test-Path -LiteralPath $zip -PathType Leaf)) { throw "Expected asset was not produced: $zip" }
           $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
@@ -252,15 +255,19 @@ jobs:
           # Glob, not a literal name: the zip is UniversalSqueaker-<tag>.zip (series convention,
           # see the staging step) and exactly one such zip exists in dist/github per run.
           files: dist/github/UniversalSqueaker-v*.zip
-      - name: Preserve complete verification logs, including failures
+      - name: Verify the closed public projection
+        id: projection
         if: always()
+        shell: pwsh
+        run: node scripts/verify-local.mjs --check-ci-projection --ci-projection-dir dist/ci-artifacts/${{ github.run_id }}
+      - name: Upload only the verified public receipts
+        if: always() && steps.projection.outcome == 'success' && steps.projection.outputs.projection-verified == 'true' && steps.privacy.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: us-verification-${{ github.run_id }}-${{ github.run_attempt }}
-          path: dist/verify/**
-          if-no-files-found: ignore
+          path: |
+            dist/ci-artifacts/${{ github.run_id }}/ci-summary.json
+            dist/ci-artifacts/${{ github.run_id }}/verification.json
+          if-no-files-found: error
 
-      # Post-push closure (MEMORY.md "First cloud upload" push-order entry): the six-point platform reconciliation reuses the
-      # carrier repo's scripts/verify-release.ps1 (-Tag -Repo -AssetPrefix UniversalSqueaker). That
-      # step runs AFTER the first push is authorized and is intentionally not wired here, because US
-      # does not yet carry its own copy of that script; see TODO.md "First cloud upload preparation".
+      # After publication, reconcile independently with scripts/verify-release.mjs and the exact local ZIP.

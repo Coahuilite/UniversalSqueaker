@@ -14,3 +14,5 @@
 ## Identify what was consumed
 
 Read the evaluated compiler receipt and inspect the staged payload. API/assembly versions and folder names do not identify the DLL the compiler used. Keep the US source, immutable FL producer, target/framework/configuration, package and actual runtime pair separate. The development CI may build the pinned public FL source for 1.6; formal release still requires the published-carrier pairing. Neither substitutes for native acceptance. See [paired-artifact and discovery lessons](../../LESSONS.md); the older FL 0.8 routes in the build guide are historical evidence.
+
+- The Node and PowerShell 7 release acquirers both accept the historical five-line and target-stamped ten-line RW1.6 carrier receipts. Neither selects 1.7 or Dual, and offline rehearsal does not prove GitHub release flags. See the [script workflow](../build-and-debug.md#node-script-workflow) for the explicit inputs and recovery routes.

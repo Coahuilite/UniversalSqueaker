@@ -1,49 +1,12 @@
-# UI boundary audit gate — the renderer-backend containment check (HANDOFF.md §1 item 5).
-#
-# "Renderer backend" here means Unity IMGUI / Verse Widgets (HANDOFF §0 term ruling): `GUI`,
-# `Event.current`, `Mouse.IsOver`, `Widgets.*`, `GUIUtility`. US draws through the FerriteLib UiKit
-# seams, so a raw backend call outside a sanctioned file is a boundary breach that no other gate can
-# see — it compiles, it runs, and it silently re-couples the page to the backend.
-#
-# What it does:
-#   1. SELF-TEST (always, first): runs the scanner over synthetic sources containing one real backend
-#      call plus a comment decoy carrying the same tokens, and one clean control. The gate refuses to
-#      report green while blind, so a broken scanner or a broken comment stripper fails here instead
-#      of quietly passing the tree.
-#   2. SCAN: every `Source/UniversalSqueaker/**/*.cs` file, code only — line and block comments are
-#      stripped first, because prose about the backend is documentation, not coupling.
-#   3. VERDICT: a hit outside the whitelist is RED. So is a whitelist entry whose file has vanished
-#      (a dead exemption path is a lost boundary, not a free pass).
-#   4. RATCHET: the whitelist may only shrink (HANDOFF §0/§1); a new exemption needs a maintainer ruling.
-#      It holds 3 entries since 2026-09-12: the frozen camera-indicator branch, plus the in-world pawn
-#      marker ratified that day (F-19b). The second one is a RATIFIED ADDITION, not a broken ratchet -
-#      before it, GenMapUI was not in the pattern set, so the marker was neither exempt nor counted: the
-#      gate looked clean while one boundary sat outside its view. The third entry is the same story on the
-#      CONTRACT axis rather than the renderer axis: `UiNative.Button(` was missing from the pattern set, so
-#      the context-free overload (which FL's api-tiers.md forbids for any caller holding a context) was
-#      neither counted nor exempt - the context fix of 2026-09-12 could not be seen by any gate until the
-#      term below was added (verify's finding: reverting the fix kept every gate green - the suite had
-#     14 of them at the time; it has 15 since 2026-09-12).
-#      Ratified additions get date + reason + recovery condition in the entry itself.
-#      An entry that matches nothing today is reported as a NOTE so it can be deleted on the next touch.
-#
-# Cross-repo: this is one half of a single metric. FerriteLib's containment gate (its HANDOFF item B)
-# counts tree membership on the library side. What the two halves SHARE is the pattern set (the metric);
-# each whitelist is that side's own ratified product, NOT a shared list. Since FL
-# 0.3.0 landed P1/P2/P6, US holds ZERO raw hover calls and ZERO frame gates: every one of them reads
-#  `UiNative.IsMouseOver` / `UiNative.IsLayoutEvent` / `UiNative.Button`, and the chrome is the library's
-#  `UiWindowHost`. Since the diagnostics panel moved onto the same machinery (round-9 migration, 2026-09-10)
-# the whitelist holds two exemptions: the frozen camera-indicator branch and the in-world pawn marker
-# (2026-09-12). Cross-repo consequence of the second one: FL's pattern set must gain `\bGenMapUI\.` so the
-# shared metric stays one metric - but FL needs NO whitelist entry for it. FL draws nothing in world space
-# (a map layer is a permanent non-goal there), so the term is expected to match ZERO times in its tree; an
-# entry on that side would be a free pass for a boundary it does not draw. Expected shape: FL 0 renderer-axis entries; US 2 renderer-axis + 1 contract-axis (Mod.cs).
-# Exit code 0 = boundary intact. Run directly or from scripts/verify-local.ps1 (gate 14).
+# Renderer containment: scan production C# after comment stripping. Refuse unapproved
+# raw backend calls, missing exemptions and any raw Mouse.IsOver. The overload check
+# also detects context-free UiNative.Button calls. The original self-controls run first.
 [CmdletBinding()]
 param(
     [string]$ProjectRoot = (Split-Path -Parent $PSScriptRoot)
 )
 
+if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Use pwsh 7+.' }
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -57,31 +20,11 @@ $ErrorActionPreference = 'Stop'
 # US-side today and FL's own chrome button is its documented exception.
 $BackendPattern = 'Mouse\.IsOver|Event\.current|\bGUI\.|GUIUtility|\bWidgets\.(Button|Label|BeginScrollView|EndScrollView|DrawBoxSolid|TextField)|Verse\.Widgets\.|\bGenMapUI\.|UiNative\s*\.\s*Button\s*\('
 
-# Sanctioned exemptions (3, only-shrink). The reason is part of the contract: an entry with no
-# ruling behind it is not an exemption. The first comes from HANDOFF §0, the second and third from the
-# maintainer session of 2026-09-12 (F-19b and task-60); none is this gate's to reconsider.
-# Anything the FL seams already cover must NOT be added back — the seam is the exemption.
+# Only-shrink exemptions. GenMapUI no longer matches CompSqueaker's production code.
 $Whitelist = [ordered]@{
-    # 豁免二 (frozen, HANDOFF §0): camera-indicator legacy fallback branch - Knife 3 owns its fate.
-    'Patches/Patch_GlobalControlsUtility_CameraIndicator.cs' = 'frozen Verse Widgets.Label legacy branch (HANDOFF §0 exemption two)'
-
-    # 裁定增补 2026-09-12 (F-19b): the in-world pawn marker. `SqueakDiagnosticsOverlay` paints the mark
-    # over a spawned pawn through `Verse.GenMapUI.DrawText` (CompSqueaker.PostDrawCore, 5 calls) - a
-    # world-space draw with no UiKit session seam to route through. The maintainer ruled the marker
-    # STAYS as a fixed working part, so it is exempted rather than deleted;
-    # RECYCLE when US stops drawing in-world markers, or when the carrier grows a world-space layer
-    # with a session (then this must route through that seam like every other draw).
-    'CompSqueaker.cs' = 'in-world pawn marker via GenMapUI.DrawText - maintainer ruling 2026-09-12 (F-19b); recycle when US draws no in-world marker, or the carrier gains a session-bearing world layer'
-
-    # 裁定增补 2026-09-12 (task-60): the contract-free `UiNative.Button` overload, one call site.
-    # `Mod.cs:187` is the legacy settings-window opener: it draws OUTSIDE the kernel session, so no
-    # `UiWidgetContext` exists to pass and the hit stack cannot be consulted. FL documents the same
-    # exception for its own window chrome. Every in-tree control uses the protected overload, and the
-    # gate reports this file only while that stays true - the term was invisible before task-60.
-    # RECYCLE when the opener moves into the kernel tree (it then has a context and must use
-    # Button(rect, ctx)), or when the shell retires.
-    'UI/SettingsWindowOwner.cs' = 'same task-60 context-free settings opener moved from Mod.cs; outside the kernel session, no new call-site exemption; recycle when the opener enters the kernel tree or the shell retires'
-    'Patches/Patch_SettingsEntries.cs' = 'WO-US06-UIUX-20261025 UI06-ENTRY: native main-menu list insertion and options category-column button only; no panel renderer; recycle when vanilla supplies a public mod entry seam'
+    'Patches/Patch_GlobalControlsUtility_CameraIndicator.cs' = 'Frozen camera fallback using the legacy Verse Widgets.Label branch.'
+    'UI/SettingsWindowOwner.cs' = 'Maintainer task-60: settings opener outside a UiKit session; retire when the opener gets a context or the shell retires.'
+    'Patches/Patch_SettingsEntries.cs' = 'WO-US06-UIUX-20261025 UI06-ENTRY: native menu/options entry only; retire when vanilla exposes a public mod entry seam.'
 }
 
 # ---- comment stripping -------------------------------------------------------

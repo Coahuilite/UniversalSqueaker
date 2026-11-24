@@ -86,6 +86,11 @@ The selected compile-time FL artifact must match the runtime pair; US never ship
 only, including child processes. Real game/Config/Saves, foreground input, installation and publication
 require their corresponding authorization, not just permission to edit the repository.
 
+Current verification and CI use the Node script entries; retain the PowerShell 7-only caller
+contracts, including the C# root anchor and independent historical Gate 16. Update the two entry
+surfaces together when changing acquisition or packaging. Keep raw logs, recovery trees and local
+identities out of artifacts and the hosted console; upload only the verified CI projection.
+
 ## Memory files and sources
 
 The responsible owner follows [MEMORY / Working protocol](MEMORY.md#working-protocol) for continuation, review and lesson maintenance. Its Local map preserves the assigned task, repository TODO and scoped evidence owners; it does not confer permission.

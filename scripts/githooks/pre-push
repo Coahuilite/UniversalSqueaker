@@ -1,9 +1,18 @@
 #!/bin/sh
-# Install this clone's automatic full-history gate with install-hooks.ps1.
+# An existing clone keeps its PowerShell hook unless it opts into Node locally.
 root=$(git rev-parse --show-toplevel) || exit 1
-pwsh -NoProfile -File "$root/scripts/privacy-audit.ps1" -FullHistory < /dev/null
+runtime=$(git config --local --get coahuilite.privacyHookRuntime)
+case $? in
+    1) pwsh -NoProfile -File "$root/scripts/privacy-audit.ps1" -FullHistory < /dev/null ;;
+    0) if [ "$runtime" != node ]; then
+           echo 'pre-push: unsupported local coahuilite.privacyHookRuntime; expected node.' >&2
+           exit 1
+       fi
+       node "$root/scripts/privacy-audit.mjs" --full-history < /dev/null ;;
+    *) echo 'pre-push: could not read local privacy runtime.' >&2; exit 1 ;;
+esac
 code=$?
-if [ $code -ne 0 ]; then
+if [ "$code" -ne 0 ]; then
     echo "pre-push: privacy audit failed (exit $code); push blocked." >&2
 fi
-exit $code
+exit "$code"

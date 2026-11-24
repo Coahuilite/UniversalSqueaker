@@ -1,25 +1,14 @@
 # Acquire the AUTHORITATIVE CI-built FerriteLib release carrier as US's single compile payload.
 #
-# Why this is one script: both workflows (ci.yml and release.yml) must consume the same artifact -
-# the release asset published by the FerriteLib release workflow - instead of checking out a mutable
-# branch and building a second FerriteLib runtime. A second build is a second carrier: two copies of
-# FerriteLib.UiKit.dll bind by load order through RimWorld's global AssemblyResolve and the copy that
-# loses has no way to find out. So this helper downloads the exact named asset for an explicit
-# repo+tag (never `latest`), verifies the release flags and the asset API sha256 digest when the
-# platform reports one, verifies the CLOSED payload set inside the zip, re-reads version.txt and the
-# DLL's own embedded commit and configuration, asserts the commit equals the pinned source
-# checkout's HEAD, and stages that one DLL at the sibling path every downstream gate already reads.
+# Release, unlike development CI, consumes a published asset rather than building its dependency.
+# This entry validates the exact tag and closed payload, then pairs the DLL's embedded commit
+# with the pinned source checkout. It never writes to the carrier source tree.
 #
 # Rehearsal input: -AssetZipPath uses an already-downloaded zip instead of the network (the digest
 # checks stay active). Acquiring is read-only from the carrier repository's perspective.
 #
-# Filesystem ownership (2026-10-09 review): every run creates a FRESH exclusive child directory
-# (us-carrier-<guid>) under a work parent (the caller's -WorkDir, or the system temp directory).
-# Preexisting content is never the run directory and is never deleted or overwritten; the only
-# recursive cleanup allowed is the run directory this process created, verified immediately before
-# deletion as exactly that child (owned name, direct child of the resolved parent, inside the system
-# temp root, not a reparse point). Staging refuses a sibling target inside the pinned checkout,
-# inside this repository's own tree, or any directory that is itself a git checkout.
+# Filesystem ownership: each run has an exclusive child. Default drafts are retained on the same
+# volume; explicit work parents keep the child in place. Only validated bytes enter the sibling.
 
 [CmdletBinding()]
 param(
@@ -28,20 +17,19 @@ param(
     # The carrier source checkout pinned at the release tag (for the harness support the sibling
     # needs); its HEAD must equal the asset DLL's embedded commit or pairing fails.
     [string]$SourceCheckout = 'ci-ferritelib',
-    # Where the verified DLL is staged. Default: the sibling path the csproj HintPath and both
-    # workflows use. Absolute or repo-relative.
+    # Where the verified DLL is staged. Default: the sibling path the csproj HintPath and existing
+    # local callers use. Absolute or repo-relative.
     [string]$SiblingRoot,
     [string]$AssetZipPath,
     [string]$ExpectedDigest,
     # Optional download-only cache. Release API flags/digest, closed set and source pairing are
     # still checked on every invocation. Never cache bin/obj or treat a cache hit as approval.
     [string]$DownloadCacheDirectory,
-    # Work PARENT for this run. A fresh exclusive child (us-carrier-<guid>) is created under it and
-    # nothing preexisting is ever used as the run directory; the child is auto-cleaned only when the
-    # parent lies inside the system temp root. Default: the system temp directory.
+    # Work parent for an exclusive child; an explicit parent always keeps the child in place.
     [string]$WorkDir
 )
 
+if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Use pwsh 7+.' }
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -63,7 +51,8 @@ $assetZip = if ([string]::IsNullOrWhiteSpace($AssetZipPath)) { $null } else { Re
 
 # An explicit release tag only: a floating ref (latest/main/default) cannot pin bytes and is refused
 # by construction, and the dialect matches the release workflows' own vBASE / vBASE-rcN rule.
-if ($Tag -notmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-rc([1-9]\d*))?$') {
+if ($Repo -cnotmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { throw 'Invalid FerriteLib repository coordinates.' }
+if ($Tag -cnotmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-rc([1-9]\d*))?$') {
     throw "An explicit release tag vMAJOR.MINOR.PATCH[-rcN] is required (never 'latest'): $Tag"
 }
 $baseVersion = ($Tag -replace '^v', '') -replace '-rc.*$', ''
@@ -76,33 +65,46 @@ if ($null -ne $assetZip -and -not (Test-Path -LiteralPath $assetZip -PathType Le
     throw "Rehearsal asset not found: $assetZip"
 }
 
-# Staging-target discipline (checked before any work is done): the carrier is staged only into a
-# plain, separate sibling directory. Refuse a target inside the pinned carrier checkout (writing
-# there would corrupt the source the pairing reads), inside this repository's own tree (which must
-# never receive a carrier copy - the single-carrier red line), or any directory that is itself a
-# git checkout (an accepted carrier/repository location, not a staging area).
-if ($SiblingRoot -eq $checkoutRoot -or $SiblingRoot.StartsWith($checkoutRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
-    throw "Refusing to stage: SiblingRoot is inside the pinned carrier source checkout ($SiblingRoot)."
+Import-Module (Join-Path $PSScriptRoot 'UsRetirement.psm1')
+function Assert-SiblingDestination {
+    Assert-UsPlainPath $SiblingRoot
+    if ((Test-UsContainsPath $checkoutRoot $SiblingRoot) -or (Test-UsContainsPath $SiblingRoot $checkoutRoot) -or
+        (Test-UsContainsPath $SiblingRoot $root)) { throw 'SiblingRoot overlaps a checkout.' }
+    if (Test-UsContainsPath $root $SiblingRoot) {
+        $dist = Join-Path $root 'dist'
+        if ($SiblingRoot -ieq $dist -or -not (Test-UsContainsPath $dist $SiblingRoot)) { throw 'Internal SiblingRoot must be an isolated dist child.' }
+        $relative = [IO.Path]::GetRelativePath($root, $SiblingRoot).Replace([char]92, [char]47)
+        if (@(& git -C $root ls-files -- $relative).Count -ne 0 -or $LASTEXITCODE -ne 0) { throw 'SiblingRoot is tracked or cannot be verified.' }
+    }
+    for ($parent = $SiblingRoot; $parent; $parent = [IO.Path]::GetDirectoryName($parent)) {
+        if ($parent -ine $root -and (Test-Path -LiteralPath (Join-Path $parent '.git'))) { throw 'SiblingRoot belongs to a Git checkout.' }
+    }
+    Assert-UsPlainPath (Join-Path $SiblingRoot '1.6/Assemblies/FerriteLib.UiKit.dll')
 }
-if ($SiblingRoot -eq $root -or $SiblingRoot.StartsWith($root + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
-    throw "Refusing to stage into this repository's own tree ($SiblingRoot); the sibling must lie outside it."
+function Copy-OrReuseCarrierFile([string]$From, [string]$To, [string]$Sha) {
+    Assert-UsPlainPath $To
+    [IO.Directory]::CreateDirectory((Split-Path -Parent $To)) | Out-Null
+    Assert-UsPlainPath $To
+    try { [IO.File]::Copy($From, $To, $false) }
+    catch [IO.IOException] {
+        if (-not (Test-Path -LiteralPath $To -PathType Leaf)) { throw }
+    }
+    Assert-UsPlainPath $To
+    if ((Get-FileHash -LiteralPath $To -Algorithm SHA256).Hash.ToLowerInvariant() -cne $Sha) {
+        throw 'Owned output contains different bytes; refusing overwrite.'
+    }
 }
-if (Test-Path -LiteralPath (Join-Path $SiblingRoot '.git')) {
-    throw "Refusing to stage into a git checkout ($SiblingRoot); the sibling must be a plain staged directory."
-}
-
-# Work area: every run gets its OWN fresh child under a work parent - the caller's -WorkDir when
-# given, the system temp directory otherwise. A preexisting directory is only ever a parent, never
-# the run directory, so nothing preexisting can be deleted or overwritten by this script.
-$workParent = if ([string]::IsNullOrWhiteSpace($WorkDir)) { [IO.Path]::GetFullPath([IO.Path]::GetTempPath()) } else { Resolve-InputPath $WorkDir }
-if (-not (Test-Path -LiteralPath $workParent -PathType Container)) { $null = New-Item -ItemType Directory -Path $workParent -Force }
-$workParent = (Resolve-Path -LiteralPath $workParent).Path
-if ($workParent.Length -gt 3) { $workParent = $workParent.TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) }
-$work = Join-Path $workParent ('us-carrier-' + [guid]::NewGuid().ToString('N'))
-if (Test-Path -LiteralPath $work) { throw "Refusing a non-exclusive work directory (already exists): $work" }
-$runDirCreated = $false
+Assert-UsPlainPath $checkoutRoot
+Assert-SiblingDestination
+if ($AssetZipPath) { Assert-UsPlainPath $assetZip }
+$defaultWork = [string]::IsNullOrWhiteSpace($WorkDir)
+$workParent = if ($defaultWork) { Join-Path $root 'dist' } else { Resolve-InputPath $WorkDir }
+Assert-UsPlainPath $workParent
+if (Test-UsContainsPath $checkoutRoot $workParent) { throw 'WorkDir must stay outside the pinned source checkout.' }
+$null = [IO.Directory]::CreateDirectory($workParent)
+$namePrefix = if ($defaultWork) { '.draft-acquire-' } else { 'us-carrier-' }
+$work = Join-Path $workParent ($namePrefix + [guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path $work
-$runDirCreated = $true
 $cacheFile = $null
 
 try {
@@ -121,7 +123,7 @@ try {
         if ($assets.Count -ne 1) { throw "Expected exactly one asset named '$assetName' on $Repo@$Tag; found $($assets.Count)." }
         $asset = $assets[0]
         if ($asset.digest) {
-            if ($asset.digest -notmatch '^sha256:[0-9a-f]{64}$') { throw "Asset digest is not a sha256 digest: $($asset.digest)" }
+            if ($asset.digest -cnotmatch '^sha256:[0-9a-f]{64}$') { throw "Asset digest is not a sha256 digest: $($asset.digest)" }
             $apiDigest = [string]$asset.digest
         }
         $downloadUrl = [string]$asset.browser_download_url
@@ -139,50 +141,105 @@ try {
             Invoke-WebRequest -Uri $downloadUrl -OutFile $assetZip -Headers @{ 'User-Agent' = 'us-acquire-ferritelib-carrier' }
         }
     }
-    $zipHash = (Get-FileHash -LiteralPath $assetZip -Algorithm SHA256).Hash.ToLowerInvariant()
+    $zipStream = [IO.File]::Open($assetZip, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+    try {
+        if ($zipStream.Length -gt 64MB) { throw 'The FerriteLib ZIP exceeds the carrier size limit.' }
+        $zipHash = (Get-FileHash -InputStream $zipStream -Algorithm SHA256).Hash.ToLowerInvariant()
+        $zipStream.Position = 0
 
-    # ---- 2. digest discipline: server digest when available, expected digest when given -------------
-    $digestSource = 'none (server digest unavailable; locally computed hash recorded)'
-    if ($apiDigest) {
-        if ("sha256:$zipHash" -cne $apiDigest) { throw "Asset digest mismatch: the API reports $apiDigest, the zip hashes to sha256:$zipHash." }
-        $digestSource = 'api'
-    }
-    if (-not [string]::IsNullOrWhiteSpace($expectedDigest)) {
-        if ($expectedDigest -notmatch '^sha256:[0-9a-f]{64}$') { throw "-ExpectedDigest must be sha256:<64-hex>: $expectedDigest" }
-        if ($expectedDigest -cne "sha256:$zipHash") { throw "Asset digest mismatch: expected $expectedDigest, the zip hashes to sha256:$zipHash." }
-        $digestSource = if ($digestSource -eq 'api') { 'api+expected' } else { 'expected' }
-    }
+        # ---- 2. digest discipline: server digest when available, expected digest when given -------------
+        $digestSource = 'none (server digest unavailable; locally computed hash recorded)'
+        if ($apiDigest) {
+            if ("sha256:$zipHash" -cne $apiDigest) { throw "Asset digest mismatch: the API reports $apiDigest, the zip hashes to sha256:$zipHash." }
+            $digestSource = 'api'
+        }
+        if (-not [string]::IsNullOrWhiteSpace($expectedDigest)) {
+            if ($expectedDigest -cnotmatch '^sha256:[0-9a-f]{64}$') { throw "-ExpectedDigest must be sha256:<64-hex>: $expectedDigest" }
+            if ($expectedDigest -cne "sha256:$zipHash") { throw "Asset digest mismatch: expected $expectedDigest, the zip hashes to sha256:$zipHash." }
+            $digestSource = if ($digestSource -eq 'api') { 'api+expected' } else { 'expected' }
+        }
 
-    # ---- 3. extract + closed payload identity -----------------------------------------------------
-    $extract = Join-Path $work 'extract'
-    if (Test-Path -LiteralPath $extract) { throw "Refusing to overwrite preexisting extract content: $extract" }
-    Expand-Archive -LiteralPath $assetZip -DestinationPath $extract
-    $topDirs = @(Get-ChildItem -LiteralPath $extract -Directory)
-    if ($topDirs.Count -ne 1 -or $topDirs[0].Name -ne 'FerriteLib') {
-        throw 'The archive must contain exactly one top-level FerriteLib/ folder.'
-    }
-    $payloadRoot = $topDirs[0].FullName
-    $expectedFiles = @('about/about.xml', 'loadfolders.xml', 'license', 'version.txt', '1.6/assemblies/ferritelib.uikit.dll')
-    $files = @(Get-ChildItem -LiteralPath $payloadRoot -Recurse -File | ForEach-Object {
-        $_.FullName.Substring($payloadRoot.Length + 1).Replace('\', '/').ToLowerInvariant()
-    })
-    $missing = @($expectedFiles | Where-Object { $files -notcontains $_ })
-    if ($missing.Count -gt 0) { throw "Closed payload set is missing: $($missing -join ', ')" }
-    $unexpected = @($files | Where-Object { $expectedFiles -notcontains $_ })
-    if ($unexpected.Count -gt 0) { throw "Closed payload set carries unexpected files: $($unexpected -join ', ')" }
-    $dllCount = @($files | Where-Object { $_ -like '*.dll' }).Count
-    if ($dllCount -ne 1) { throw "The payload must be exactly one assembly; found $dllCount." }
+        # ---- 3. extract + closed payload identity -----------------------------------------------------
+        $extract = Join-Path $work 'extract'
+        if (Test-Path -LiteralPath $extract) { throw "Refusing to overwrite preexisting extract content: $extract" }
+        $expectedFiles = @('FerriteLib/About/About.xml', 'FerriteLib/LoadFolders.xml', 'FerriteLib/LICENSE',
+            'FerriteLib/version.txt', 'FerriteLib/1.6/Assemblies/FerriteLib.UiKit.dll')
+        $allowedDirs = @('FerriteLib/', 'FerriteLib/About/', 'FerriteLib/1.6/', 'FerriteLib/1.6/Assemblies/')
+        $archive = [IO.Compression.ZipArchive]::new($zipStream, [IO.Compression.ZipArchiveMode]::Read, $true)
+        try {
+            $names = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+            $total = 0L
+            foreach ($entry in $archive.Entries) {
+                $name = $entry.FullName
+                if (-not $names.Add($name) -or ($name -cnotin $expectedFiles -and $name -cnotin $allowedDirs)) {
+                    throw 'Unexpected or duplicate FerriteLib ZIP entry.'
+                }
+                $total += $entry.Length
+                if ((($entry.ExternalAttributes -shr 16) -band 0xF000) -eq 0xA000 -or
+                    ($entry.ExternalAttributes -band 0x400) -or $total -gt 64MB -or
+                    ($name.EndsWith('/') -and $entry.Length -ne 0)) { throw 'Unsupported FerriteLib ZIP entry.' }
+            }
+            foreach ($file in $expectedFiles) { if (-not $names.Contains($file)) { throw "ZIP is missing $file." } }
+            $null = New-Item -ItemType Directory -Path $extract
+            foreach ($entry in $archive.Entries) {
+                if ($entry.FullName -cin $allowedDirs) { continue }
+                $target = Join-Path $extract $entry.FullName
+                $null = [IO.Directory]::CreateDirectory((Split-Path -Parent $target))
+                $in = $entry.Open()
+                try {
+                    $out = [IO.File]::Open($target, [IO.FileMode]::CreateNew)
+                    try {
+                        $buffer = [byte[]]::new(65536)
+                        $read = 0L
+                        while (($count = $in.Read($buffer, 0, $buffer.Length)) -gt 0) {
+                            $read += $count
+                            if ($read -gt $entry.Length) { throw 'FerriteLib ZIP expands past its declared length.' }
+                            $out.Write($buffer, 0, $count)
+                        }
+                        if ($read -ne $entry.Length) { throw 'FerriteLib ZIP entry length does not match.' }
+                    } finally { $out.Dispose() }
+                } finally { $in.Dispose() }
+            }
+        } finally { $archive.Dispose() }
+    } finally { $zipStream.Dispose() }
+    $payloadRoot = Join-Path $extract 'FerriteLib'
 
     # ---- 4. version.txt + DLL provenance ----------------------------------------------------------
-    $versionLines = @(Get-Content -LiteralPath (Join-Path $payloadRoot 'version.txt') | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
-    if ($versionLines.Count -ne 5) { throw "version.txt must carry exactly five non-empty lines; found $($versionLines.Count)." }
-    if ($versionLines[0] -cne "FerriteLib $Tag") { throw "version.txt label '$($versionLines[0])' does not match the requested release (FerriteLib $Tag)." }
-    if ($versionLines[1] -cne 'build=github') { throw "version.txt build line is '$($versionLines[1])'; the release channel must be 'build=github'." }
-    if ($versionLines[2] -notmatch '^commit=([0-9a-f]{12})$') { throw "version.txt commit line is malformed: $($versionLines[2])" }
-    $shortCommit = $Matches[1]
-    if ($versionLines[3] -notmatch '^payload-sha256=([0-9a-fA-F]{64})$') { throw "version.txt payload-sha256 line is malformed: $($versionLines[3])" }
-    $payloadHashFromText = $Matches[1].ToLowerInvariant()
-    if ($versionLines[4] -cne "source https://github.com/$Repo") { throw "version.txt source line is '$($versionLines[4])'; expected the repository URL for $Repo." }
+    $versionLines = @(Get-Content -LiteralPath (Join-Path $payloadRoot 'version.txt') |
+        ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    if ($versionLines.Count -notin @(5, 10) -or $versionLines[0] -cne "FerriteLib $Tag") {
+        throw 'version.txt must be the matching historical 5-line or RimWorld16 10-line format.'
+    }
+    $targetStamped = $versionLines.Count -eq 10
+    $sourceLine = "source https://github.com/$Repo"
+    $fields = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
+    if ($targetStamped) {
+        $allowed = @('build', 'commit', 'target', 'payload-1.6-sha256', 'framework-1.6', 'mvid-1.6', 'identity-1.6', 'payload-sha256')
+        $sourceFound = $false
+        foreach ($line in $versionLines[1..9]) {
+            if ($line -ceq $sourceLine -and -not $sourceFound) { $sourceFound = $true; continue }
+            $key, $val = $line -csplit '=', 2
+            if ($key -cnotin $allowed -or -not $val -or -not $fields.TryAdd($key, $val)) { throw 'Unexpected, empty or duplicate version.txt field.' }
+        }
+        if (-not $sourceFound -or $fields.Count -ne $allowed.Count -or $fields['target'] -cne 'RimWorld16') {
+            throw 'Only a complete RimWorld16 receipt is accepted; RimWorld17 and Dual are refused.'
+        }
+    } else {
+        if ($versionLines[1] -cne 'build=github' -or $versionLines[2] -cnotmatch '^commit=([0-9a-f]{7,40})$' -or
+            $versionLines[3] -cnotmatch '^payload-sha256=[0-9a-fA-F]{64}$' -or $versionLines[4] -cne $sourceLine) {
+            throw 'Malformed legacy 5-line carrier identity.'
+        }
+        $fields.Add('build', 'github')
+        $fields.Add('commit', $versionLines[2].Substring(7))
+        $fields.Add('payload-sha256', $versionLines[3].Substring(15))
+    }
+    $shortCommit = $fields['commit']
+    $payloadHashFromText = $fields['payload-sha256'].ToLowerInvariant()
+    if ($fields['build'] -cne 'github' -or $shortCommit -cnotmatch '^[0-9a-f]{7,40}$' -or
+        $payloadHashFromText -cnotmatch '^[0-9a-f]{64}$' -or
+        ($targetStamped -and $fields['payload-1.6-sha256'].ToLowerInvariant() -cne $payloadHashFromText)) {
+        throw 'version.txt contains an invalid channel, commit, or conflicting payload digests.'
+    }
 
     [xml]$about = Get-Content -LiteralPath (Join-Path $payloadRoot 'About/About.xml') -Raw
     $aboutId = $about.SelectSingleNode('/ModMetaData/packageId').InnerText.Trim()
@@ -209,17 +266,20 @@ try {
     if ($head -cne $fullCommit) {
         throw "Pairing mismatch: the asset DLL was built from $fullCommit but the pinned source checkout is at $head. Reconcile the pinned tag before proceeding."
     }
-    if ($cacheFile -and -not (Test-Path -LiteralPath $cacheFile)) {
-        $null = New-Item -ItemType Directory -Path (Split-Path -Parent $cacheFile) -Force
-        Copy-Item -LiteralPath $assetZip -Destination $cacheFile
+    if ($targetStamped) {
+        $framework = (& $stampScript -Path $dllPath -AttributeName TargetFrameworkAttribute) -join ''
+        $mvid = (& $stampScript -Path $dllPath -ModuleVersionId) -join ''
+        if ($framework -cne '.NETFramework,Version=v4.7.2' -or $fields['framework-1.6'] -cne $framework -or
+            $fields['mvid-1.6'] -ine $mvid -or $fields['identity-1.6'] -cne $informational) {
+            throw 'RimWorld16 framework, MVID or identity conflicts with the DLL.'
+        }
     }
 
-    # ---- 6. stage the single DLL at the sibling path (+ identity re-read after the copy) -----------
+    # ---- 6. stage only the verified DLL ---------------------------------------------------------
+    Assert-SiblingDestination
     $siblingDll = Join-Path $SiblingRoot '1.6/Assemblies/FerriteLib.UiKit.dll'
-    $null = New-Item -ItemType Directory -Path (Split-Path -Parent $siblingDll) -Force
-    Copy-Item -LiteralPath $dllPath -Destination $siblingDll -Force
-    $stagedHash = (Get-FileHash -LiteralPath $siblingDll -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ($stagedHash -cne $dllHash) { throw 'The staged DLL does not match the verified asset bytes.' }
+    Copy-OrReuseCarrierFile $dllPath $siblingDll $dllHash
+    if ($cacheFile) { Copy-OrReuseCarrierFile $assetZip $cacheFile $zipHash }
 
     # ---- 7. expose the pairing metadata (logs, step summary, step outputs) -------------------------
     Write-Host "[carrier] repo=$Repo tag=$Tag asset=$assetName asset-sha256=$zipHash dll-sha256=$dllHash source-commit=$fullCommit digest-source=$digestSource"
@@ -244,26 +304,6 @@ try {
     }
 }
 finally {
-    # Recursive cleanup is bounded to the run directory THIS process created: it must still resolve
-    # to exactly the fresh us-carrier-<guid> child of the resolved work parent, the parent must lie
-    # inside the system temp root, and the target must not be a reparse point. Anything else is kept
-    # as-is; nothing outside the owned run directory is ever deleted.
-    $keepReason = $null
-    if (-not $runDirCreated) { $keepReason = 'not created by this run' }
-    elseif (-not (Test-Path -LiteralPath $work)) { $keepReason = 'already gone' }
-    elseif (-not (Test-Path -LiteralPath $work -PathType Container)) { $keepReason = 'not a directory' }
-    elseif ((Split-Path -Parent $work) -ne $workParent) { $keepReason = 'not a direct child of its resolved work parent' }
-    elseif ((Split-Path -Leaf $work) -notmatch '^us-carrier-[0-9a-f]{32}$') { $keepReason = 'unrecognized run-directory name' }
-    elseif (-not $work.StartsWith([IO.Path]::GetFullPath([IO.Path]::GetTempPath()), [StringComparison]::OrdinalIgnoreCase)) { $keepReason = 'outside the system temp root' }
-    elseif (((Get-Item -LiteralPath $work -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { $keepReason = 'reparse point' }
-    if ($null -eq $keepReason) {
-        Remove-Item -LiteralPath $work -Recurse -Force
-        Write-Host "[carrier] work-dir cleaned: $work"
-    }
-    elseif ($keepReason -eq 'already gone') {
-        Write-Host "[carrier] work-dir already gone: $work"
-    }
-    else {
-        Write-Host "[carrier] work-dir kept ($keepReason): $work"
-    }
+    if ($defaultWork) { Move-UsRetiredItem $root $work 'Retain carrier acquisition draft' }
+    else { Write-Host '[carrier] explicit work directory retained' }
 }

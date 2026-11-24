@@ -9,6 +9,7 @@ param(
     [string]$LogDirectory
 )
 
+if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Use pwsh 7+.' }
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
@@ -28,17 +29,16 @@ $ErrorActionPreference = "Stop"
 #  12   UniversalSqueakerUiLogicTests Release (filters + attenuation math + layout math + mode-set drift guard + Schema2 source invariants + Keyed localization contract)
 #  13   UniversalSqueakerKernelHostTests (Release by default; Dev with -DevelopmentCarrier) (real Schema2 Host + typed bindings + 5 workspaces x 3 viewports + narrow Mood geometry + text-fit audit against both language tables)
 #  14   UI boundary audit (scripts/ui-boundary-audit.ps1): raw renderer-backend calls only inside the
-#       2-file exemption whitelist (豁免一 + 豁免二), and ZERO raw Mouse.IsOver since FL P1
+#       three ratified exemptions, and ZERO raw Mouse.IsOver since FL P1
 #  15   harness stub coverage: the carrier's reference-driven scan (read-only) over the US payload AND
 #       the KernelHostTests harness assembly, against US's own exemption ledger
 #       (scripts/stub-coverage-exemptions.txt). Runs after 13 on purpose - gate 13 builds both scanned
-#       assemblies. Current 0.8 doubles live in tools/FerriteLib08.Stubs, not the producer tree.
+#       assemblies. The active doubles live in tools/FerriteLib08.Stubs, not the producer tree.
 #  16   HISTORICAL ENTRY ONLY — frozen stub snapshot integrity: all five tools/FerriteLib.Stubs source files must equal the
 #       sha256 values recorded in fl/frozen-handoff.json (ferritelib 0.7.x@d5af4d8), only when the
-#       historical entry is explicitly invoked. It does not certify current0.8 doubles.
+#       historical entry is explicitly invoked. It does not certify the active doubles.
 # GATE PROVENANCE: 1-5 and 10-16 are US-owned; 6 and 9 assert the carrier boundary itself. 14 shares
-# its metric with the FerriteLib containment gate (its HANDOFF item B): the two whitelists must agree
-# entry by entry. 15 consumes the carrier's scanner (its gate 8) but the ledger and both scanned
+# its metric with the FerriteLib containment gate: only the renderer metric is shared, not the exemptions. 15 consumes the carrier's scanner (its gate 8) but the ledger and both scanned
 # assemblies (the payload and the KernelHostTests harness) are US's; the scanner's own fixture controls
 # stay in the carrier's gate 8, where the scanned tree is the carrier's. The FerriteLib library gates (its harness, Dev/Release builds, neutrality grep and
 # the visual-core/page-model boundary) moved to that repository, which runs them from inside with a
@@ -138,7 +138,7 @@ if (-not $NoRestore) {
     $setupProjects += @(Get-ChildItem -LiteralPath (Join-Path $root 'tools') -Directory | ForEach-Object {
         Get-ChildItem -LiteralPath $_.FullName -Filter *.csproj -File | ForEach-Object { $_.FullName }
     })
-    # These two roots restore the entire current stub ProjectReference graph, not the archived0.7 tree.
+    # These two roots restore the entire current stub ProjectReference graph, not the historical snapshot.
     $setupProjects += (Join-Path $root 'tools/FerriteLib08.Stubs/Stubs/VerseStub/VerseStub.csproj'),
         (Join-Path $root 'tools/FerriteLib08.Stubs/Stubs/UnityEngineInputLegacyModuleStub/UnityEngineInputLegacyModuleStub.csproj')
     $setupLog = Join-Path $logs 'restore.log'; $watch = [Diagnostics.Stopwatch]::StartNew()

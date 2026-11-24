@@ -113,6 +113,11 @@ The UI only sends requests; the business side decides whether and when anything 
 
 Follow [Build and debug](docs/build-and-debug.md) for the fixed **RW1.6/net472** or **RW1.7/net10** references and matching FerriteLib 0.9.x carriers. Select the 1.7 target explicitly; swapping the carrier DLL alone does not build 1.7.
 
+CI and new development scripts use Node.js 20+ (Node 22 in CI). Start with the
+[local verify and pack commands](docs/build-and-debug.md#node-script-workflow).
+Existing PowerShell 7 commands remain available without Node; prebuilt readiness
+and staging still need no .NET SDK.
+
 | Document | Purpose |
 | --- | --- |
 | [docs/specification.md](docs/specification.md) | current specification entry, the single authority for behavior guarantees |

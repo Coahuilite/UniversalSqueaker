@@ -1,0 +1,17 @@
+{
+  "productType": "rimworld-consumer-mod",
+  "packageId": "coahuilite.universalsqueaker",
+  "repository": "Coahuilite/UniversalSqueaker",
+  "licenseSha256": "71b96808d967417bce548b8159ed0409909763cc4371575ccf58455de044f968",
+  "privacy": {
+    "filenamePolicy": "substring",
+    "acceptedAutomationIdentities": [],
+    "historyExceptionsFile": "scripts/privacy-history-exceptions.json",
+    "requireStagedCleanMatch": false,
+    "requireRemoteOnPrePush": true
+  },
+  "release": {
+    "enforceRcChain": false,
+    "assetPrefix": "UniversalSqueaker"
+  }
+}
