@@ -3,7 +3,7 @@ import path from 'node:path';
 import { stageModPackage } from './engine/mod-pack.mjs';
 import { assertDistChildPath, ExclusiveDraft } from './engine/dist-stage.mjs';
 import { extractUniqueMetadataValue } from './engine/identity-bridge.mjs';
-import { normalizeComparePath, sha256File, toPosixRel } from './engine/runtime.mjs';
+import { normalizeComparePath, runGitSync, sha256File, toPosixRel } from './engine/runtime.mjs';
 import { resolveCarrier } from './resolve-carrier.mjs';
 import { args, assertPlainPath, cli, config, fileExists, files, hosted, repoRoot, select, usRecoveryRoot, value, xml } from './us-script-support.mjs';
 
@@ -89,10 +89,17 @@ export function packageStage(root, f) {
       payloadFiles.push({ sourcePath, relativePath: rw + '/Assemblies/UniversalSqueaker.dll' });
     }
     const content = path.join(root, '1.6');
+    let trackedContentSet = null;
+    if (fs.existsSync(path.join(root, '.git'))) {
+      const lsRes = runGitSync(root, ['ls-files', '-z', '--', '1.6']);
+      if (lsRes.exitCode !== 0) throw new Error('Cannot enumerate tracked 1.6/ content: ' + lsRes.stderr);
+      trackedContentSet = new Set(String(lsRes.stdout).split('\0').filter(Boolean));
+    }
     const extraContentCopies = [];
     for (const sourcePath of files(content, ['Assemblies'])) {
       const rel = toPosixRel(content, sourcePath);
       if (/\.(pdb|gitkeep)$/i.test(rel)) continue;
+      if (trackedContentSet && !trackedContentSet.has('1.6/' + rel)) throw new Error('Refusing untracked or ignored content under 1.6/: 1.6/' + rel);
       if (/(^|\/)(Sounds|Extras)(\/|$)|\.dll$/i.test(rel)) throw new Error('Forbidden US package content: ' + rel);
       for (const rw of versions) extraContentCopies.push({ sourcePath, relativePath: rw + '/' + rel });
     }
@@ -120,7 +127,7 @@ export function packageStage(root, f) {
       forbiddenTopDirs: ['Extras', ...versions.map((rw) => rw + '/Sounds')],
       forbiddenFileNames: ['codemap.md', 'PublishedFileId.txt', 'FerriteLib.UiKit.dll'], expectedExactFiles,
       createZip: Boolean(f['create-zip']), zipTargetPath: zipTarget, includeRootEntryInZip: true,
-      excludeRecoveryInside: [projection],
+      excludeRecoveryInside: [projection], auditReleaseBytes: flavor === 'release',
     });
   } finally {
     inputs.dispose('Retain measured US packaging inputs');
