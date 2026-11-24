@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { runPrivacyAudit } from './engine/privacy-core.mjs';
+import { runPrivacyAudit, resolveRuntimeIdentity } from './engine/privacy-core.mjs';
 import { batchByUtf16Budget, spawnGitStreaming } from './engine/runtime.mjs';
 import { args, cli, config, git, hosted, repoRoot } from './us-script-support.mjs';
 
@@ -23,13 +23,10 @@ function validateLedger() {
 // overrides that the shared profile does not scan. Report paths, never identity strings.
 async function checkUsIdentityRemainder(flags) {
   if (hosted || process.env.TF_BUILD === 'True') return true;
-  let username = '';
-  try { username = os.userInfo().username; } catch {}
-  const host = os.hostname();
-  const all = new Set([process.env.USERNAME?.trim() || username, process.env.COMPUTERNAME?.trim() || host].filter(Boolean));
-  if (all.size === 0) throw new Error('Privacy identity source is unavailable.');
+  const { username, hostname } = resolveRuntimeIdentity();
+  const all = new Set([username, hostname]);
   const ignoredByCore = new Set(['runner', 'admin', 'administrator', 'user', 'root', 'localhost', 'desktop', 'laptop', 'workstation']);
-  const covered = new Set([username, host].filter((x) => x.length >= 4 && !ignoredByCore.has(x.toLowerCase())));
+  const covered = new Set([username, hostname].filter((x) => x.length >= 4 && !ignoredByCore.has(x.toLowerCase())));
   const candidates = flags['candidate-list'] && fs.readFileSync(flags['candidate-list'], 'utf8').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
   const hits = new Set();
   for (const token of all) {
