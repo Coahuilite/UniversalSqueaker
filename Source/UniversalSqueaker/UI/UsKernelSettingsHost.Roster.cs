@@ -36,6 +36,14 @@ public static partial class UsKernelSettingsHost
             }
             Bump();
         }
+        void EditBehavior(UsRosterTarget? row)
+        {
+            if (row?.Editable != true) return;
+            source.SelectDomain(row.Domain.Scope, row.Race, row.Xeno);
+            source.SetTuningDomain(row.Race, row.Xeno);
+            source.SetTuningLayer(row.Xeno == "" ? 1 : 2);
+            Go("Behavior");
+        }
         string State(UsRosterTarget row) => string.Join(" · ", new[] {
             row.Loose ? T("Loose") : "", !row.LoadedRace && !row.Loose ? T("UnloadedRace") : "",
             row.Domain.IsDormant ? T("Dormant") : "", row.Domain.IsTargetUnavailable && !row.Loose ? T("Unavailable") : "",
@@ -268,11 +276,13 @@ public static partial class UsKernelSettingsHost
         writes.Command("b-forget", () => { var r = Current(); if (r != null && !r.Loose) { source.ForgetUnavailable(r.Domain.Scope, r.Race, r.Xeno); Bump(); } });
         b.BindReadOnly<bool>("b-can-behavior", () => Current()?.Editable == true);
         b.BindReadOnly<bool>("b-can-table", () => Current() is UsRosterTarget r && r.LoadedRace);
-        writes.Command("b-behavior", () => { var r = Current(); if (r == null || !r.Editable) return; Choose(r); source.SetTuningLayer(r.Xeno == "" ? 1 : 2); Go("Behavior"); });
+        writes.Command("b-behavior", () => EditBehavior(Current()));
         writes.Command("b-table", () => { var r = Current(); if (r == null || !r.LoadedRace) return;
             bool exists = source.BuildView().FallbackRaces.Any(x => x.DefName == r.Race);
             source.SetFallbackSelection(exists ? r.Race : "", ""); s.PendingFallbackRace = exists ? "" : r.Race;
             s.FallbackCreating = !exists; s.FallbackDetailOpen = true; Go("Fallback"); });
+        b.BindReadOnly<bool>("b-back-to-pack", () => s.Page == "Behavior" && s.PageHistory.LastOrDefault() == "Voices"
+            && !s.BrowseDefinitions && s.DetailOpen && Pack(s.SelectedPackKey).HasValue);
         b.BindReadOnly<string>("b-pack-title", () => Pack(s.SelectedPackKey)?.Label ?? s.SelectedPackKey);
         b.BindReadOnly<string>("b-pack-meta", () => Pack(s.SelectedPackKey) is PackCardView p ? p.ModName + " · " + p.Author
             + (PackNotice() == "" ? "" : "\n" + PackNotice()) + (technicalOpen ? "\n" + p.Key + "\n" + p.Coverage : "") : T("Unavailable"));
@@ -331,10 +341,12 @@ public static partial class UsKernelSettingsHost
         b.BindReadOnly<bool>("b-sheet-has-pages", () => PackTargets(false).Count > 10);
         b.BindReadOnly<IReadOnlyList<string>>("b-pack-target-keys", () => PackTargets(true).Select(d => {
             string pk = s.SelectedPackKey, target = d.RaceDefName + (d.TargetDefName == "" ? "" : "|" + d.TargetDefName), key = RosterKey(pk + "\n" + target);
-            UsRosterTarget? Row() => Target(target);
+            UsRosterTarget? Row() => s.SelectedPackKey == pk && Target(target) is UsRosterTarget row
+                && row.Domain.Packs.Any(p => p.Key == pk) ? row : null;
             if (registered.Add("pt:" + key))
             {
-                Read("b-pack-target-keys", key, "title", () => Row()?.Label ?? target);
+                Read("b-pack-target-keys", key, "title", () => Row() is UsRosterTarget r
+                    ? TuningContextLabel(source.BuildView().Roster, t, r.Xeno == "" ? 1 : 2, r.Race, r.Xeno) : target);
                 Read("b-pack-target-keys", key, "status", () => Row() is UsRosterTarget r ? State(r) : T("Unavailable"));
                 Read("b-pack-target-keys", key, "has-status", () => Row() is not UsRosterTarget r || State(r) != "");
                 Read("b-pack-target-keys", key, "editable", () => Row()?.Editable == true);
@@ -342,7 +354,7 @@ public static partial class UsKernelSettingsHost
                 Read("b-pack-target-keys", key, "payload", () => target);
                 writes.ItemValue<bool>("b-pack-target-keys", key, "enabled", () => Row()?.Domain.Packs.Any(p => p.Key == pk && p.IsSelected) == true,
                     value => { var row = Row(); if (row?.Editable == true) { source.ToggleVoicePack(row.Domain.Scope, row.Race, row.Xeno, pk, value); Bump(); } });
-                writes.ItemAction<string>("b-pack-target-keys", key, "choose", _ => { var row = Row(); if (row?.Editable == true) { source.SelectDomain(row.Domain.Scope, row.Race, row.Xeno); source.SetTuningDomain(row.Race, row.Xeno); Bump(); } });
+                writes.ItemAction<string>("b-pack-target-keys", key, "choose", _ => EditBehavior(Row()));
             }
             return key;
         }).ToArray());

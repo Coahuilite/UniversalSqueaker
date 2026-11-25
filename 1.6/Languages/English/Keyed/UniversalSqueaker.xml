@@ -857,6 +857,8 @@ Observed {3} · retained {2}/64 · overwritten {4} · capture failures {5}</US.D
   <US.B.OpenCreateTable>Open / create final table…</US.B.OpenCreateTable>
   <US.B.Forget>Forget dangling choices</US.B.Forget>
   <US.B.ViewPack>View pack</US.B.ViewPack>
+  <US.B.BackToPack>Back to voice pack</US.B.BackToPack>
+  <US.B.ViewTargets>View targets</US.B.ViewTargets>
   <US.B.EditTarget>Edit this target</US.B.EditTarget>
   <US.B.SearchTargets>Filter this pack's targets…</US.B.SearchTargets>
   <US.B.XenoFold>Show / hide xenotype domains</US.B.XenoFold>

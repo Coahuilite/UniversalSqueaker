@@ -75,30 +75,48 @@ internal static class InteractionPreservationTests
     }
     private static void PackIdentityAndNativeAction()
     {
-        var source = new RecordingSettingsSource { RichData = true };
+        var source = new RecordingSettingsSource { RichData = true, IncludeRosterPackCatalog = true,
+            IncludeEditablePackTargets = true, MirrorTuningWrites = true };
         using var page = new Program.Page(UsKernelSettingsHost.Create(source, Program.Metrics));
-        source.RevisionSource = () => page.Host.Session.ContentRevision;
-        page.Host.Bindings.Invoke("set-tab", "Packs"); page.Draw(View);
-        Program.Press(page, View, "pack-card-row-expand#us.sang");
-        Program.Check(source.TogglePackCardCount == 1, "actual materialized header press expands named pack exactly once; count=" + source.TogglePackCardCount);
-        string race = "pack-detail-enabled#us.sang|human", xeno = "pack-detail-enabled#us.sang|human|sanguophage";
+        var state = source.ViewState;
+        var host = page.Host;
+        source.RevisionSource = () => host.Session.ContentRevision;
+        Program.Press(page, View, "browse-packs");
+        string Key(string identity) => BitConverter.ToString(System.Text.Encoding.UTF8.GetBytes(identity)).Replace("-", "");
+        const string pack = "us.sang";
+        string raceKey = Key(pack + "\nhuman"), xenoKey = Key(pack + "\nhuman|sanguophage");
+        string race = "b-pack-target-switch#" + raceKey, xeno = "b-pack-target-switch#" + xenoKey;
+        int revision = host.Session.ContentRevision;
+        Program.Press(page, View, "b-pack-contents#" + Key(pack));
+        Program.Check(state.SelectedPackKey == pack && state.DetailOpen && host.Session.ContentRevision == revision + 1,
+            "one materialized pack button activation opens the named pack exactly once");
         Program.Press(page, View, race);
-        Program.Check(source.PackWriteCount == 1 && source.LastPackKey == "us.sang" && source.LastPackScope == SqueakVoicePackScope.Race
+        Program.Check(source.PackWriteCount == 1 && source.LastPackKey == pack && source.LastPackScope == SqueakVoicePackScope.Race
             && source.LastPackRace == "human" && source.LastPackTarget == "" && source.LastPackEnabled == true, "actual row switch writes one exact Race identity");
-        UiNode held = page.Host.Session.GetNodeByElementId(race)!;
-        source.ReversePackOrder = true; page.Host.Invalidate(); page.Draw(View);
-        Program.Check(ReferenceEquals(held, page.Host.Session.GetNodeByElementId(race)), "reordered materialized rows retain identity by item key, not index");
+        UiNode held = host.Session.GetNodeByElementId(race)!;
+        bool RaceFirst() => Program.WindowRect(page, View, race).Y < Program.WindowRect(page, View, xeno).Y;
+        bool raceFirst = RaceFirst();
+        source.ReversePackOrder = true; host.Invalidate(); page.Draw(View);
+        Program.Check(RaceFirst() != raceFirst && ReferenceEquals(held, host.Session.GetNodeByElementId(race)),
+            "materialized switches change visual order and retain keyed node identity");
         Program.Press(page, View, xeno);
-        Program.Check(source.PackWriteCount == 2 && source.LastPackScope == SqueakVoicePackScope.Xenotype
+        Program.Check(source.PackWriteCount == 2 && source.LastPackKey == pack && source.LastPackScope == SqueakVoicePackScope.Xenotype
             && source.LastPackRace == "human" && source.LastPackTarget == "sanguophage" && source.LastPackEnabled == false,
             "reordered same-pack Xeno switch writes its own exact target once");
-        string raceBind = UsWriteBindings.ItemKey("pack-card-keys", "us.sang|human", "enabled");
-        Program.Check(page.Host.Bindings.Get<bool>(raceBind), "Xeno write does not overwrite neighboring Race read-back");
-        Program.Press(page, View, "pack-detail-select#us.sang|human|sanguophage");
-        // The retained recording source records SelectDomain; it deliberately does not mirror the
-        // full selected-domain projection (the original PackCards lane asserts these same fields).
-        Program.Check(source.LastSelectedScope == SqueakVoicePackScope.Xenotype
-            && source.LastSelectedRace == "human" && source.LastSelectedTarget == "sanguophage", "actual domain hit keeps Namespace/target identity after reorder");
+        string Enabled(string key) => UsWriteBindings.ItemKey("b-pack-target-keys", key, "enabled");
+        Program.Check(host.Bindings.Get<bool>(Enabled(raceKey)) && !host.Bindings.Get<bool>(Enabled(xenoKey)),
+            "Xeno write reads back independently and leaves neighboring Race enabled");
+        host.Bindings.Set("b-pack-sheet-query", "human");
+        foreach (var target in new[] { (raceKey, "", 1, SqueakVoicePackScope.Race), (xenoKey, "sanguophage", 2, SqueakVoicePackScope.Xenotype) })
+        {
+            Program.Press(page, View, "b-pack-target-edit#" + target.Item1);
+            Program.Check(source.LastSelectedScope == target.Item4 && source.LastSelectedRace == "human" && source.LastSelectedTarget == target.Item2
+                && state.Page == "Behavior" && state.TuningLayer == target.Item3 && state.TuningRaceDefName == "human" && state.TuningXenotypeDefName == target.Item2,
+                "edit opens exact behavior layer and target after reorder: " + target.Item4);
+            Program.Press(page, View, "b-back-to-pack");
+            Program.Check(state.Page == "Voices" && state.DetailOpen && !state.BrowseDefinitions && state.SelectedPackKey == pack
+                && state.PackSheetQuery == "human" && state.PackSheetPage == 0, "return restores the same filtered pack sheet");
+        }
     }
     private static Fl08PublicObservation.PaintedControl[] Geometry(Program.Page page, string id)
     {

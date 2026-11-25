@@ -849,6 +849,8 @@
   <US.B.OpenCreateTable>打开／创建最终表…</US.B.OpenCreateTable>
   <US.B.Forget>清除失效选择</US.B.Forget>
   <US.B.ViewPack>查看语音包</US.B.ViewPack>
+  <US.B.BackToPack>返回语音包</US.B.BackToPack>
+  <US.B.ViewTargets>查看目标</US.B.ViewTargets>
   <US.B.EditTarget>编辑此目标</US.B.EditTarget>
   <US.B.SearchTargets>筛选此包的目标…</US.B.SearchTargets>
   <US.B.XenoFold>展开／收起异种域</US.B.XenoFold>

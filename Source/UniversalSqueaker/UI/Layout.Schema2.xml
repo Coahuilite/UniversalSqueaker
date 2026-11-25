@@ -60,6 +60,7 @@
     </Row>
     <Column Id="tool-nav" Gap="8" Padding="0" VisibleBind="page-tools-area">
       <Widget Id="tool-nav-divider" Kind="chrome/rule" Thickness="1" Height="1" />
+      <Widget Id="b-back-to-pack" Kind="input/button" TextKey="US.B.BackToPack" ActionBind="page-back" VisibleBind="b-back-to-pack" Width="Auto" AlignX="Left" Height="30" />
       <Wrap Id="tuning-nav" Cols="4" MaxWidth="660" AlignX="Left" Gap="4" Padding="0" VisibleBind="b-tuning">
         <Widget Id="nav-Behavior" Kind="input/button" TextKey="US.UI.Nav.Behavior" ActionBind="go-page" PayloadBind="go-Behavior-payload" SelectedBind="tool-is-Behavior" Height="30" Emphasis="Muted" />
         <Widget Id="nav-Output" Kind="input/button" TextKey="US.UI.Nav.Output" ActionBind="go-page" PayloadBind="go-Output-payload" SelectedBind="tool-is-Output" Height="30" Emphasis="Muted" />
@@ -462,7 +463,7 @@
       <Column Id="b-pack-content" Gap="2" Padding="0">
         <Widget Id="b-pack-name" Kind="text/wrapped" Bind="title" HelpRef="us/pack-cards/card" />
         <Row Id="b-pack-content-line" Gap="6" Padding="0">
-          <Widget Id="b-pack-contents" Kind="input/button" TextKey="US.Packs.Card.Contents" ActionBind="view" PayloadBind="payload" Width="100" Height="30" HelpRef="us/pack-cards/expand" />
+          <Widget Id="b-pack-contents" Kind="input/button" TextKey="US.B.ViewTargets" ActionBind="view" PayloadBind="payload" Width="100" Height="30" HelpRef="us/pack-cards/expand" />
           <Widget Id="b-pack-row-meta" Kind="text/wrapped" Bind="meta" Scheme="us-roster-meta" Emphasis="Muted" />
         </Row>
         <Row Id="b-pack-single" Gap="6" Padding="0" VisibleBind="has-single">

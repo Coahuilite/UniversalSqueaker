@@ -26,6 +26,7 @@ internal sealed class RecordingSettingsSource : IUsKernelSettingsSource
     // O5's current Roster field needs the complete pack catalog, not just the retired PackCards
     // projection. Opt in so unrelated existing fixtures retain their original sample inputs.
     public bool IncludeRosterPackCatalog;
+    public bool IncludeEditablePackTargets;
     public bool ReversePackOrder { get; set; }
     public int PackWriteCount { get; private set; }
     public bool RichScaleFrequencyWithTalking = true;
@@ -422,6 +423,27 @@ internal sealed class RecordingSettingsSource : IUsKernelSettingsSource
             // existing unfiltered pack pairs supply facts; production Roster filtering stays real.
             typeof(VoicePacksViewState).GetProperty(nameof(VoicePacksViewState.AllPackCards))!
                 .SetValue(view, view.PackCards);
+        if (IncludeEditablePackTargets)
+        {
+            var race = new UsRaceIdentity(sang.RaceDefName, "Human", UsRaceSourceKind.Core,
+                "core", "Core", false, UsRaceLifeKind.Humanlike, isHuman: true);
+            UsRosterTarget Target(SqueakVoicePackScope scope, string child, string label)
+            {
+                var packs = new List<VoicePackRowView>();
+                var enabled = new List<string>();
+                foreach (var p in sang.Packs)
+                {
+                    bool selected = IsEnabledLive(scope, race.DefName, child, p.Key);
+                    if (selected) enabled.Add(p.Key);
+                    packs.Add(new VoicePackRowView(p.Key, p.Label, p.ModName, p.Author, p.DefName, p.Coverage, p.SearchText, selected));
+                }
+                var domain = new VoicePackDomainView(scope, race.DefName, child, label, "Core",
+                    SqueakVoicePackDomainState.Available, false, false, false, enabled.Count, packs.Count, 0, enabled, packs);
+                return new UsRosterTarget(race.DefName, child, label, "core", "Core", race, domain);
+            }
+            typeof(VoicePacksViewState).GetProperty(nameof(VoicePacksViewState.Roster))!.SetValue(view,
+                new[] { Target(SqueakVoicePackScope.Race, "", "Human"), Target(sang.Scope, sang.TargetDefName, sang.DisplayName) });
+        }
         return view;
     }
 
