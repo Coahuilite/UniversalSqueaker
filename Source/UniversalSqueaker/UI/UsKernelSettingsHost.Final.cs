@@ -20,11 +20,19 @@ public static partial class UsKernelSettingsHost
         writes.Command("b-final-new", () => { s.FallbackCreating = true; s.FallbackDetailOpen = false; bumper.Bump(); });
         writes.Command("b-final-back", () => { s.FallbackDetailOpen = false; bumper.Bump(); });
         writes.Command("b-final-cancel", () => {
-            if (s.FallbackSelectedEntryAction != "") source.SetFallbackSelection(null, "");
+            // The creation lens hides the existing table's selection. Cancel its own visible
+            // detail/target rather than spending a press on that retained entry.
+            if (!s.FallbackCreating && s.FallbackSelectedEntryAction != "") VoicePacksPageModel.CancelFallbackTable(s, source.BuildView());
             else if (!s.WideLayout && s.FallbackDetailOpen) s.FallbackDetailOpen = false;
-            else { source.SetFallbackSelection("", ""); s.PendingFallbackRace = ""; s.FallbackDetailOpen = false; }
+            else
+            {
+                if (!s.FallbackCreating) VoicePacksPageModel.CancelFallbackTable(s, source.BuildView());
+                s.PendingFallbackRace = "";
+                s.FallbackDetailOpen = false;
+            }
             bumper.Bump();
-        }, () => !s.HelpPanelOpen && (s.FallbackSelectedEntryAction != "" || s.FallbackDetailOpen || s.FallbackSelectedRace != "" || s.PendingFallbackRace != ""));
+        }, () => !s.HelpPanelOpen && (s.FallbackDetailOpen || s.PendingFallbackRace != "" ||
+            !s.FallbackCreating && VoicePacksPageModel.CanCancelFallbackTable(s, source.BuildView())));
         b.BindReadOnly<string>("b-final-title", () => s.FallbackCreating ? s.PendingFallbackRace : source.BuildView().FallbackSelectedRace);
         b.BindReadOnly<string>("b-final-status", () => {
             var view = source.BuildView(); string text = view.FallbackStatusKey == "" ? "" : t.Translate(view.FallbackStatusKey);

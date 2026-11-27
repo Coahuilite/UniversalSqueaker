@@ -27,6 +27,8 @@ internal sealed class RecordingSettingsSource : IUsKernelSettingsSource
     // projection. Opt in so unrelated existing fixtures retain their original sample inputs.
     public bool IncludeRosterPackCatalog;
     public bool IncludeEditablePackTargets;
+    public bool IncludeDirectoryTargets;
+    public IReadOnlyList<FallbackEntryView>? SampleFallbackEntries;
     public bool ReversePackOrder { get; set; }
     public int PackWriteCount { get; private set; }
     public bool RichScaleFrequencyWithTalking = true;
@@ -380,6 +382,8 @@ internal sealed class RecordingSettingsSource : IUsKernelSettingsSource
                 ? new[] { new FallbackRaceView(FallbackTableAutoRace, FallbackTableAutoRace, false, 3) }
                 : Array.Empty<FallbackRaceView>(),
             fallbackSelectedRace: FallbackSelectedRaceForView(),
+            fallbackEntries: FallbackSelectedRaceForView() == FallbackTableAutoRace && FallbackTableAutoRace.Length > 0
+                ? SampleFallbackEntries : null,
             // XG1.1: the empty-target state carries NO domain options (that is what makes the target empty in
             // production); the override lets a control-case lane supply a real (race, xenotype) target.
             tuningDomains: EmptyXenotypeTarget
@@ -423,6 +427,26 @@ internal sealed class RecordingSettingsSource : IUsKernelSettingsSource
             // existing unfiltered pack pairs supply facts; production Roster filtering stays real.
             typeof(VoicePacksViewState).GetProperty(nameof(VoicePacksViewState.AllPackCards))!
                 .SetValue(view, view.PackCards);
+        if (IncludeDirectoryTargets)
+        {
+            var roster = new List<UsRosterTarget>();
+            var cards = new List<PackCardSourceRow>();
+            foreach (var row in SeedRaceBoard)
+            {
+                string pk = row.QuickEnablePackKey;
+                bool enabled = IsEnabledLive(SqueakVoicePackScope.Race, row.RaceDefName, "", pk);
+                var keys = enabled ? new[] { pk } : Array.Empty<string>();
+                var pack = new VoicePackRowView(pk, pk, "TestMod", "Author", pk, "full", pk, enabled);
+                var domain = new VoicePackDomainView(SqueakVoicePackScope.Race, row.RaceDefName, "", row.Label, "TestMod",
+                    SqueakVoicePackDomainState.Available, false, false, false, keys.Length, 1, 0, keys, new[] { pack });
+                roster.Add(new UsRosterTarget(row.RaceDefName, "", row.Label, "test.mod", "TestMod", row.Identity, domain));
+                cards.Add(new PackCardSourceRow(pk, pk, pk, "TestMod", "Author", "full", domain.Scope,
+                    row.RaceDefName, "", row.Label, enabled, false, false, false, false));
+            }
+            typeof(VoicePacksViewState).GetProperty(nameof(VoicePacksViewState.Roster))!.SetValue(view, roster);
+            typeof(VoicePacksViewState).GetProperty(nameof(VoicePacksViewState.AllPackCards))!.SetValue(view,
+                PackCardProjection.Build(cards, "", in state.PackFilter, "", "", in state.DomainFilter, state.PackCardsExpanded));
+        }
         if (IncludeEditablePackTargets)
         {
             var race = new UsRaceIdentity(sang.RaceDefName, "Human", UsRaceSourceKind.Core,
@@ -976,6 +1000,7 @@ internal sealed class RecordingSettingsSource : IUsKernelSettingsSource
     public string? LastFallbackCreatedRace { get; private set; }
     public int FallbackRestoreCalls { get; private set; }
     public int FallbackDeleteCalls { get; private set; }
+    public int FallbackEntryWriteCount { get; private set; }
 
     public void SetTuningArea(int area) { LastTuningArea = area; VoicePacksPageModel.SetTuningArea(state, area); }
     public void SetTuningSelectedAction(string actionKey) { LastTuningSelectedAction = actionKey; VoicePacksPageModel.SetTuningSelectedAction(state, actionKey); }
@@ -991,6 +1016,7 @@ internal sealed class RecordingSettingsSource : IUsKernelSettingsSource
 
     public void SetFallbackEntry(string actionKey, string? soundDefName)
     {
+        FallbackEntryWriteCount++;
         LastFallbackEntryAction = actionKey;
         LastFallbackEntrySound = soundDefName;
     }

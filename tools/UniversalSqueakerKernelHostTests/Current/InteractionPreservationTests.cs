@@ -126,48 +126,67 @@ internal static class InteractionPreservationTests
         Program.Check(result.Length != 0, "complete public execution control-allocation observation " + id);
         return result;
     }
+    private static string ItemId(string name, string identity) => name + "#"
+        + BitConverter.ToString(System.Text.Encoding.UTF8.GetBytes(identity)).Replace("-", "");
+
     private static void DirectoryNativeActions()
     {
-        var source = new RecordingSettingsSource { RichData = true, SeedRaceBoard = new[] {
-            RecordingSettingsSource.SeedRow("pig", "Pig", racePacks: 1, supplyKeys: new[] { "us.pig" }, quickKey: "us.pig", quickScope: "Race"),
+        var source = new RecordingSettingsSource { RichData = true, IncludeDirectoryTargets = true, SeedRaceBoard = new[] {
+            RecordingSettingsSource.SeedRow("pig", "Domestic pig", racePacks: 1, supplyKeys: new[] { "us.pig" }, quickKey: "us.pig", quickScope: "Race"),
             RecordingSettingsSource.SeedRow("human", "Human", racePacks: 1, supplyKeys: new[] { "us.sang2" }, quickKey: "us.sang2", quickScope: "Race")
         }};
         using var page = new Program.Page(UsKernelSettingsHost.Create(source, Program.Metrics));
-        page.Host.Bindings.TryInvokeCommand("browse-definitions");
-        var geometry = Geometry(page, "race-board-cards");
-        var input = geometry.Where(x => x.ElementId == "race-board-cards").ToArray();
-        Program.Check(input.Length == 6, "two directory rows allocate enable/open/body controls separately; actual=" + input.Length
-            + " recorded=" + string.Join("|", geometry.Select(x => x.ElementId + ":" + x.Rect)));
-        Program.Click(page, View, input[3].Rect);
-        Program.Check(source.QuickEnableCount == 1 && source.LastQuickRace == "human" && source.LastQuickPackKey == "us.sang2"
-            && source.LastQuickScope == SqueakVoicePackScope.Race && source.LastMode == null, "actual non-first directory enable writes named pack/target, never mode");
-        input = Geometry(page, "race-board-cards").Where(x => x.ElementId == "race-board-cards").ToArray();
-        Program.Click(page, View, input[4].Rect);
-        Program.Check(source.LastRaceBoardOpenRace == "human" && source.LastRaceBoardScrollKey == "pack-card-row#us.sang2"
-            && page.Host.Bindings.Get<string>(UiBindings.ActiveTabBind) == "Packs", "actual directory Open arrives at named second pack row");
-        page.Draw(View);
-        // Compact arrival now materializes the exact target in detail, not its hidden master header.
-        Program.Check(page.Host.Session.GetNodeByElementId("pack-detail-row#us.sang2|human") != null, "arrival resolves actual materialized target rather than only retaining a command token");
+        page.Host.Bindings.Set("b-range", "All");
+        var state = source.ViewState;
+        string Switch(string race) => ItemId("b-roster-switch", race);
+        string Body(string race) => ItemId("b-roster-hit", race);
+        string Open(string race, string pack) => ItemId("b-target-pack-view", race + "\n" + pack);
+        Program.Check(Program.WindowRect(page, View, Switch("pig")).Y < Program.WindowRect(page, View, Switch("human")).Y,
+            "the Human action is on the second materialized race row");
+        Program.Press(page, View, Body("pig"));
+        Program.WindowRect(page, View, Open("pig", "us.pig"));
+        Program.Press(page, View, Switch("human"));
+        Program.Check(source.PackWriteCount == 1 && source.LastPackScope == SqueakVoicePackScope.Race
+            && source.LastPackRace == "human" && source.LastPackTarget == "" && source.LastPackKey == "us.sang2" && source.LastPackEnabled == true
+            && state.HighlightedTarget == "pig" && source.LastMode == null, "non-first row switch writes its named pack once and leaves the selected neighbor and mode intact");
+        var rows = source.BuildView().Roster;
+        Program.Check(!rows.Single(x => x.Race == "pig").Domain.Packs.Single().IsSelected && rows.Single(x => x.Race == "human").Domain.Packs.Single().IsSelected,
+            "both neighboring domain selections read back independently");
+        Program.Press(page, View, Body("human"));
+        Program.Press(page, View, Open("human", "us.sang2"));
+        Program.Check(state.Page == "Voices" && !state.BrowseDefinitions && state.SelectedPackKey == "us.sang2" && state.DetailOpen && state.HighlightedTarget == "human"
+            && source.PackWriteCount == 1 && source.LastMode == null, "second directory row opens its exact pack without writing selections or mode");
+        Program.WindowRect(page, View, ItemId("b-pack-target-switch", "us.sang2\nhuman"));
     }
+
     private static void FallbackCancelLayers()
     {
-        var source = new RecordingSettingsSource { RichData = true, FallbackTableAutoRace = "RaceA" };
+        const string race = "RaceA", action = "us.core/Call";
+        var source = new RecordingSettingsSource { RichData = true, FallbackTableAutoRace = race,
+            SampleFallbackEntries = new[] { new FallbackEntryView(action, "Call", "", "", FallbackEntryView.Unset) } };
+        source.ViewState.WideLayout = WindowChromeLayout.UsesWideLayout(View.Width, View.Height);
         using var page = new Program.Page(UsKernelSettingsHost.Create(source, Program.Metrics));
-        page.Host.Bindings.Invoke("go-page", "Fallback");
-        source.ViewState.FallbackSelectedEntryAction = "us.core/Call";
-        var geometry = Geometry(page, "fallback-editor");
-        var inputs = geometry.Where(x => x.ElementId == "fallback-editor" || x.Path.Contains("/fallback-editor/@")).ToArray();
-        Program.Check(inputs.Length > 1, "actual fallback editor exposes interactive rows");
-        // Open then dismiss its native race popup: this establishes the actual subtree as Cancel subject.
-        Program.Click(page, View, inputs.Single(x => x.ControlKey.IndexOf("vf1-race", StringComparison.Ordinal) >= 0).Rect);
+        Program.Press(page, View, "tools-link");
+        Program.Press(page, View, "nav-Fallback");
+        Program.Press(page, View, ItemId("b-source-hit", race));
+        Program.Press(page, View, ItemId("b-source-hit", race + "\n" + action));
+        var state = source.ViewState;
+        Program.Check(state.FallbackSelectedRace == race && state.FallbackSelectedEntryAction == action, "actual table and entry clicks select exact identities");
+        var geometry = Geometry(page, "b-final-table-controls");
+        var inputs = geometry.Where(x => x.ElementId == "b-final-table-controls").ToArray();
+        Program.Check(inputs.Length > 1, "actual fallback browser exposes interactive controls");
+        Program.Click(page, View, inputs.Single(x => x.ControlKey.Contains("table-group")).Rect);
         Program.Check(page.Host.Session.OpenPopupId != null && page.Host.TryHandleCancel(), "fallback popup gets first Cancel"); page.Draw(View);
+        Program.Check(page.Host.Session.OpenPopupId == null && state.FallbackSelectedRace == race && state.FallbackSelectedEntryAction == action,
+            "closing popup leaves table and entry selected");
         Program.Check(page.Host.TryHandleCancel(), "next Cancel reaches actual fallback entry layer"); page.Draw(View);
-        Program.Check(source.ViewState.FallbackSelectedEntryAction.Length == 0 && !source.ViewState.FallbackTableCanceled, "entry return leaves selected table");
+        Program.Check(state.FallbackSelectedEntryAction.Length == 0 && !state.FallbackTableCanceled && source.BuildView().FallbackSelectedRace == race, "entry return leaves selected table");
         Program.Check(page.Host.TryHandleCancel(), "next Cancel reaches fallback table layer"); page.Draw(View);
-        Program.Check(source.ViewState.FallbackTableCanceled && source.ViewState.FallbackSelectedRace.Length == 0
-            && source.FallbackDeleteCalls == 0 && source.FallbackRestoreCalls == 0 && source.PackWriteCount == 0, "fallback returns write no table/config/audio business values");
-        // WO UI06-SECONDARY adds a visible secondary-page Back layer before the main window.
-        Program.Check(page.Host.TryHandleCancel() && source.ViewState.Page == "Voices", "declined fallback returns to its originating page without a hidden extra layer");
+        Program.Check(state.FallbackTableCanceled && state.FallbackSelectedRace.Length == 0 && source.BuildView().FallbackSelectedRace.Length == 0
+            && source.FallbackDeleteCalls == 0 && source.FallbackRestoreCalls == 0 && source.LastFallbackCreatedRace == null
+            && source.FallbackEntryWriteCount == 0 && source.LastFallbackEntrySound == null && source.PackWriteCount == 0,
+            "fallback returns leave table released and write no table/config/audio business values");
+        Program.Check(page.Host.TryHandleCancel() && state.Page == "Voices", "declined fallback returns to its originating page without a hidden extra layer");
         page.Host.Dispose();
         Program.Check(!page.Host.Session.IsActive && page.Host.Session.OpenPopupId == null && page.Host.Session.ActiveEditNode == null,
             "host close releases popup/editor state");
