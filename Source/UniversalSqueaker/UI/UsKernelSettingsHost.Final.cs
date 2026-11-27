@@ -48,7 +48,20 @@ public static partial class UsKernelSettingsHost
         });
         b.BindReadOnly<bool>("b-final-has-table", () => !s.FallbackCreating && source.BuildView().FallbackSelectedRace != "");
         b.BindReadOnly<bool>("b-final-has-entry", () => !s.FallbackCreating && source.BuildView().FallbackSelectedRace != "" && s.FallbackSelectedEntryAction != "");
-        b.BindReadOnly<string>("b-final-entry", () => s.FallbackSelectedEntryAction);
+        b.BindReadOnly<bool>("b-final-show-entries", () => s.FallbackSelectedEntryAction == "");
+        string JoinFields(params string[] fields) => string.Join(" · ", fields.Where(field => !string.IsNullOrWhiteSpace(field)));
+        string EntryState(FallbackEntryView entry) => t.Translate(entry.State switch {
+            FallbackEntryView.PlayerOverride => "US.VF1.State.Override", FallbackEntryView.Maintainer => "US.VF1.State.Maintainer",
+            FallbackEntryView.NoSound => "US.VF1.State.NoSound", _ => "US.VF1.State.Unset" });
+        FallbackEntryView SelectedEntry() => source.BuildView().FallbackEntries.FirstOrDefault(e => e.ActionKey == s.FallbackSelectedEntryAction);
+        b.BindReadOnly<string>("b-final-entry", () => {
+            var entry = SelectedEntry();
+            return string.IsNullOrEmpty(entry.ActionLabel) ? s.FallbackSelectedEntryAction : entry.ActionLabel;
+        });
+        b.BindReadOnly<string>("b-final-entry-current", () => {
+            var entry = SelectedEntry();
+            return JoinFields(entry.SoundDefName, EntryState(entry));
+        });
         writes.Command("b-final-close-sound", () => { source.SetFallbackSelection(null, ""); bumper.Bump(); });
         void WriteSound(string? sound)
         {
@@ -122,8 +135,10 @@ public static partial class UsKernelSettingsHost
                 if (registered.Add("entry:" + key))
                 {
                     string A(string leaf) => UsWriteBindings.ItemKey("b-final-entry-keys", key, leaf);
-                    b.BindReadOnly<string>(A("title"), () => Entry().ActionLabel + " · " + Entry().SoundDefName + " · " + t.Translate(Entry().State switch {
-                        FallbackEntryView.PlayerOverride => "US.VF1.State.Override", FallbackEntryView.Maintainer => "US.VF1.State.Maintainer", FallbackEntryView.NoSound => "US.VF1.State.NoSound", _ => "US.VF1.State.Unset" }));
+                    b.BindReadOnly<string>(A("title"), () => {
+                        var current = Entry();
+                        return JoinFields(current.ActionLabel, current.SoundDefName, EntryState(current));
+                    });
                     b.BindReadOnly<bool>(A("selected"), () => s.FallbackSelectedRace == race && s.FallbackSelectedEntryAction == action);
                     b.BindReadOnly<string>(A("payload"), () => action);
                     writes.ItemAction<string>("b-final-entry-keys", key, "choose", _ => { source.SetFallbackSelection(race, action); bumper.Bump(); });

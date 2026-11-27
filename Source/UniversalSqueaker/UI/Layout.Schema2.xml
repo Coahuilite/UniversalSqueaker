@@ -301,32 +301,37 @@
               </Scroll>
             </Column>
           </Column>
-          <Scroll Id="b-final-sheet" MaxWidth="660" Fill="true" Gap="6" Padding="0" VisibleBind="b-final-sheet-visible">
+          <Column Id="b-final-detail" MaxWidth="660" Fill="true" Gap="6" Padding="0" VisibleBind="b-final-sheet-visible">
             <Widget Id="b-final-back" Kind="input/button" TextKey="US.UI.BackToList" ActionBind="b-final-back" VisibleBind="b-final-back-visible" Height="30" />
             <Widget Id="b-final-title" Kind="text/wrapped" Bind="b-final-title" Scheme="us-text-title" />
             <Widget Id="b-final-status" Kind="text/wrapped" Bind="b-final-status" />
             <Widget Id="b-final-create-note" Kind="text/wrapped" TextKey="US.B.CreateExplicit" VisibleBind="b-final-creating" />
             <Widget Id="b-final-create" Kind="input/button" TextKey="US.VF1.Create" ActionBind="b-final-create" VisibleBind="b-final-can-create" Height="30" />
-            <Column Id="b-final-table-sheet" Gap="6" Padding="0" VisibleBind="b-final-has-table">
-              <Repeat Id="b-final-entries" Items="b-final-entry-keys" Template="b-source-row" Gap="2" Padding="0" />
-              <Column Id="b-final-sound-body" Gap="4" Padding="0" VisibleBind="b-final-has-entry">
-                <Widget Id="b-final-entry-title" Kind="text/wrapped" Bind="b-final-entry" />
-                <Wrap Id="b-final-entry-actions" Cols="1" Gap="4" Padding="0">
+            <Column Id="b-final-table-sheet" Fill="true" Gap="6" Padding="0" VisibleBind="b-final-has-table">
+              <Scroll Id="b-final-sheet" Fill="true" Gap="6" Padding="0" VisibleBind="b-final-show-entries">
+                <Repeat Id="b-final-entries" Items="b-final-entry-keys" Template="b-source-row" Gap="2" Padding="0" />
+                <Wrap Id="b-final-table-actions" Cols="1" Gap="4" Padding="0">
+                  <Widget Id="b-final-restore" Kind="input/button" TextKey="US.VF1.RestoreDefault" ActionBind="b-final-restore" Height="30" />
+                  <Widget Id="b-final-delete" Kind="input/button" TextKey="US.VF1.Delete" ActionBind="b-final-delete" Height="30" />
+                </Wrap>
+              </Scroll>
+              <Column Id="b-final-sound-body" Fill="true" Gap="6" Padding="0" VisibleBind="b-final-has-entry">
+                <Row Id="b-final-entry-header" Gap="6" Padding="0" Breakpoint="420" Narrow="Column">
+                  <Widget Id="b-final-entry-title" Kind="text/wrapped" Bind="b-final-entry" Scheme="us-text-title" />
+                  <Widget Id="b-final-close-sound" Kind="input/button" TextKey="US.B.ClosePicker" ActionBind="b-final-close-sound" Width="180" Height="30" />
+                </Row>
+                <Widget Id="b-final-entry-current" Kind="text/wrapped" Bind="b-final-entry-current" />
+                <Row Id="b-final-entry-actions" Gap="4" Padding="0" Breakpoint="400" Narrow="Column">
                   <Widget Id="b-final-silence" Kind="input/button" TextKey="US.VF1.Unset" ActionBind="b-final-silence" Height="30" />
                   <Widget Id="b-final-inherit" Kind="input/button" TextKey="US.VF1.RestoreInherit" ActionBind="b-final-inherit" Height="30" />
-                  <Widget Id="b-final-close-sound" Kind="input/button" TextKey="US.B.ClosePicker" ActionBind="b-final-close-sound" Height="30" />
-                </Wrap>
-                <Column Id="b-final-sound-browser" Fill="False" Gap="4" Padding="0" VisibleBind="b-final-has-entry">
+                </Row>
+                <Scroll Id="b-final-sound-browser" Fill="true" Gap="4" Padding="0">
                   <Widget Id="b-final-sound-controls" Kind="us/list-browser" List="sound" />
                   <Repeat Id="b-final-sound-rows" Items="b-final-sound-keys" Template="b-source-row" Gap="2" Padding="0" />
-                </Column>
+                </Scroll>
               </Column>
-              <Wrap Id="b-final-table-actions" Cols="1" Gap="4" Padding="0">
-                <Widget Id="b-final-restore" Kind="input/button" TextKey="US.VF1.RestoreDefault" ActionBind="b-final-restore" Height="30" />
-                <Widget Id="b-final-delete" Kind="input/button" TextKey="US.VF1.Delete" ActionBind="b-final-delete" Height="30" />
-              </Wrap>
             </Column>
-          </Scroll>
+          </Column>
         </Row>
       </Column>
       <Scroll Id="page-Appearance-scroll" MaxWidth="660" Fill="true" Gap="8" Padding="0" VisibleBind="page-Appearance">

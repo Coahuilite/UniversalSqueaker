@@ -171,7 +171,6 @@
   <US.Tuning.Interval>Interval</US.Tuning.Interval>
   <US.Tuning.Probability>Probability</US.Tuning.Probability>
   <US.Tuning.RestoreInherit>Inherit</US.Tuning.RestoreInherit>
-  <US.Tuning.ResetToPreset>Reset to preset</US.Tuning.ResetToPreset>
   <US.Tuning.ResetPresetUnavailable>Preset has no entry</US.Tuning.ResetPresetUnavailable>
   <US.Tuning.ResetPresetNoAnchor>No preset anchor</US.Tuning.ResetPresetNoAnchor>
   <US.VF1.Source.Global>global</US.VF1.Source.Global>

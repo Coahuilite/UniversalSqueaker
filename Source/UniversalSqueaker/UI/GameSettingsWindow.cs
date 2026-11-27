@@ -229,7 +229,7 @@ public sealed class GameSettingsWindow : UiWindowHost
             BeginUiCostObservation(Host, uiCostExplicit ? "operation-window" : "dev-panel", -1);
         // Event category/target only: no draft characters or values are retained in the report.
         // KeyDown includes invalid/clamped numeric drafts that do not publish a business change.
-        if (uiCostState == CostSampleState.Sampling && Event.current?.type == EventType.KeyDown
+        if (uiCostState == CostSampleState.Sampling && VerseUiExecution.CurrentPhase == UiFramePhase.KeyDown
             && Host?.Session.ActiveEditNode?.ElementId == "global-volume-number")
         {
             uiCostVolumeKeys++;
