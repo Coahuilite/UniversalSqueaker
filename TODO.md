@@ -4,7 +4,7 @@ This is the action list for `0.6.x` with FL API `[0.9.0, 0.10.0)`. Use the assig
 
 ## Open work and acceptance
 
-- [x] **Hosted RW1.6 CI carrier pin** — `.github/workflows/ci.yml:29` (`FL_CARRIER_COMMIT`) updated to immutable public FL `0.9.x` commit `8900cdd4c11414ef20017d4381d6331eb019cab8` (carrying `IUiTextMetricsSource` and verified by FL `0.9.x` CI).
+- [x] **Hosted RW1.6 CI carrier pin** — `.github/workflows/ci.yml:29` (`FL_CARRIER_COMMIT`) updated to immutable public FL `0.9.x` commit `83e8b7a08570a93c4594d6909fa8f26faebe1caa` (carrying Wave 1 `UiFontCapabilitySnapshot` / `UiImmutableChoices` and `IUiTextMetricsSource`).
 - [ ] **Hosted RW1.6 CI** — obtain the actual GitHub run for the current pair under maintainer authorization. Check that its compiler receipt names the immutable FL0.9 input and that the existing complete verification and artifact steps ran. A local build or package cannot close this gate.
 - [ ] **Retained PackCards Host fixture** — keep the [known red preservation case](docs/build-and-debug.md#current-local-engineering-evidence-2026-11-14) visible. Its `pack-card-row-expand#us.sang` control is absent from the accepted page. Resolve the fixture's original interaction contract in a separately authorized slice; do not skip the lane or reinterpret it as passing.
 - [ ] **Native acceptance** — the runtime owner verifies RW1.7 audio, rendering, UI interaction (including physical input, focus and IME), lifecycle and any performance claim on the exact 1.7 pair. Keep the outstanding RW1.6 native configuration, rendering/input, audio and diagnostic checks at their [retained scope](docs/development/ui-attack-20261110.md). Build, stub and prior native results retain their original scopes.

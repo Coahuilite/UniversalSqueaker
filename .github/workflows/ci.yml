@@ -24,9 +24,9 @@ jobs:
     env:
       DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false'
       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
-      # Public FL 0.9.x commit carrying retained regions, IUiTextMetricsSource and green 0.9.x CI.
+      # Public FL 0.9.x commit carrying Wave 1 (UiFontCapabilitySnapshot, UiImmutableChoices) and green 0.9.x CI.
       # Full commit, never a branch or tag lookup; each CI build records its own actual input.
-      FL_CARRIER_COMMIT: 8900cdd4c11414ef20017d4381d6331eb019cab8
+      FL_CARRIER_COMMIT: 83e8b7a08570a93c4594d6909fa8f26faebe1caa
     steps:
       - uses: actions/checkout@v4
       - name: Checkout the exact public FL0.9 source
