@@ -30,6 +30,34 @@ public sealed class UsOfflineBehaviorSource : IUsBehaviorPageSource, IUsBehavior
     private UsBehaviorPageView? view;
     private UiHost? host;
     private long revision;
+#if US_FULL_PREVIEW
+    private long displayRevision, resultRevision, actionRevision;
+    private readonly Dictionary<string, long> actionRevisions = new(StringComparer.Ordinal);
+    internal long ActionRevision => actionRevision;
+    internal long ActionDisplayRevision(string action) => actionRevisions.TryGetValue(action, out long revision) ? revision : 0;
+    private int displayLayer = -1, displayLanguage;
+    private string displayRace = "", displayChild = "", displayCulture = "", displayDecimal = "", displayNegative = "", displayPositive = "";
+
+    // Only the retained complete-window sample opts in. Its rows/configuration are private,
+    // but the shared navigation state and culture are mutable at the normal owner boundaries.
+    internal long ObserveDisplayInputs()
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        var numbers = culture.NumberFormat;
+        int language = translation.TranslationRevision;
+        if (displayLayer != ViewState.TuningLayer || displayRace != Race || displayChild != Child
+            || displayLanguage != language || displayCulture != culture.Name || displayDecimal != numbers.NumberDecimalSeparator
+            || displayNegative != numbers.NegativeSign || displayPositive != numbers.PositiveSign)
+        {
+            view = null; displayRevision++;
+            displayLayer = ViewState.TuningLayer; displayRace = Race; displayChild = Child;
+            displayLanguage = language; displayCulture = culture.Name; displayDecimal = numbers.NumberDecimalSeparator;
+            displayNegative = numbers.NegativeSign; displayPositive = numbers.PositiveSign;
+        }
+        return displayRevision;
+    }
+    internal long RowResultRevision => resultRevision;
+#endif
 
     public UsOfflineBehaviorSource(DefinitionCatalog definitions, IUiTranslation translation,
         IReadOnlyList<UsRosterTarget>? roster = null, string sourcesXml = "",
@@ -63,9 +91,13 @@ public sealed class UsOfflineBehaviorSource : IUsBehaviorPageSource, IUsBehavior
     private BehaviorConfiguration Capture() => new(sources.ToXml(), rows.Select(row =>
         new BehaviorPlayerOverride("Pawn", "", row.Key.Race, row.Key.Child, row.Key.Action, row.Value)),
         true, 1, 1, revision: revision);
-    private void Changed()
+    private void Changed(string? action = null)
     {
         revision++; configuration = Capture(); effective.Clear(); view = null;
+#if US_FULL_PREVIEW
+        if (action == null) displayRevision++;
+        else actionRevisions[action] = ++actionRevision;
+#endif
     }
     private (EffectiveBehavior State, BehaviorValues Values) Resolve(string action, string race, string child)
     {
@@ -113,14 +145,14 @@ public sealed class UsOfflineBehaviorSource : IUsBehaviorPageSource, IUsBehavior
             && BuiltInPawnContracts.NormalizeScope(action, scope.Value) != scope.Value) return;
         var value = Own(action, Race, Child).Copy(); value.Scope = scope;
         if (!value.Valid) return;
-        rows[(action, Race, Child)] = value; Changed();
+        rows[(action, Race, Child)] = value; Changed(action);
     }
     public bool CanResetTuningArea() => ViewState.TuningLayer == 0 || Race != "" && (ViewState.TuningLayer != 2 || Child != "") && Valid(Race, Child);
     public SqueakResetOutcome ResetActionTuningRow(string action)
     {
         if (!Known(action) || !CanResetTuningArea()) return SqueakResetOutcome.Rejected;
         if (!rows.Remove((action, Race, Child))) return SqueakResetOutcome.NoChange;
-        results.Remove((action, Race, Child)); Changed(); return SqueakResetOutcome.Applied;
+        results.Remove((action, Race, Child)); Changed(action); return SqueakResetOutcome.Applied;
     }
     public SqueakResetOutcome ResetActionTuningArea()
     {
@@ -159,9 +191,15 @@ public sealed class UsOfflineBehaviorSource : IUsBehaviorPageSource, IUsBehavior
         if (!Known(action) || !Valid(race, child)) return false;
         var candidate = Own(action, race, child).Copy();
         if (!UsBehaviorFieldValues.TryWrite(candidate, field, text))
-        { results[(action, race, child)] = "US.UI.RowInvalid"; return false; }
+        {
+#if US_FULL_PREVIEW
+            var key = (action, race, child);
+            if (!results.TryGetValue(key, out var prior) || prior != "US.UI.RowInvalid") resultRevision++;
+#endif
+            results[(action, race, child)] = "US.UI.RowInvalid"; return false;
+        }
         rows[(action, race, child)] = candidate;
-        results[(action, race, child)] = Identity; Changed(); return true;
+        results[(action, race, child)] = Identity; Changed(action); return true;
     }
     public string EffectiveField(string field, string action, string race, string child, IUiTranslation t)
         => FormatEffective(field, action, race, child, t, false);

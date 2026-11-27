@@ -47,6 +47,7 @@ Keep a lesson when a real error, correction, rework or missed check yields a reu
 - [Kernel and audio invariants](docs/memory/kernel-and-audio-invariants.md)
 - [UI and diagnostics rules](docs/memory/ui-and-diagnostics-rules.md)
 - [Evidence and environment](docs/memory/evidence-and-environment.md)
+- [Spec recovery and axiomatic audit](docs/memory/spec-recovery-and-axiomatic-audit.md)
 
 Historical wording: `git show 537e930:MEMORY.md`, `git show 537e930:OBLIVIONIS.md` and `git show 537e930:docs/archive/README.md` (use the original path for individual records).
 

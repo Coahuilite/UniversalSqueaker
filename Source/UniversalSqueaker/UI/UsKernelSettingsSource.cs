@@ -97,6 +97,7 @@ public sealed partial class UsKernelSettingsSource : IUsKernelSettingsSource, IU
         if (uiCostActive) uiViewReads++;
         try
         {
+            if (capturingBehaviorDisplay && capturedBehaviorView != null) return capturedBehaviorView;
             int revision = revisionSource != null ? revisionSource() : Time.frameCount;
             long configuration = settings.CaptureBehaviorConfiguration().Id;
             var policy = SqueakerRuntime.CurrentPolicy;
@@ -114,6 +115,7 @@ public sealed partial class UsKernelSettingsSource : IUsKernelSettingsSource, IU
                 cachedPolicy = policy;
             }
 
+            if (capturingBehaviorDisplay) capturedBehaviorView = cachedView;
             return cachedView;
         }
 #if US_RW17
@@ -325,7 +327,9 @@ public sealed partial class UsKernelSettingsSource : IUsKernelSettingsSource, IU
         behaviorDisplayAttachment = null;
         displayRows = Array.Empty<ActionTuningRecord>();
         displayDefinitions = displayPolicy = displayCatalog = displayRoster = displayDirectory = null;
-        displayConfiguration = -1;
+        displayConfiguration = null;
+        displayPublishedAction = null;
+        displayActionRevisions.Clear();
         host = null;
         revisionSource = null;
         uiCostActive = false;
@@ -690,6 +694,7 @@ public sealed partial class UsKernelSettingsSource : IUsKernelSettingsSource, IU
         VoicePacksPageModel.GetTuningWriteDomain(state, out string race, out string child);
         var result = settings.ResetActionTuningRow(actionKey, race, child);
         SetRowResult(actionKey, race, child, "US.B.Restore." + result);
+        if (result == SqueakResetOutcome.Applied) NoteActionPublication(actionKey);
         return result;
     }
 
@@ -752,6 +757,8 @@ public sealed partial class UsKernelSettingsSource : IUsKernelSettingsSource, IU
     public void SetActionScope(string actionKey, BehaviorScope? scope)
     {
         VoicePacksPageModel.SetActionScope(settings, state, actionKey, scope);
+        // The actual configuration identity and exact other inputs are checked at capture.
+        NoteActionPublication(actionKey);
     }
 
 

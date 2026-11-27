@@ -7,9 +7,10 @@ namespace UniversalSqueaker.UI;
 
 /// <summary>Window-local counters for the bounded automatic or explicitly requested cost sample.
 /// The original ruler and its environment identity pass through unchanged; this adds no reuse policy.</summary>
-internal sealed class UsUiCostMetrics : ITextMetrics, IUiTextMetricsEnvironment, IUiTextFontMetrics
+internal sealed class UsUiCostMetrics : ITextMetrics, IUiTextMetricsEnvironment, IUiTextFontMetrics, IUiTextMetricsSource
 {
     private readonly ITextMetrics source;
+    public ITextMetrics NativeTextMetricsSource => source;
     private readonly IUiTextMetricsEnvironment? environment;
     private readonly IUiTextFontMetrics? fonts;
     private bool active, fitEnabledAtStart;

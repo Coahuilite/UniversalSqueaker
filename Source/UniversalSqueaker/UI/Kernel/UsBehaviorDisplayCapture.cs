@@ -5,29 +5,32 @@ using FerriteLib.UiKit.Kernel;
 
 namespace UniversalSqueaker.UI;
 
-// Only the concrete production sheet enrolls. Ordinary bindings remain registered and unchanged;
-// this is an additional explicitly mapped, detached display input, never a binding-access proxy.
+// The concrete production sheet and the built-in full-window author enroll explicitly.
+// Ordinary bindings remain registered: this detached display input is not a binding-access proxy.
 internal sealed class UsBehaviorDisplayCapture
 {
     internal readonly struct Stamp : IEquatable<Stamp>
     {
-        internal readonly long Data, Results, Sheet;
+        internal readonly long Data, Actions, Results, Sheet;
         private readonly int language;
         private readonly string selection, diagnostic, culture;
-        internal Stamp(long data, long results, long sheet, int language, string selection, string diagnostic, string culture)
-        { Data = data; Results = results; Sheet = sheet; this.language = language;
+        internal Stamp(long data, long actions, long results, long sheet, int language, string selection, string diagnostic, string culture)
+        { Data = data; Actions = actions; Results = results; Sheet = sheet; this.language = language;
             this.selection = selection; this.diagnostic = diagnostic; this.culture = culture; }
-        public bool Equals(Stamp other) => Data == other.Data && Results == other.Results && Sheet == other.Sheet
+        public bool Equals(Stamp other) => Data == other.Data && Actions == other.Actions && Results == other.Results && Sheet == other.Sheet
             && language == other.language && selection == other.selection && diagnostic == other.diagnostic && culture == other.culture;
         internal bool SameData(Stamp other) => Data == other.Data && language == other.language && culture == other.culture;
-        internal bool SameShape(Stamp other) => Sheet == other.Sheet && selection == other.selection && diagnostic == other.diagnostic;
+        internal bool Selects(string action) => selection == action;
+        internal bool SameDiagnostic(Stamp other) => diagnostic == other.diagnostic;
     }
 
     private readonly Func<Stamp> observe;
+    private readonly Func<string, long> actionRevision;
     private readonly Func<bool> active;
     private readonly Func<IReadOnlyList<string>> keys;
     private readonly Dictionary<string, Item> items = new(StringComparer.Ordinal);
     private Stamp accepted;
+    private IReadOnlyList<string>? acceptedOrder;
     private UiRegionSnapshot? snapshot;
     internal readonly UiRegionReadMap Reads = new UiRegionReadMap()
         .Value<IReadOnlyList<string>>("b-action-keys", UiRegionUse.Layout)
@@ -82,12 +85,12 @@ internal sealed class UsBehaviorDisplayCapture
         .ItemChoices<BehaviorScope?>("b-action-keys", "scope-options", UiRegionUse.Layout | UiRegionUse.Display)
         .ItemChoices<string>("b-action-keys", "source-options", UiRegionUse.Layout | UiRegionUse.Display)
         .ItemChoices<string>("b-action-keys", "timing-kind-options", UiRegionUse.Layout | UiRegionUse.Display);
-    internal UsBehaviorDisplayCapture(Func<Stamp> observe, Func<IReadOnlyList<string>> keys, Func<bool> active)
-    { this.observe = observe; this.keys = keys; this.active = active; }
+    internal UsBehaviorDisplayCapture(Func<Stamp> observe, Func<string, long> actionRevision, Func<IReadOnlyList<string>> keys, Func<bool> active)
+    { this.observe = observe; this.actionRevision = actionRevision; this.keys = keys; this.active = active; }
 
-    internal Item Add(string key, bool footer, Func<bool> visible)
+    internal Item Add(string key, string action, bool header, bool footer, Func<long> presentationRevision, Func<bool> visible)
     {
-        var item = new Item(footer, visible);
+        var item = new Item(action, header, footer, () => actionRevision(action), presentationRevision, visible);
         items.Add(key, item);
         return item;
     }
@@ -101,13 +104,21 @@ internal sealed class UsBehaviorDisplayCapture
         if (snapshot != null && current.Equals(accepted)) return snapshot;
         var ordered = keys();
         var packets = new UiRegionSnapshot[ordered.Count];
-        for (int i = 0; i < ordered.Count; i++) packets[i] = items[ordered[i]].Capture(current);
+        // The Repeat owner replaces, never mutates, its ordered key vector. Do not publish
+        // another region version when a result/shape change leaves every item unchanged.
+        bool changed = snapshot == null || !ReferenceEquals(acceptedOrder, ordered);
+        for (int i = 0; i < ordered.Count; i++)
+        {
+            packets[i] = items[ordered[i]].Capture(current);
+            if (!changed && !ReferenceEquals(snapshot!.Item("b-action-keys", ordered[i]), packets[i])) changed = true;
+        }
+        if (!changed) { accepted = current; return snapshot; }
         var frozenKeys = Array.AsReadOnly(ordered.ToArray());
         var next = UiRegionSnapshot.Create(values => {
             values.Value<IReadOnlyList<string>>("b-action-keys", frozenKeys);
             for (int i = 0; i < ordered.Count; i++) values.Item("b-action-keys", ordered[i], packets[i]);
         });
-        accepted = current; snapshot = next;
+        accepted = current; acceptedOrder = ordered; snapshot = next;
         return next;
     }
 
@@ -163,14 +174,18 @@ internal sealed class UsBehaviorDisplayCapture
     }
     internal sealed class Item
     {
-        private readonly bool footer;
+        private readonly string action;
+        private readonly bool header, footer;
+        private readonly Func<long> actionRevision, presentationRevision;
         private readonly Func<bool> visible;
         private readonly List<ICell> cells = new();
         private Stamp accepted;
+        private long acceptedAction, acceptedPresentation;
         private bool wasVisible;
         private UiRegionSnapshot? snapshot;
-        internal Item(bool footer, Func<bool> visible)
-        { this.footer = footer; this.visible = visible; }
+        internal Item(string action, bool header, bool footer, Func<long> actionRevision, Func<long> presentationRevision, Func<bool> visible)
+        { this.action = action; this.header = header; this.footer = footer; this.actionRevision = actionRevision;
+            this.presentationRevision = presentationRevision; this.visible = visible; }
         internal void Value<T>(string key, Func<T> read, Func<bool> active)
         {
             cells.Add(new ValueCell<T>(key, read, active));
@@ -181,8 +196,15 @@ internal sealed class UsBehaviorDisplayCapture
         }
         internal UiRegionSnapshot Capture(Stamp current)
         {
-            if (snapshot != null && current.SameData(accepted) && current.SameShape(accepted)
-                && (!footer || current.Results == accepted.Results)) return snapshot;
+            bool selected = current.Selects(action);
+            long data = actionRevision(), presentation = presentationRevision();
+            // Selection affects just the previous/new action; a closed drawer cannot depend
+            // on its timing/details, source diagnostics or footer results until it opens again.
+            // The shared data clock still covers domain, native facts and all configuration changes.
+            if (snapshot != null && current.SameData(accepted) && data == acceptedAction && selected == accepted.Selects(action)
+                && (!selected || presentation == acceptedPresentation
+                    && (!footer || current.Results == accepted.Results)
+                    && (!header || current.SameDiagnostic(accepted)))) return snapshot;
             bool currentVisible = visible(); // The real parent gate, before any child read.
             bool changed = snapshot == null || currentVisible != wasVisible;
             if (currentVisible)
@@ -193,7 +215,7 @@ internal sealed class UsBehaviorDisplayCapture
                     else values.Value("visible", false);
                 });
             if (currentVisible) foreach (var cell in cells) cell.Commit();
-            accepted = current; wasVisible = currentVisible;
+            accepted = current; acceptedAction = data; acceptedPresentation = presentation; wasVisible = currentVisible;
             return snapshot!;
         }
     }

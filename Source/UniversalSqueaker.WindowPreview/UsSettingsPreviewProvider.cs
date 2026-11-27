@@ -70,7 +70,8 @@ public static class UsSettingsPreviewProvider
                     }
                 }
                 var data = new UsSettingsPreviewSource(translation, requireNativeConfirmation: window);
-                host = UsKernelSettingsHost.CreateIsolatedSettingsPage(data, context.Metrics, translation, layout);
+                host = UsKernelSettingsHost.CreateIsolatedSettingsPage(data, context.Metrics, translation, layout,
+                    retainBehaviorDisplay: window && context.AuthorDirectory == null);
                 if (!window) data.Attach(host);
                 if (documents != null && !documents.Attach(host, LayoutDocumentId, styleId))
                     throw new InvalidOperationException("US author document transaction could not attach.");

@@ -23,6 +23,8 @@ K4正文缓存、US自有屏幕标记的规格适用于后续0.6开发；两条�
 Disabled SHALL只禁详细追踪，不禁必要warning／error；Auto／Enabled沿已发布配置。详细格式化在modegate之后，必要信息不得依赖打开诊断或Dev；稳定身份／阶段／原因可定位。US 业务原生输出前缀为 `[UniversalSqueaker.Kernel]`，FL 框架事件由 FL 的原生出口拥有，US 不重复转发。US 必要故障去重保最近 1024 个完整 claim，满额淘汰最旧项；后续新故障带滚动淘汰／重复抑制摘要，不被旧满额永久吞掉。该账本沿 ResetSession 释放，与回应事实 ring 分开。共享、入库、文档、工件暂存或发布的诊断材料 SHALL遵守仓库隐私边界，不带私人本机路径、私人日志摘录或凭据。作者拒绝的身份、关联身份、动作及固定原因 SHALL从原生产者分别传递，不从自由错误文本推断。只有已加载Def／CLR类型及已注册动作owner的身份和代码固定原因可进入已确认字段；ExactKey／ActionId或结构参数名不提供信任依据。未确认的身份／引用只进入清洗详情或采用固定定位标识，公开字符串入口同样遵守此边界。自由详情沿原异常消息清洗；去重 SHALL在输出清洗／截断前保留完整字段及来源区别，必要的原输入区分键不得输出。已注册事件的异常消息与字段编码 SHALL保留既有协议清洗／编码；这不承诺任意运行时字段均由通用redactor脱敏。
 采用的 UI Host SHALL 在构造前传 `consumer=universalsqueaker` 与原 source，Attach 仅取同 binding，详细模式变化实时 Configure，关详细时 Controls.Trace=null。FL 事实 native 输出与 subscription／业务事实保留分离；Host／Session 负责最后清理和输出摘要，借用 execution 不提前释放。logger不得暗启 fit、timing 或 geometry；独立旧调用不因新采用路径增加前置条件或丢自定义 Warning 观察。
 
+Only the real settings window (`GameSettingsWindow → UsKernelSettingsHost.CreateWindow`) SHALL request the `Small/16` diagnostic output policy through the optional public writable `UiDiagnosticLogOptions.ExpectedEditorPresetFallback` property of type `UiTextFont?`. If the host framework does not expose that property with the compatible public setter, silently retain the ordinary diagnostic policy. Other callers retain their existing policy; this output option does not alter font resolution or business behavior. See [UsUiDiagnostics](../../../../Source/UniversalSqueaker/UI/Kernel/UsUiDiagnostics.cs).
+
 #### Scenario: 关闭详细追踪发生必要保存错误
 - **WHEN** 必要warning／error有实际故障
 - **THEN** 仍按必要故障合同报告，不因Disabled静默；详细trace不格式化

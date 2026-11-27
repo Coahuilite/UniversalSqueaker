@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using FerriteLib.UiKit.Kernel;
@@ -8,6 +9,20 @@ namespace UniversalSqueaker.UI;
 public sealed partial class UsKernelSettingsSource
 {
     private UiRegionAttachment? behaviorDisplayAttachment;
+    private bool capturingBehaviorDisplay;
+    private VoicePacksViewState? capturedBehaviorView;
+
+    // The FL capture callback is a synchronous, read-only boundary. Its first BuildView still
+    // performs the original native checks and normalization; the remaining item cells borrow that
+    // exact view. Every ordinary binding, edit and command outside capture performs its own reads.
+    internal UiRegionSnapshot? CaptureBehaviorDisplay(UsBehaviorDisplayCapture display)
+    {
+        if (capturingBehaviorDisplay) throw new InvalidOperationException("Behavior display capture cannot reenter.");
+        capturingBehaviorDisplay = true;
+        try { return display.CaptureCurrent(); }
+        finally { capturedBehaviorView = null; capturingBehaviorDisplay = false; }
+    }
+
     internal void SetBehaviorDisplayAttachment(UiRegionAttachment attachment)
     {
         behaviorDisplayAttachment = attachment;
@@ -17,7 +32,21 @@ public sealed partial class UsKernelSettingsSource
     private ActionTuningRecord[] displayRows = Array.Empty<ActionTuningRecord>();
     private object? displayDefinitions, displayPolicy, displayCatalog, displayRoster, displayDirectory;
     private string displayLanguage = "", displayCulture = "", displayDecimal = "", displayNegative = "", displayPositive = "";
-    private long displayConfiguration = -1, displayAudio = -1, displayInputsRevision, rowResultRevision;
+    private BehaviorConfiguration? displayConfiguration;
+    private long displayAudio = -1, displayInputsRevision, rowResultRevision, displayActionRevision;
+    private readonly Dictionary<string, long> displayActionRevisions = new(StringComparer.Ordinal);
+    private string? displayPublishedAction;
+    internal long BehaviorActionRevision => displayActionRevision;
+    internal long ActionDisplayRevision(string action) => displayActionRevisions.TryGetValue(action, out long revision) ? revision : 0;
+    private void NoteActionPublication(string action) => displayPublishedAction = action;
+    private bool SameRawRowsOutsideAction(string action)
+    {
+        using var previous = displayRows.Where(row => row.actionKey != action).GetEnumerator();
+        using var current = settings.actionTuning.Where(row => row.actionKey != action).GetEnumerator();
+        while (previous.MoveNext())
+            if (!current.MoveNext() || !previous.Current.SameDisplayInputs(current.Current)) return false;
+        return !current.MoveNext();
+    }
     private string displayPolicyStatus = "";
     private string displaySourceXml = "", displayRace = "", displayChild = "";
     private int displayLayer = -1;
@@ -33,6 +62,8 @@ public sealed partial class UsKernelSettingsSource
         string language = Verse.LanguageDatabase.activeLanguage?.folderName ?? "";
         var culture = CultureInfo.CurrentCulture;
         var numbers = culture.NumberFormat;
+        var configuration = settings.CaptureBehaviorConfiguration();
+        bool configurationChanged = !ReferenceEquals(displayConfiguration, configuration);
         bool definitionsChanged = !ReferenceEquals(displayDefinitions, definitions);
         bool changed = definitionsChanged
             || displayLanguage != language || displayCulture != culture.Name
@@ -43,7 +74,6 @@ public sealed partial class UsKernelSettingsSource
             || !ReferenceEquals(displayRoster, RaceDefinitionCatalog.Current)
             || !ReferenceEquals(displayDirectory, SqueakerRuntime.BehaviorSources)
             || displayAudio != SqueakerRuntime.AudioSnapshot || displayPolicyStatus != SqueakerRuntime.PolicyStatus
-            || displayConfiguration != settings.CaptureBehaviorConfiguration().Id
             || displaySourceXml != settings.behaviorSourcesXml
             || displayLayer != state.TuningLayer || displayRace != state.TuningRaceDefName
             || displayChild != state.TuningXenotypeDefName;
@@ -54,13 +84,15 @@ public sealed partial class UsKernelSettingsSource
         string[] factKeys = definitionsChanged ? definitions.FactKeys.ToArray() : displayFactKeys;
         for (int i = 0; i < factKeys.Length; i++)
             if (definitionsChanged || displayFacts[i] != SqueakerRuntime.ImplementationAvailable(factKeys[i])) changed = true;
-        if (changed || rowsChanged)
-        {
-            // Keep the original projection/normalization owner and all legacy invalidations.
-            cachedView = null; effectiveFieldsView = null; effectiveFields.Clear();
-        }
-        if (!changed && !rowsChanged) return displayInputsRevision;
+        if (!changed && !rowsChanged && !configurationChanged) { displayPublishedAction = null; return displayInputsRevision; }
+        string? action = displayPublishedAction;
+        bool local = !changed && configurationChanged && action != null && displayConfiguration != null
+            && configuration.SameDisplayOutsideAction(displayConfiguration, action) && SameRawRowsOutsideAction(action);
+        // Keep the original projection/normalization owner and all legacy invalidations.
+        cachedView = null; effectiveFieldsView = null; effectiveFields.Clear();
         BuildView();
+        local = local && displayLayer == state.TuningLayer && displayRace == state.TuningRaceDefName
+            && displayChild == state.TuningXenotypeDefName && ReferenceEquals(configuration, settings.CaptureBehaviorConfiguration());
         // Publish observation evidence only after all reads succeeded. A failed capture may retry.
         var facts = new bool[factKeys.Length];
         for (int i = 0; i < facts.Length; i++) facts[i] = SqueakerRuntime.ImplementationAvailable(factKeys[i]);
@@ -73,10 +105,13 @@ public sealed partial class UsKernelSettingsSource
         displayCatalog = SqueakXenotypeCatalog.Current; displayRoster = RaceDefinitionCatalog.Current;
         displayDirectory = SqueakerRuntime.BehaviorSources; displayAudio = SqueakerRuntime.AudioSnapshot;
         displayPolicyStatus = SqueakerRuntime.PolicyStatus;
-        displayConfiguration = settings.CaptureBehaviorConfiguration().Id;
+        displayConfiguration = settings.CaptureBehaviorConfiguration();
         displaySourceXml = settings.behaviorSourcesXml;
         displayLayer = state.TuningLayer; displayRace = state.TuningRaceDefName; displayChild = state.TuningXenotypeDefName;
-        return ++displayInputsRevision;
+        displayPublishedAction = null;
+        if (local) displayActionRevisions[action!] = ++displayActionRevision;
+        else displayInputsRevision++;
+        return displayInputsRevision;
     }
 
     internal long BehaviorRowResultRevision => rowResultRevision;

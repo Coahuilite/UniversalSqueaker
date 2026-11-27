@@ -75,10 +75,15 @@ public static partial class UsKernelSettingsHost
     public static UiHost Create(
         IUsKernelSettingsSource source, ITextMetrics metrics, out UsWriteBindings writes,
         RemixConfirmationFlow? remixFlow = null)
-        => CreateCore(source, metrics, out writes, remixFlow, retainBehaviorDisplay: true);
+        => CreateCore(source, metrics, out writes, remixFlow, retainBehaviorDisplay: true, settingsWindow: false);
+
+    // Only the game settings window accepts the known Small/16 editor preset restriction.
+    // Public/ad-hoc factories retain their existing diagnostic output policy.
+    internal static UiHost CreateWindow(IUsKernelSettingsSource source, ITextMetrics metrics, RemixConfirmationFlow remixFlow)
+        => CreateCore(source, metrics, out _, remixFlow, retainBehaviorDisplay: true, settingsWindow: true);
 
     private static UiHost CreateCore(IUsKernelSettingsSource source, ITextMetrics metrics,
-        out UsWriteBindings writes, RemixConfirmationFlow? remixFlow, bool retainBehaviorDisplay)
+        out UsWriteBindings writes, RemixConfirmationFlow? remixFlow, bool retainBehaviorDisplay, bool settingsWindow)
     {
         if (source == null) throw new ArgumentNullException(nameof(source));
         if (metrics == null) throw new ArgumentNullException(nameof(metrics));
@@ -113,8 +118,8 @@ public static partial class UsKernelSettingsHost
             writes.Bindings,
             UsTheme.Surface(),
             metrics,
-            translation, options: UsUiDiagnostics.Options());
-        UsUiDiagnostics.Adopt(host);
+            translation, options: UsUiDiagnostics.Options(settingsWindow));
+        UsUiDiagnostics.Adopt(host, settingsWindow);
         bumper.Attach(host);
         // No first-frame reconciliation is needed any more: the manifest's VisibleBind is resolved
         // through the "help-open" binding on every arrange, so the RETRACTED default in the page state
@@ -136,7 +141,7 @@ public static partial class UsKernelSettingsHost
             if (writes.BehaviorDisplay is UsBehaviorDisplayCapture display)
             {
                 production.SetBehaviorDisplayAttachment(UiRetainedRegions.Attach(host, "b-actions",
-                    display.CaptureCurrent, display.Reads));
+                    () => production.CaptureBehaviorDisplay(display), display.Reads));
             }
         }
 

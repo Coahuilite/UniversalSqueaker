@@ -63,15 +63,27 @@ public static partial class UsKernelSettingsHost
     /// registry, bindings, navigation and preparation. The caller owns the single Host lifetime.</summary>
     public static UiHost CreateIsolatedSettingsPage(IUsKernelSettingsSource source, ITextMetrics metrics,
         IUiTranslation translation, UiLayoutManifest? definition = null)
+        => CreateIsolatedSettingsPage(source, metrics, translation, definition, retainBehaviorDisplay: false);
+
+    // Only the built-in full-window provider opts in to the known behavior region. Independent
+    // author roots, custom sources and externally edited definitions retain their full original path.
+    internal static UiHost CreateIsolatedSettingsPage(IUsKernelSettingsSource source, ITextMetrics metrics,
+        IUiTranslation translation, UiLayoutManifest? definition, bool retainBehaviorDisplay)
     {
         if (source is not IUsSettingsHostServices) throw new ArgumentException("Supply an isolated author environment.", nameof(source));
         UsKernelWidgetRegistrar.EnsureRegistered();
         var bumper = new SessionRevisionBumper();
-        var writes = BuildBindings(source, bumper, translation, null, metrics, retainBehaviorDisplay: false);
+        var writes = BuildBindings(source, bumper, translation, null, metrics, retainBehaviorDisplay);
         var host = new UiHost(Source, definition ?? PageDefinition(source.ViewState.WideLayout, rosterWide: source.ViewState.RosterIsWide), writes.Bindings, UsTheme.Surface(), metrics, translation);
-        bumper.Attach(host);
-        host.Session.HelpGracePasses = 0;
-        return host;
+        try
+        {
+            bumper.Attach(host);
+            host.Session.HelpGracePasses = 0;
+            if (writes.BehaviorDisplay is UsBehaviorDisplayCapture display)
+                UiRetainedRegions.Attach(host, "b-actions", display.CaptureCurrent, display.Reads);
+            return host;
+        }
+        catch { host.Dispose(); throw; }
     }
 #endif
 }

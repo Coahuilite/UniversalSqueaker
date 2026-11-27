@@ -55,6 +55,9 @@ public sealed partial class UsKernelSettingsSource
         RowDiagnostic += "\n" + action + " · " + (race == "" ? "Pawn profile" : race + (child == "" ? "" : "/" + child));
         if (diagnostic != "") RowDiagnostic += "; " + diagnostic;
         SetRowResult(action, race, child, RowDiagnostic);
+        // A committed sparse edit supplies the candidate action, not proof that no other
+        // public input changed. The next capture checks the exact prior/new publications.
+        if (committed) NoteActionPublication(action);
         cachedView = null;
         return committed;
     }

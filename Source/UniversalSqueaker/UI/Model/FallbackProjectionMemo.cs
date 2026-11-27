@@ -1,6 +1,7 @@
 #if US_RW17
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Verse;
 
@@ -46,7 +47,8 @@ internal sealed class FallbackProjectionMemo
             SoundDefinitions, CoreSounds);
     }
 
-    internal sealed record Entry(Inputs Inputs, Payload Payload, SqueakSoundAvailabilityState[] Availability);
+    internal sealed record Entry(Inputs Inputs, Payload Payload, SqueakSoundAvailabilityState[] Availability,
+        string?[] RawRaceLabels, CompareInfo LabelComparison);
     internal readonly record struct Attempt(FallbackProjectionMemo? Owner, long Epoch, Inputs Inputs,
         Entry? Cached, bool Eligible);
 
@@ -84,14 +86,30 @@ internal sealed class FallbackProjectionMemo
         return new(this, epoch, inputs, cached, eligible);
     }
 
+    private static TaggedString ReadRaceLabel(string race)
+    {
+        ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(race);
+        return def != null ? def.LabelCap : default;
+    }
+
+    private static string DisplayRaceLabel(TaggedString caption, string race)
+    {
+        // The native implicit conversion strips tags; neither RawText nor ToString is the display label.
+        string label = caption;
+        return string.IsNullOrEmpty(label) ? race : label;
+    }
+
     private static bool FactsCurrent(Entry e)
     {
-        // Table labels are read from mutable native Defs by the original body, not the immutable catalog.
-        foreach (FallbackRaceView race in e.Payload.Races)
+        // Mutable native facts remain fresh on EVERY legal read. The accepted packet proves the
+        // conversion of each actual raw caption; only a changed caption/comparison needs StripTags again.
+        bool sameComparison = ReferenceEquals(e.LabelComparison, CultureInfo.CurrentCulture.CompareInfo);
+        for (int i = 0; i < e.Payload.Races.Count; i++)
         {
-            ThingDef? def = DefDatabase<ThingDef>.GetNamedSilentFail(race.DefName);
-            string label = def != null && !string.IsNullOrEmpty(def.LabelCap) ? def.LabelCap : race.DefName;
-            if (label != race.Label) return false;
+            FallbackRaceView race = e.Payload.Races[i];
+            TaggedString caption = ReadRaceLabel(race.DefName);
+            if (sameComparison && caption.RawText == e.RawRaceLabels[i]) continue;
+            if (DisplayRaceLabel(caption, race.DefName) != race.Label) return false;
         }
         for (int i = 0; i < e.Payload.SoundView.Rows.Count; i++)
             if (SqueakSoundAvailabilityCache.PeekState(DefDatabase<SoundDef>.GetNamedSilentFail(
@@ -133,9 +151,18 @@ internal sealed class FallbackProjectionMemo
         {
             Payload copy = new Payload(area, races, selected, entries, sounds, candidates,
                 s.TableList, s.CandidateList, s.SoundList, s.SoundDefinitions, s.CoreSounds).Copy();
+            var comparison = CultureInfo.CurrentCulture.CompareInfo;
+            var rawLabels = new string?[copy.Races.Count];
+            for (int i = 0; i < copy.Races.Count; i++)
+            {
+                FallbackRaceView race = copy.Races[i];
+                TaggedString caption = ReadRaceLabel(race.DefName);
+                if (DisplayRaceLabel(caption, race.DefName) != race.Label) return false;
+                rawLabels[i] = caption.RawText;
+            }
             var availability = copy.SoundView.Rows.Select(row => SqueakSoundAvailabilityCache.PeekState(
                 DefDatabase<SoundDef>.GetNamedSilentFail(row.Value))).ToArray();
-            Entry candidate = new(a.Inputs, copy, availability);
+            Entry candidate = new(a.Inputs, copy, availability, rawLabels, comparison);
             // No candidate spanning Reset, detachment or a real publication becomes current.
             if (!StillCurrent(s, a) || !FactsCurrent(candidate) || !StillCurrent(s, a)) return false;
             entry = candidate;

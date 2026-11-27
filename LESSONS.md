@@ -1,8 +1,16 @@
 # Universal Squeaker engineering lessons
 
 - **Review owner:** ProjectManager, matched FL input and local package acceptance scope.
-- **Reviewed at:** 2026-11-22T19:51:02+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** Local US `efc952d` net472 and net10.0 builds and packages, independent readback of compiler inputs and archives, and the unmodified consumer in both the ordinary-directory and deferred-discovery cases on RimWorld 1.6.4871 rev591 and 1.7.5014 rev1195. The earlier native review retains its own evidence at `git show 537e930:TODO.md`. This review does not cover hosted 1.6 CI, upgrade/migration, or native 1.7 sound and UI.
+- **Reviewed at:** 2026-11-26T23:06:13+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** Local US `efc952d` net472 and net10.0 builds and packages, independent readback of compiler inputs and archives, and the unmodified consumer in both the ordinary-directory and deferred-discovery cases on RimWorld 1.6.4871 rev591 and 1.7.5014 rev1195. The earlier native review retains its own evidence at `git show 537e930:TODO.md`. That package review did not cover hosted 1.6 CI, upgrade/migration, or native 1.7 sound and UI. The November 26 review also covers the isolated 1.7 Dev settings window, including its choice providers, selection, draft cancellation and reopen readback.
+
+## Reuse closed-dropdown choices within the author’s validity conditions
+
+The closed-dropdown choice reuse described here and the sample of 72 eligibility reads are from a separately archived 1.7 Dev candidate, which has not been merged into the active `0.6.x` tree.
+
+Opening a menu is optional, but eligibility may change while it is closed. Reuse authored options with explicit ownership and a translation revision. Check a clean, known action against the actual action catalog. Dirty or unknown domains, arbitrary providers and writes still require their ordinary validation. Keep the current selection and its inherited or local value live.
+
+In the isolated 1.7 Dev window, the closed controls still made 72 eligibility reads per Layout and Repaint pair. Stable labels needed no projection. Choosing Off, restoring Auto, changing a scrolled field and reopening the real window preserved the displayed values. The English and Chinese preview states were sampled separately. **Seen:** 2026-11-26.
 
 ## Record what the compiler consumed and what the player gets
 

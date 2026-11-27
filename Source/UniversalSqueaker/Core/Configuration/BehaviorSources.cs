@@ -68,6 +68,18 @@ public sealed class BehaviorValues
         copy.Participation = new Dictionary<string, bool>(Participation, StringComparer.Ordinal);
         return copy;
     }
+    internal bool SameDisplayInputs(BehaviorValues other)
+        => UnsupportedTiming == other.UnsupportedTiming && Enabled == other.Enabled
+            && TalkingEnabled == other.TalkingEnabled && AgeEnabled == other.AgeEnabled && MoodEnabled == other.MoodEnabled
+            && Scope == other.Scope && Nullable.Equals(SimulationIntervalTicks, other.SimulationIntervalTicks)
+            && Nullable.Equals(InteractionIntervalSeconds, other.InteractionIntervalSeconds)
+            && Nullable.Equals(Volume, other.Volume) && Nullable.Equals(Pitch, other.Pitch)
+            && Phase == other.Phase && NutritionScope == other.NutritionScope && DrugScope == other.DrugScope
+            && SelectRequirePlayerControlled == other.SelectRequirePlayerControlled
+            && SelectRequireAwake == other.SelectRequireAwake && SelectRequireNotDowned == other.SelectRequireNotDowned
+            && ResponseParameters.SequenceEqual(other.ResponseParameters)
+            && ResponseEnabled.SequenceEqual(other.ResponseEnabled) && Participation.SequenceEqual(other.Participation);
+
     public void Overlay(BehaviorValues value)
     {
         if (value.UnsupportedTiming != "") UnsupportedTiming = value.UnsupportedTiming;

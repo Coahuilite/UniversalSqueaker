@@ -167,7 +167,7 @@ public sealed class GameSettingsWindow : UiWindowHost
         // outlive the page that created it.
         remixFlow = new RemixConfirmationFlow(Find.WindowStack);
         uiCostMetrics = new UsUiCostMetrics(new VerseTextMetrics(VerseFerriteTextMetrics.Instance));
-        UiHost host = UsKernelSettingsHost.Create(source, uiCostMetrics, out _, remixFlow);
+        UiHost host = UsKernelSettingsHost.CreateWindow(source, uiCostMetrics, remixFlow);
         // Per-HOST audit, not the process-wide legacy channel: this window's findings land in THIS host's
         // subscription and are measured with THIS host's ruler.
         //

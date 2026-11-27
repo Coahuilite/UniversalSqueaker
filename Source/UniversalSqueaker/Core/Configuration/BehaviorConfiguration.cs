@@ -21,6 +21,13 @@ public sealed class BehaviorPlayerOverride
         && (Target == "" || Target == domain.Target && (Child == "" || Child == domain.Child));
     public string Origin => "player:" + Family + ":" + Namespace + (Target == "" ? ":profile" : ":" + Target + ":" + Child);
     public BehaviorValues Read() => values.Copy();
+
+    // Exact detached row comparison for a known one-action publication. Keep sequence order:
+    // origin selection and the technical display can distinguish otherwise equal dictionaries.
+    internal bool SameDisplayInputs(BehaviorPlayerOverride other)
+        => Family == other.Family && Namespace == other.Namespace && Target == other.Target
+            && Child == other.Child && Action == other.Action && ValidScope == other.ValidScope
+            && values.SameDisplayInputs(other.values);
 }
 
 /// <summary>Values/attribution for one action. Accessors never expose the captured mutable contribution.</summary>
@@ -95,6 +102,30 @@ public sealed class BehaviorConfiguration
         }
         catch (Exception error) { failure = "UnreadableBehaviorConfig:" + error.GetType().Name + ":" + error.Message; }
     }
+    // No row is reprojected here. A real known mutation can be limited to one action only
+    // when the currently published detached input proves every other action and the shared
+    // environment/domain membership are identical. Unknown publications take the broad path.
+    internal bool SameDisplayOutsideAction(BehaviorConfiguration other, string action)
+    {
+        if (SystemEnabled != other.SystemEnabled || !Activity.Equals(other.Activity)
+            || !SystemVolume.Equals(other.SystemVolume) || SourceMode != other.SourceMode
+            || AllowEggs != other.AllowEggs || TalkingScaling != other.TalkingScaling
+            || sourcesXml != other.sourcesXml || failure != other.failure
+            || !configuredDomains.SetEquals(other.configuredDomains)) return false;
+        if ((selectedPacks == null) != (other.selectedPacks == null)) return false;
+        if (selectedPacks != null && other.selectedPacks != null)
+        {
+            if (selectedPacks.Count != other.selectedPacks.Count) return false;
+            foreach (var pair in selectedPacks)
+                if (!other.selectedPacks.TryGetValue(pair.Key, out var keys) || !pair.Value.SetEquals(keys)) return false;
+        }
+        using var left = players.Where(row => row.Action != action).GetEnumerator();
+        using var right = other.players.Where(row => row.Action != action).GetEnumerator();
+        while (left.MoveNext())
+            if (!right.MoveNext() || !left.Current.SameDisplayInputs(right.Current)) return false;
+        return !right.MoveNext();
+    }
+
     public EffectiveBehavior Resolve(BehaviorDomain domain, string action, BehaviorValues defaults, BehaviorSourceDirectory directory,
         Func<string, bool> implementationAvailable, IEnumerable<string>? fixedFacts = null)
         => ResolveCore(domain, domain.Family, domain.Namespace, action, defaults, directory, implementationAvailable, fixedFacts);

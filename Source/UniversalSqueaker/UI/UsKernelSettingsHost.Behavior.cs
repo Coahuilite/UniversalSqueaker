@@ -31,6 +31,7 @@ public static partial class UsKernelSettingsHost
         internal readonly List<string> Fields = new();
         internal string TimingKind;
         internal bool Details;
+        internal long PresentationRevision;
         internal TuningActionRow(string key, string action, int layer, string race, string child)
         {
             Key = key; Action = action; Layer = layer; Race = race; Child = child;
@@ -61,15 +62,25 @@ public static partial class UsKernelSettingsHost
             && productionSheet.Production is UsKernelSettingsSource production)
         {
             capture = new UsBehaviorDisplayCapture(() => new UsBehaviorDisplayCapture.Stamp(
-                production.ObserveBehaviorDisplayInputs(), production.BehaviorRowResultRevision, sheetRevision,
+                production.ObserveBehaviorDisplayInputs(), production.BehaviorActionRevision, production.BehaviorRowResultRevision, sheetRevision,
                 t.TranslationRevision, s.TuningSelectedAction, s.SourceChangeDiagnostic,
                 System.Globalization.CultureInfo.CurrentCulture.Name),
-                () => b.Get<IReadOnlyList<string>>("b-action-keys"), () => s.Page == "Behavior");
+                production.ActionDisplayRevision, () => b.Get<IReadOnlyList<string>>("b-action-keys"), () => s.Page == "Behavior");
+            writes.BehaviorDisplay = capture;
+        }
+#elif US_FULL_PREVIEW
+        if (writes.RetainBehaviorDisplay && source is UsOfflineBehaviorSource isolated)
+        {
+            capture = new UsBehaviorDisplayCapture(() => new UsBehaviorDisplayCapture.Stamp(
+                isolated.ObserveDisplayInputs(), isolated.ActionRevision, isolated.RowResultRevision, sheetRevision,
+                t.TranslationRevision, s.TuningSelectedAction, s.SourceChangeDiagnostic,
+                System.Globalization.CultureInfo.CurrentCulture.Name),
+                isolated.ActionDisplayRevision, () => b.Get<IReadOnlyList<string>>("b-action-keys"), () => s.Page == "Behavior");
             writes.BehaviorDisplay = capture;
         }
 #endif
         b.BindReadOnly<bool>("b-context-open", () => contextControlsOpen);
-        writes.Command("b-context-toggle", () => { contextControlsOpen = !contextControlsOpen; sheetRevision++; bumper.Bump(); });
+        writes.Command("b-context-toggle", () => { contextControlsOpen = !contextControlsOpen; bumper.Bump(); });
         string Race() => s.TuningLayer == 0 ? "" : s.TuningRaceDefName;
         string Child() => s.TuningLayer == 2 ? s.TuningXenotypeDefName : "";
         bool Valid() => s.TuningLayer == 0 || source.ReadView().Roster.Any(r => r.Race == s.TuningRaceDefName
@@ -129,7 +140,7 @@ public static partial class UsKernelSettingsHost
         int Group(string action) => !Kernel.BuiltInActionKeys.Contains(action) ? 2
             : ActionScopeRules.GroupFor(action) == ActionScopeGroup.PlayerTriggered ? 0 : 1;
         UsBehaviorPageView? actionProjectionView = null;
-        var actionProjection = new Dictionary<string, ActionScopeRowView>(StringComparer.Ordinal);
+        var actionProjection = new Dictionary<string, int>(StringComparer.Ordinal);
         var groupFirst = new Dictionary<int, string>();
         ActionScopeRowView[] orderedActions = Array.Empty<ActionScopeRowView>();
         void RefreshActionProjection()
@@ -138,22 +149,42 @@ public static partial class UsKernelSettingsHost
             if (ReferenceEquals(actionProjectionView, view)) return;
             orderedActions = view.ActionScopes.OrderBy(r => ActionOrder(r.ActionKey)).ThenBy(r => r.ActionKey, StringComparer.Ordinal).ToArray();
             actionProjection.Clear(); groupFirst.Clear();
-            foreach (var action in orderedActions)
+            for (int i = 0; i < orderedActions.Length; i++)
             {
-                actionProjection[action.ActionKey] = action;
-                if (!groupFirst.ContainsKey(Group(action.ActionKey))) groupFirst.Add(Group(action.ActionKey), action.ActionKey);
+                string key = orderedActions[i].ActionKey;
+                actionProjection[key] = i;
+                if (!groupFirst.ContainsKey(Group(key))) groupFirst.Add(Group(key), key);
             }
             actionProjectionView = view;
         }
         bool SameDomain(TuningActionRow row) => s.TuningLayer == row.Layer && Race() == row.Race && Child() == row.Child;
-        ActionScopeRowView? ActionRow(TuningActionRow row)
+        // The synchronous region capture already observes one authoritative view. Live callers
+        // still refresh against the original source here; keep only an index into its sorted rows.
+        bool TryActionIndex(TuningActionRow row, out int index)
         {
-            if (!SameDomain(row)) return null;
+            index = -1;
+            if (!SameDomain(row)) return false;
             RefreshActionProjection();
-            return actionProjection.TryGetValue(row.Action, out var current) ? current : (ActionScopeRowView?)null;
+            return actionProjection.TryGetValue(row.Action, out index);
         }
-        bool Current(TuningActionRow row) => SameDomain(row) && ActionRow(row).HasValue;
-        bool Expanded(TuningActionRow row) => Current(row) && s.TuningSelectedAction == row.Action && Valid() && SameDomain(row);
+        string ActionTitle(TuningActionRow row) => TryActionIndex(row, out int i) ? orderedActions[i].DisplayName : row.Action;
+        bool HasScopeHint(TuningActionRow row) => TryActionIndex(row, out int i)
+            && !(orderedActions[i].HasOwnScope && orderedActions[i].Scope == orderedActions[i].EffectiveScope);
+        BehaviorScope? OwnScope(TuningActionRow row) => TryActionIndex(row, out int i) && orderedActions[i].HasOwnScope
+            ? orderedActions[i].Scope : (BehaviorScope?)null;
+        bool PresetReady(TuningActionRow row) => TryActionIndex(row, out int i) && orderedActions[i].PresetResetReady;
+        bool Current(TuningActionRow row)
+        {
+            if (!SameDomain(row)) return false;
+            RefreshActionProjection();
+            // Membership needs no copy of the large, reference-containing row value.
+            return actionProjection.ContainsKey(row.Action);
+        }
+        // An unselected retained drawer cannot be visible or actionable. Do not pull the entire
+        // business projection to reject every old field. Selected drawers still read the current
+        // projection, then recheck selection/domain because that read may normalize the domain.
+        bool Expanded(TuningActionRow row) => s.TuningSelectedAction == row.Action
+            && Current(row) && s.TuningSelectedAction == row.Action && Valid() && SameDomain(row);
         string Context(TuningActionRow row) => row.Layer == 0 ? t.Translate("US.UI.PawnProfile")
             : TuningContextLabel(source.ReadView().Roster, t, row.Layer, row.Race, row.Child);
         bool Contribution(string field) => field.Contains(":");
@@ -224,7 +255,8 @@ public static partial class UsKernelSettingsHost
             bool header = field == "" && !footer;
             string action = row.Action, race = row.Race, child = row.Child;
             string Address(string leaf) => UsWriteBindings.ItemKey("b-action-keys", key, leaf);
-            var display = capture?.Add(key, footer, () => header ? Current(row) : Expanded(row));
+            var display = capture?.Add(key, action, header, footer, () => row.PresentationRevision,
+                () => header ? Current(row) : Expanded(row));
             // Actual manifest demand domain: do not evaluate an old child just to compare it
             // after its parent/field/timing/details branch became unreachable.
             bool DisplayDemand(string leaf)
@@ -272,26 +304,26 @@ public static partial class UsKernelSettingsHost
                 && groupFirst.TryGetValue(Group(action), out string? first) && first == action);
             Read<string>("group", () => Group(action) == 2 ? T("Custom") : t.Translate(Group(action) == 0
                 ? "US.Tuning.Group.PlayerTriggered" : "US.Tuning.Group.SystemOrEvent"));
-            Read<string>("title", () => ActionRow(row)?.DisplayName ?? action);
+            Read<string>("title", () => ActionTitle(row));
             Read<bool>("expanded", () => Expanded(row));
             Read<bool>("collapsed", () => !Expanded(row));
             Read<bool>("editable", Editable);
             Read<bool>("not-editable", () => !Editable());
-            Read<string>("scope-display", () => ActionRow(row) is ActionScopeRowView r && r.HasOwnScope
-                ? t.Translate(ActionScopeRules.ScopeLabelKey(action, r.Scope)) : t.Translate("US.Tuning.Auto"));
-            Read<string>("context", () => T("CurrentAction") + ": " + (ActionRow(row)?.DisplayName ?? action) + " · " + Context(row));
+            Read<string>("scope-display", () => OwnScope(row) is BehaviorScope own
+                ? t.Translate(ActionScopeRules.ScopeLabelKey(action, own)) : t.Translate("US.Tuning.Auto"));
+            Read<string>("context", () => T("CurrentAction") + ": " + ActionTitle(row) + " · " + Context(row));
             Read<string>("payload", () => action);
             Options<BehaviorScope?>("scope-options", Choices);
-            display?.Value<BehaviorScope?>("scope", () => ActionRow(row) is ActionScopeRowView r && r.HasOwnScope ? r.Scope : null, () => header);
-            writes.ItemValue<BehaviorScope?>("b-action-keys", key, "scope", () => ActionRow(row) is ActionScopeRowView r && r.HasOwnScope ? r.Scope : null,
+            display?.Value<BehaviorScope?>("scope", () => OwnScope(row), () => header);
+            writes.ItemValue<BehaviorScope?>("b-action-keys", key, "scope", () => OwnScope(row),
                 scope => {
                     // SetActionScope reads page state: refuse a stale popup before reaching that owner.
                     if (!Editable() || !Choices().Any(choice => choice.Value == scope)) return;
                     source.SetActionScope(action, scope); bumper.Bump();
                 });
-            Read<string>("scope-effective", () => ActionRow(row) is ActionScopeRowView r && !(r.HasOwnScope && r.Scope == r.EffectiveScope)
-                ? "→ " + t.Translate(ActionScopeRules.ScopeLabelKey(action, r.EffectiveScope)) : "");
-            Read<bool>("has-scope-hint", () => ActionRow(row) is ActionScopeRowView r && !(r.HasOwnScope && r.Scope == r.EffectiveScope));
+            Read<string>("scope-effective", () => TryActionIndex(row, out int i) && !(orderedActions[i].HasOwnScope && orderedActions[i].Scope == orderedActions[i].EffectiveScope)
+                ? "→ " + t.Translate(ActionScopeRules.ScopeLabelKey(action, orderedActions[i].EffectiveScope)) : "");
+            Read<bool>("has-scope-hint", () => HasScopeHint(row));
             writes.ItemCommand("b-action-keys", key, "advanced", () => {
                 if (!Editable()) return;
                 string selected = s.TuningSelectedAction == action ? "" : action;
@@ -304,7 +336,7 @@ public static partial class UsKernelSettingsHost
             }, Editable);
             void Help(string topic)
             {
-                string context = (ActionRow(row)?.DisplayName ?? action) + " · " + Context(row)
+                string context = ActionTitle(row) + " · " + Context(row)
                     + (field == "" ? "" : "\n" + FieldTitle(field));
                 bool changed = DisplayHelpRef(s) != topic || DisplayHelpContext(s) != context;
                 s.PinnedHelpRef = s.PinnedHelpContext = ""; s.FollowHelpRef = topic; s.FollowHelpContext = context;
@@ -333,7 +365,11 @@ public static partial class UsKernelSettingsHost
                 new UiChoice<string>(t.Translate("US.UI.IntervalInteraction"), "Interaction"), new UiChoice<string>(t.Translate("US.UI.IntervalSimulation"), "Simulation") });
             display?.Value<string>("timing-kind", () => row.TimingKind, () => header && Expanded(row));
             writes.ItemValue<string>("b-action-keys", key, "timing-kind", () => row.TimingKind, value => {
-                if (header && (value == "Interaction" || value == "Simulation")) { row.TimingKind = value; sheetRevision++; bumper.Bump(); }
+                if (header && (value == "Interaction" || value == "Simulation"))
+                {
+                    if (row.TimingKind != value) { row.TimingKind = value; row.PresentationRevision++; sheetRevision++; }
+                    bumper.Bump();
+                }
             });
 
             // All field callbacks close over this exact action/domain, never the selected-action string.
@@ -361,32 +397,34 @@ public static partial class UsKernelSettingsHost
             Read<string>("field-effective", () => !FieldVisible() ? "" : native?.EffectiveFieldSummary(field, action, race, child, t) ?? "");
             Read<string>("field-provenance", () => !FieldVisible() || !row.Details ? "" : native?.EffectiveField(field, action, race, child, t) ?? "");
             Read<string>("field-topic", () => Contribution(field) ? "us/action-fields/contributions" : "us/action-fields/" + field);
-            Read<string>("field-help-context", () => (ActionRow(row)?.DisplayName ?? action) + " · " + Context(row));
+            Read<string>("field-help-context", () => ActionTitle(row) + " · " + Context(row));
             writes.ItemAction<string>("b-action-keys", key, "explain-field", Help);
             Read<string>("technical-key", () => field);
             Read<bool>("details", () => Expanded(row) && row.Details);
-            writes.ItemCommand("b-action-keys", key, "toggle-details", () => { row.Details = !row.Details; sheetRevision++; bumper.Bump(); }, () => footer && Expanded(row));
-            Read<string>("explanation", () => footer && Expanded(row) && row.Details ? ActionRow(row)?.Explanation ?? "" : "");
+            writes.ItemCommand("b-action-keys", key, "toggle-details", () => {
+                row.Details = !row.Details; row.PresentationRevision++; sheetRevision++; bumper.Bump();
+            }, () => footer && Expanded(row));
+            Read<string>("explanation", () => footer && Expanded(row) && row.Details ? (TryActionIndex(row, out int i) ? orderedActions[i].Explanation : "") : "");
             Read<string>("row-result", () => {
                 string raw = native?.RowResult(action, race, child) ?? "";
                 var parts = raw.Split(new[] { '\n' }, 2);
                 return parts[0] == "" ? "" : t.Translate(parts[0]) + (parts.Length == 2 ? "\n" + parts[1] : "");
             });
             Read<bool>("has-row-result", () => (native?.RowResult(action, race, child) ?? "") != "");
-            Read<string>("preset-anchor", () => ActionRow(row) is ActionScopeRowView r && r.HasPresetAnchor
-                ? T("PresetAnchor") + ": " + r.ResetPresetTarget : T("NoAnchor"));
+            Read<string>("preset-anchor", () => TryActionIndex(row, out int i) && orderedActions[i].HasPresetAnchor
+                ? T("PresetAnchor") + ": " + orderedActions[i].ResetPresetTarget : T("NoAnchor"));
             writes.ItemCommand("b-action-keys", key, "row-reset", () => {
                 if (footer && Expanded(row)) b.TryInvokeCommand("reset-action-row");
             }, () => footer && Expanded(row));
             writes.ItemCommand("b-action-keys", key, "preset-reset", () => {
-                if (!footer || !Expanded(row) || ActionRow(row)?.PresetResetReady != true) return;
+                if (!footer || !Expanded(row) || !PresetReady(row)) return;
                 if (native != null)
                 {
                     if (!native.TryResetActionToPreset(action, out var fields)) return;
                     EndActionEdit(row.Layer, race, child, action, fields); bumper.Bump();
                 }
                 else { source.ResetActionToPreset(action); bumper.Bump(); }
-            }, () => footer && Expanded(row) && ActionRow(row)?.PresetResetReady == true);
+            }, () => footer && Expanded(row) && PresetReady(row));
             writes.ItemCommand("b-action-keys", key, "rules-output", () => { source.OpenOutput(); bumper.Bump(); }, () => footer && Expanded(row) && source.CanOpenOutput);
         }
         foreach (var tuple in new[] { ("eat-phase", CoreActions.Eat, "phase"), ("eat-nutrition", CoreActions.Eat, "nutritionScope"), ("eat-drug", CoreActions.Eat, "drugScope"),

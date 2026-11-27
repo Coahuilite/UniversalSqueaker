@@ -381,7 +381,7 @@ internal static class UiSourceInvariantTests
                 // Other UiText-prefixed names, including containing/concatenated identifiers, remain rejected.
                 string scanned = forbidden == "UiText"
                     ? System.Text.RegularExpressions.Regex.Replace(text,
-                        @"\b(?:UiTextAnchor|IUiTextMetricsEnvironment|UiTextFont|UiTextFonts|UiTextPurpose|UiTextRun|IUiTextFontMetrics)\b", "")
+                        @"\b(?:UiTextAnchor|IUiTextMetricsEnvironment|IUiTextMetricsSource|UiTextFont|UiTextFonts|UiTextPurpose|UiTextRun|IUiTextFontMetrics)\b", "")
                     : text;
                 // FL 0.8's capture-abort enum is not the deleted UiInteract event authority.
                 if (forbidden == "UiInteract") scanned = scanned.Replace("UiInteractionEnd", "");

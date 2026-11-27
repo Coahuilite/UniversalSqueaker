@@ -498,12 +498,14 @@
           <!-- §2.1 / §3.6: name, value group, trailing disclosure; keep the control group from
                sharing half the row with one short name. Body16 and stable Repeat paths remain. -->
           <Widget Id="b-action-name" Kind="text/wrapped" Bind="title" Width="120" MaxWidth="160" />
-          <Row Id="b-action-controls" MaxWidth="660" Gap="8" Padding="0" Breakpoint="360" Narrow="Column">
+          <!-- Measure the localized disclosure caption including its button padding. Fold the
+               control group before the 220-wide scope and the disclosure squeeze out the hint. -->
+          <Row Id="b-action-controls" MaxWidth="660" Gap="8" Padding="0" Breakpoint="480" Narrow="Column">
             <Widget Id="b-action-scope" Kind="input/dropdown" Bind="scope" OptionsBind="scope-options" Width="220" MaxWidth="260" Height="30" VisibleBind="editable" HelpRef="us/scope-tree/action-scope" />
             <Widget Id="b-action-scope-unavailable" Kind="text/wrapped" Bind="scope-display" VisibleBind="not-editable" Width="220" HelpRef="us/scope-tree/action-scope" />
             <Widget Id="b-action-effective" Kind="text/wrapped" Bind="scope-effective" VisibleBind="has-scope-hint" Emphasis="Muted" />
-            <Widget Id="b-action-advanced" Kind="input/button" TextKey="US.B.Advanced" ActionBind="advanced" VisibleBind="collapsed" Width="100" Height="30" HelpRef="us/scope-tree/response-details" />
-            <Widget Id="b-action-collapse" Kind="input/button" TextKey="US.B.CollapseAdvanced" ActionBind="advanced" VisibleBind="expanded" Width="100" Height="30" HelpRef="us/scope-tree/response-details" />
+            <Widget Id="b-action-advanced" Kind="input/button" TextKey="US.B.Advanced" ActionBind="advanced" VisibleBind="collapsed" Width="Auto" MinWidth="100" Height="30" HelpRef="us/scope-tree/response-details" />
+            <Widget Id="b-action-collapse" Kind="input/button" TextKey="US.B.CollapseAdvanced" ActionBind="advanced" VisibleBind="expanded" Width="Auto" MinWidth="100" Height="30" HelpRef="us/scope-tree/response-details" />
           </Row>
         </Row>
         <Widget Id="b-action-rule" Kind="chrome/rule" Height="8" />

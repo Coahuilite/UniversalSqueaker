@@ -15,6 +15,9 @@
 
 ### Requirement: PREVIEW-02 从区域预览扩为完整同源窗口
 完整预览 SHALL从正式窗口构造与寿命接缝进入，包含外框、标题、关闭、三组导航、页签、正文、帮助、页脚及相应弹层；使用虚拟游戏视口提供的逻辑空间、有效UI缩放和原生绘制链。Tools不拥有US页签、字号、业务断点或另一个GameSettingsWindow副本。未提供作者目录时 SHALL使用本模块嵌入的完整正式XML及inline Styles，不依赖本机源码路径或隐式watch；显式外置作者文档仍走原事务。
+
+The built-in full offline window (the window registration under `US_WINDOW_PREVIEW` with `AuthorDirectory == null`) SHALL opt into retained display for `b-actions`, with the isolated behavior source's action-level revision clock. Single-page previews and previews using an explicit external author directory SHALL retain their original non-retained display path. All these previews remain isolated from real configuration and runtime state under PREVIEW-01. The entry, Host attachment and action clock are owned by [UsSettingsPreviewProvider](../../../../Source/UniversalSqueaker.WindowPreview/UsSettingsPreviewProvider.cs), [UsKernelSettingsHost.Isolation](../../../../Source/UniversalSqueaker/UI/UsKernelSettingsHost.Isolation.cs) and [UsOfflineBehaviorSource](../../../../Source/UniversalSqueaker/UI/UsOfflineBehaviorSource.cs), respectively.
+
 样例允许到达正式页面的布局状态；游戏依赖动作保明确不可用原因。页面切换、窗口缩放、关闭及重开沿原会话／节点寿命，不通过重建整个窗口假装热更新。观看Fit／平移不是US布局输入。窗口所需窄接缝由US提供，中立缺口交FL，不要求虚拟地图／游戏world。
 #### Scenario: 在窄游戏视口中切换调音页
 - **WHEN** 完整窗口按UI-07预算采用窄编排，再切行为与输出

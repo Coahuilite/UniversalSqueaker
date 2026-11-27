@@ -1,7 +1,7 @@
 # 正式UI消费、上下文与布局
 状态：现行，US0.6.x。责任：US UI消费维护者。配置／提交与默认分别由CFG／PUB／POL拥有；本页只约束它们如何被真实界面消费，不另建业务规则。
 
-UI-10 于2026-11-11按 WO-FL09-RETAINED-DISPLAY-20261111 r2 **正式采用**，仅适用于 `feat/rw16-fl09-display-snapshot-20261111` 的RW1.6／FL0.9消费。UI-01至09保持；[原change](../../changes/rw16-fl09-display-snapshot/proposal.md)为历史与接线设计，不是另一份current。r3已核定两库独立采用提交并放行实现；工程候选／检查与待验见[任务](../../changes/rw16-fl09-display-snapshot/tasks.md)，采用不代替原生接受。
+UI-10 was **adopted** on 2026-11-11 under `WO-FL09-RETAINED-DISPLAY-20261111` r2 for the original RW1.6/FL0.9 candidate on `feat/rw16-fl09-display-snapshot-20261111`. It now applies to the current `0.6.x` dual-target consumption of FL0.9 on RW1.6 (`net472`) and RW1.7 (`net10.0`), as specified below and in the [current product specification](../../../specification.md). UI-01 through UI-09 remain in force. The [original change](../../changes/rw16-fl09-display-snapshot/proposal.md) preserves the history and integration design rather than a second current specification; r3 confirmed separate adoption commits for both repositories and authorized implementation. See its [tasks](../../changes/rw16-fl09-display-snapshot/tasks.md) for the original engineering candidate, checks and outstanding acceptance. Adoption does not establish native acceptance.
 
 ## Purpose
 从原生入口到包管理、直接工具和显式帮助，保同窗上下文、准确对象与可用输入。本文描述已定消费合同，不发起新的全局UX或工具页重做。
@@ -187,6 +187,8 @@ H = max(1, min(max(640, min(820, Hs − 128)), Hs − 64))
 正文与编辑仍用可读的常规字号；当前正文16逻辑字号、辅助元信息14沿既有主题，不能缩字掩盖布局问题。组内间距紧凑、组间间距清楚，长译文按原度量自然换行；含义、单位、继承／显式值和最终生效值可辨。低频技术来源用详情，解释用现有按需帮助／hover，不到处新增小标签或逐项i按钮。无合法来源选项时隐藏空控件行，保标题与实际原因，不制造空白dropdown占位。
 
 SR与旧US仅作外形和指定控件排列参考；不复制品牌、资源、业务或整套页面。精确宽度和断点在作者布局中管理，不写入FL通用默认；已交实现及不同消费线差距见实现状态。
+
+The current [author layout](../../../../Source/UniversalSqueaker/UI/Layout.Schema2.xml#L500-L508) uses a local breakpoint of `480` for `b-action-controls`; both the expand and collapse buttons use `Width="Auto" MinWidth="100"`. Acceptance of specific pixel geometry for long translations still requires native or same-source rendered evidence.
 #### Scenario: 同一动作从宽区变为窄区
 - **WHEN** 行内可用宽度减少或高级参数展开
 - **THEN** 名称、范围与展开入口按原组关系换行，详细字段保持正常字号／单位与原编辑路径；收起不清已发布值或兼容草稿
@@ -195,7 +197,7 @@ SR与旧US仅作外形和指定控件排列参考；不复制品牌、资源、�
 
 本条 SHALL 在当前 `0.6.x` 开发线采用 **FL API [0.9.0,0.10.0)**，分别面向 **RW1.6 net472** 与 **RW1.7 net10** 编译和消费。独立 r5 分支保留原 RW1.6 证据；范围采用不把其原生结果转签到1.7。旧0.8分支及固定载体不变。US 消费 FL 已选定的新区域 capability（新增接缝 Public-unstable），不以另一库的产品提交是否已到位代替本条消费保证；API 定义及兼容等级仍由 FL 唯一拥有。
 
-US SHALL 在真实 `GameSettingsWindow → UsKernelSettingsHost.Create → b-actions` 路径显式消费已采用的 FL0.9 保留展示合同，不建立第二份页面、字段身份或 FL 公共 API。新资格仅属于明确采用的来源／作用域，不能由普通 BindValue、已有 view identity、Bump 或“本页调用”自动推断。
+US SHALL explicitly consume the adopted FL0.9 retained-display contract through the production path `GameSettingsWindow → UsKernelSettingsHost.CreateWindow → b-actions`, without introducing another page, field identity or public FL API. The public general-purpose factory `UsKernelSettingsHost.Create` remains available under its existing caller conditions. Eligibility belongs only to explicitly opted-in sources and scopes; ordinary `BindValue`, existing view identity, `Bump` or a call from this page does not imply adoption.
 
 US SHALL 由每 Host 的生产 F09 准备 owner 组合完整当前输入：配置／定义／policy／目录与实现可用性、实际 own／effective 与来源意图、准确层／域／action、贡献 keys、row-result、本窗 details／timing／选择状态及译文／格式文化。它 SHALL 自动观察仍由旧读面可见的可变输入，并在所有自有写边更新失效；失败提交也在内。不能以公开旧写入口额外 Notify、Host、展开状态或预热为新前提。外来／不能闭合的来源继续原 fallback。来源观察与未映射普通读 SHALL 按当前父可见性、tab／Repeat 活动域进行；父隐藏后不得探读历史子 getter 来证明未变。完整成员及其顺序仍取实际 canonical／贡献来源，不凭旧条目数或对象引用冻结。
 
