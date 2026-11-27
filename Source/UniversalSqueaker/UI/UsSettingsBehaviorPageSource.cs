@@ -5,7 +5,7 @@ using FerriteLib.UiKit.Kernel;
 namespace UniversalSqueaker.UI;
 
 // Adapts the existing entry without imposing preview or Tools prerequisites on normal settings.
-internal sealed class UsSettingsBehaviorPageSource : IUsBehaviorPageSource
+internal sealed class UsSettingsBehaviorPageSource : IUsBehaviorPageSource, IUsBehaviorDisplayObservationSource, IUsBehaviorActionExpansion
 {
     private readonly IUsKernelSettingsSource source;
     private VoicePacksViewState? observed;
@@ -13,9 +13,8 @@ internal sealed class UsSettingsBehaviorPageSource : IUsBehaviorPageSource
     internal UsSettingsBehaviorPageSource(IUsKernelSettingsSource source)
     {
         this.source = source;
-        Fields = source is UsKernelSettingsSource production ? new FieldsAdapter(production) : null;
+        Fields = source as IUsBehaviorFieldSource;
     }
-    internal UsKernelSettingsSource? Production => source as UsKernelSettingsSource;
     public VoicePacksPageState ViewState => source.ViewState;
     public IUsBehaviorFieldSource? Fields { get; }
     public UsBehaviorPageView ReadView()
@@ -31,9 +30,12 @@ internal sealed class UsSettingsBehaviorPageSource : IUsBehaviorPageSource
     public void SetTuningLayer(int layer) => source.SetTuningLayer(layer);
     public void SetTuningDomain(string race, string child) => source.SetTuningDomain(race, child);
     public void SetTuningSelectedAction(string action) => source.SetTuningSelectedAction(action);
-    internal void SetActionExpansion(string action, Action invalidate)
+    public UsBehaviorDisplayCapture? CreateDisplayCapture(Func<long> sheetRevision, IUiTranslation translation,
+        Func<IReadOnlyList<string>> keys)
+        => (source as IUsBehaviorDisplayObservationSource)?.CreateDisplayCapture(sheetRevision, translation, keys);
+    public void SetActionExpansion(string action, Action invalidate)
     {
-        if (source is UsKernelSettingsSource production) production.SetActionExpansion(action, invalidate);
+        if (source is IUsBehaviorActionExpansion expansion) expansion.SetActionExpansion(action, invalidate);
         else { source.SetTuningSelectedAction(action); invalidate(); }
     }
     public void SetActionScope(string action, BehaviorScope? scope) => source.SetActionScope(action, scope);
@@ -48,21 +50,4 @@ internal sealed class UsSettingsBehaviorPageSource : IUsBehaviorPageSource
     public void OpenOutput() => UsKernelSettingsHost.NavigateBehaviorOutput(ViewState);
     public bool CanOpenOutput => true;
 
-    private sealed class FieldsAdapter : IUsBehaviorFieldSource
-    {
-        private readonly UsKernelSettingsSource source;
-        internal FieldsAdapter(UsKernelSettingsSource source) => this.source = source;
-        public IReadOnlyList<string> ContributionFields(string action, string race, string child) => source.ContributionFields(action, race, child);
-        public string ReadActionField(string field, string action, string race, string child) => source.ReadActionFieldForView(field, action, race, child);
-        public bool TryCommitActionField(string field, string text, string action, string race, string child) => source.TryCommitActionField(field, text, action, race, child);
-        public string EffectiveField(string field, string action, string race, string child, IUiTranslation translation) => source.EffectiveField(field, action, race, child, translation);
-        public string EffectiveFieldSummary(string field, string action, string race, string child, IUiTranslation translation) => source.EffectiveFieldSummary(field, action, race, child, translation);
-        public string RowResult(string action, string race, string child) => source.RowResult(action, race, child);
-        public string SelectedSource => source.SelectedSource;
-        public IReadOnlyList<UiChoice<string>> SourceChoices(IUiTranslation translation) => source.SourceChoices(translation);
-        public void CommitSource(string sourceId) => source.CommitSource(sourceId);
-        public string SourceStatus(IUiTranslation translation) => source.SourceStatus(translation);
-        public string SourceStatusSummary(IUiTranslation translation) => source.SourceStatusSummary(translation);
-        public bool TryResetActionToPreset(string action, out IReadOnlyCollection<string> affectedFields) => source.TryResetActionToPreset(action, out affectedFields);
-    }
 }

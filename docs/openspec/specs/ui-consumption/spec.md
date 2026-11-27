@@ -199,6 +199,8 @@ The current [author layout](../../../../Source/UniversalSqueaker/UI/Layout.Schem
 
 US SHALL explicitly consume the adopted FL0.9 retained-display contract through the production path `GameSettingsWindow → UsKernelSettingsHost.CreateWindow → b-actions`, without introducing another page, field identity or public FL API. The public general-purpose factory `UsKernelSettingsHost.Create` remains available under its existing caller conditions. Eligibility belongs only to explicitly opted-in sources and scopes; ordinary `BindValue`, existing view identity, `Bump` or a call from this page does not imply adoption.
 
+Behavior composition SHALL request display observation, action expansion and isolated Host attachment through explicit optional source capabilities, not concrete source type tests. Sources without a capability keep their original synchronous read, selection and lifetime path. The native translation revision SHALL advance monotonically when the loaded active or default language, its Keyed table identity, folder or effective fallback mode changes. Replacing a language or table during a native reload invalidates the same-folder projection as well; unchanged observations do not advance the revision. Direct unpublished edits within the same mutable Keyed table are not a native reload notification.
+
 US SHALL 由每 Host 的生产 F09 准备 owner 组合完整当前输入：配置／定义／policy／目录与实现可用性、实际 own／effective 与来源意图、准确层／域／action、贡献 keys、row-result、本窗 details／timing／选择状态及译文／格式文化。它 SHALL 自动观察仍由旧读面可见的可变输入，并在所有自有写边更新失效；失败提交也在内。不能以公开旧写入口额外 Notify、Host、展开状态或预热为新前提。外来／不能闭合的来源继续原 fallback。来源观察与未映射普通读 SHALL 按当前父可见性、tab／Repeat 活动域进行；父隐藏后不得探读历史子 getter 来证明未变。完整成员及其顺序仍取实际 canonical／贡献来源，不凭旧条目数或对象引用冻结。
 
 US SHALL 将已采用 FL 合同中由原 editor／native owner 提供的 draft、valid／modified、焦点／IME、提交／取消／冲突、popup／capture、scroll／clip／hit 与窗口／环境失效作为独立当前事实。若该条来源未闭合，对应作用域不得取得完整准备复用资格，原路径继续可用。US model view 没变不代表这些事实没变，不能自行缓存 native editing 的结果或复用旧 hit 凭据。
@@ -206,6 +208,8 @@ US SHALL 将已采用 FL 合同中由原 editor／native owner 提供的 draft�
 准备数据／派生几何／展示描述、必须运行的原生操作、Repaint 实际提交 SHALL 分开：未变作用域在展开后停手时不再逐现场 21 个字段重做业务投影、格式化、测量／布局验证或 widget 展示准备。允许在合法边界作完整的 root 输入观察，但不能把同一逐字段派生移入“快照捕获”再称省略。字段数由真实 canonical／贡献集合决定，不写死 21 或删减字段。
 
 纯准备 SHALL 只消费明确映射的不可变表示及合法的当前 UI／环境事实，不回普通 getter 补数据。不可变 choices SHALL 使用与 value 区分的独立 snapshot 只读通道，二者允许同 key；相应 root／item 的 choices、caption／help 和顺序均由完整来源覆盖。即时资格、当前模型读回、请求与原普通 Choices／Get 的含义不改，未映射的旧读仍按原条件执行。
+
+The FL0.9 behavior choice feeds SHALL share `UiImmutableChoices<T>` between the ordinary binding and retained snapshot channels. Fixed field/timing vectors reuse their current captions; scope vectors additionally use the canonical action support and source vectors use the exact domain, immutable source directory publication and current inherit/rejection captions. These are presentation caches only: `Editable()`, current domain checks, live selected values, request membership validation and persistence remain on their original paths. A foreign mutable choice list is frozen once when captured; the immutable list does not confer immutability on arbitrary payloads.
 
 每个所需 native callback SHALL 仍完成原 ID 次序、资格、编辑、按键、读回、帮助、capture、scroll/hit 等操作；新准备／重排不得重放业务请求。IMGUI 后端在必要 Repaint 仍提交当前内容；只有有效裁剪为空，或已证明全部实际绘制范围被裁掉（含强制裁剪将其裁尽）时，才可延期该纯 Paint。layout rect 本身不证明自定义控件的实际绘制范围；越界绘制范围不确定时 SHALL 照常绘制。此条件不省输入／native IDs、编辑／帮助等原操作，也不延期几何所需的首次准备；没有 backend 能力就不能省实际提交。首次出现、重新展开、滚入、错误及变更后的第一合法呈现 SHALL 有完整当前状态和相符几何／命中，不延后到后续帧摊账。
 

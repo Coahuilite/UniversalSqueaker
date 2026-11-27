@@ -10,7 +10,10 @@ namespace UniversalSqueaker.UI;
 /// <summary>Instance-local author workspace over the production Core configuration fold.
 /// No GameSettings, singleton, native world, filesystem or runtime publication. Development API.
 /// Definitions and roster are explicit author inputs, not observations of the running game.</summary>
-public sealed class UsOfflineBehaviorSource : IUsBehaviorPageSource, IUsBehaviorFieldSource
+public sealed class UsOfflineBehaviorSource : IUsBehaviorPageSource, IUsBehaviorFieldSource, IUsBehaviorHostAttachment
+#if US_FULL_PREVIEW
+    , IUsBehaviorDisplayObservationSource
+#endif
 {
     public const string Identity = "us/offline-core-v1; memory-only; no runtime publication";
     private readonly DefinitionCatalog definitions;
@@ -57,6 +60,13 @@ public sealed class UsOfflineBehaviorSource : IUsBehaviorPageSource, IUsBehavior
         return displayRevision;
     }
     internal long RowResultRevision => resultRevision;
+
+    UsBehaviorDisplayCapture? IUsBehaviorDisplayObservationSource.CreateDisplayCapture(Func<long> sheetRevision,
+        IUiTranslation translation, Func<IReadOnlyList<string>> keys)
+        => new UsBehaviorDisplayCapture(() => new UsBehaviorDisplayCapture.Stamp(
+            ObserveDisplayInputs(), ActionRevision, RowResultRevision, sheetRevision(), translation.TranslationRevision,
+            ViewState.TuningSelectedAction, ViewState.SourceChangeDiagnostic, System.Globalization.CultureInfo.CurrentCulture.Name),
+            ActionDisplayRevision, keys, () => ViewState.Page == "Behavior");
 #endif
 
     public UsOfflineBehaviorSource(DefinitionCatalog definitions, IUiTranslation translation,
@@ -171,6 +181,7 @@ public sealed class UsOfflineBehaviorSource : IUsBehaviorPageSource, IUsBehavior
         if (host != null) throw new InvalidOperationException("Use one isolated source per Host.");
         host = value;
     }
+    void IUsBehaviorHostAttachment.AttachHost(UiHost host) => Attach(host);
     public void EndAffectedEdit(Func<string, bool> affected) => UsKernelSettingsHost.EndAffectedEdit(host, affected);
     public bool CanConfirmAreaReset => confirm != null;
     public bool CanOpenOutput => openOutput != null;
@@ -225,17 +236,17 @@ public sealed class UsOfflineBehaviorSource : IUsBehaviorPageSource, IUsBehavior
             .Distinct(StringComparer.Ordinal).OrderBy(key => key, StringComparer.Ordinal).ToArray());
     }
     private const string RejectedSourceChoice = "\0rejected-behavior-source";
+    private readonly UsBehaviorSourceChoiceCache sourceChoices = new(RejectedSourceChoice);
     public string SelectedSource => Domain is BehaviorDomain domain
         ? sources.Read(domain).RejectedTimingXml != "" ? RejectedSourceChoice : sources.Read(domain).SourceId : "";
     public IReadOnlyList<UiChoice<string>> SourceChoices(IUiTranslation t)
     {
-        if (Domain is not BehaviorDomain domain) return Array.Empty<UiChoice<string>>();
-        var choices = new List<UiChoice<string>> { new(t.Translate("US.UI.SourceInherit"), "") };
+        if (Domain is not BehaviorDomain domain) return UsBehaviorChoices.Empty<string>();
+        string inherit = t.Translate("US.UI.SourceInherit");
         var binding = sources.Read(domain);
-        if (binding.RejectedTimingXml != "") choices.Add(new UiChoice<string>(t.Translate("US.UI.SourceRejectedChoice")
-            + (binding.SourceId == "" ? "" : " · " + binding.SourceId), RejectedSourceChoice));
-        choices.AddRange(definitions.BehaviorSources.Candidates(domain).Select(source => new UiChoice<string>(source.Id, source.Id)));
-        return choices;
+        string? rejected = binding.RejectedTimingXml != "" ? t.Translate("US.UI.SourceRejectedChoice")
+            + (binding.SourceId == "" ? "" : " · " + binding.SourceId) : null;
+        return sourceChoices.Read(domain, definitions.BehaviorSources, inherit, rejected);
     }
     public void CommitSource(string sourceId)
     {

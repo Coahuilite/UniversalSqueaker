@@ -12,6 +12,15 @@ public sealed partial class UsKernelSettingsSource
     private bool capturingBehaviorDisplay;
     private VoicePacksViewState? capturedBehaviorView;
 
+    UsBehaviorDisplayCapture? IUsBehaviorDisplayObservationSource.CreateDisplayCapture(Func<long> sheetRevision,
+        IUiTranslation translation, Func<IReadOnlyList<string>> keys)
+        => new UsBehaviorDisplayCapture(() => {
+            int language = translation.TranslationRevision;
+            return new UsBehaviorDisplayCapture.Stamp(ObserveBehaviorDisplayInputs(language), BehaviorActionRevision,
+                BehaviorRowResultRevision, sheetRevision(), language, state.TuningSelectedAction,
+                state.SourceChangeDiagnostic, CultureInfo.CurrentCulture.Name);
+        }, ActionDisplayRevision, keys, () => state.Page == "Behavior");
+
     // The FL capture callback is a synchronous, read-only boundary. Its first BuildView still
     // performs the original native checks and normalization; the remaining item cells borrow that
     // exact view. Every ordinary binding, edit and command outside capture performs its own reads.
@@ -31,7 +40,8 @@ public sealed partial class UsKernelSettingsSource
 
     private ActionTuningRecord[] displayRows = Array.Empty<ActionTuningRecord>();
     private object? displayDefinitions, displayPolicy, displayCatalog, displayRoster, displayDirectory;
-    private string displayLanguage = "", displayCulture = "", displayDecimal = "", displayNegative = "", displayPositive = "";
+    private int displayLanguage = -1;
+    private string displayCulture = "", displayDecimal = "", displayNegative = "", displayPositive = "";
     private BehaviorConfiguration? displayConfiguration;
     private long displayAudio = -1, displayInputsRevision, rowResultRevision, displayActionRevision;
     private readonly Dictionary<string, long> displayActionRevisions = new(StringComparer.Ordinal);
@@ -56,10 +66,9 @@ public sealed partial class UsKernelSettingsSource
     // Called once at the region boundary, not once for every prepared field. Public mutable
     // settings remain legal: compare their complete raw rows (including nested members) without
     // folding, formatting, getter dispatch or allocating when unchanged.
-    internal long ObserveBehaviorDisplayInputs()
+    private long ObserveBehaviorDisplayInputs(int language)
     {
         var definitions = SqueakerRuntime.Definitions;
-        string language = Verse.LanguageDatabase.activeLanguage?.folderName ?? "";
         var culture = CultureInfo.CurrentCulture;
         var numbers = culture.NumberFormat;
         var configuration = settings.CaptureBehaviorConfiguration();

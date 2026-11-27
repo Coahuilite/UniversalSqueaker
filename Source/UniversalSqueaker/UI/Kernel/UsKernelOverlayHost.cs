@@ -61,31 +61,43 @@ public static class UsKernelOverlayHost
 /// <summary>Shared RimWorld translation seam for both kernel hosts (settings + overlay).</summary>
 internal sealed class UsKernelTranslation : IUiTranslation
 {
+    private LoadedLanguage? activeLanguage, defaultLanguage;
+    private object? activeKeyed, defaultKeyed;
+    private string? activeFolder, defaultFolder;
+    private bool devMode;
+    private int revision;
+
     public string Translate(string key)
     {
         return key.Translate();
     }
 
     /// <summary>
-    /// The active language's folder name, which is what RimWorld resolves keys against. Known limit:
-    /// a translation mod that overwrites Keyed entries inside the same folder changes strings without
-    /// changing this value - but that only lands after a restart or a language re-select, both of which
-    /// close the settings window anyway, so no stale layout is observable through that hole.
+    /// Observe the actual loaded language and its Keyed table, including the default fallback.
+    /// Native reload clears and recreates the loaded languages even when their folder names match.
+    /// Stable reads do not advance this Host-local clock; identities never depend on string hashes.
     /// </summary>
     public int TranslationRevision
     {
         get
         {
-            // Explicit null test rather than string.IsNullOrEmpty: net472's reference assembly does not
-            // carry [NotNullWhen] on it, so flow analysis cannot narrow through the guard and the
-            // dereference after it fails to compile under Nullable+WarningsAsErrors.
-            string? folder = LanguageDatabase.activeLanguage?.folderName;
-            if (folder == null || folder.Length == 0)
+            LoadedLanguage? active = LanguageDatabase.activeLanguage;
+            LoadedLanguage? fallback = LanguageDatabase.defaultLanguage;
+            var keyed = active?.keyedReplacements;
+            var fallbackKeyed = fallback?.keyedReplacements;
+            bool currentDevMode = Prefs.DevMode;
+            if (!ReferenceEquals(activeLanguage, active) || !ReferenceEquals(defaultLanguage, fallback)
+                || !ReferenceEquals(activeKeyed, keyed) || !ReferenceEquals(defaultKeyed, fallbackKeyed)
+                || activeFolder != active?.folderName || defaultFolder != fallback?.folderName
+                || devMode != currentDevMode)
             {
-                return 0;
+                revision = checked(revision + 1);
+                activeLanguage = active; defaultLanguage = fallback;
+                activeKeyed = keyed; defaultKeyed = fallbackKeyed;
+                activeFolder = active?.folderName; defaultFolder = fallback?.folderName;
+                devMode = currentDevMode;
             }
-
-            return folder.GetHashCode();
+            return revision;
         }
     }
 }

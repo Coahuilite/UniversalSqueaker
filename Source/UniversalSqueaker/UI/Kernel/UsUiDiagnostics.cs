@@ -1,4 +1,3 @@
-using System;
 using FerriteLib.UiKit.Kernel;
 
 namespace UniversalSqueaker.UI;
@@ -10,22 +9,8 @@ internal static class UsUiDiagnostics
     internal static UiDiagnosticLogOptions Options(bool settingsWindow = false)
     {
         var options = new UiDiagnosticLogOptions { DetailEnabled = SqueakLog.ShouldEmitDev };
-        if (settingsWindow) SettingsFallback.Set?.Invoke(options, new UiTextFont(UiFont.Small, 16));
+        if (settingsWindow) options.ExpectedEditorPresetFallback = new UiTextFont(UiFont.Small, 16);
         return options;
-    }
-
-    // This optional 0.9 capability must not become a new runtime/compile prerequisite for the
-    // existing supported carriers. Discover the typed public setter once, only on the opt-in path.
-    private static class SettingsFallback
-    {
-        internal static readonly Action<UiDiagnosticLogOptions, UiTextFont?>? Set = CreateSetter();
-        private static Action<UiDiagnosticLogOptions, UiTextFont?>? CreateSetter()
-        {
-            var property = typeof(UiDiagnosticLogOptions).GetProperty("ExpectedEditorPresetFallback");
-            if (property?.PropertyType != typeof(UiTextFont?) || property.GetSetMethod() is not System.Reflection.MethodInfo setter) return null;
-            return (Action<UiDiagnosticLogOptions, UiTextFont?>)Delegate.CreateDelegate(
-                typeof(Action<UiDiagnosticLogOptions, UiTextFont?>), setter);
-        }
     }
 
     // A Session-root marker, not another output owner/index. Existing independent attach/audit

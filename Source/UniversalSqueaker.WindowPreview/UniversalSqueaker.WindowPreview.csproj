@@ -38,6 +38,7 @@
     <Compile Include="../UniversalSqueaker/UI/Layout/ActionScopeRules.cs;../UniversalSqueaker/UI/Layout/VoicePacksFilters.cs;../UniversalSqueaker/UI/Layout/WindowChromeLayout.cs;../UniversalSqueaker/UI/Layout/UsCardLayout.cs" />
     <Compile Include="../UniversalSqueaker/UI/Kernel/UsWriteBindings.cs;../UniversalSqueaker/UI/Kernel/UsKernelWidgetRegistrar.cs;../UniversalSqueaker/UI/Kernel/UsSparseFieldWidget.cs;../UniversalSqueaker/UI/Kernel/UsSparseFieldWidget.Semantics.cs;../UniversalSqueaker/UI/Kernel/UsSparseFieldWidget.Layout.cs;../UniversalSqueaker/UI/Kernel/UsSparseFieldWidget.Region.cs;../UniversalSqueaker/UI/Kernel/UsBehaviorDisplayCapture.cs;../UniversalSqueaker/UI/Kernel/UsHelpPanelWidget.cs;../UniversalSqueaker/UI/Kernel/UsFooterWidget.cs;../UniversalSqueaker/UI/Kernel/UsKernelDraw.cs;../UniversalSqueaker/UI/Kernel/UsKernelText.cs" />
     <Compile Include="../UniversalSqueaker/UI/Help/UsHelpCatalog.cs;../UniversalSqueaker/UI/Help/UsHelpPanelLogic.cs" />
+    <Compile Include="../UniversalSqueaker/UI/Kernel/UsBehaviorChoices.cs" />
     <Compile Include="../UniversalSqueaker/UsTheme.cs;../UniversalSqueaker/UsAttention.cs;../UniversalSqueaker/Themes/UsSwatches.cs;../UniversalSqueaker/Themes/UsSwatchIds.cs" />
     <EmbeddedResource Include="../UniversalSqueaker/UI/Layout.Schema2.xml" LogicalName="UniversalSqueaker.UI.Layout.Schema2.xml" />
     <EmbeddedResource Include="../UniversalSqueaker/Themes/Palettes.xml" LogicalName="UniversalSqueaker.Themes.Palettes.xml" />

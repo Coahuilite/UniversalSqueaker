@@ -15,7 +15,8 @@ namespace UniversalSqueaker.UI;
 /// surface (<see cref="GameSettings"/> and the typed
 /// <see cref="VoicePacksPageModel"/> facade).
 /// </summary>
-public sealed partial class UsKernelSettingsSource : IUsKernelSettingsSource, IUsSettingsEntrySource, IUsActivitySettingsSource, IUsGlobalVolumeSettingsSource
+public sealed partial class UsKernelSettingsSource : IUsKernelSettingsSource, IUsSettingsEntrySource, IUsActivitySettingsSource, IUsGlobalVolumeSettingsSource,
+    IUsBehaviorFieldSource, IUsBehaviorDisplayObservationSource, IUsBehaviorActionExpansion
 {
     private readonly GameSettings settings;
     private readonly VerseUiImages? images;
@@ -724,10 +725,19 @@ public sealed partial class UsKernelSettingsSource : IUsKernelSettingsSource, IU
     internal bool TryResetActionToPreset(string actionKey, out IReadOnlyCollection<string> affectedFields)
         => VoicePacksPageModel.TryResetActionTuningToPreset(settings, state, actionKey, out affectedFields);
 
+    bool IUsBehaviorFieldSource.TryResetActionToPreset(string action, out IReadOnlyCollection<string> affectedFields)
+        => TryResetActionToPreset(action, out affectedFields);
+    string IUsBehaviorFieldSource.ReadActionField(string field, string action, string race, string child)
+        => ReadActionFieldForView(field, action, race, child);
+    string IUsBehaviorFieldSource.EffectiveFieldSummary(string field, string action, string race, string child, IUiTranslation translation)
+        => EffectiveFieldSummary(field, action, race, child, translation);
+    string IUsBehaviorFieldSource.SourceStatusSummary(IUiTranslation translation) => SourceStatusSummary(translation);
+
     // VF1定稿: the area/selection commands are page-state writes; the table commands go through the
     // model facade onto the store (the single authority for per-race final tables).
     public void SetTuningArea(int area) => VoicePacksPageModel.SetTuningArea(state, area);
     public void SetTuningSelectedAction(string actionKey) => VoicePacksPageModel.SetTuningSelectedAction(state, actionKey);
+    void IUsBehaviorActionExpansion.SetActionExpansion(string action, Action invalidate) => SetActionExpansion(action, invalidate);
     internal void SetActionExpansion(string actionKey, Action invalidate)
     {
         if (uiCostActive)
