@@ -24,9 +24,9 @@ jobs:
     env:
       DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false'
       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
-      # Public product-equivalent base of local5d12091 (the latter adds only adopted docs).
+      # Public FL 0.9.x commit carrying retained regions, IUiTextMetricsSource and green 0.9.x CI.
       # Full commit, never a branch or tag lookup; each CI build records its own actual input.
-      FL_CARRIER_COMMIT: 6d7533212096dd7bfad3fe253330838149f4e210
+      FL_CARRIER_COMMIT: 8900cdd4c11414ef20017d4381d6331eb019cab8
     steps:
       - uses: actions/checkout@v4
       - name: Checkout the exact public FL0.9 source
