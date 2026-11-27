@@ -57,28 +57,11 @@ public static partial class UsKernelSettingsHost
         bool contextControlsOpen = false;
         long sheetRevision = 0;
         UsBehaviorDisplayCapture? capture = null;
-#if !US_PREVIEW_NEUTRAL
-        if (writes.RetainBehaviorDisplay && source is UsSettingsBehaviorPageSource productionSheet
-            && productionSheet.Production is UsKernelSettingsSource production)
+        if (writes.RetainBehaviorDisplay && source is IUsBehaviorDisplayObservationSource observation)
         {
-            capture = new UsBehaviorDisplayCapture(() => new UsBehaviorDisplayCapture.Stamp(
-                production.ObserveBehaviorDisplayInputs(), production.BehaviorActionRevision, production.BehaviorRowResultRevision, sheetRevision,
-                t.TranslationRevision, s.TuningSelectedAction, s.SourceChangeDiagnostic,
-                System.Globalization.CultureInfo.CurrentCulture.Name),
-                production.ActionDisplayRevision, () => b.Get<IReadOnlyList<string>>("b-action-keys"), () => s.Page == "Behavior");
+            capture = observation.CreateDisplayCapture(() => sheetRevision, t, () => b.Get<IReadOnlyList<string>>("b-action-keys"));
             writes.BehaviorDisplay = capture;
         }
-#elif US_FULL_PREVIEW
-        if (writes.RetainBehaviorDisplay && source is UsOfflineBehaviorSource isolated)
-        {
-            capture = new UsBehaviorDisplayCapture(() => new UsBehaviorDisplayCapture.Stamp(
-                isolated.ObserveDisplayInputs(), isolated.ActionRevision, isolated.RowResultRevision, sheetRevision,
-                t.TranslationRevision, s.TuningSelectedAction, s.SourceChangeDiagnostic,
-                System.Globalization.CultureInfo.CurrentCulture.Name),
-                isolated.ActionDisplayRevision, () => b.Get<IReadOnlyList<string>>("b-action-keys"), () => s.Page == "Behavior");
-            writes.BehaviorDisplay = capture;
-        }
-#endif
         b.BindReadOnly<bool>("b-context-open", () => contextControlsOpen);
         writes.Command("b-context-toggle", () => { contextControlsOpen = !contextControlsOpen; bumper.Bump(); });
         string Race() => s.TuningLayer == 0 ? "" : s.TuningRaceDefName;
@@ -327,11 +310,9 @@ public static partial class UsKernelSettingsHost
             writes.ItemCommand("b-action-keys", key, "advanced", () => {
                 if (!Editable()) return;
                 string selected = s.TuningSelectedAction == action ? "" : action;
-#if !US_PREVIEW_NEUTRAL
-                if (source is UsSettingsBehaviorPageSource settingsSource)
-                    settingsSource.SetActionExpansion(selected, bumper.Bump);
+                if (source is IUsBehaviorActionExpansion expansion)
+                    expansion.SetActionExpansion(selected, bumper.Bump);
                 else
-#endif
                 { source.SetTuningSelectedAction(selected); bumper.Bump(); }
             }, Editable);
             void Help(string topic)

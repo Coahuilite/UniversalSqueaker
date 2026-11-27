@@ -120,12 +120,13 @@ public static class UsBehaviorPreviewProvider
     {
         private readonly IReadOnlyDictionary<string, string> text;
         private readonly IUiTranslation? fallback;
-        private readonly int languageRevision;
+        private int revision;
+        private int? observedFallbackRevision;
         internal KeyedTranslation(string language, IUiTranslation? fallback = null)
         {
             language = language == "en" ? "English" : language == "zh-Hans" ? "ChineseSimplified" : language;
             if (language != "English" && language != "ChineseSimplified") throw new ArgumentException("Choose English or ChineseSimplified.", nameof(language));
-            languageRevision = language == "English" ? 1 : 2;
+            revision = language == "English" ? 1 : 2;
             this.fallback = fallback;
             using Stream input = typeof(UsBehaviorPreviewProvider).Assembly.GetManifestResourceStream("UniversalSqueaker.Preview." + language + ".xml")
                 ?? throw new InvalidOperationException("Missing actual US Keyed resource.");
@@ -143,7 +144,18 @@ public static class UsBehaviorPreviewProvider
         }
         public string Translate(string key) => text.TryGetValue(key, out string? value) ? value
             : key.StartsWith("US.", StringComparison.Ordinal) ? key : fallback?.Translate(key) ?? key;
-        public int TranslationRevision => unchecked((fallback?.TranslationRevision ?? 0) * 2 + languageRevision);
+        public int TranslationRevision
+        {
+            get
+            {
+                if (fallback == null) return revision;
+                int current = fallback.TranslationRevision;
+                if (observedFallbackRevision.HasValue && observedFallbackRevision.Value != current)
+                    revision = checked(revision + 1);
+                observedFallbackRevision = current;
+                return revision;
+            }
+        }
     }
 
     // This author's explicit headless model is intentionally structural. The native Tools host

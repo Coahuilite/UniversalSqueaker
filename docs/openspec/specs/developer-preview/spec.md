@@ -18,6 +18,8 @@
 
 The built-in full offline window (the window registration under `US_WINDOW_PREVIEW` with `AuthorDirectory == null`) SHALL opt into retained display for `b-actions`, with the isolated behavior source's action-level revision clock. Single-page previews and previews using an explicit external author directory SHALL retain their original non-retained display path. All these previews remain isolated from real configuration and runtime state under PREVIEW-01. The entry, Host attachment and action clock are owned by [UsSettingsPreviewProvider](../../../../Source/UniversalSqueaker.WindowPreview/UsSettingsPreviewProvider.cs), [UsKernelSettingsHost.Isolation](../../../../Source/UniversalSqueaker/UI/UsKernelSettingsHost.Isolation.cs) and [UsOfflineBehaviorSource](../../../../Source/UniversalSqueaker/UI/UsOfflineBehaviorSource.cs), respectively.
 
+The embedded Keyed translation table remains fixed for the preview instance. Its translation revision SHALL remain stable without a fallback translator, and advance monotonically when the supplied fallback's observed revision changes, without arithmetic composition of independent revision values.
+
 样例允许到达正式页面的布局状态；游戏依赖动作保明确不可用原因。页面切换、窗口缩放、关闭及重开沿原会话／节点寿命，不通过重建整个窗口假装热更新。观看Fit／平移不是US布局输入。窗口所需窄接缝由US提供，中立缺口交FL，不要求虚拟地图／游戏world。
 #### Scenario: 在窄游戏视口中切换调音页
 - **WHEN** 完整窗口按UI-07预算采用窄编排，再切行为与输出

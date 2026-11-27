@@ -10,7 +10,10 @@ namespace UniversalSqueaker.UI;
 /// <summary>Instance-local author workspace over the production Core configuration fold.
 /// No GameSettings, singleton, native world, filesystem or runtime publication. Development API.
 /// Definitions and roster are explicit author inputs, not observations of the running game.</summary>
-public sealed class UsOfflineBehaviorSource : IUsBehaviorPageSource, IUsBehaviorFieldSource
+public sealed class UsOfflineBehaviorSource : IUsBehaviorPageSource, IUsBehaviorFieldSource, IUsBehaviorHostAttachment
+#if US_FULL_PREVIEW
+    , IUsBehaviorDisplayObservationSource
+#endif
 {
     public const string Identity = "us/offline-core-v1; memory-only; no runtime publication";
     private readonly DefinitionCatalog definitions;
@@ -57,6 +60,13 @@ public sealed class UsOfflineBehaviorSource : IUsBehaviorPageSource, IUsBehavior
         return displayRevision;
     }
     internal long RowResultRevision => resultRevision;
+
+    UsBehaviorDisplayCapture? IUsBehaviorDisplayObservationSource.CreateDisplayCapture(Func<long> sheetRevision,
+        IUiTranslation translation, Func<IReadOnlyList<string>> keys)
+        => new UsBehaviorDisplayCapture(() => new UsBehaviorDisplayCapture.Stamp(
+            ObserveDisplayInputs(), ActionRevision, RowResultRevision, sheetRevision(), translation.TranslationRevision,
+            ViewState.TuningSelectedAction, ViewState.SourceChangeDiagnostic, System.Globalization.CultureInfo.CurrentCulture.Name),
+            ActionDisplayRevision, keys, () => ViewState.Page == "Behavior");
 #endif
 
     public UsOfflineBehaviorSource(DefinitionCatalog definitions, IUiTranslation translation,
@@ -171,6 +181,7 @@ public sealed class UsOfflineBehaviorSource : IUsBehaviorPageSource, IUsBehavior
         if (host != null) throw new InvalidOperationException("Use one isolated source per Host.");
         host = value;
     }
+    void IUsBehaviorHostAttachment.AttachHost(UiHost host) => Attach(host);
     public void EndAffectedEdit(Func<string, bool> affected) => UsKernelSettingsHost.EndAffectedEdit(host, affected);
     public bool CanConfirmAreaReset => confirm != null;
     public bool CanOpenOutput => openOutput != null;

@@ -53,7 +53,7 @@ public static partial class UsKernelSettingsHost
         var state = source.ViewState;
         if (state.Page != "Behavior") throw new ArgumentException("The region requires an explicit Behavior page state.", nameof(source));
         UsKernelWidgetRegistrar.EnsureBehaviorRegistered();
-        var writes = new UsWriteBindings(new UiBindings());
+        var writes = new UsWriteBindings(new UiBindings()) { RetainBehaviorDisplay = false };
         var b = writes.Bindings;
         var bumper = new SessionRevisionBumper();
         string Context() => TuningContextLabel(source.ReadView().Roster, translation, state.TuningLayer, state.TuningRaceDefName, state.TuningXenotypeDefName);
@@ -97,9 +97,9 @@ public static partial class UsKernelSettingsHost
         bumper.Attach(host);
         host.SetLayoutInput("help-drawer", new UiLayoutInput(height: state.HelpHeight));
         host.Session.HelpGracePasses = 0;
-        if (source is UsOfflineBehaviorSource sample)
+        if (source is IUsBehaviorHostAttachment attachment)
         {
-            try { sample.Attach(host); }
+            try { attachment.AttachHost(host); }
             catch { host.Dispose(); throw; }
         }
         return host;

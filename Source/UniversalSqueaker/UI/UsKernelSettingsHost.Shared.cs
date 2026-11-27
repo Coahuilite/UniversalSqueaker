@@ -64,8 +64,10 @@ public static partial class UsKernelSettingsHost
         {
             if (host == null) return;
             host.Session.ClosePopup();
+#if !US_PREVIEW_NEUTRAL || US_FULL_PREVIEW
             if (host.Bindings.TryGet("page-state", out VoicePacksPageState state))
                 SynchronizeFinalCancelSubject(host, state);
+#endif
             host.Invalidate();
         }
 

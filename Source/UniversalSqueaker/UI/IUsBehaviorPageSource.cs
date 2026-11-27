@@ -27,6 +27,24 @@ public interface IUsBehaviorPageSource
     void OpenOutput();
 }
 
+// Optional host capabilities preserve ordinary page sources without imposing a retained-display
+// or host-attachment prerequisite. The concrete source owns observation and action transitions.
+internal interface IUsBehaviorDisplayObservationSource
+{
+    UsBehaviorDisplayCapture? CreateDisplayCapture(Func<long> sheetRevision, IUiTranslation translation,
+        Func<IReadOnlyList<string>> keys);
+}
+
+internal interface IUsBehaviorActionExpansion
+{
+    void SetActionExpansion(string action, Action invalidate);
+}
+
+internal interface IUsBehaviorHostAttachment
+{
+    void AttachHost(UiHost host);
+}
+
 /// <summary>Only the two existing projections read by the behavior composition.</summary>
 public sealed class UsBehaviorPageView
 {
