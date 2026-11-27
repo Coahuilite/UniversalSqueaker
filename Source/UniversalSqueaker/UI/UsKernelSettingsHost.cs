@@ -375,7 +375,7 @@ public static partial class UsKernelSettingsHost
             bump();
         });
         bindings.BindReadOnly<string>("banner-text", () => source.BuildView().BannerText);
-        bindings.BindReadOnly<string>("build-identity", () => source.BuildIdentity + " · " + translation.Translate("US.B.Variant"));
+        bindings.BindReadOnly<string>("build-identity", () => source.BuildIdentity);
         bindings.BindReadOnly<string>("save-status", () => source.SaveStatus);
         bindings.BindReadOnly<bool>("save-status-visible", () => source.SaveStatusVisible);
         bindings.BindReadOnly<bool>("is-dirty", () => source.IsDirty);

@@ -11,7 +11,7 @@ public static class UsSettingsWindowPresentation
         => new(WindowChromeLayout.SettingsWindowWidth(logicalScreen.X, logicalScreen.Y),
             WindowChromeLayout.SettingsWindowHeight(logicalScreen.X, logicalScreen.Y));
     public static string Title(string category, IUiTranslation translation)
-        => category + " — " + translation.Translate("US.B.Variant");
+        => category;
     public static string CloseText(IUiTranslation translation)
         => translation.Translate("US.Settings.Window.Close");
 

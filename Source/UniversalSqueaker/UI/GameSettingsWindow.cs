@@ -106,7 +106,7 @@ public sealed class GameSettingsWindow : UiWindowHost
 
     protected override UiTheme Theme => WindowTheme;
 
-    protected override string Title => mod.SettingsCategory() + " — " + "US.B.Variant".Translate();
+    protected override string Title => mod.SettingsCategory();
 
     protected override string Subtitle => "";
     protected override float TitleBarHeight => WindowChromeLayout.TitleBarHeight;

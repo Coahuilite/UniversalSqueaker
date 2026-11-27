@@ -344,7 +344,7 @@
   <US.Help.PageTitle.Title>Using This Window</US.Help.PageTitle.Title>
   <US.Help.PageTitle.Overview>Manage exact voice-pack targets at home. Settings &amp; tools opens your last tool in this window (Behaviour first). Equal-width tabs switch directly; returning keeps your pack, search, target and scroll.</US.Help.PageTitle.Overview>
   <US.Help.PageTitle.Nav.Label>Pages &amp; tools</US.Help.PageTitle.Nav.Label>
-  <US.Help.PageTitle.Nav.Text>Voices combines configuration status, mode, volume, search and pack management. Behaviour, presets, output, fallback, appearance, diagnostics and restore are secondary tools, not a permanent sidebar.</US.Help.PageTitle.Nav.Text>
+  <US.Help.PageTitle.Nav.Text>Voices starts with the target or pack directory. The status and routing summary leads to Output for mode and volume. Behaviour, presets, fallback, appearance, diagnostics and restore stay in the secondary tools.</US.Help.PageTitle.Nav.Text>
   <US.Help.PageTitle.Apply.Label>Editing and saving</US.Help.PageTitle.Apply.Label>
   <US.Help.PageTitle.Apply.Text>Ordinary edits take effect immediately and save automatically shortly afterwards. Source and action-field edits first attempt saving: failure keeps the previous configuration; saved-but-not-applied changes can be inspected in Diagnostics without saving again. Closing saves applied edits and discards unconfirmed drafts.</US.Help.PageTitle.Apply.Text>
   <US.Help.PageTitle.HelpDrawer.Label>Detailed help &amp; return</US.Help.PageTitle.HelpDrawer.Label>
@@ -415,9 +415,9 @@
   <US.Help.FilterBar.Xenotype.Text>Without a Race condition, each Xenotype Def appears once and lists its real supplying parent domains. With Race set, results use that exact combination. Packless xenotypes remain; an unknown parent never becomes Human. Typing selects no first item. A Xenotype condition excludes race-only rows.</US.Help.FilterBar.Xenotype.Text>
   <US.Help.FilterBar.Summary.Label>Condition Echo</US.Help.FilterBar.Summary.Label>
   <US.Help.FilterBar.Summary.Text>Shows the category, source and coverage conditions, with matching results against the eligible inventory in that category before paging. These are separate from the global selected-pack/catalog totals. The keyword remains in its field instead of a duplicate label. Clear resets only this list's query and conditions to humanlike; it retains the viewed objects, selections and editing domain.</US.Help.FilterBar.Summary.Text>
-  <US.Help.PackCards.Overview>Browse independent packs and inspect exact Race or legal Race/Xenotype targets. A single target has a direct switch; multi-target packs expose separate switches in detail. Selecting one target never enables every target.</US.Help.PackCards.Overview>
+  <US.Help.PackCards.Overview>Browse packs by name. Packs with one or two targets have direct exact-domain switches in the list; larger packs open a searchable detail. Selecting one target never enables every target.</US.Help.PackCards.Overview>
   <US.Help.PackCards.Card.Label>Pack Card</US.Help.PackCards.Card.Label>
-  <US.Help.PackCards.Card.Text>The pack name sits beside Contents and each exact target sits beside its switch. Only namesakes, exceptional states or multiple targets need extra list identity. Full source, author, DefName and mapped-action count belong in detail. A mapping is not native sound or listening evidence.</US.Help.PackCards.Card.Text>
+  <US.Help.PackCards.Card.Text>The pack title opens details. Author and source identify the pack, and each small pack lists its exact targets with independent switches. Full DefName and mapping details stay in detail. A mapping is not native sound or listening evidence.</US.Help.PackCards.Card.Text>
   <US.Help.PackCards.Expand.Text>View only the named pack, without selecting its first domain. Wide layout retains list and detail; compact Back and that layer's Escape retain the viewed identity, query and position. Filtering out a pack preserves its real details. Only explicit domain selection changes the editing target.</US.Help.PackCards.Expand.Text>
   <US.Help.PackCards.Row.Label>Domain Row</US.Help.PackCards.Row.Label>
   <US.Help.PackCards.Row.Text>Choose an exact domain as the context for behaviour or fallback tools. The row switch independently selects only this pack in this domain. Labels are presentation; identity remains pack key plus exact domain.</US.Help.PackCards.Row.Text>
@@ -808,7 +808,17 @@ Observed {3} · retained {2}/64 · overwritten {4} · capture failures {5}</US.D
   <US.Diagnostics.Search.Map>Current-map search (up to 64 matches returned)</US.Diagnostics.Search.Map>
   <US.Diagnostics.Search.Returned>{0} targets returned</US.Diagnostics.Search.Returned>
   <US.Packs.Checklist.RaceUnavailableBanner>This race definition is not loaded. Saved selections are retained for recovery.</US.Packs.Checklist.RaceUnavailableBanner>
-  <US.B.Variant>B / Species roster</US.B.Variant>
+  <US.B.ByObject>By target</US.B.ByObject>
+  <US.B.ByPack>By voice pack</US.B.ByPack>
+  <US.B.RaceKind>Race</US.B.RaceKind>
+  <US.B.XenoKind>Xenotype</US.B.XenoKind>
+  <US.B.SwitchOn>On</US.B.SwitchOn>
+  <US.B.SwitchOff>Off</US.B.SwitchOff>
+  <US.B.Routing>Routing</US.B.Routing>
+  <US.B.DisabledSelectionNote>Selections are stored; output is disabled.</US.B.DisabledSelectionNote>
+  <US.B.ViewTargetCount>View {0} targets</US.B.ViewTargetCount>
+  <US.B.BackToObjects>Back to targets</US.B.BackToObjects>
+  <US.B.BackToPacks>Back to packs</US.B.BackToPacks>
   <US.B.Voices>Voices</US.B.Voices>
   <US.B.Tuning>Tuning</US.B.Tuning>
   <US.B.System>System</US.B.System>
@@ -911,7 +921,7 @@ Observed {3} · retained {2}/64 · overwritten {4} · capture failures {5}</US.D
   <US.B.Restore.Applied>Row restored; the ordinary save is queued.</US.B.Restore.Applied>
   <US.B.Restore.NoChange>No setting on this layer.</US.B.Restore.NoChange>
   <US.B.Restore.Rejected>Restore rejected; previous values kept.</US.B.Restore.Rejected>
-  <US.B.Help>Targets lists every loaded identity, with HAR humanlike first. Expand a race for its actual xenotype domains. One-pack rows have an exact-target switch; multi-pack rows open independent choices. Packs is a separate browsing lens: Contents does not change the working target. Queries never select a result. Enabled rows remain until Refresh or a query change. Tuning edits the named layer; System contains appearance, diagnostics and restores. The configured path reads declarations, not playback.</US.B.Help>
+  <US.B.Help>By target lists every loaded identity, with HAR humanlike first. Expand a race for its actual xenotype domains. One-pack rows have an exact-target switch; multi-pack rows open independent choices. By voice pack lists one or two targets directly; open longer packs via the title. Viewing a pack does not change the working target. Queries never select a result. Enabled rows remain until Refresh or a query change. Tuning edits the named layer; System contains appearance, diagnostics and restores. The configured path reads declarations, not playback.</US.B.Help>
   <US.B.ImportNoChange>No action row imported; no save queued.</US.B.ImportNoChange>
   <US.B.Advanced>Show parameters</US.B.Advanced>
   <US.B.CollapseAdvanced>Hide parameters</US.B.CollapseAdvanced>
@@ -964,5 +974,5 @@ Observed {3} · retained {2}/64 · overwritten {4} · capture failures {5}</US.D
   <US.Diagnostics.Technical.Open>Technical data</US.Diagnostics.Technical.Open>
   <US.B.Help.RosterSearch>Search the current target or voice-pack list by name or identity. Existing category, source and coverage filters still apply. Searching does not choose a target, enable a pack or change the editing domain.</US.B.Help.RosterSearch>
   <US.B.Help.RosterTargets>Browse loaded targets, including those without voice packs. Open a target to inspect its configured supply; only an explicit toggle changes that exact domain. Biotech and legal Race/Xenotype identity still govern edits.</US.B.Help.RosterTargets>
-  <US.B.Help.RosterPacks>Browse voice packs and open their contents before changing a domain. Viewing a pack does not select an editing target, enable its contents or change the routing mode.</US.B.Help.RosterPacks>
+  <US.B.Help.RosterPacks>Browse voice packs by name. For packs with one or two domains, switch the exact row directly; open longer packs for their searchable target list. Viewing a pack never selects an editing target, enables its contents or changes the routing mode.</US.B.Help.RosterPacks>
 </LanguageData>

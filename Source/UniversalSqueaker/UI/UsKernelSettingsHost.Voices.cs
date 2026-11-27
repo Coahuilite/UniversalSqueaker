@@ -62,7 +62,6 @@ public static partial class UsKernelSettingsHost
         .Replace("Id=\"b-roster-plate\" Padding=\"4\"", "Id=\"b-roster-plate\" Padding=\"4\"" + (deferRoster ? " DeferClippedDisplay=\"true\"" : ""))
         .Replace("Id=\"voice-split\" Breakpoint=\"1\"", "Id=\"voice-split\" Breakpoint=\"" + (wide ? "1" : "99999") + "\"")
         .Replace("Id=\"b-roster-split\" Breakpoint=\"1\"", "Id=\"b-roster-split\" Breakpoint=\"" + ((rosterWide ?? wide) ? "1" : "99999") + "\"")
-        .Replace("Id=\"b-list-column\" Width=\"300\"", "Id=\"b-list-column\"" + ((rosterWide ?? wide) ? " Width=\"300\"" : ""))
         .Replace("Id=\"b-final-split\" Breakpoint=\"1\"", "Id=\"b-final-split\" Breakpoint=\"" + (wide ? "1" : "99999") + "\"")
         .Replace("Id=\"b-final-list\" Width=\"300\"", "Id=\"b-final-list\"" + (wide ? " WidthBind=\"b-list-width\"" : ""))
         .Replace("Id=\"voice-detail-scroll\" Width=\"440\"", "Id=\"voice-detail-scroll\"" + (wide ? " Width=\"440\"" : ""))
@@ -147,14 +146,14 @@ public static partial class UsKernelSettingsHost
             () => !s.HelpPanelOpen && (s.DetailOpen || s.PackArrivalFromDirectory));
         writes.Command("page-cancel", () => {
             if (s.HelpPanelOpen) s.HelpPanelOpen = false;
-            else if (s.Page == "Voices" && !s.RosterIsWide && s.DetailOpen) ReturnVoiceList();
+            else if (s.Page == "Voices" && s.DetailOpen) ReturnVoiceList();
             else if (s.Page == "Voices") {
                 if (s.BrowseDefinitions) { s.HighlightedTarget = ""; source.CancelDomainSelection(); }
                 else s.SelectedPackKey = "";
             }
             else ReturnToPreviousPage(s);
             bumper.Bump();
-        }, () => s.HelpPanelOpen || s.Page != "Voices" || (!s.RosterIsWide && s.DetailOpen)
+        }, () => s.HelpPanelOpen || s.Page != "Voices" || s.DetailOpen
             || (s.BrowseDefinitions ? s.HighlightedTarget != "" : s.SelectedPackKey != "") || s.PackArrivalFromDirectory);
         b.BindReadOnly<bool>("voice-packs", () => !s.BrowseDefinitions);
         b.BindReadOnly<bool>("voice-definitions", () => s.BrowseDefinitions);
@@ -162,7 +161,7 @@ public static partial class UsKernelSettingsHost
         writes.Command("browse-definitions", () => { s.BrowseDefinitions = true; s.DetailOpen = false; bumper.Bump(); });
         b.BindReadOnly<bool>("voice-list-visible", () => !s.BrowseDefinitions && (s.RosterIsWide || !s.DetailOpen));
         b.BindReadOnly<bool>("voice-detail-visible", () => !s.BrowseDefinitions && (s.RosterIsWide || s.DetailOpen));
-        b.BindReadOnly<bool>("voice-compact-back", () => (!s.RosterIsWide && s.DetailOpen) || s.PackArrivalFromDirectory);
+        b.BindReadOnly<bool>("voice-compact-back", () => s.DetailOpen || s.PackArrivalFromDirectory);
         b.BindReadOnly<bool>("voice-directory-return", () => s.PackArrivalFromDirectory && !s.BrowseDefinitions && !s.DetailOpen);
         PackCardView? ViewedPack()
         {

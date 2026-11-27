@@ -338,7 +338,7 @@
   <US.Help.PageTitle.Title>本窗口的用法</US.Help.PageTitle.Title>
   <US.Help.PageTitle.Overview>语音管理首页选择准确包目标。“设置与工具”直接打开本窗口上次工具（首次为行为与来源）。同级等宽标签可直接切换；返回保留包、搜索、目标与滚动位置。</US.Help.PageTitle.Overview>
   <US.Help.PageTitle.Nav.Label>页面与工具</US.Help.PageTitle.Nav.Label>
-  <US.Help.PageTitle.Nav.Text>语音管理集中配置状态、模式、音量、搜索与包管理；行为、预设、输出、回退、外观、诊断和恢复位于二级工具，不占永久侧栏。</US.Help.PageTitle.Nav.Text>
+  <US.Help.PageTitle.Nav.Text>语音管理先呈现对象或语音包目录。配置与路由摘要可直达输出页编辑模式和音量；行为、预设、回退、外观、诊断和恢复位于二级工具。</US.Help.PageTitle.Nav.Text>
   <US.Help.PageTitle.Apply.Label>修改与保存</US.Help.PageTitle.Apply.Label>
   <US.Help.PageTitle.Apply.Text>普通设置修改立即生效，并稍后自动保存。来源和逐动作字段会先尝试保存：未能保存时保留原配置；已保存但无法应用时可查看诊断，不必重复保存相同修改。关闭窗口会保存已生效的修改，放弃尚未确认的草稿。</US.Help.PageTitle.Apply.Text>
   <US.Help.PageTitle.HelpDrawer.Label>详细帮助与返回</US.Help.PageTitle.HelpDrawer.Label>
@@ -409,9 +409,9 @@
   <US.Help.FilterBar.Xenotype.Text>未限定Race时同一异种Def只列一次，括号列真实供包父域；限定Race后按准确组合筛选。无包异种仍保留，无已知父域时不编智人。搜索不选首项，设定异种条件时种族域退出结果。</US.Help.FilterBar.Xenotype.Text>
   <US.Help.FilterBar.Summary.Label>条件回显</US.Help.FilterBar.Summary.Label>
   <US.Help.FilterBar.Summary.Text>显示类别、来源和供给条件，以及分页前的匹配结果数／该类别内完整可用数，与全局已选包数／包目录总数分开。关键词已在输入框显示，不重复为标签。清除只重置本列表的查询和条件并回到类人范围，保留当前查看对象、选用状态及编辑域。</US.Help.FilterBar.Summary.Text>
-  <US.Help.PackCards.Overview>按独立包浏览，查看准确种族或合法种族／异种目标。单目标有直接开关，多目标在详情逐域开关；选择一个目标不会启用全部目标。</US.Help.PackCards.Overview>
+  <US.Help.PackCards.Overview>按包名浏览。一到两个目标的包在名册内直接逐域开关；更多目标打开可搜索的详情。选择一个目标不会启用全部目标。</US.Help.PackCards.Overview>
   <US.Help.PackCards.Card.Label>语音包卡片</US.Help.PackCards.Card.Label>
-  <US.Help.PackCards.Card.Text>包名与查看内容相邻，准确目标与开关相邻。仅同名、异常或多目标补最少辨识；完整来源、作者、DefName和映射动作数放详情。目录映射不证明原生声音可用或实际听见。</US.Help.PackCards.Card.Text>
+  <US.Help.PackCards.Card.Text>包标题打开详情，作者与来源用于识别包；短包直接显示每个准确目标及独立开关。DefName和完整映射留在详情。目录映射不证明原生声音可用或实际听见。</US.Help.PackCards.Card.Text>
   <US.Help.PackCards.Expand.Text>只查看点名包，不暗选首域。宽布局保列表与详情，紧凑布局可返回原列表；返回与该层Esc均保查看身份、查询和位置。过滤隐藏包仍保真实详情，明确选域才切编辑目标。</US.Help.PackCards.Expand.Text>
   <US.Help.PackCards.Row.Label>域行</US.Help.PackCards.Row.Label>
   <US.Help.PackCards.Row.Text>选定准确域作为行为或回退工具的上下文；行开关只在该域选用此包。标签只负责展示，身份仍为包键加准确域。</US.Help.PackCards.Row.Text>
@@ -800,7 +800,17 @@
   <US.Diagnostics.Search.Map>当前地图搜索（最多返回 64 个匹配）</US.Diagnostics.Search.Map>
   <US.Diagnostics.Search.Returned>返回 {0} 个对象</US.Diagnostics.Search.Returned>
   <US.Packs.Checklist.RaceUnavailableBanner>该种族定义未加载。已保存选择保留，待目标恢复。</US.Packs.Checklist.RaceUnavailableBanner>
-  <US.B.Variant>B／种族名册版</US.B.Variant>
+  <US.B.ByObject>按对象</US.B.ByObject>
+  <US.B.ByPack>按语音包</US.B.ByPack>
+  <US.B.RaceKind>种族</US.B.RaceKind>
+  <US.B.XenoKind>异种</US.B.XenoKind>
+  <US.B.SwitchOn>开</US.B.SwitchOn>
+  <US.B.SwitchOff>关</US.B.SwitchOff>
+  <US.B.Routing>路由</US.B.Routing>
+  <US.B.DisabledSelectionNote>开关表示配置选择；当前禁用输出。</US.B.DisabledSelectionNote>
+  <US.B.ViewTargetCount>查看 {0} 个目标</US.B.ViewTargetCount>
+  <US.B.BackToObjects>返回对象</US.B.BackToObjects>
+  <US.B.BackToPacks>返回语音包</US.B.BackToPacks>
   <US.B.Voices>语音</US.B.Voices>
   <US.B.Tuning>调音</US.B.Tuning>
   <US.B.System>系统</US.B.System>
@@ -903,7 +913,7 @@
   <US.B.Restore.Applied>此行已恢复，常规保存已排队。</US.B.Restore.Applied>
   <US.B.Restore.NoChange>此层没有设置。</US.B.Restore.NoChange>
   <US.B.Restore.Rejected>恢复被拒绝；保留原值。</US.B.Restore.Rejected>
-  <US.B.Help>目标名册列出全部已加载身份，默认优先显示 HAR 类人。展开种族可查看它的实际异种域。单包行有准确目标开关；多包行打开后独立选择。包镜头用于浏览，“内容”不会改变编辑目标。查询不会自动选择结果。已启用行保留至刷新或更改查询。调音编辑已点名的层；系统包含外观、诊断和恢复。已配置路径读取声明，不表示播放结果。</US.B.Help>
+  <US.B.Help>按对象列出已加载身份，默认优先显示 HAR 类人。展开种族可查看实际异种域。单包行有准确目标开关；多包行打开后独立选择。按语音包直接列出一到两个目标，长包可通过标题打开详情。查看包不改变编辑目标。查询不会自动选择结果。已启用行保留至刷新或更改查询。调音编辑已点名的层；系统包含外观、诊断和恢复。已配置路径读取声明，不表示播放结果。</US.B.Help>
   <US.B.ImportNoChange>没有导入动作行；未排队保存。</US.B.ImportNoChange>
   <US.B.Advanced>展开参数</US.B.Advanced>
   <US.B.CollapseAdvanced>收起参数</US.B.CollapseAdvanced>
@@ -956,5 +966,5 @@
   <US.Diagnostics.Technical.Open>技术全文</US.Diagnostics.Technical.Open>
   <US.B.Help.RosterSearch>按名称或身份搜索当前对象／语音包列表，类别、来源和供给筛选仍共同生效。搜索不会选择对象、启用语音包或改变编辑域。</US.B.Help.RosterSearch>
   <US.B.Help.RosterTargets>浏览已加载的对象，包括没有语音包的对象。打开对象查看其配置供给；只有明确点击开关才修改该准确域。编辑仍受 Biotech 与合法 Race／Xenotype 身份约束。</US.B.Help.RosterTargets>
-  <US.B.Help.RosterPacks>先浏览语音包并查看内容，再按准确域开关。查看包不选择编辑目标，不批量启用内容，也不改变路由模式。</US.B.Help.RosterPacks>
+  <US.B.Help.RosterPacks>按包名浏览语音包。一到两个域的包可直接操作准确行，更多域则打开可搜索的目标列表。查看包不会选择编辑目标、批量启用内容或改变路由模式。</US.B.Help.RosterPacks>
 </LanguageData>

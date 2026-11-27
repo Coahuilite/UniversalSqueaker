@@ -75,24 +75,11 @@
     </Column>
     <Column Id="business-body" Fill="true" Padding="0" Gap="0">
       <Column Id="voice-home" Fill="true" Gap="6" Padding="0" VisibleBind="page-Voices" Scheme="us-roster-body">
-        <Column Id="b-control-band" Gap="2" Padding="0" VisibleBind="b-control">
-          <Row Id="home-output" MaxWidth="660" AlignX="Left" Breakpoint="680" Narrow="Column" Gap="12" Padding="0">
-            <Widget Id="mode-row" Kind="us/mode-row" Bind="mode" />
-            <Column Id="home-volume" Width="200" Gap="2" Padding="0">
-              <Row Id="global-volume-top" Gap="6" Padding="0">
-                <Widget Id="global-volume-caption" Kind="text/wrapped" TextKey="US.Section.OutputLevel" HelpRef="us/global-volume/slider" />
-                <Widget Id="global-volume-number" Kind="input/number-field" Bind="global-volume-percent" Min="0" Max="100" Format="0" Width="64" Height="30" Live="true" HelpRef="us/global-volume/number" />
-              </Row>
-              <Widget Id="global-volume-slider" Kind="input/slider" Bind="global-volume" Min="0" Max="1" Height="24" HelpRef="us/global-volume/slider" />
-            </Column>
-          </Row>
-          <Widget Id="voice-summary" Kind="text/wrapped" Bind="b-summary" Emphasis="Muted" />
-        </Column>
         <Row Id="b-roster-split" Breakpoint="1" Narrow="Column" Fill="true" Gap="12" Padding="0">
-          <Column Id="b-list-column" Width="300" Fill="true" Gap="4" Padding="0" VisibleBind="b-list">
+          <Column Id="b-list-column" Fill="true" Gap="4" Padding="0" VisibleBind="b-list">
             <Row Id="voice-browse-tabs" Gap="4" Padding="0">
-              <Widget Id="browse-definitions" Kind="input/button" HelpRef="us/roster/targets" TextKey="US.B.Targets" ActionBind="browse-definitions" SelectedBind="voice-definitions" Height="30" />
-              <Widget Id="browse-packs" Kind="input/button" HelpRef="us/roster/packs" TextKey="US.UI.Packs" ActionBind="browse-packs" SelectedBind="voice-packs" Height="30" />
+              <Widget Id="browse-definitions" Kind="input/button" HelpRef="us/roster/targets" TextKey="US.B.ByObject" ActionBind="browse-definitions" SelectedBind="voice-definitions" Height="30" />
+              <Widget Id="browse-packs" Kind="input/button" HelpRef="us/roster/packs" TextKey="US.B.ByPack" ActionBind="browse-packs" SelectedBind="voice-packs" Height="30" />
               <Widget Id="voice-filter-toggle" Kind="input/button" TextKey="US.UI.Filters" ActionBind="voice-filters" SelectedBind="voice-filters-open" Width="70" Height="30" HelpRef="us/roster/search" />
             </Row>
             <Widget Id="packs-keyword" Kind="input/text-field" HelpRef="us/filter-bar/keyword" Bind="b-query" PlaceholderKey="US.B.Search" Height="30" Live="true" />
@@ -130,7 +117,10 @@
             </Row>
           </Column>
           <Scroll Id="voice-detail-scroll" Fill="true" Gap="6" Padding="0" VisibleBind="b-sheet" CancelBind="voice-detail-cancel">
-            <Widget Id="voice-detail-back" Kind="input/button" TextKey="US.UI.BackToList" ActionBind="voice-back" VisibleBind="voice-compact-back" Width="160" MaxWidth="160" AlignX="Left" Height="30" />
+            <Overlay Id="voice-detail-return" VisibleBind="voice-compact-back" Width="160" AlignX="Left" Padding="4">
+              <Widget Id="voice-detail-back" Kind="input/button" ActionBind="voice-back" Chrome="none" Height="MatchContent" />
+              <Widget Id="voice-detail-back-label" Kind="text/wrapped" Bind="b-list-return" />
+            </Overlay>
             <Widget Id="b-no-sheet" Kind="text/wrapped" TextKey="US.B.ChooseTarget" VisibleBind="b-no-sheet" />
             <Column Id="b-target-sheet" MaxWidth="660" Gap="6" Padding="0" VisibleBind="b-target-sheet">
               <Widget Id="b-target-title" Kind="text/wrapped" Bind="b-target-title" Scheme="us-roster-title" />
@@ -150,7 +140,7 @@
             <Column Id="b-pack-sheet" MaxWidth="660" Gap="6" Padding="0" VisibleBind="b-pack-sheet">
               <Widget Id="b-pack-title" Kind="text/wrapped" Bind="b-pack-title" Scheme="us-roster-title" />
               <Widget Id="b-pack-meta" Kind="text/wrapped" Bind="b-pack-meta" Scheme="us-roster-meta" Emphasis="Muted" />
-              <Widget Id="b-pack-sheet-query" Kind="input/text-field" Bind="b-pack-sheet-query" PlaceholderKey="US.B.SearchTargets" Height="30" Live="true" />
+              <Widget Id="b-pack-sheet-query" Kind="input/text-field" VisibleBind="b-pack-target-search" Bind="b-pack-sheet-query" PlaceholderKey="US.B.SearchTargets" Height="30" Live="true" />
               <Repeat Id="b-pack-targets" Items="b-pack-target-keys" Template="b-pack-target-row" Gap="6" Padding="0" />
               <Row Id="b-sheet-pages" Gap="4" Padding="0" VisibleBind="b-sheet-has-pages">
                 <Widget Id="b-sheet-prev" Kind="input/button" TextKey="US.UI.Previous" ActionBind="b-sheet-prev" Width="90" Height="30" />
@@ -164,6 +154,10 @@
             </Row>
             <Widget Id="b-path" Kind="text/wrapped" Bind="b-path" MaxWidth="660" VisibleBind="b-target-details" Scheme="us-roster-meta" Emphasis="Muted" />
           </Scroll>
+        </Row>
+        <Row Id="home-output-status" Gap="8" Padding="0" VisibleBind="b-control">
+          <Widget Id="voice-summary" Kind="text/wrapped" Bind="b-summary" Emphasis="Muted" Scheme="us-roster-meta" />
+          <Widget Id="home-output-link" Kind="input/button" TextKey="US.UI.Nav.Output" ActionBind="go-page" PayloadBind="go-Output-payload" Width="Auto" Height="30" />
         </Row>
       </Column>
       <Column Id="page-Behavior-scroll" MaxWidth="660" Fill="true" Gap="6" Padding="0" VisibleBind="page-Behavior" CancelBind="cancel-tuning-context">
@@ -186,10 +180,12 @@
         <Widget Id="b-preset-result" Kind="text/wrapped" Bind="b-preset-result" />
       </Scroll>
       <Scroll Id="page-Output-scroll" MaxWidth="660" Fill="true" Gap="8" Padding="0" VisibleBind="page-Output">
-        <Row Id="output-volume-row" Gap="8" Padding="0">
-          <Widget Id="output-volume-title" Kind="text/wrapped" TextKey="US.Section.OutputLevel" HelpRef="us/global-volume/slider" />
-          <Widget Id="output-volume-slider" Kind="input/slider" Bind="global-volume" Min="0" Max="1" Height="30" HelpRef="us/global-volume/slider" />
+        <Widget Id="mode-row" Kind="us/mode-row" Bind="mode" />
+        <Row Id="global-volume-top" Gap="6" Padding="0">
+          <Widget Id="global-volume-caption" Kind="text/wrapped" TextKey="US.Section.OutputLevel" HelpRef="us/global-volume/slider" />
+          <Widget Id="global-volume-number" Kind="input/number-field" Bind="global-volume-percent" Min="0" Max="100" Format="0" Width="64" Height="30" Live="true" HelpRef="us/global-volume/number" />
         </Row>
+        <Widget Id="global-volume-slider" Kind="input/slider" Bind="global-volume" Min="0" Max="1" Height="30" HelpRef="us/global-volume/slider" />
         <Column Id="output-context" Gap="6" Padding="0">
           <Widget Id="output-context-label" Kind="text/wrapped" Bind="edit-domain-context" />
           <Widget Id="output-context-link" Kind="input/button" TextKey="US.UI.OutputContext" ActionBind="go-page" PayloadBind="go-Behavior-payload" Height="30" Width="Auto" AlignX="Left" />
@@ -447,38 +443,36 @@
       <Widget Id="b-roster-tier" Kind="text/wrapped" Bind="tier" VisibleBind="tier-first" Scheme="us-roster-meta" Emphasis="Muted" />
       <Overlay Id="b-roster-plate" Padding="4">
         <Widget Id="b-roster-surface" Kind="us/selection-surface" Bind="selected" Height="MatchContent" Hover="true" />
-        <Row Id="b-roster-line" Gap="4" Padding="0">
-          <Column Id="b-roster-lead" Width="36" Gap="0" Padding="0">
-            <Widget Id="b-roster-switch" Kind="input/checkbox" Appearance="switch" Bind="enabled" SelectedBind="enabled" Width="36" Height="30" VisibleBind="has-switch" />
-            <Widget Id="b-roster-badge" Kind="text/wrapped" Bind="badge" VisibleBind="no-switch" />
-          </Column>
-          <Column Id="b-roster-text" Gap="1" Padding="0">
-            <Overlay Id="b-roster-hit-area" Padding="0">
-              <Widget Id="b-roster-hit" Kind="input/button" Chrome="none" Height="MatchContent" ActionBind="choose" PayloadBind="payload" />
-              <Column Id="b-roster-words" Gap="1" Padding="0">
-                <Widget Id="b-roster-name" Kind="text/wrapped" Bind="title" />
-                <Widget Id="b-roster-meta" Kind="text/wrapped" Bind="meta" Scheme="us-roster-meta" Emphasis="Muted" />
-              </Column>
-            </Overlay>
-            <Widget Id="b-roster-fold" Kind="input/button" TextKey="US.B.XenoFold" ActionBind="fold" PayloadBind="payload" VisibleBind="has-children" Height="30" />
-          </Column>
+        <Row Id="b-roster-line" Gap="6" Padding="0">
+          <Widget Id="b-roster-fold" Kind="input/button" Text="±" ActionBind="fold" PayloadBind="payload" SelectedBind="expanded" VisibleBind="has-children" Width="32" Height="30" HelpRef="us/roster/targets" />
+          <Overlay Id="b-roster-hit-area" Padding="0">
+            <Widget Id="b-roster-hit" Kind="input/button" Chrome="none" Height="MatchContent" ActionBind="choose" PayloadBind="payload" />
+            <Column Id="b-roster-words" Gap="1" Padding="0">
+              <Widget Id="b-roster-name" Kind="text/wrapped" Bind="title" />
+              <Widget Id="b-roster-meta" Kind="text/wrapped" Bind="meta" Scheme="us-roster-meta" Emphasis="Muted" />
+            </Column>
+          </Overlay>
+          <Widget Id="b-roster-switch-state" Width="42" VisibleBind="has-switch" Kind="text/wrapped" Bind="switch-state" Scheme="us-roster-meta" />
+          <Widget Id="b-roster-switch" VisibleBind="has-switch" Kind="input/checkbox" Appearance="switch" Bind="enabled" SelectedBind="enabled" Width="36" Height="30" />
+          <Widget Id="b-roster-badge" Kind="text/wrapped" Bind="badge" Width="82" VisibleBind="no-switch" />
         </Row>
       </Overlay>
     </Column>
-    <Overlay Id="b-pack-row" Padding="4">
-      <Widget Id="b-pack-surface" Kind="us/selection-surface" Bind="selected" Height="MatchContent" Hover="true" />
-      <Column Id="b-pack-content" Gap="2" Padding="0">
-        <Widget Id="b-pack-name" Kind="text/wrapped" Bind="title" HelpRef="us/pack-cards/card" />
-        <Row Id="b-pack-content-line" Gap="6" Padding="0">
-          <Widget Id="b-pack-contents" Kind="input/button" TextKey="US.B.ViewTargets" ActionBind="view" PayloadBind="payload" Width="100" Height="30" HelpRef="us/pack-cards/expand" />
+    <Column Id="b-pack-row" Gap="0" Padding="0">
+      <Overlay Id="b-pack-header" Padding="6" VisibleBind="header">
+        <Widget Id="b-pack-surface" Kind="us/selection-surface" Bind="selected" Height="MatchContent" Hover="true" />
+        <Widget Id="b-pack-contents" Kind="input/button" Chrome="none" Height="MatchContent" ActionBind="view" PayloadBind="payload" HelpRef="us/pack-cards/expand" />
+        <Column Id="b-pack-content" Gap="2" Padding="0">
+          <Widget Id="b-pack-name" Kind="text/wrapped" Bind="title" HelpRef="us/pack-cards/card" />
           <Widget Id="b-pack-row-meta" Kind="text/wrapped" Bind="meta" Scheme="us-roster-meta" Emphasis="Muted" />
-        </Row>
-        <Row Id="b-pack-single" Gap="6" Padding="0" VisibleBind="has-single">
-          <Widget Id="b-pack-single-switch" Kind="input/checkbox" Appearance="switch" Bind="enabled" SelectedBind="enabled" Width="36" Height="30" HelpRef="us/pack-cards/enable" />
-          <Widget Id="b-pack-single-title" Kind="text/wrapped" Bind="single-title" />
-        </Row>
-      </Column>
-    </Overlay>
+        </Column>
+      </Overlay>
+      <Row Id="b-pack-inline" Padding="4" Gap="2" VisibleBind="inline">
+        <Widget Id="b-pack-inline-title" Kind="text/wrapped" Bind="title" />
+        <Widget Id="b-pack-inline-state" Width="42" VisibleBind="editable" Kind="text/wrapped" Bind="switch-state" Scheme="us-roster-meta" />
+        <Widget Id="b-pack-inline-switch" VisibleBind="editable" Kind="input/checkbox" Appearance="switch" Bind="enabled" SelectedBind="enabled" Width="36" Height="30" HelpRef="us/pack-cards/enable" />
+      </Row>
+    </Column>
     <Column Id="b-target-pack-row" Gap="2" Padding="0">
       <Row Id="b-target-pack-top" Gap="6" Padding="0">
         <Widget Id="b-target-pack-switch" Kind="input/checkbox" Appearance="switch" Bind="enabled" SelectedBind="enabled" Width="36" Height="30" VisibleBind="editable" />
@@ -489,8 +483,9 @@
     </Column>
     <Column Id="b-pack-target-row" Gap="2" Padding="0">
       <Row Id="b-pack-target-top" Gap="6" Padding="0">
-        <Widget Id="b-pack-target-switch" Kind="input/checkbox" Appearance="switch" Bind="enabled" SelectedBind="enabled" Width="36" Height="30" VisibleBind="editable" HelpRef="us/pack-cards/enable" />
         <Widget Id="b-pack-target-name" Kind="text/wrapped" Bind="title" />
+        <Widget Id="b-pack-target-state" Width="42" VisibleBind="editable" Kind="text/wrapped" Bind="switch-state" Scheme="us-roster-meta" />
+        <Widget Id="b-pack-target-switch" VisibleBind="editable" Kind="input/checkbox" Appearance="switch" Bind="enabled" SelectedBind="enabled" Width="36" Height="30" HelpRef="us/pack-cards/enable" />
       </Row>
       <Widget Id="b-pack-target-status" Kind="text/wrapped" Bind="status" VisibleBind="has-status" Scheme="us-roster-meta" Emphasis="Muted" />
       <Widget Id="b-pack-target-edit" Kind="input/button" TextKey="US.B.EditTarget" ActionBind="choose" PayloadBind="payload" VisibleBind="editable" Width="Auto" Height="30" HelpRef="us/pack-cards/row" />

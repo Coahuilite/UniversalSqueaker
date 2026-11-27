@@ -53,6 +53,10 @@ public static partial class UsKernelSettingsHost
             row.Domain.IsDormant ? T("Dormant") : "", row.Domain.IsTargetUnavailable && !row.Loose ? T("Unavailable") : "",
             row.Domain.HasCanonicalConflict ? T("Conflict") : "", !row.Legal && !row.Loose ? T("NoLegalDomain") : "",
             row.Domain.OrphanCount > 0 ? T("Orphan") + " " + row.Domain.OrphanCount : "" }.Where(x => x != ""));
+        string DomainTitle(UsRosterTarget row) => row.Loose ? T("XenoKind") + " · " + row.Label
+            : row.Xeno == "" ? T("RaceKind") + " · " + row.Label
+            : "　" + T("XenoKind") + " · " + row.Label + " (" + (row.RaceIdentity?.Label ?? row.Race) + ")";
+        string SwitchState(bool enabled) => T(enabled ? "SwitchOn" : "SwitchOff");
         string Supply(UsRosterTarget row) => row.Domain.Packs.Count == 1 ? row.Domain.Packs[0].Label
             : row.Domain.Packs.Count == 0 ? T("NoPack") : row.SelectedCount + "/" + row.Domain.Packs.Count + " " + T("PacksOn");
         bool Ambiguous(UsRosterTarget row) => row.Domain.HasCanonicalConflict
@@ -172,15 +176,19 @@ public static partial class UsKernelSettingsHost
         writes.Command("b-tuning", () => Go(s.LastTuningPage));
         writes.Command("b-system", () => Go(s.LastSystemPage));
         b.BindReadOnly<bool>("b-list", () => s.RosterIsWide || !s.DetailOpen);
-        b.BindReadOnly<bool>("b-sheet", () => s.RosterIsWide || s.DetailOpen);
+        b.BindReadOnly<bool>("b-sheet", () => s.DetailOpen);
         b.BindReadOnly<bool>("b-control", () => s.RosterIsWide || !s.DetailOpen);
         b.BindReadOnly<float>("b-list-width", () => s.WideLayout ? s.RosterListWidth : 0);
         b.BindReadOnly<bool>("b-target-sheet", () => s.BrowseDefinitions && Current() != null);
         b.BindReadOnly<bool>("b-pack-sheet", () => !s.BrowseDefinitions && Pack(s.SelectedPackKey).HasValue);
         b.BindReadOnly<bool>("b-no-sheet", () => s.BrowseDefinitions ? Current() == null : !Pack(s.SelectedPackKey).HasValue);
+        b.BindReadOnly<string>("b-list-return", () => T(s.BrowseDefinitions || s.PackArrivalFromDirectory ? "BackToObjects" : "BackToPacks"));
         b.BindReadOnly<bool>("b-no-results", () => s.BrowseDefinitions ? Targets(false).Count == 0 : Packs(false).Count == 0);
         b.BindReadOnly<bool>("b-packs-empty", () => !s.BrowseDefinitions && source.BuildView().PackNoPacks);
-        b.BindReadOnly<string>("b-summary", () => { source.BuildView(); return s.PackSelected + "/" + s.PackTotal + " " + T("PacksOn") + " · " + s.OrphanSelectionCount + " " + T("Missing") + " · " + t.Translate("US.Kernel." + PolicyStatus(source)); });
+        b.BindReadOnly<string>("b-summary", () => { var view = source.BuildView(); return s.PackSelected + "/" + s.PackTotal + " " + T("PacksOn")
+            + " · " + s.OrphanSelectionCount + " " + T("Missing") + " · " + t.Translate("US.Kernel." + PolicyStatus(source))
+            + " · " + T("Routing") + ": " + t.Translate("US.Tuning.Mode." + view.Mode)
+            + (view.Mode == SqueakVoicePackMode.Disabled ? " · " + T("DisabledSelectionNote") : ""); });
         writes.Value<string>("b-query", () => Browse().Query, value => { Browse().Query = value; Browse().Page = 0; Bump(); });
         writes.Value<string>("b-range", () => Browse().Group.ToString(), value => { if (Enum.TryParse(value, out UsBoardBrowsePolicy.BoardGroup g)) { Browse().Group = g; Browse().Page = 0; Bump(); } });
         b.BindChoices<string>("b-ranges", () => new[] { UsBoardBrowsePolicy.BoardGroup.PlayerRaces, UsBoardBrowsePolicy.BoardGroup.Races,
@@ -247,7 +255,9 @@ public static partial class UsKernelSettingsHost
                 string id = row.Key, key = RosterKey(id); UsRosterTarget? Row() => Target(id);
                 if (registered.Add("row:" + key))
                 {
-                    Read("b-roster-keys", key, "title", () => Row()?.Label ?? id);
+                    Read("b-roster-keys", key, "title", () => Row() is UsRosterTarget r ? DomainTitle(r) : id);
+                    Read("b-roster-keys", key, "switch-state", () => SwitchState(Row()?.Domain.Packs.FirstOrDefault().IsSelected == true));
+                    Read("b-roster-keys", key, "expanded", () => Row() is UsRosterTarget r && s.RosterExpanded.Contains(r.Race));
                     Read("b-roster-keys", key, "meta", () => Row() is UsRosterTarget r ? string.Join(" · ", new[] {
                         Supply(r), State(r), Ambiguous(r) ? Identity(r) : "", Kept(r) ? T("Kept") : "" }.Where(x => x != "")) : "");
                     Read("b-roster-keys", key, "selected", () => s.HighlightedTarget == id);
@@ -266,25 +276,75 @@ public static partial class UsKernelSettingsHost
                 return key;
             }).ToArray();
         });
-        b.BindReadOnly<IReadOnlyList<string>>("b-pack-keys", () => Packs(true).Select(pack => {
-            string id = pack.Key, key = RosterKey(id);
-            if (registered.Add("pack:" + key))
+        // FL09 Repeat templates do not nest. Materialize a pack header followed by its short-pack
+        // targets in one ordered, keyed list. Paging still counts packs, never the projected rows.
+        UsRosterTarget? ExactPackTarget(string pk, PackCardDomainRowView domain)
+        {
+            string target = domain.RaceDefName + (domain.TargetDefName == "" ? "" : "|" + domain.TargetDefName);
+            return Pack(pk) is PackCardView pack && pack.Rows.Any(d => d.Scope == domain.Scope
+                && d.RaceDefName == domain.RaceDefName && d.TargetDefName == domain.TargetDefName)
+                && Target(target) is UsRosterTarget row && row.Domain.Scope == domain.Scope
+                && row.Domain.Packs.Any(p => p.Key == pk) ? row : null;
+        }
+        bool Selected(UsRosterTarget? row, string pk) => row?.Domain.Packs.Any(p => p.Key == pk && p.IsSelected) == true;
+        void Toggle(UsRosterTarget? row, string pk, bool value)
+        {
+            if (row?.Editable != true) return;
+            source.ToggleVoicePack(row.Domain.Scope, row.Race, row.Xeno, pk, value);
+            Bump();
+        }
+        string PackTargetKey(string pk, PackCardDomainRowView domain) => RosterKey(pk + "\n" + domain.RaceDefName
+            + (domain.TargetDefName == "" ? "" : "|" + domain.TargetDefName));
+        void BindTargetValues(string family, string key, string pk, Func<UsRosterTarget?> row)
+        {
+            Read(family, key, "status", () => row() is UsRosterTarget r ? State(r) : T("Unavailable"));
+            Read(family, key, "has-status", () => row() is not UsRosterTarget r || State(r) != "");
+            Read(family, key, "editable", () => row()?.Editable == true);
+            Read(family, key, "switch-state", () => SwitchState(Selected(row(), pk)));
+            writes.ItemValue<bool>(family, key, "enabled", () => Selected(row(), pk), value => Toggle(row(), pk, value));
+        }
+        string PackTargetTitle(UsRosterTarget? row, PackCardDomainRowView domain) => row is UsRosterTarget r
+            ? DomainTitle(r) + (Ambiguous(r) ? " · " + Identity(r) : "")
+            : (domain.Scope == SqueakVoicePackScope.Race ? T("RaceKind") : T("XenoKind")) + " · " + domain.DisplayName
+                + " (" + domain.RaceDefName + (domain.TargetDefName == "" ? "" : "|" + domain.TargetDefName) + ")";
+        string BindDirectoryPackRow(string pk, PackCardDomainRowView? domain)
+        {
+            const string family = "b-pack-keys";
+            bool header = !domain.HasValue;
+            string key = header ? RosterKey(pk) : PackTargetKey(pk, domain!.Value);
+            UsRosterTarget? Row() => domain.HasValue && s.Page == "Voices" && !s.BrowseDefinitions
+                && (s.RosterIsWide || !s.DetailOpen) && Packs(true).Any(p => p.Key == pk && p.Rows.Count <= 2)
+                ? ExactPackTarget(pk, domain.Value) : null;
+            if (registered.Add(family + ":" + key))
             {
-                Read("b-pack-keys", key, "title", () => Pack(id)?.Label ?? id);
-                Read("b-pack-keys", key, "meta", () => Pack(id) is PackCardView p ? p.ModName + " · " + p.Author + " · " + p.Rows.Count + " " + T("Targets")
+                Read(family, key, "header", () => header);
+                Read(family, key, "inline", () => !header);
+                Read(family, key, "title", () => header ? Pack(pk)?.Label ?? pk : "　" + PackTargetTitle(Row(), domain!.Value)
+                    + (Row() is UsRosterTarget r ? (State(r) == "" ? "" : "\n" + State(r)) : "\n" + T("Unavailable")));
+                Read(family, key, "meta", () => Pack(pk) is PackCardView p ? p.Author + " · " + p.ModName
+                    + (p.Rows.Count > 2 ? "\n" + string.Format(T("ViewTargetCount"), p.Rows.Count) : "")
                     + (s.RosterPackCoverage == "enabled" && !p.AnyDomainEnabled ? " · " + T("Kept") : "") : "");
-                Read("b-pack-keys", key, "selected", () => s.SelectedPackKey == id);
-                Read("b-pack-keys", key, "payload", () => id);
-                UsRosterTarget? SingleTarget() => Pack(id) is PackCardView p && p.Rows.Count == 1
-                    ? source.BuildView().Roster.FirstOrDefault(r => r.Race == p.Rows[0].RaceDefName && r.Xeno == p.Rows[0].TargetDefName) : null;
-                Read("b-pack-keys", key, "has-single", () => SingleTarget()?.Editable == true);
-                Read("b-pack-keys", key, "single-title", () => SingleTarget()?.Label ?? "");
-                writes.ItemValue<bool>("b-pack-keys", key, "enabled", () => SingleTarget()?.Domain.Packs.Any(p => p.Key == id && p.IsSelected) == true,
-                    value => { var r = SingleTarget(); if (r?.Editable == true) { source.ToggleVoicePack(r.Domain.Scope, r.Race, r.Xeno, id, value); Bump(); } });
-                writes.ItemAction<string>("b-pack-keys", key, "view", _ => { if (s.SelectedPackKey != id) { s.PackSheetPage = 0; s.PackSheetQuery = ""; } s.SelectedPackKey = id; s.DetailOpen = true; Bump(); });
+                Read(family, key, "selected", () => s.SelectedPackKey == pk);
+                Read(family, key, "payload", () => pk);
+                BindTargetValues(family, key, pk, Row);
+                writes.ItemAction<string>(family, key, "view", _ => {
+                    if (!header || !Packs(true).Any(p => p.Key == pk)) return;
+                    if (s.SelectedPackKey != pk) { s.PackSheetPage = 0; s.PackSheetQuery = ""; }
+                    s.SelectedPackKey = pk; s.DetailOpen = true; Bump();
+                });
             }
             return key;
-        }).ToArray());
+        }
+        b.BindReadOnly<IReadOnlyList<string>>("b-pack-keys", () => {
+            var keys = new List<string>();
+            foreach (var pack in Packs(true))
+            {
+                keys.Add(BindDirectoryPackRow(pack.Key, null));
+                if (pack.Rows.Count <= 2)
+                    foreach (var domain in pack.Rows) keys.Add(BindDirectoryPackRow(pack.Key, domain));
+            }
+            return keys;
+        });
         b.BindReadOnly<string>("b-target-title", () => Current()?.Label ?? "");
         b.BindReadOnly<string>("b-target-layer", () => Current() is UsRosterTarget r ? r.Loose ? T("ReadOnlyTarget")
             : r.Xeno == "" ? T("RaceDomain") : T("XenoDomain") + " · " + (r.RaceIdentity?.Label ?? r.Race) + " / " + r.Label : "");
@@ -351,29 +411,25 @@ public static partial class UsKernelSettingsHost
         writes.Value<string>("b-pack-sheet-query", () => s.PackSheetQuery, value => { s.PackSheetQuery = value; s.PackSheetPage = 0; Bump(); });
         IReadOnlyList<PackCardDomainRowView> PackTargets(bool paged)
         {
-            var rows = (Pack(s.SelectedPackKey)?.Rows ?? Array.Empty<PackCardDomainRowView>()).Where(r => UsBrowseListView.Contains(r.DisplayName + " " + r.RaceDefName + " " + r.TargetDefName, s.PackSheetQuery)).ToArray();
+            var all = Pack(s.SelectedPackKey)?.Rows ?? Array.Empty<PackCardDomainRowView>();
+            var rows = all.Where(r => all.Count <= 2 || UsBrowseListView.Contains(r.DisplayName + " " + r.RaceDefName + " " + r.TargetDefName, s.PackSheetQuery)).ToArray();
             return paged ? UsBrowseListView.Slice(rows, s.PackSheetPage, 10, out _, out _) : rows;
         }
         writes.Command("b-sheet-prev", () => { s.PackSheetPage = Math.Max(0, s.PackSheetPage - 1); Bump(); });
         writes.Command("b-sheet-next", () => { s.PackSheetPage = Math.Min(Math.Max(0, (PackTargets(false).Count - 1) / 10), s.PackSheetPage + 1); Bump(); });
         b.BindReadOnly<string>("b-sheet-count", () => PackTargets(false).Count + " · " + T("Page") + " " + (s.PackSheetPage + 1) + "/" + Math.Max(1, (PackTargets(false).Count + 9) / 10));
         b.BindReadOnly<bool>("b-sheet-has-pages", () => PackTargets(false).Count > 10);
-        b.BindReadOnly<IReadOnlyList<string>>("b-pack-target-keys", () => PackTargets(true).Select(d => {
-            string pk = s.SelectedPackKey, target = d.RaceDefName + (d.TargetDefName == "" ? "" : "|" + d.TargetDefName), key = RosterKey(pk + "\n" + target);
-            UsRosterTarget? Row() => s.SelectedPackKey == pk && Target(target) is UsRosterTarget row
-                && row.Domain.Packs.Any(p => p.Key == pk) ? row : null;
-            if (registered.Add("pt:" + key))
+        b.BindReadOnly<bool>("b-pack-target-search", () => Pack(s.SelectedPackKey) is PackCardView p && p.Rows.Count > 2);
+        b.BindReadOnly<IReadOnlyList<string>>("b-pack-target-keys", () => PackTargets(true).Select(domain => {
+            const string family = "b-pack-target-keys";
+            string pk = s.SelectedPackKey, key = PackTargetKey(pk, domain);
+            UsRosterTarget? Row() => s.SelectedPackKey == pk ? ExactPackTarget(pk, domain) : null;
+            if (registered.Add(family + ":" + key))
             {
-                Read("b-pack-target-keys", key, "title", () => Row() is UsRosterTarget r
-                    ? TuningContextLabel(source.BuildView().Roster, t, r.Xeno == "" ? 1 : 2, r.Race, r.Xeno) : target);
-                Read("b-pack-target-keys", key, "status", () => Row() is UsRosterTarget r ? State(r) : T("Unavailable"));
-                Read("b-pack-target-keys", key, "has-status", () => Row() is not UsRosterTarget r || State(r) != "");
-                Read("b-pack-target-keys", key, "editable", () => Row()?.Editable == true);
-                Read("b-pack-target-keys", key, "readonly", () => Row()?.Editable != true);
-                Read("b-pack-target-keys", key, "payload", () => target);
-                writes.ItemValue<bool>("b-pack-target-keys", key, "enabled", () => Row()?.Domain.Packs.Any(p => p.Key == pk && p.IsSelected) == true,
-                    value => { var row = Row(); if (row?.Editable == true) { source.ToggleVoicePack(row.Domain.Scope, row.Race, row.Xeno, pk, value); Bump(); } });
-                writes.ItemAction<string>("b-pack-target-keys", key, "choose", _ => EditBehavior(Row()));
+                Read(family, key, "title", () => PackTargetTitle(Row(), domain));
+                Read(family, key, "payload", () => domain.RaceDefName + (domain.TargetDefName == "" ? "" : "|" + domain.TargetDefName));
+                BindTargetValues(family, key, pk, Row);
+                writes.ItemAction<string>(family, key, "choose", _ => EditBehavior(Row()));
             }
             return key;
         }).ToArray());

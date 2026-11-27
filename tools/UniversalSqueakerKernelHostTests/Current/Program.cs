@@ -236,7 +236,7 @@ internal static partial class Program
                     // Same help-open scenario, now the WO IMP-2 current-page follow entry.
                     // A prior real field hover cannot choose the page-help destination.
                     if (destination == "Voices")
-                        page.Draw(view, EventType.Repaint, WindowRect(page, view, "global-volume-slider").Center);
+                        page.Draw(view, EventType.Repaint, WindowRect(page, view, "packs-keyword").Center);
                     Press(page, view, "topic-link");
                 }
                 page.Draw(view);
@@ -318,6 +318,7 @@ internal static partial class Program
     {
         var source = new RecordingSettingsSource { RichData = true, IncludeRosterPackCatalog = true };
         using var page = new Page(UsKernelSettingsHost.Create(source, Metrics));
+        page.Host.Bindings.Invoke("go-page", "Output");
         page.Draw(View);
         var field = page.Host.ElementProperties("global-volume-slider");
         var parent = page.Host.ElementProperties("page-root");
@@ -332,6 +333,8 @@ internal static partial class Program
         Check(metrics["RowHeight"].Value == 56, "remove reveals current ancestor");
         parent.Metric("RowHeight").Remove(); page.Draw(View);
         Check(metrics["RowHeight"].Value == original, "remove restores declaration geometry");
+        page.Host.Bindings.Invoke("go-home");
+        page.Draw(View);
         CurrentRosterEditing(page, source);
         SupportedSearchTextEditing();
     }
