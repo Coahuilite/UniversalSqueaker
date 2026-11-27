@@ -209,6 +209,8 @@ US SHALL 将已采用 FL 合同中由原 editor／native owner 提供的 draft�
 
 纯准备 SHALL 只消费明确映射的不可变表示及合法的当前 UI／环境事实，不回普通 getter 补数据。不可变 choices SHALL 使用与 value 区分的独立 snapshot 只读通道，二者允许同 key；相应 root／item 的 choices、caption／help 和顺序均由完整来源覆盖。即时资格、当前模型读回、请求与原普通 Choices／Get 的含义不改，未映射的旧读仍按原条件执行。
 
+The FL0.9 behavior choice feeds SHALL share `UiImmutableChoices<T>` between the ordinary binding and retained snapshot channels. Fixed field/timing vectors reuse their current captions; scope vectors additionally use the canonical action support and source vectors use the exact domain, immutable source directory publication and current inherit/rejection captions. These are presentation caches only: `Editable()`, current domain checks, live selected values, request membership validation and persistence remain on their original paths. A foreign mutable choice list is frozen once when captured; the immutable list does not confer immutability on arbitrary payloads.
+
 每个所需 native callback SHALL 仍完成原 ID 次序、资格、编辑、按键、读回、帮助、capture、scroll/hit 等操作；新准备／重排不得重放业务请求。IMGUI 后端在必要 Repaint 仍提交当前内容；只有有效裁剪为空，或已证明全部实际绘制范围被裁掉（含强制裁剪将其裁尽）时，才可延期该纯 Paint。layout rect 本身不证明自定义控件的实际绘制范围；越界绘制范围不确定时 SHALL 照常绘制。此条件不省输入／native IDs、编辑／帮助等原操作，也不延期几何所需的首次准备；没有 backend 能力就不能省实际提交。首次出现、重新展开、滚入、错误及变更后的第一合法呈现 SHALL 有完整当前状态和相符几何／命中，不延后到后续帧摊账。
 
 稀疏空白继承、显式 false／0、准确 domain、persist-first 结果、原非 Live 数值确认与已有 Live 立即发布、保存 debounce／反馈／失败与恢复 SHALL 保原 owner。确认／Live 的读回仍取原 owner 的当前采用值，不以旧展示快照或请求文本冒充 read-model。记录失败／未知环境时不能晋升完整成功凭据；新作用域失败沿 FL 采用的故障／完整同步路径，不以旧几何提供当前可操作命中。页面定义、widget／binding backing 或能力替换须重新确认资格，不能沿用旧来源凭据。关闭／替换使对应凭据失效并按原 owner 清理；关闭不重放提交或销毁业务数据。

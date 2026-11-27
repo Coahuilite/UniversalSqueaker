@@ -66,6 +66,7 @@ public sealed partial class UsKernelSettingsSource
         new BehaviorDomain("Pawn", "", state.TuningRaceDefName, state.TuningLayer == 2 ? state.TuningXenotypeDefName : "");
 
     private const string RejectedSourceChoice = "\0rejected-behavior-source";
+    private readonly UsBehaviorSourceChoiceCache sourceChoices = new(RejectedSourceChoice);
     private string? sourceXmlRead;
     private BehaviorDomain? sourceDomainRead;
     private BehaviorBinding sourceBindingRead = new();
@@ -96,14 +97,12 @@ public sealed partial class UsKernelSettingsSource
 
     public IReadOnlyList<UiChoice<string>> SourceChoices(IUiTranslation t)
     {
-        if (SourceDomain == null) return Array.Empty<UiChoice<string>>();
-        var choices = new List<UiChoice<string>> { new(t.Translate("US.UI.SourceInherit"), "") };
+        if (SourceDomain is not BehaviorDomain domain) return UsBehaviorChoices.Empty<string>();
+        string inherit = t.Translate("US.UI.SourceInherit");
+        string? rejected = null;
         if (!TryReadSource(out var binding, out _) || binding.RejectedTimingXml != "")
-            choices.Add(new UiChoice<string>(t.Translate("US.UI.SourceRejectedChoice")
-                + (binding.SourceId == "" ? "" : " · " + binding.SourceId), RejectedSourceChoice));
-        if (SourceDomain is BehaviorDomain domain)
-            choices.AddRange(SqueakerRuntime.BehaviorSources.Candidates(domain).Select(x => new UiChoice<string>(x.Id, x.Id)));
-        return choices;
+            rejected = t.Translate("US.UI.SourceRejectedChoice") + (binding.SourceId == "" ? "" : " · " + binding.SourceId);
+        return sourceChoices.Read(domain, SqueakerRuntime.BehaviorSources, inherit, rejected);
     }
 
     public void CommitSource(string sourceId)

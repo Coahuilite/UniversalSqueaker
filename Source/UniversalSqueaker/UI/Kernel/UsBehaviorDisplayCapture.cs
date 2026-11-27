@@ -165,8 +165,8 @@ internal sealed class UsBehaviorDisplayCapture
             pendingIncluded = active();
             if (!pendingIncluded) return included;
             var next = read();
-            bool changed = value == null || !value.SequenceEqual(next);
-            pending = changed ? Array.AsReadOnly(next.ToArray()) : value;
+            bool changed = value == null || !ReferenceEquals(value, next) && !value.SequenceEqual(next);
+            pending = changed ? UsBehaviorChoices.Freeze(next) : value;
             return !included || changed;
         }
         public void Write(UiRegionValues values) { if (pendingIncluded) values.Choices(key, pending!); }

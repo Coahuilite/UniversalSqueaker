@@ -176,6 +176,50 @@ public static partial class UsKernelSettingsHost
             : field == "volume" || field == "pitch" ? "US.B.FieldGroup.Output"
             : field == "talking" || field == "age" || field == "mood" ? "US.B.FieldGroup.Responses" : "US.B.FieldGroup.Opportunity";
 
+        // Share only authored option vectors, never their eligibility or selected values. Compare
+        // actual captions so independent translators keep their original live text semantics too.
+        IReadOnlyList<UiChoice<string>>? fieldOptions = null, timingOptions = null;
+        (string Inherit, string Yes, string No) fieldCaptions = ("", "", "");
+        (string Interaction, string Simulation) timingCaptions = ("", "");
+        IReadOnlyList<UiChoice<string>> FieldOptions()
+        {
+            var captions = (Inherit: T("FieldInherit"), Yes: t.Translate("US.UI.Yes"), No: t.Translate("US.UI.No"));
+            if (fieldOptions != null && fieldCaptions == captions) return fieldOptions;
+            fieldOptions = UsBehaviorChoices.Freeze(new[] {
+                new UiChoice<string>(captions.Inherit, ""), new UiChoice<string>(captions.Yes, "True"), new UiChoice<string>(captions.No, "False") });
+            fieldCaptions = captions;
+            return fieldOptions;
+        }
+        IReadOnlyList<UiChoice<string>> TimingOptions()
+        {
+            var captions = (Interaction: t.Translate("US.UI.IntervalInteraction"), Simulation: t.Translate("US.UI.IntervalSimulation"));
+            if (timingOptions != null && timingCaptions == captions) return timingOptions;
+            timingOptions = UsBehaviorChoices.Freeze(new[] {
+                new UiChoice<string>(captions.Interaction, "Interaction"), new UiChoice<string>(captions.Simulation, "Simulation") });
+            timingCaptions = captions;
+            return timingOptions;
+        }
+        var scopeOptions = new Dictionary<string, ((ActionScopeSupport Support, string Auto, string Off, string? Any, string? Command) Captions,
+            IReadOnlyList<UiChoice<BehaviorScope?>> Choices)>(StringComparer.Ordinal);
+        IReadOnlyList<UiChoice<BehaviorScope?>> ScopeOptions(string action)
+        {
+            var supported = Kernel.BuiltInActionKeys.Contains(action) ? BuiltInPawnContracts.SupportedScopes(action)
+                : ActionScopeSupport.AnyOccurrence | ActionScopeSupport.ActiveCommand;
+            bool any = (supported & ActionScopeSupport.AnyOccurrence) != 0;
+            bool command = (supported & ActionScopeSupport.ActiveCommand) != 0;
+            var captions = (Support: supported, Auto: t.Translate("US.Tuning.Auto"), Off: t.Translate("US.Tuning.Scope.Off"),
+                Any: any ? t.Translate(ActionScopeRules.ScopeLabelKey(action, BehaviorScope.AnyOccurrence)) : null,
+                Command: command ? t.Translate(ActionScopeRules.ScopeLabelKey(action, BehaviorScope.ActiveCommand)) : null);
+            if (scopeOptions.TryGetValue(action, out var prior) && prior.Captions == captions) return prior.Choices;
+            var options = new List<UiChoice<BehaviorScope?>> {
+                new(captions.Auto, null), new(captions.Off, BehaviorScope.Disabled) };
+            if (any) options.Add(new UiChoice<BehaviorScope?>(captions.Any!, BehaviorScope.AnyOccurrence));
+            if (command) options.Add(new UiChoice<BehaviorScope?>(captions.Command!, BehaviorScope.ActiveCommand));
+            var frozen = UsBehaviorChoices.Freeze(options);
+            scopeOptions[action] = (captions, frozen);
+            return frozen;
+        }
+
         // One flat Repeat: header, advanced fields, contributions, then restores for each action.
         // Hidden entries stay in this ordered set. No nested Repeat or global-binding escape is used;
         // collapsing/reopening and exact-domain switches retain the same field node and draft.
@@ -270,15 +314,8 @@ public static partial class UsKernelSettingsHost
                 (field != "interval" || row.TimingKind == "Simulation") && (field != "interaction-seconds" || row.TimingKind == "Interaction");
             IReadOnlyList<UiChoice<BehaviorScope?>> Choices()
             {
-                if (!Editable()) return Array.Empty<UiChoice<BehaviorScope?>>();
-                var options = new List<UiChoice<BehaviorScope?>> {
-                    new(t.Translate("US.Tuning.Auto"), null), new(t.Translate("US.Tuning.Scope.Off"), BehaviorScope.Disabled) };
-                var supported = Kernel.BuiltInActionKeys.Contains(action) ? BuiltInPawnContracts.SupportedScopes(action)
-                    : ActionScopeSupport.AnyOccurrence | ActionScopeSupport.ActiveCommand;
-                foreach (var scope in new[] { BehaviorScope.AnyOccurrence, BehaviorScope.ActiveCommand })
-                    if ((supported & (scope == BehaviorScope.AnyOccurrence ? ActionScopeSupport.AnyOccurrence : ActionScopeSupport.ActiveCommand)) != 0)
-                        options.Add(new UiChoice<BehaviorScope?>(t.Translate(ActionScopeRules.ScopeLabelKey(action, scope)), scope));
-                return options;
+                if (!Editable()) return UsBehaviorChoices.Empty<BehaviorScope?>();
+                return ScopeOptions(action);
             }
             Read<bool>("visible", () => header ? Current(row) : Expanded(row));
             Read<bool>("header", () => header);
@@ -328,7 +365,7 @@ public static partial class UsKernelSettingsHost
             }
             Read<bool>("source-visible", () => header && Expanded(row) && native != null);
             IReadOnlyList<UiChoice<string>> SourceChoices() => header && Expanded(row)
-                ? native?.SourceChoices(t) ?? Array.Empty<UiChoice<string>>() : Array.Empty<UiChoice<string>>();
+                ? native?.SourceChoices(t) ?? UsBehaviorChoices.Empty<string>() : UsBehaviorChoices.Empty<string>();
             // Keep the source explanation, but do not reserve an empty dropdown row for Pawn profile.
             Read<bool>("source-controls-visible", () => SourceChoices().Count != 0);
             Options<string>("source-options", SourceChoices);
@@ -342,8 +379,7 @@ public static partial class UsKernelSettingsHost
             Read<string>("source-topic", () => "us/behavior-source/selection");
             writes.ItemAction<string>("b-action-keys", key, "explain-source", Help);
             Read<bool>("timing-kind-choice", () => !Kernel.BuiltInActionKeys.Contains(action));
-            Options<string>("timing-kind-options", () => new[] {
-                new UiChoice<string>(t.Translate("US.UI.IntervalInteraction"), "Interaction"), new UiChoice<string>(t.Translate("US.UI.IntervalSimulation"), "Simulation") });
+            Options<string>("timing-kind-options", TimingOptions);
             display?.Value<string>("timing-kind", () => row.TimingKind, () => header && Expanded(row));
             writes.ItemValue<string>("b-action-keys", key, "timing-kind", () => row.TimingKind, value => {
                 if (header && (value == "Interaction" || value == "Simulation"))
@@ -367,8 +403,7 @@ public static partial class UsKernelSettingsHost
                 Read<bool>("field-is-" + k, () => field != "" && (k == "parameter" ? field.StartsWith("parameter:", StringComparison.Ordinal)
                     : k == "boolean" ? field is "enabled" or "talking" or "age" or "mood" || field.StartsWith("response:", StringComparison.Ordinal) || field.StartsWith("participation:", StringComparison.Ordinal) : field == k));
             }
-            Options<string>("field-options", () => new[] {
-                new UiChoice<string>(T("FieldInherit"), ""), new UiChoice<string>(t.Translate("US.UI.Yes"), "True"), new UiChoice<string>(t.Translate("US.UI.No"), "False") });
+            Options<string>("field-options", FieldOptions);
             display?.Value<string>("field-value", () => field == "" ? "" : native?.ReadActionField(field, action, race, child) ?? "", FieldVisible);
             writes.ItemValue<string>("b-action-keys", key, "field-value", () => field == "" ? "" : native?.ReadActionField(field, action, race, child) ?? "", value => {
                 if (field == "" || native == null) return;

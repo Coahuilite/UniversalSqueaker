@@ -236,17 +236,17 @@ public sealed class UsOfflineBehaviorSource : IUsBehaviorPageSource, IUsBehavior
             .Distinct(StringComparer.Ordinal).OrderBy(key => key, StringComparer.Ordinal).ToArray());
     }
     private const string RejectedSourceChoice = "\0rejected-behavior-source";
+    private readonly UsBehaviorSourceChoiceCache sourceChoices = new(RejectedSourceChoice);
     public string SelectedSource => Domain is BehaviorDomain domain
         ? sources.Read(domain).RejectedTimingXml != "" ? RejectedSourceChoice : sources.Read(domain).SourceId : "";
     public IReadOnlyList<UiChoice<string>> SourceChoices(IUiTranslation t)
     {
-        if (Domain is not BehaviorDomain domain) return Array.Empty<UiChoice<string>>();
-        var choices = new List<UiChoice<string>> { new(t.Translate("US.UI.SourceInherit"), "") };
+        if (Domain is not BehaviorDomain domain) return UsBehaviorChoices.Empty<string>();
+        string inherit = t.Translate("US.UI.SourceInherit");
         var binding = sources.Read(domain);
-        if (binding.RejectedTimingXml != "") choices.Add(new UiChoice<string>(t.Translate("US.UI.SourceRejectedChoice")
-            + (binding.SourceId == "" ? "" : " · " + binding.SourceId), RejectedSourceChoice));
-        choices.AddRange(definitions.BehaviorSources.Candidates(domain).Select(source => new UiChoice<string>(source.Id, source.Id)));
-        return choices;
+        string? rejected = binding.RejectedTimingXml != "" ? t.Translate("US.UI.SourceRejectedChoice")
+            + (binding.SourceId == "" ? "" : " · " + binding.SourceId) : null;
+        return sourceChoices.Read(domain, definitions.BehaviorSources, inherit, rejected);
     }
     public void CommitSource(string sourceId)
     {
