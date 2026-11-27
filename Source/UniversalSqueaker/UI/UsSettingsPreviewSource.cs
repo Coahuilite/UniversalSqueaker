@@ -51,8 +51,9 @@ public sealed class UsSettingsPreviewSource : IUsKernelSettingsSource, IUsSettin
             bool enabled = selected.Contains(child);
             var pack = new VoicePackRowView(SamplePack, "Sanguophage Voice Pack", "TestMod", "AuthorA", "def.sang", "full", "sang", enabled);
             var domain = new VoicePackDomainView(scope, Human.DefName, child, label, "Core", SqueakVoicePackDomainState.Available,
-                false, false, false, enabled ? 1 : 0, 1, 0, enabled ? new[] { SamplePack } : Array.Empty<string>(), new[] { pack });
-            return new UsRosterTarget(Human.DefName, child, label, "core", "Core", Human, domain);
+                false, false, false, enabled ? 1 : 0, 1, 0, enabled ? new[] { SamplePack } : Array.Empty<string>(), new[] { pack }, Human.Label);
+            string rosterLabel = child == "" ? label : label + " (" + Human.Label + ")";
+            return new UsRosterTarget(Human.DefName, child, rosterLabel, "core", "Core", Human, domain);
         }
         var emptyDomain = new VoicePackDomainView(SqueakVoicePackScope.Race, OtherRace.DefName, "", OtherRace.Label,
             OtherRace.SourcePackageName, SqueakVoicePackDomainState.Available, false, false, false, 0, 0, 0,

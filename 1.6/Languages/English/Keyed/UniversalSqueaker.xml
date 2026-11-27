@@ -874,6 +874,7 @@ Observed {3} · retained {2}/64 · overwritten {4} · capture failures {5}</US.D
   <US.B.EditTarget>Edit this target</US.B.EditTarget>
   <US.B.SearchTargets>Filter this pack's targets…</US.B.SearchTargets>
   <US.B.XenoFold>Show / hide xenotype domains</US.B.XenoFold>
+  <US.B.XenoFold.Marker>▶</US.B.XenoFold.Marker>
   <US.B.NoTarget>No working target</US.B.NoTarget>
   <US.B.Exact>Exact xenotype regular</US.B.Exact>
   <US.B.RaceRegular>Same-race regular</US.B.RaceRegular>

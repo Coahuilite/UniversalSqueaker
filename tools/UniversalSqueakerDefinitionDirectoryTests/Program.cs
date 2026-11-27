@@ -626,8 +626,11 @@ internal static class NarrowXenoGeometryTests
         // Preserve the old A/B geometry and paint obligation on the actual legal parent/child
         // domain. A taller viewport keeps both states free of the scrollbar's width change;
         // the actual 760x524 narrow case below still exercises scrolling and native input.
-        VerifyFoldGeometry(host, source, settings, new UiLayoutPoint(narrow.X, 960f),
-            longXeno.label + " (" + human.label + ")");
+        // The adopted roster renders a localized domain kind and the raw fixture identity.
+        // Keep the independent fixture expectation for the model as well as the complete drawn title.
+        string childLabel = longXeno.label + " (" + human.label + ")";
+        string childTitle = "　" + (string)"US.B.XenoKind".Translate() + " · " + childLabel;
+        VerifyFoldGeometry(host, source, settings, new UiLayoutPoint(narrow.X, 960f), childLabel, childTitle);
         // The geometry obligation ends collapsed. Open through the real fold again for the
         // existing 760x524 title/enable and dormant round trip.
         if (!DefinitionDirectoryFrame.Press(host, narrow, "b-roster-fold#" + DefinitionDirectoryFrame.RowKey("Human"))
@@ -642,6 +645,7 @@ internal static class NarrowXenoGeometryTests
         string titleId = "b-roster-name#" + key;
         string metaId = "b-roster-meta#" + key;
         string enableId = "b-roster-switch#" + key;
+        string stateId = "b-roster-switch-state#" + key;
         host.Session.SetScrollTarget(rowId);
 
         // Record actual text paint; resolve the switch and its text from the arranged node IDs.
@@ -652,23 +656,25 @@ internal static class NarrowXenoGeometryTests
         DefinitionDirectoryFrame.Draw(host, narrow);
 
         bool foundTitle = DefinitionDirectoryFrame.TryWindowRect(host, narrow, titleId, out UiLayoutRect title)
-            && labelTexts.Any(s => s.StartsWith("Extremely", StringComparison.Ordinal));
+            && labelTexts.Contains(childTitle);
 
         Program.Check(foundTitle, "the long xenotype title is drawn on the narrow page");
         bool foundEnable = DefinitionDirectoryFrame.TryWindowRect(host, narrow, enableId, out UiLayoutRect enable);
 
         Program.Check(foundEnable, "the unique quick-enable button is drawn for the x_long row");
-        // The approved roster now puts the control to the LEFT of the text. Preserve the
-        // same non-intrusion tolerance against its real window-space rectangle.
-        Program.Check(foundTitle && foundEnable && title.X >= enable.XMax - 0.5f,
-            "narrow geometry: the long title starts after the action column (title x " + title.X.ToString("F1")
-                + " vs enable xMax " + enable.XMax.ToString("F1") + ") - no intrusion into the clickable band");
+        // The adopted UI-02 puts the status and switch on the RIGHT. The entire action
+        // column starts at the actual status caption, not just the clickable switch.
+        bool foundState = DefinitionDirectoryFrame.TryWindowRect(host, narrow, stateId, out UiLayoutRect status);
+        bool actionColumn = foundState && foundEnable && status.XMax <= enable.X + 0.5f;
+        Program.Check(foundTitle && actionColumn && title.XMax <= status.X + 0.5f,
+            "narrow geometry: the whole long title ends before the action column (title xMax " + title.XMax.ToString("F1")
+                + " vs status x " + status.X.ToString("F1") + ", switch x " + enable.X.ToString("F1") + ") - no intrusion into the clickable band");
 
         // CO item 9: the current row's actual text must remain outside the switch column;
         // the source name itself is deliberately shown in the target's technical details.
         bool foundMeta = DefinitionDirectoryFrame.TryWindowRect(host, narrow, metaId, out UiLayoutRect meta);
         string metaText = host.Bindings.Get<string>(UsWriteBindings.ItemKey("b-roster-keys", key, "meta"));
-        bool metaClear = foundMeta && labelTexts.Contains(metaText) && foundEnable && meta.X >= enable.XMax - 0.5f;
+        bool metaClear = foundMeta && labelTexts.Contains(metaText) && actionColumn && meta.XMax <= status.X + 0.5f;
         // Source DISPLAY (PM item 3): the exact target's REAL source must be drawn, not merely searchable.
         bool showsName = DefinitionDirectoryFrame.DrawSourceDetails(host, source, narrow, "Ratkin", "Ratkin Race Pack");
         Program.Check(showsName, "the race target SHOWS the real package name in the recorded details draw (display, not only search)");
@@ -677,8 +683,8 @@ internal static class NarrowXenoGeometryTests
         Program.Check(showsXenoSource,
             "the xeno target carries its OWN source caption (Biotech) in the recorded details draw - not borrowed from a race row");
         Program.Check(metaClear,
-            "narrow geometry: the painted xeno row metadata stays outside the action column (meta x "
-                + meta.X.ToString("F1") + " vs enable xMax " + enable.XMax.ToString("F1") + ")");
+            "narrow geometry: the painted xeno row metadata stays outside the action column (meta xMax "
+                + meta.XMax.ToString("F1") + " vs status x " + status.X.ToString("F1") + ")");
         // Return through the real compact detail Back before testing the dormant/enable leg.
         if (source.ViewState.DetailOpen && !DefinitionDirectoryFrame.Press(host, narrow, "voice-detail-back"))
             throw new InvalidOperationException("The target details could not return to the roster.");
@@ -754,7 +760,7 @@ internal static class NarrowXenoGeometryTests
     }
 
     private static void VerifyFoldGeometry(UiHost host, UsKernelSettingsSource source, GameSettings settings,
-        UiLayoutPoint size, string expectedTitle)
+        UiLayoutPoint size, string expectedLabel, string expectedTitle)
     {
         const string parent = "Human", child = "Human|x_long", following = "Wild_boar";
         string Row(string identity) => "b-roster-row#" + DefinitionDirectoryFrame.RowKey(identity);
@@ -818,7 +824,7 @@ internal static class NarrowXenoGeometryTests
                 && expanded.Rows.Select(row => row.Key).SequenceEqual(openKeys)
                 && childRow != null && childRow.Race == parent && childRow.Xeno == "x_long" && !childRow.Loose && childRow.Editable
                 && childRow.Domain.Scope == SqueakVoicePackScope.Xenotype && childRow.Domain.RaceDefName == parent
-                && childRow.Domain.TargetDefName == "x_long" && childRow.Label == expectedTitle,
+                && childRow.Domain.TargetDefName == "x_long" && childRow.Label == expectedLabel,
             "one real Human fold inserts exactly its legal named Xenotype row, immediately before the same following race");
 
         bool shut = DefinitionDirectoryFrame.Press(host, size, fold);

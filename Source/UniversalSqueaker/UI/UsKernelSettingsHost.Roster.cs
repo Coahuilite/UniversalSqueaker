@@ -55,7 +55,9 @@ public static partial class UsKernelSettingsHost
             row.Domain.OrphanCount > 0 ? T("Orphan") + " " + row.Domain.OrphanCount : "" }.Where(x => x != ""));
         string DomainTitle(UsRosterTarget row) => row.Loose ? T("XenoKind") + " · " + row.Label
             : row.Xeno == "" ? T("RaceKind") + " · " + row.Label
-            : "　" + T("XenoKind") + " · " + row.Label + " (" + (row.RaceIdentity?.Label ?? row.Race) + ")";
+            // The roster label already includes its parent on the real projection. Use the
+            // separate domain name and parent identity, so the title names each exactly once.
+            : "　" + T("XenoKind") + " · " + row.Domain.DisplayName + " (" + (row.RaceIdentity?.Label ?? row.Domain.RaceDisplay) + ")";
         string SwitchState(bool enabled) => T(enabled ? "SwitchOn" : "SwitchOff");
         string Supply(UsRosterTarget row) => row.Domain.Packs.Count == 1 ? row.Domain.Packs[0].Label
             : row.Domain.Packs.Count == 0 ? T("NoPack") : row.SelectedCount + "/" + row.Domain.Packs.Count + " " + T("PacksOn");

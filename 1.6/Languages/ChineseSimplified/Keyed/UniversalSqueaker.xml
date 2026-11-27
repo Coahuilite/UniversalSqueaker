@@ -866,6 +866,7 @@
   <US.B.EditTarget>编辑此目标</US.B.EditTarget>
   <US.B.SearchTargets>筛选此包的目标…</US.B.SearchTargets>
   <US.B.XenoFold>展开／收起异种域</US.B.XenoFold>
+  <US.B.XenoFold.Marker>▶</US.B.XenoFold.Marker>
   <US.B.NoTarget>尚无编辑目标</US.B.NoTarget>
   <US.B.Exact>准确异种常规供给</US.B.Exact>
   <US.B.RaceRegular>同种族常规供给</US.B.RaceRegular>

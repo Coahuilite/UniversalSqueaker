@@ -444,7 +444,7 @@
       <Overlay Id="b-roster-plate" Padding="4">
         <Widget Id="b-roster-surface" Kind="us/selection-surface" Bind="selected" Height="MatchContent" Hover="true" />
         <Row Id="b-roster-line" Gap="6" Padding="0">
-          <Widget Id="b-roster-fold" Kind="input/button" Text="±" ActionBind="fold" PayloadBind="payload" SelectedBind="expanded" VisibleBind="has-children" Width="32" Height="30" HelpRef="us/roster/targets" />
+          <Widget Id="b-roster-fold" Kind="input/button" TextKey="US.B.XenoFold.Marker" ActionBind="fold" PayloadBind="payload" SelectedBind="expanded" VisibleBind="has-children" Width="32" Height="30" HelpRef="us/roster/targets" />
           <Overlay Id="b-roster-hit-area" Padding="0">
             <Widget Id="b-roster-hit" Kind="input/button" Chrome="none" Height="MatchContent" ActionBind="choose" PayloadBind="payload" />
             <Column Id="b-roster-words" Gap="1" Padding="0">
