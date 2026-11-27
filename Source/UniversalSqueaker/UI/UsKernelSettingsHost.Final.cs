@@ -7,6 +7,34 @@ namespace UniversalSqueaker.UI;
 
 public static partial class UsKernelSettingsHost
 {
+    private const string FinalCancelScope = "page-Fallback-scroll";
+
+    // The selected table/entry is a business subject, not a focus on its Repeat row. Opening
+    // the sound picker hides that row; closing the picker hides its controls. FL correctly
+    // retires those interaction records. Keep the one always-visible fallback scope instead.
+    // A write can transfer to the already-arranged scope immediately; the ordinary page
+    // preparation acquires it on arrival or definition replacement, never on another page.
+    private static void SynchronizeFinalCancelSubject(UiHost host, VoicePacksPageState state, UiLayoutPoint? available = null)
+    {
+        if (state.Page != "Fallback")
+        {
+            if (host.Session.CancelTargetNode?.ElementId == FinalCancelScope)
+                host.Session.ClearCancelTarget();
+            return;
+        }
+
+        UiNode? scope = host.Session.GetNodeByElementId(FinalCancelScope);
+        if (scope?.IsArranged != true && available.HasValue)
+        {
+            host.MeasureAndArrange(available.Value);
+            scope = host.Session.GetNodeByElementId(FinalCancelScope);
+        }
+        if (scope?.IsArranged == true && !ReferenceEquals(host.Session.CancelTargetNode, scope))
+            host.Session.SetCancelTarget(scope);
+    }
+
+    private enum FinalReturnLayer { None, Entry, CompactDetail, Table, Candidate }
+
     private static void BindFinalSheet(IUsKernelSettingsSource source, UsWriteBindings writes, SessionRevisionBumper bumper, IUiTranslation t)
     {
         var b = writes.Bindings; var s = source.ViewState; var registered = new HashSet<string>(StringComparer.Ordinal);
@@ -18,21 +46,47 @@ public static partial class UsKernelSettingsHost
         b.BindReadOnly<bool>("b-final-creating", () => s.FallbackCreating);
         writes.Command("b-final-existing", () => { s.FallbackCreating = false; s.FallbackDetailOpen = false; bumper.Bump(); });
         writes.Command("b-final-new", () => { s.FallbackCreating = true; s.FallbackDetailOpen = false; bumper.Bump(); });
-        writes.Command("b-final-back", () => { s.FallbackDetailOpen = false; bumper.Bump(); });
-        writes.Command("b-final-cancel", () => {
-            // The creation lens hides the existing table's selection. Cancel its own visible
-            // detail/target rather than spending a press on that retained entry.
-            if (!s.FallbackCreating && s.FallbackSelectedEntryAction != "") VoicePacksPageModel.CancelFallbackTable(s, source.BuildView());
-            else if (!s.WideLayout && s.FallbackDetailOpen) s.FallbackDetailOpen = false;
-            else
+        // One visible return ladder serves both the page's CancelBind and the explicit
+        // Back/Close controls. The creation lens must not spend a press on a hidden old entry.
+        // In a compact list, a retained hidden entry belongs to the table that is released.
+        FinalReturnLayer ReturnLayer()
+        {
+            if (s.Page != "Fallback") return FinalReturnLayer.None;
+            if (!s.FallbackCreating && (s.WideLayout || s.FallbackDetailOpen)
+                && source.BuildView().FallbackSelectedRace != "" && s.FallbackSelectedEntryAction != "")
+                return FinalReturnLayer.Entry;
+            if (!s.WideLayout && s.FallbackDetailOpen) return FinalReturnLayer.CompactDetail;
+            if (s.FallbackCreating)
+                return s.PendingFallbackRace != "" || s.FallbackDetailOpen ? FinalReturnLayer.Candidate : FinalReturnLayer.None;
+            return source.BuildView().FallbackSelectedRace != "" || s.FallbackDetailOpen
+                ? FinalReturnLayer.Table : FinalReturnLayer.None;
+        }
+        void Return(FinalReturnLayer layer)
+        {
+            switch (layer)
             {
-                if (!s.FallbackCreating) VoicePacksPageModel.CancelFallbackTable(s, source.BuildView());
-                s.PendingFallbackRace = "";
-                s.FallbackDetailOpen = false;
+                case FinalReturnLayer.Entry:
+                    VoicePacksPageModel.CloseFallbackEntry(s);
+                    break;
+                case FinalReturnLayer.CompactDetail:
+                    s.FallbackDetailOpen = false;
+                    break;
+                case FinalReturnLayer.Table:
+                    VoicePacksPageModel.ReleaseFallbackTable(s, source.BuildView());
+                    s.FallbackDetailOpen = false;
+                    break;
+                case FinalReturnLayer.Candidate:
+                    s.PendingFallbackRace = "";
+                    s.FallbackDetailOpen = false;
+                    break;
+                default:
+                    return;
             }
             bumper.Bump();
-        }, () => !s.HelpPanelOpen && (s.FallbackDetailOpen || s.PendingFallbackRace != "" ||
-            !s.FallbackCreating && VoicePacksPageModel.CanCancelFallbackTable(s, source.BuildView())));
+        }
+        writes.Command("b-final-back", () => Return(ReturnLayer()));
+        writes.Command("b-final-cancel", () => Return(ReturnLayer()),
+            () => !s.HelpPanelOpen && ReturnLayer() != FinalReturnLayer.None);
         b.BindReadOnly<string>("b-final-title", () => s.FallbackCreating ? s.PendingFallbackRace : source.BuildView().FallbackSelectedRace);
         b.BindReadOnly<string>("b-final-status", () => {
             var view = source.BuildView(); string text = view.FallbackStatusKey == "" ? "" : t.Translate(view.FallbackStatusKey);
@@ -62,7 +116,7 @@ public static partial class UsKernelSettingsHost
             var entry = SelectedEntry();
             return JoinFields(entry.SoundDefName, EntryState(entry));
         });
-        writes.Command("b-final-close-sound", () => { source.SetFallbackSelection(null, ""); bumper.Bump(); });
+        writes.Command("b-final-close-sound", () => { if (ReturnLayer() == FinalReturnLayer.Entry) Return(FinalReturnLayer.Entry); });
         void WriteSound(string? sound)
         {
             string race = source.BuildView().FallbackSelectedRace, action = s.FallbackSelectedEntryAction;

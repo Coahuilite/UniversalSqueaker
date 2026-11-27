@@ -31,20 +31,30 @@ public static partial class VoicePacksPageModel
         return !state.FallbackTableCanceled && !string.IsNullOrEmpty(view.FallbackSelectedRace);
     }
 
-    /// <summary>One press, one step; state only.</summary>
+    /// <summary>Close only the selected entry, keeping its table and all business values.</summary>
+    public static void CloseFallbackEntry(VoicePacksPageState state)
+    {
+        if (state == null) return;
+        state.FallbackSelectedEntryAction = "";
+    }
+
+    /// <summary>Release the named, currently selected table without reselecting its first row.
+    /// A retained entry hidden by a compact/lens change belongs to the released table.</summary>
+    public static void ReleaseFallbackTable(VoicePacksPageState state, VoicePacksViewState view)
+    {
+        if (state == null || view == null || state.FallbackTableCanceled || string.IsNullOrEmpty(view.FallbackSelectedRace)) return;
+        CloseFallbackEntry(state);
+        state.FallbackTableCanceled = true;
+        state.FallbackSelectedRace = "";
+    }
+
+    /// <summary>One press, one step; state only. Retain the original entry point for older callers.</summary>
     public static void CancelFallbackTable(VoicePacksPageState state, VoicePacksViewState view)
     {
         if (state == null || view == null) return;
         if (!string.IsNullOrEmpty(state.FallbackSelectedEntryAction))
-        {
-            state.FallbackSelectedEntryAction = "";
-            return;
-        }
-
-        if (!state.FallbackTableCanceled && !string.IsNullOrEmpty(view.FallbackSelectedRace))
-        {
-            state.FallbackTableCanceled = true;
-            state.FallbackSelectedRace = "";
-        }
+            CloseFallbackEntry(state);
+        else
+            ReleaseFallbackTable(state, view);
     }
 }

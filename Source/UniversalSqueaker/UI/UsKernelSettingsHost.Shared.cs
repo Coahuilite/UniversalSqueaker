@@ -62,8 +62,11 @@ public static partial class UsKernelSettingsHost
         /// </summary>
         public void Bump()
         {
-            host?.Session.ClosePopup();
-            host?.Invalidate();
+            if (host == null) return;
+            host.Session.ClosePopup();
+            if (host.Bindings.TryGet("page-state", out VoicePacksPageState state))
+                SynchronizeFinalCancelSubject(host, state);
+            host.Invalidate();
         }
 
         /// <summary>

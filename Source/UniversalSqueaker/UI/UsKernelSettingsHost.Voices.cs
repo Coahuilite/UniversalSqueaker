@@ -85,6 +85,7 @@ public static partial class UsKernelSettingsHost
         float listWidth = Math.Max(300, Math.Min(400, (available.X - 24) * .4f));
         if (Math.Abs(state.RosterListWidth - listWidth) > .01f) { state.RosterListWidth = listWidth; host.Invalidate(); }
         PrepareHelpLayout(host, state, available, height => host.UpdateDefinition(PageDefinition(state.WideLayout, height, state.RosterIsWide, deferRoster)));
+        SynchronizeFinalCancelSubject(host, state, available);
     }
 
     private static void BindVoiceManagement(IUsKernelSettingsSource source, UsWriteBindings writes,
