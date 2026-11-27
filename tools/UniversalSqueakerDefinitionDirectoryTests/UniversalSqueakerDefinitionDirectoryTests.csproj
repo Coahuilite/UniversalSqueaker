@@ -9,8 +9,8 @@
            snapshot's five canonical sources and its bin/stubs/verse bytes are never written.
        (B) run the REAL production pair (UsKernelSettingsSource + UsKernelSettingsHost + UiHost
            from the product DLL and the read-only FL carrier) on that same extended runtime:
-           no-pack HAR/xenotype arrivals, the four xeno states, the mech-HAR order, band
-           geometry, zero persisted writes.
+           no-pack HAR/xenotype arrivals, the four xeno states, humanlike and All scope,
+           real parent/child roster fold geometry, zero persisted writes.
        Deliberately NO Krafs reference: the fixture code sets stub-backed def fields; the product
        DLL (compiled against the real 1.6.4871 reference) binds the same names at runtime - the
        exact mechanism the frozen host harness already uses. -->

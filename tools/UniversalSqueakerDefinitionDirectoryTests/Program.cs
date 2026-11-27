@@ -22,7 +22,7 @@ namespace UniversalSqueaker.DefinitionDirectoryTests;
 /// stubs unchanged + this task's definition model). Job B runs the REAL production pair -
 /// UsKernelSettingsSource + UsKernelSettingsHost + UiHost over the shipped Schema2 manifest -
 /// consuming exactly what the collector published: the no-pack HAR arrival, the four xenotype
-/// states, the mech-HAR order, the historical band geometry obligation, and zero persisted writes.
+/// states, current scope and exact row identity, parent/child fold geometry, and zero persisted writes.
 /// The fixtures are MODELS of the HAR shape (CO TEST-BOUNDARY), not a user's loaded mod list.
 /// </summary>
 internal static class Program
@@ -257,100 +257,56 @@ internal static class DirectoryHostSmokeTests
         var source = new UsKernelSettingsSource(settings);
         using UiHost host = UsKernelSettingsHost.Create(source, new Metrics());
 
-        host.Bindings.Invoke("set-tab", "Overview");
-        Arrange(host);
-        UsRaceBoardView view = View(host);
-        string[] visibleRaces = DefinitionDirectoryFrame.RosterRaceNames(host, source);
+        host.Bindings.Invoke("browse-definitions");
+        var rows = DefinitionDirectoryFrame.RosterRows(host, source, Arrange(host));
+        string[] visibleRaces = DefinitionDirectoryFrame.RaceNames(rows);
 
-        Program.Check(visibleRaces.SequenceEqual(new[] { "Ratkin", "RatkinWarrior", "Scyther", "Human", "thirdfolk" }),
-            "default Player races: HAR identities (incl. the MECH HAR) lead, vanilla humanlike next, "
-                + "other third-party humanlike after; corpse/animal/mech/entity absent (actual "
+        Program.Check(visibleRaces.SequenceEqual(new[] { "Ratkin", "RatkinWarrior", "Human", "thirdfolk" })
+                && rows.All(row => row.Race != "Scyther"),
+            "default Player races: precise humanlike scope with HAR first; mech-HAR remains outside the default (actual "
                 + string.Join(",", visibleRaces) + ")");
-        Program.Check(view.TotalRaces == 9 && visibleRaces.Length == 5,
-            "the count line separates the screen (5) from the full directory (9) (actual "
-                + visibleRaces.Length + "/" + view.TotalRaces + ")");
+        Program.Check(Full.Races.Count == 9 && visibleRaces.Length == 4,
+            "default scope matches 4 of 9 loaded race identities (actual "
+                + visibleRaces.Length + "/" + Full.Races.Count + ")");
 
-        // All group + xenotype band expanded: band sits AFTER the humanlike tier, BEFORE creatures.
-        source.ViewState.BoardGroup = UsBoardBrowsePolicy.BoardGroup.All;
-        source.ViewState.BoardXenoExpanded = true;
+        // All includes exactly the loaded race identities and the loose, unparented xenos.
         host.Bindings.Set("b-range", "All");
-        Arrange(host);
-        view = View(host);
-        visibleRaces = DefinitionDirectoryFrame.RosterRaceNames(host, source);
+        rows = DefinitionDirectoryFrame.RosterRows(host, source, Arrange(host));
+        visibleRaces = DefinitionDirectoryFrame.RaceNames(rows);
+        UsRosterTarget? scyther = rows.SingleOrDefault(row => row.Key == "Scyther");
         Program.Check(visibleRaces.Length == 9 && visibleRaces.OrderBy(x => x, StringComparer.Ordinal)
-                .SequenceEqual(Full.Races.Select(r => r.DefName).OrderBy(x => x, StringComparer.Ordinal)),
-            "All shows the whole directory (actual " + visibleRaces.Length + "/" + view.TotalRaces
+                .SequenceEqual(Full.Races.Select(r => r.DefName).OrderBy(x => x, StringComparer.Ordinal))
+                && scyther != null && scyther.RaceIdentity is { IsHar: true, IsMechanoid: true, Source: UsRaceSourceKind.ThirdParty }
+                && scyther.SourceId == "coahuilite.ratkin" && scyther.SourceName == "Ratkin Race Pack",
+            "All shows the whole directory including Scyther's exact HAR/mech and source identities (actual " + visibleRaces.Length + "/" + Full.Races.Count
                 + ": " + string.Join(",", visibleRaces) + ")");
-        Program.Check(view.Xenotypes.Count == 3 && view.XenotypeBandIndex == 5,
-            "expanded band lists every loaded xenotype and rides the humanlike segment (index 5, before creatures)");
-        // PM test-invariants item 1: the measure==draw proof uses TWO directories with the SAME
-        // race-row count, the SAME xenotype count and the SAME per-row heights - the only difference
-        // is where the band index lands. The height delta must then be EXACTLY one section line,
-        // and the real draw trace must show the section caption once more in the humanlike-adjacent
-        // layout than in the index-0 layout (the browse toggle carries the same textKey, so the
-        // proof counts occurrences, never mere presence).
-        float sectionLine = 18f + RowGapConst; // calibrated Tiny line advance + the row gap
-        var bandA = new UsDefinitionSnapshot(new[]
-        {
-            Identity("thirdfolk", "Third Folk", UsRaceSourceKind.ThirdParty, UsRaceLifeKind.Humanlike),
-            Identity("Human", "human", UsRaceSourceKind.Core, UsRaceLifeKind.Humanlike),
-        }, new[] { Xen("x_free", "Ashen", UsRaceSourceKind.Core), Xen("x_mod", "Mycel", UsRaceSourceKind.ThirdParty) });
-        var bandB = new UsDefinitionSnapshot(new[]
-        {
-            Identity("Wild_boar", "wild boar", UsRaceSourceKind.Core, UsRaceLifeKind.Animal),
-            Identity("Ghoul", "ghoul", UsRaceSourceKind.OfficialDlc, UsRaceLifeKind.AnomalyEntity),
-        }, new[] { Xen("x_free", "Ashen", UsRaceSourceKind.Core), Xen("x_mod", "Mycel", UsRaceSourceKind.ThirdParty) });
-
-        RaceDefinitionCatalog.Publish(bandA);
-        Bump(host);
-        view = View(host);
-        Program.Check(view.XenotypeBandIndex == 2 && view.Rows.Count == 2 && view.Xenotypes.Count == 2,
-            "band A (humanlike present): index 2, two race rows, two xenos (same chip profile as B)");
-        bool foundA = Arrange(host).RectById.TryGetValue("race-board-cards", out UiLayoutRect bandRectA);
-        float heightA = bandRectA.Height;
-        int traceA = CountDrawn(Verse.Widgets.LabelTexts, "US.Board.XenoDir", host);
-
-        RaceDefinitionCatalog.Publish(bandB);
-        Bump(host);
-        view = View(host);
-        Program.Check(view.XenotypeBandIndex == 0 && view.Rows.Count == 2 && view.Xenotypes.Count == 2,
-            "band B (no humanlike): index 0, SAME rows, SAME xenos");
-        bool foundB = Arrange(host).RectById.TryGetValue("race-board-cards", out UiLayoutRect bandRectB);
-        float heightB = bandRectB.Height;
-        int traceB = CountDrawn(Verse.Widgets.LabelTexts, "US.Board.XenoDir", host);
-
-        // A missing production node is a failed geometry obligation, not a zero-height band.
-        Program.Check(foundA && foundB && Mathf.Abs((heightA - heightB) - sectionLine) < 0.01f,
-            "exact title-height relation: A - B == one section line (A " + heightA.ToString("F1")
-                + ", B " + heightB.ToString("F1") + ", expected delta " + sectionLine.ToString("F1")
-                + ", actual band present A/B=" + foundA + "/" + foundB + ")");
-        Program.Check(traceA == traceB + 1,
-            "real draw trace: the section caption is DRAWN exactly once more in A than in B "
-                + "(A " + traceA + ", B " + traceB + ") - measure and draw agree");
-        RaceDefinitionCatalog.Publish(Full);
-        Bump(host);
+        var loose = rows.Where(row => row.Xeno != "").ToArray();
+        Program.Check(loose.Select(row => row.Xeno).OrderBy(x => x, StringComparer.Ordinal)
+                .SequenceEqual(new[] { "x_free", "x_mod", "x_orphan" })
+                && loose.All(row => row.Loose && row.Race == "" && !row.Editable),
+            "the actual roster shows every loaded xenotype without inventing a parent domain");
+        // PM's measure/draw obligation now uses a real parent fold in the existing narrow
+        // fixture, where the exact legal child is available. No historical board is instantiated.
 
         // No-pack HAR arrival through the REAL action chain: identity survives, zero writes.
-        RaceDefinitionCatalog.Publish(Full);
-        Bump(host);
         int selectionsBefore = settings.voicePackSelections.Count;
         SqueakVoicePackMode modeBefore = settings.voicePackMode;
         string swatchBefore = settings.uiSwatchId;
         float volumeBefore = settings.globalVolumeFactor;
 
-        host.Bindings.Invoke("race-board-open", "Ratkin");
-        UiLayoutSnapshot after = Arrange(host);
+        bool opened = DefinitionDirectoryFrame.Press(host, Page, "b-roster-hit#" + DefinitionDirectoryFrame.RowKey("Ratkin"));
         VoicePacksPageState st = source.ViewState;
-        Program.Check(st.RaceFilter == "Ratkin" && st.SelectedScope == SqueakVoicePackScope.Race
+        Program.Check(opened && st.HighlightedTarget == "Ratkin" && st.DetailOpen && st.SelectedScope == SqueakVoicePackScope.Race
                 && st.SelectedRaceDefName == "Ratkin",
-            "the arrival names the exact no-pack HAR race (filter + selected identity)");
+            "real roster hit opens the exact no-pack HAR race and selects its own domain");
         VoicePackDomainView? selected = host.Bindings.Get<VoicePackDomainView?>("selected-domain");
         Program.Check(selected != null && selected.Value.RaceDefName == "Ratkin"
-                && selected.Value.CandidateCount == 0 && selected.Value.State == SqueakVoicePackDomainState.Available,
+                && selected.Value.CandidateCount == 0 && selected.Value.State == SqueakVoicePackDomainState.Available
+                && host.Bindings.Get<bool>("b-target-no-packs"),
             "ResolveSelectedDomain answers the REAL empty state for the arrived race - no first-domain fallback");
-        after = Arrange(host);
+        Arrange(host);
         selected = host.Bindings.Get<VoicePackDomainView?>("selected-domain");
-        Program.Check(selected != null && selected.Value.RaceDefName == "Ratkin",
+        Program.Check(selected != null && selected.Value.RaceDefName == "Ratkin" && st.HighlightedTarget == "Ratkin",
             "identity does not drift across a second BuildView/arrange");
         Program.Check(settings.voicePackSelections.Count == selectionsBefore
                 && settings.voicePackMode == modeBefore && settings.uiSwatchId == swatchBefore
@@ -380,29 +336,28 @@ internal static class DirectoryHostSmokeTests
         });
         string selectionsBeforeBrowse = SelectionsSnapshot(settings);
         SqueakVoicePackMode modeBeforeBrowse = settings.voicePackMode;
-        host.Bindings.Invoke("board-filter", "har");
-        Bump(host);
-        view = View(host);
-        Program.Check(view.Rows.Count == 3 && view.Rows[0].Identity.IsHar,
-            "the HAR chip narrows to framework identity across life kinds (mech HAR included)");
-        host.Bindings.Invoke("board-filter", "har"); // toggle off
-        host.Bindings.Set("board-search", "coahuilite");
-        Bump(host);
-        view = View(host);
-        Program.Check(view.Rows.Count == 3, "source search by package id finds the HAR family");
-        host.Bindings.Set("board-search", "");
-        Bump(host);
+        host.Bindings.Set("b-range", "HarHumanlike");
+        var har = DefinitionDirectoryFrame.RosterRows(host, source, Arrange(host));
+        Program.Check(DefinitionDirectoryFrame.RaceNames(har).SequenceEqual(new[] { "Ratkin", "RatkinWarrior" })
+                && har.All(row => row.RaceIdentity is { IsHar: true, IsHumanlike: true, IsHuman: false }),
+            "the real HAR-humanlike scope preserves framework identity without admitting other life kinds");
+        host.Bindings.Set("b-range", "All");
+        host.Bindings.Set("b-query", "coahuilite");
+        var searched = DefinitionDirectoryFrame.RosterRows(host, source, Arrange(host));
+        Program.Check(DefinitionDirectoryFrame.RaceNames(searched).SequenceEqual(new[] { "Ratkin", "RatkinWarrior", "Scyther" }),
+            "All plus source search by package id finds the exact HAR family including Scyther");
+        host.Bindings.Set("b-query", "");
         Program.Check(SelectionsSnapshot(settings) == selectionsBeforeBrowse
                 && settings.voicePackMode == modeBeforeBrowse,
             "browse controls wrote nothing persisted: the SEEDED selection's identity and full key list survive");
 
-        // The xeno directory row's own arrival (race-board-xeno-open): exact target, honest empty.
+        // A loose xeno's actual click retains its own target identity without inventing Human.
         string snapXenoOpen = SelectionsSnapshot(settings);
-        host.Bindings.Invoke("race-board-xeno-open", "x_mod");
-        Arrange(host);
-        selected = host.Bindings.Get<VoicePackDomainView?>("selected-domain");
-        Program.Check(st.XenotypeFilter == "x_mod" && selected != null
-                && selected.Value.TargetDefName == "x_mod" && selected.Value.CandidateCount == 0,
+        var xeno = DefinitionDirectoryFrame.RosterRows(host, source, Arrange(host)).Single(row => row.Xeno == "x_mod" && row.Loose);
+        bool xenoOpened = DefinitionDirectoryFrame.Press(host, Page, "b-roster-hit#" + DefinitionDirectoryFrame.RowKey(xeno.Key));
+        Program.Check(xenoOpened && st.HighlightedTarget == xeno.Key && st.DetailOpen && xeno.Loose && !xeno.Editable
+                && xeno.Domain.TargetDefName == "x_mod" && xeno.Domain.RaceDefName == "" && xeno.Domain.CandidateCount == 0
+                && host.Bindings.Get<bool>("b-target-no-packs"),
             "a no-pack mod xenotype arrives with its exact target identity and a real empty state");
         Program.Check(SelectionsSnapshot(settings) == snapXenoOpen,
             "the xeno arrival wrote nothing persisted (content-identical selection set)");
@@ -414,15 +369,13 @@ internal static class DirectoryHostSmokeTests
         host.Dispose();
         var source2 = new UsKernelSettingsSource(settings);
         using UiHost host2 = UsKernelSettingsHost.Create(source2, new Metrics());
-        host2.Bindings.Invoke("set-tab", "Overview");
-        source2.ViewState.BoardGroup = UsBoardBrowsePolicy.BoardGroup.All;
+        host2.Bindings.Invoke("browse-definitions");
         host2.Bindings.Set("b-range", "All");
-        DefinitionDirectoryFrame.Arrange(host2, Page);
         Program.Check(ReferenceEquals(RaceDefinitionCatalog.Current, Full),
             "reopen reuses the SAME published snapshot instance (no re-collection on window lifecycle)");
-        UsRaceBoardView view2 = host2.Bindings.Get<UsRaceBoardView>("race-board-view");
-        string[] reopenedRaces = DefinitionDirectoryFrame.RosterRaceNames(host2, source2);
-        Program.Check(view2.TotalRaces == 9 && reopenedRaces.Length == 9 && reopenedRaces[0] == "Ratkin"
+        var reopened = DefinitionDirectoryFrame.RosterRows(host2, source2, DefinitionDirectoryFrame.Arrange(host2, Page));
+        string[] reopenedRaces = DefinitionDirectoryFrame.RaceNames(reopened);
+        Program.Check(Full.Races.Count == 9 && reopenedRaces.Length == 9 && reopenedRaces[0] == "Ratkin"
                 && reopenedRaces.SequenceEqual(visibleRaces),
             "the reopened host projects the identical directory through the real pipeline");
         bool reopenedDrew = DefinitionDirectoryFrame.DrawSourceDetails(host2, source2, Page, "Ratkin", "Ratkin Race Pack");
@@ -449,7 +402,9 @@ internal static class DirectoryHostSmokeTests
         st.SelectedRaceDefName = savedKeys != null ? "Human" : "";
         st.SelectedTargetName = target;
         st.DomainSelectionCanceled = false;
-        Bump(host);
+        // Domain state is deliberately separate from the visible roster: read the exact
+        // selection contract with an explicit revision invalidation, not a retired board toggle.
+        host.Invalidate();
         VoicePackDomainView? selected = host.Bindings.Get<VoicePackDomainView?>("selected-domain");
         Program.Check(selected != null && selected.Value.TargetDefName == target
                 && selected.Value.State == want,
@@ -487,48 +442,10 @@ internal static class DirectoryHostSmokeTests
 
     private static UsDefinitionSnapshot Full = UsDefinitionSnapshot.Empty;
 
-    private const float RowGapConst = 2f; // UsRaceBoardWidget.RowGap
-
-    private static UsRaceIdentity Identity(string def, string label, UsRaceSourceKind source,
-        UsRaceLifeKind life, bool har = false)
-        => new UsRaceIdentity(def, label, source,
-            har ? "coahuilite.ratkin" : "Ludeon.RimWorld", har ? "Ratkin Race Pack" : "Core", har, life,
-            ThingDefOf.Human != null && ReferenceEquals(DefDatabase<ThingDef>.GetNamedSilentFail(def), ThingDefOf.Human));
-
-    /// <summary>One real production draw pass, then count the recorded label occurrences of text.
-    /// Clears the recorder first so the count is THIS layout, not the session history.</summary>
-    private static int CountDrawn(System.Collections.IList recorder, string text, UiHost host)
-    {
-        recorder.Clear();
-        Verse.Widgets.LabelRects.Clear();
-        Verse.Widgets.LabelColors.Clear();
-        DefinitionDirectoryFrame.Draw(host, Page);
-        int n = 0;
-        foreach (object o in recorder)
-        {
-            if (o is string s && s == text) n++;
-        }
-
-        return n;
-    }
-
-    private static UsXenotypeIdentity Xen(string def, string label, UsRaceSourceKind source)
-        => new UsXenotypeIdentity(def, label, source, "ludeon.core", "Core");
-
-    private static UsRaceBoardView View(UiHost host) => host.Bindings.Get<UsRaceBoardView>("race-board-view");
-
     private static UiLayoutSnapshot Arrange(UiHost host)
     {
         DefinitionDirectoryFrame.Arrange(host, Page);
         return DefinitionDirectoryFrame.Arrange(host, Page);
-    }
-
-     /// <summary>Re-arms the session clock so the revision-cached view rebuilds after a direct
-    /// browse-state write (the same net-zero toggle the real band would produce twice).</summary>
-    private static void Bump(UiHost host)
-    {
-        host.Bindings.Invoke("board-xeno-toggle");
-        host.Bindings.Invoke("board-xeno-toggle");
     }
 
 }
@@ -540,17 +457,22 @@ internal static class DefinitionDirectoryFrame
     internal static string RowKey(string identity)
         => BitConverter.ToString(System.Text.Encoding.UTF8.GetBytes(identity)).Replace("-", "");
 
-    // The current production Repeat owns the actual list. The legacy RaceBoard remains a read
-    // model, but its paginated Rows are not the materialized roster shown in the shipped page.
-    internal static string[] RosterRaceNames(UiHost host, UsKernelSettingsSource source)
+    // The production Repeat owns what is laid out; join its bound payloads to the business
+    // identities only after verifying that the exact corresponding row is arranged.
+    internal static UsRosterTarget[] RosterRows(UiHost host, UsKernelSettingsSource source, UiLayoutSnapshot layout)
     {
         var rows = source.BuildView().Roster;
         return host.Bindings.Get<IReadOnlyList<string>>("b-roster-keys")
-            .Select(key => host.Bindings.Get<string>(UsWriteBindings.ItemKey("b-roster-keys", key, "payload")))
-            .Select(identity => rows.Single(row => row.Key == identity))
-            .Where(row => !row.Loose && row.Xeno == "")
-            .Select(row => row.Race).ToArray();
+            .Select(key => {
+                if (!layout.RectById.ContainsKey("b-roster-row#" + key))
+                    throw new InvalidOperationException("Missing arranged roster row " + key);
+                string identity = host.Bindings.Get<string>(UsWriteBindings.ItemKey("b-roster-keys", key, "payload"));
+                return rows.Single(row => row.Key == identity);
+            }).ToArray();
     }
+
+    internal static string[] RaceNames(IEnumerable<UsRosterTarget> rows)
+        => rows.Where(row => !row.Loose && row.Xeno == "").Select(row => row.Race).ToArray();
 
     internal static UiLayoutSnapshot Arrange(UiHost host, UiLayoutPoint size)
     {
@@ -645,8 +567,9 @@ internal static class NarrowXenoGeometryTests
         DefDatabase<ThingDef>.Add(human);
         DefDatabase<ThingDef>.Add(Fixtures.Pawn(new ThingDef(), "Wild_boar", "wild boar", ThingCategory.Pawn,
             typeof(Pawn), Fixtures.Animal(), Fixtures.CorePack()));
-        DefDatabase<XenotypeDef>.Add(new XenotypeDef { defName = "x_long",
-            label = "Extremely Long Xenotype Designation For Narrow Geometry", modContentPack = Fixtures.BiotechPack() });
+        var longXeno = new XenotypeDef { defName = "x_long",
+            label = "Extremely Long Xenotype Designation For Narrow Geometry", modContentPack = Fixtures.BiotechPack() };
+        DefDatabase<XenotypeDef>.Add(longXeno);
         ModsConfig.BiotechActive = true;
         RaceDefinitionCatalog.CollectAndPublish();
 
@@ -699,8 +622,17 @@ internal static class NarrowXenoGeometryTests
         using UiHost host = UsKernelSettingsHost.Create(source, new Metrics());
         var narrow = new UiLayoutPoint(760f, 524f);
         host.Bindings.Invoke("browse-definitions");
-        source.ViewState.RosterExpanded.Add("Human");
         host.Bindings.Set("b-range", "All");
+        // Preserve the old A/B geometry and paint obligation on the actual legal parent/child
+        // domain. A taller viewport keeps both states free of the scrollbar's width change;
+        // the actual 760x524 narrow case below still exercises scrolling and native input.
+        VerifyFoldGeometry(host, source, settings, new UiLayoutPoint(narrow.X, 960f),
+            longXeno.label + " (" + human.label + ")");
+        // The geometry obligation ends collapsed. Open through the real fold again for the
+        // existing 760x524 title/enable and dormant round trip.
+        if (!DefinitionDirectoryFrame.Press(host, narrow, "b-roster-fold#" + DefinitionDirectoryFrame.RowKey("Human"))
+            || !source.ViewState.RosterExpanded.Contains("Human"))
+            throw new InvalidOperationException("Human's real fold did not expand for the narrow input lane.");
         DefinitionDirectoryFrame.Arrange(host, narrow);
 
         // Locate the actual materialized control for this domain, never another equally wide
@@ -809,6 +741,114 @@ internal static class NarrowXenoGeometryTests
             "the ON press added its exact domain WITHOUT touching the old record's identity or keys");
         Program.Check(settings.voicePackMode == SqueakVoicePackMode.Fallback,
             "and the sound-source mode is untouched");
+    }
+
+    private sealed class FoldFrame
+    {
+        internal UsRosterTarget[] Rows = Array.Empty<UsRosterTarget>();
+        internal UiLayoutRect Parent, Following, Repeat, ScrollContent;
+        internal UiLayoutRect? Child;
+        internal UiNode ParentNode = null!, FollowingNode = null!;
+        internal bool Expanded, ChildTitleArranged;
+        internal int TitlePaints;
+    }
+
+    private static void VerifyFoldGeometry(UiHost host, UsKernelSettingsSource source, GameSettings settings,
+        UiLayoutPoint size, string expectedTitle)
+    {
+        const string parent = "Human", child = "Human|x_long", following = "Wild_boar";
+        string Row(string identity) => "b-roster-row#" + DefinitionDirectoryFrame.RowKey(identity);
+        string fold = "b-roster-fold#" + DefinitionDirectoryFrame.RowKey(parent);
+        string childKey = DefinitionDirectoryFrame.RowKey(child);
+        string[] closedKeys = { "Ratkin", parent, following };
+        string[] openKeys = { "Ratkin", parent, child, following };
+        bool Close(float a, float b) => Math.Abs(a - b) < 0.01f;
+        string Saved() => string.Join(";", settings.voicePackSelections.Select(r =>
+            r.scope + "|" + r.raceDefName + "|" + r.xenotypeDefName + "|" + string.Join(",", r.enabledPackKeys)));
+        IEnumerable<UiElementSpec> Declarations(UiElementSpec spec)
+        {
+            yield return spec;
+            foreach (var nested in spec.Children)
+                foreach (var one in Declarations(nested)) yield return one;
+        }
+        var repeat = host.Manifest.Roots.SelectMany(Declarations).Single(spec => spec.Id == "b-roster-rows");
+        if (!repeat.TryGetNumber("Gap", out float gap))
+            throw new InvalidOperationException("The actual roster Repeat has no declared row gap.");
+
+        FoldFrame Capture()
+        {
+            // Anchor the same list origin for each real repaint. Capture value rectangles
+            // now, rather than retain a view over engine-owned layout state across folds.
+            DefinitionDirectoryFrame.Arrange(host, size);
+            host.Session.ClearScrollTarget();
+            host.SetScrollPosition("voice-list-scroll", UiLayoutPoint.Zero);
+            Verse.Widgets.LabelTexts.Clear();
+            Verse.Widgets.LabelRects.Clear();
+            Verse.Widgets.LabelColors.Clear();
+            DefinitionDirectoryFrame.Draw(host, size);
+            var layout = DefinitionDirectoryFrame.Arrange(host, size);
+            bool arrangedChild = layout.RectById.TryGetValue(Row(child), out UiLayoutRect childRect);
+            return new FoldFrame {
+                Rows = DefinitionDirectoryFrame.RosterRows(host, source, layout),
+                Parent = layout.RectById[Row(parent)], Following = layout.RectById[Row(following)],
+                Repeat = layout.RectById["b-roster-rows"], ScrollContent = layout.ScrollContents["voice-list-scroll"],
+                Child = arrangedChild ? childRect : (UiLayoutRect?)null,
+                ParentNode = host.Session.GetNodeByElementId(Row(parent))!,
+                FollowingNode = host.Session.GetNodeByElementId(Row(following))!,
+                Expanded = source.ViewState.RosterExpanded.Contains(parent),
+                ChildTitleArranged = arrangedChild && layout.RectById.ContainsKey("b-roster-name#" + childKey)
+                    && host.Bindings.Get<string>(UsWriteBindings.ItemKey("b-roster-keys", childKey, "title")) == expectedTitle,
+                TitlePaints = Verse.Widgets.LabelTexts.Count(text => text == expectedTitle)
+            };
+        }
+
+        string saved = Saved();
+        SqueakVoicePackMode mode = settings.voicePackMode;
+        string swatch = settings.uiSwatchId;
+        float volume = settings.globalVolumeFactor;
+        FoldFrame closed = Capture();
+        Program.Check(!closed.Expanded && !closed.Child.HasValue && !closed.ChildTitleArranged
+                && closed.Rows.Select(row => row.Key).SequenceEqual(closedKeys),
+            "collapsed real roster has exactly Ratkin/Human/Wild_boar and no invented child row");
+
+        bool opened = DefinitionDirectoryFrame.Press(host, size, fold);
+        FoldFrame expanded = Capture();
+        var childRow = expanded.Rows.SingleOrDefault(row => row.Key == child);
+        Program.Check(opened && expanded.Expanded && expanded.Child.HasValue && expanded.ChildTitleArranged
+                && expanded.Rows.Select(row => row.Key).SequenceEqual(openKeys)
+                && childRow != null && childRow.Race == parent && childRow.Xeno == "x_long" && !childRow.Loose && childRow.Editable
+                && childRow.Domain.Scope == SqueakVoicePackScope.Xenotype && childRow.Domain.RaceDefName == parent
+                && childRow.Domain.TargetDefName == "x_long" && childRow.Label == expectedTitle,
+            "one real Human fold inserts exactly its legal named Xenotype row, immediately before the same following race");
+
+        bool shut = DefinitionDirectoryFrame.Press(host, size, fold);
+        FoldFrame restored = Capture();
+        UiLayoutRect inserted = expanded.Child.GetValueOrDefault();
+        float delta = inserted.Height + gap;
+        float followingDelta = expanded.Following.Y - closed.Following.Y;
+        float repeatDelta = expanded.Repeat.Height - closed.Repeat.Height;
+        float contentDelta = expanded.ScrollContent.Height - closed.ScrollContent.Height;
+        Program.Check(opened && shut && expanded.Child.HasValue && inserted.Height > 0f
+                && Close(closed.Parent.Width, expanded.Parent.Width) && Close(closed.ScrollContent.Width, expanded.ScrollContent.Width)
+                && closed.Parent == expanded.Parent && Close(closed.Following.Height, expanded.Following.Height)
+                && Close(closed.Following.Y - closed.Parent.YMax, gap)
+                && Close(inserted.Y - expanded.Parent.YMax, gap) && Close(expanded.Following.Y - inserted.YMax, gap)
+                && Close(followingDelta, delta) && Close(repeatDelta, delta) && Close(contentDelta, delta)
+                && !restored.Expanded && !restored.Child.HasValue && restored.Rows.Select(row => row.Key).SequenceEqual(closedKeys)
+                && restored.Parent == closed.Parent && restored.Following == closed.Following
+                && restored.Repeat == closed.Repeat && restored.ScrollContent == closed.ScrollContent
+                && ReferenceEquals(closed.ParentNode, expanded.ParentNode) && ReferenceEquals(closed.ParentNode, restored.ParentNode)
+                && ReferenceEquals(closed.FollowingNode, expanded.FollowingNode) && ReferenceEquals(closed.FollowingNode, restored.FollowingNode),
+            "exact fold geometry: inserted row height+declared gap = later row/Repeat/scroll height delta; collapse restores all ("
+                + "row=" + inserted.Height.ToString("F2") + ", gap=" + gap.ToString("F2") + ", delta=" + delta.ToString("F2")
+                + ", following=" + followingDelta.ToString("F2") + ", repeat=" + repeatDelta.ToString("F2")
+                + ", scroll=" + contentDelta.ToString("F2") + ", widths=" + closed.ScrollContent.Width + "/" + expanded.ScrollContent.Width + ")");
+        Program.Check(opened && shut && expanded.ChildTitleArranged && !restored.ChildTitleArranged
+                && closed.TitlePaints == 0 && expanded.TitlePaints == 1 && restored.TitlePaints == 0
+                && Saved() == saved && settings.voicePackMode == mode && settings.uiSwatchId == swatch
+                && Math.Abs(settings.globalVolumeFactor - volume) < 0.0001f,
+            "verified exact child title paints once only while its real Human fold is open, and all saved values remain unchanged ("
+                + closed.TitlePaints + "/" + expanded.TitlePaints + "/" + restored.TitlePaints + ")");
     }
 }
 
