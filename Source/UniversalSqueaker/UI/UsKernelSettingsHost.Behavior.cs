@@ -8,7 +8,7 @@ namespace UniversalSqueaker.UI;
 
 public static partial class UsKernelSettingsHost
 {
-#if !US_PREVIEW_NEUTRAL
+#if !US_PREVIEW_NEUTRAL || US_FULL_PREVIEW
     private static string TuningContextLabel(IUsKernelSettingsSource source, IUiTranslation t, int layer, string race, string child)
         => layer == 0 ? t.Translate("US.UI.PawnProfile") : TuningContextLabel(source.BuildView().Roster, t, layer, race, child);
 
@@ -39,7 +39,10 @@ public static partial class UsKernelSettingsHost
         internal string FieldKey(string field) => Key + "-F-" + RosterKey(field);
     }
 
-#if !US_PREVIEW_NEUTRAL
+#if US_FULL_PREVIEW
+    private static void BindBehaviorSheet(IUsKernelSettingsSource source, UsWriteBindings writes, SessionRevisionBumper bumper, IUiTranslation t)
+        => BindBehaviorSheet(Behavior(source), writes, bumper, t);
+#elif !US_PREVIEW_NEUTRAL
     private static void BindBehaviorSheet(IUsKernelSettingsSource source, UsWriteBindings writes, SessionRevisionBumper bumper, IUiTranslation t)
         => BindBehaviorSheet(new UsSettingsBehaviorPageSource(source), writes, bumper, t);
 

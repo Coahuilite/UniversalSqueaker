@@ -15,7 +15,7 @@ public static class UsKernelWidgetRegistrar
     public const string Scope = "coahuilite.universalsqueaker";
 
     private static readonly object Gate = new();
-#if !US_PREVIEW_NEUTRAL
+#if !US_PREVIEW_NEUTRAL || US_FULL_PREVIEW
     private static bool registered;
 
     public static void EnsureRegistered()
@@ -29,7 +29,9 @@ public static class UsKernelWidgetRegistrar
         {
             if (registered && UiWidgetRegistry.KnownKinds(Scope).Count > 0) return;
 
+#if !US_FULL_PREVIEW
             UsNavWidget.Register();
+#endif
             UsSectionHeaderWidget.Register();
             // US-RESET1: the confirmation-gated restore entry. A ceremony the declarative vocabulary
             // cannot express: a press that opens the ordinary UiKit question window and stages the
@@ -49,14 +51,18 @@ public static class UsKernelWidgetRegistrar
             // is exactly what the additive attribute carries. The old reason for a US kind - "the knob's end
             // depends on a bound value and no declarative element can express that" - is what the carrier's
             // switch appearance now expresses, in the shared vocabulary, over the shared input path.
+#if !US_FULL_PREVIEW
             UsPageTitleWidget.Register();
+#endif
             UsModeRowWidget.Register();
             EnsureBehaviorRegistered();
             // T3-2: UsDiagnosticsWidget is retired with its kind. The Overview diagnostics card is a declared
             // Section over atoms now (three input/button options + one string action + the page's own square
             // toggle), so the registration line and the widget file went together.
             UsPresetListWidget.Register();
+#if !US_FULL_PREVIEW
             UsCameraReadoutWidget.Register();
+#endif
             // UIR-002/003: the Overview's all-loaded-race board - conditional status sentences over a
             // runtime-variable row set with two distinct write exits (navigation + exact enable). One
             // consumer kind, and both exits are the page's typed bindings; no raw IMGUI, no second engine.

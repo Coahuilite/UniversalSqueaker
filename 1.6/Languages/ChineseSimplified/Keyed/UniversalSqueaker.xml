@@ -728,6 +728,7 @@
   <US.Activity.Title>全局活跃度</US.Activity.Title>
   <US.Kernel.ExplicitDevelopmentCandidate>当前使用显式选定的开发方案，实际发声仍取决于回应条件。</US.Kernel.ExplicitDevelopmentCandidate>
   <US.Kernel.OrdinaryActive>普通回应已接通；能否发声仍由当前模式、所选音频包与回应条件决定。</US.Kernel.OrdinaryActive>
+  <US.Kernel.AuthorPreview>内存预览</US.Kernel.AuthorPreview>
   <US.Kernel.PolicySelectionRequired>回应运行时尚未就绪。包选择仍保留，请在诊断中查看缺失的前置条件。</US.Kernel.PolicySelectionRequired>
   <US.UI.CloseHelp>收起帮助</US.UI.CloseHelp>
   <US.Theme.BlackGold.Note>近黑底与清楚浅色正文，金色只强调动作和选中。绿色成功、琥珀警告与红色错误保持区分。</US.Theme.BlackGold.Note>

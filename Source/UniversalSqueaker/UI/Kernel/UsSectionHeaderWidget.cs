@@ -1,6 +1,8 @@
 using System;
 using System.Globalization;
+#if !US_FULL_PREVIEW
 using UnityEngine;
+#endif
 
 using FerriteLib.UiKit.Kernel;
 

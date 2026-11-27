@@ -19,7 +19,7 @@ public static partial class UsKernelSettingsHost
     private static string DisplayHelpContext(VoicePacksPageState state)
         => state.PinnedHelpRef.Length > 0 ? state.PinnedHelpContext : state.FollowHelpContext;
 
-#if !US_PREVIEW_NEUTRAL
+#if !US_PREVIEW_NEUTRAL || US_FULL_PREVIEW
     private static string HelpScope(IUsKernelSettingsSource source)
         => HelpScope(source.ViewState);
 
@@ -32,7 +32,7 @@ public static partial class UsKernelSettingsHost
             : s.Page == "Fallback" ? s.FallbackSelectedRace + "\n" + s.FallbackSelectedEntryAction : "");
     }
 
-#if !US_PREVIEW_NEUTRAL
+#if !US_PREVIEW_NEUTRAL || US_FULL_PREVIEW
     private static string HelpPageContext(IUsKernelSettingsSource source, IUiTranslation translation)
     {
         var s = source.ViewState;

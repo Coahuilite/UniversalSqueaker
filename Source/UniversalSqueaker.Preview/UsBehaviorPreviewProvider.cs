@@ -20,6 +20,7 @@ public static class UsBehaviorPreviewProvider
     public const string LayoutFileName = "Layout.Schema2.xml";
     public const string StyleFileName = "Styles.xml";
 
+#if !US_FULL_PREVIEW
     public static UiPreviewRegistration Register(string language = DefaultLanguage)
         => Register(new UiPreviewContext(new CharacterCellMetrics(), new KeyedTranslation(language), StructuralMeasurementSource, language: language));
 
@@ -114,7 +115,8 @@ public static class UsBehaviorPreviewProvider
         return source;
     }
 
-    private sealed class KeyedTranslation : IUiTranslation
+#endif
+    internal sealed class KeyedTranslation : IUiTranslation
     {
         private readonly IReadOnlyDictionary<string, string> text;
         private readonly IUiTranslation? fallback;

@@ -1,5 +1,7 @@
 using System;
+#if !US_FULL_PREVIEW
 using UnityEngine;
+#endif
 
 using FerriteLib.UiKit.Kernel;
 
@@ -49,7 +51,9 @@ public sealed class UsModeRowWidget : IUiWidget
     public void Draw(UiLayoutRect rect, UiWidgetContext ctx)
     {
         if (rect.Width <= 1f || rect.Height <= 1f) return;
+#if !US_FULL_PREVIEW
         using var cost = UsUiCostMetrics.ObserveDraw(ctx, modeRow: true);
+#endif
 
         string binding = BindingKey();
         ctx.Bindings.TryGet(binding, out SqueakVoicePackMode current);

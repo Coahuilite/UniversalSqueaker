@@ -78,7 +78,7 @@ public sealed class UsWriteBinding
 public sealed class UsWriteBindings
 {
     internal bool RetainBehaviorDisplay;
-    internal UsBehaviorDisplayCapture? BehaviorDisplay;
+    internal UsBehaviorDisplayCapture? BehaviorDisplay { get; set; }
     private readonly UiBindings bindings;
     private readonly List<UsWriteBinding> bound = new();
     private readonly HashSet<string> seen = new(StringComparer.Ordinal);

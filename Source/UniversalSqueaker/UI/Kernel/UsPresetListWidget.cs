@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+#if !US_FULL_PREVIEW
 using UnityEngine;
 using Verse;
+#endif
 
 using FerriteLib.UiKit.Kernel;
 using FerriteLib.UiKit.Kernel.Widgets;

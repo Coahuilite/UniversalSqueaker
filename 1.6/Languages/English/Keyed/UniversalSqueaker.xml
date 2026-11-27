@@ -736,6 +736,7 @@ Configuration/policy: {9}</US.Response.Details>
   <US.Activity.Title>Global activity</US.Activity.Title>
   <US.Kernel.ExplicitDevelopmentCandidate>An explicitly selected development plan is active. Sound still depends on the response conditions.</US.Kernel.ExplicitDevelopmentCandidate>
   <US.Kernel.OrdinaryActive>Ordinary responses are ready. The current mode, selected packs and response conditions determine whether sound can play.</US.Kernel.OrdinaryActive>
+  <US.Kernel.AuthorPreview>In-memory preview</US.Kernel.AuthorPreview>
   <US.Kernel.PolicySelectionRequired>The response runtime is not ready. Pack selection is retained; check diagnostics for unavailable prerequisites.</US.Kernel.PolicySelectionRequired>
   <US.UI.CloseHelp>Hide help</US.UI.CloseHelp>
   <US.Theme.BlackGold.Note>Near-black surfaces and clear pale text; gold marks actions and selection. Green success, amber warning and red error remain distinct.</US.Theme.BlackGold.Note>

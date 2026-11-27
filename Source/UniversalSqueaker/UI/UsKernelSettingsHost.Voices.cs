@@ -184,7 +184,7 @@ public static partial class UsKernelSettingsHost
             if (s.DomainSelectionCanceled || !domain.HasValue || domain.Value.RaceDefName == "") return null;
             // A Xenotype's availability does not decide whether its loaded parent has a race table.
             if (domain.Value.Scope == SqueakVoicePackScope.Race) return domain.Value.IsTargetUnavailable ? null : domain;
-            var races = RaceDefinitionCatalog.Current.Races;
+            var races = Directory(source).Races;
             for (int i = 0; i < races.Count; i++) if (races[i].DefName == domain.Value.RaceDefName) return domain;
             return null;
         }
@@ -221,7 +221,7 @@ public static partial class UsKernelSettingsHost
         writes.Command("voice-refresh", () => { s.EnabledFilterIdentity = ""; bumper.Bump(); });
         b.BindReadOnly<bool>("voice-stable-filter", () => s.DomainFilter.EnabledOnly);
         b.BindReadOnly<string>("voice-summary", () => { source.BuildView(); return string.Format(T("Summary"), s.PackSelected, s.PackTotal, s.OrphanSelectionCount)
-            + (SqueakerRuntime.PolicyStatus == "OrdinaryActive" ? " · " + T("OrdinaryReady") : ""); });
+            + (PolicyStatus(source) == "OrdinaryActive" ? " · " + T("OrdinaryReady") : ""); });
         b.BindReadOnly<string>("voice-page-count", () => { int count = source.BuildView().PackCards.Count; return string.Format(T("PageCount"), Math.Min(s.PackPage + 1, Math.Max(1, (count + 19) / 20)), Math.Max(1, (count + 19) / 20)); });
         b.BindReadOnly<bool>("voice-pager", () => source.BuildView().PackCards.Count > 20);
         writes.Command("voice-prev", () => { s.PackPage = Math.Max(0, s.PackPage - 1); s.DetailOpen = false; bumper.Bump(); });
@@ -275,8 +275,12 @@ public static partial class UsKernelSettingsHost
         b.BindReadOnly<bool>("restore-all-open", () => s.RestoreAllOpen);
         writes.Command("toggle-restore-all", () => { s.RestoreAllOpen = !s.RestoreAllOpen; bumper.Bump(); });
         b.BindReadOnly<bool>("save-failed", () => source.SaveStatus == "Failed");
-        writes.Command("retry-save", () => { SqueakerMod.Instance?.RetrySettingsSave(); bumper.Bump(); });
+        writes.Command("retry-save", () => { RetrySave(source); bumper.Bump(); });
+#if US_FULL_PREVIEW
+        var production = Behavior(source).Fields;
+#else
         var production = source as UsKernelSettingsSource;
+#endif
         b.BindReadOnly<bool>("source-edit-unavailable", () => production == null || s.TuningLayer == 0 || s.TuningRaceDefName == "" || (s.TuningLayer == 2 && s.TuningXenotypeDefName == ""));
         b.BindChoices<string>("behavior-source-options", () => production?.SourceChoices(t) ?? Array.Empty<UiChoice<string>>());
         writes.Value<string>("behavior-source", () => production?.SelectedSource ?? "", value => { production?.CommitSource(value); bumper.Bump(); });
@@ -285,11 +289,11 @@ public static partial class UsKernelSettingsHost
         b.BindReadOnly<string>("action-fields-target", () => T("Editing") + ": " + s.TuningSelectedAction + " · " + EditContext());
         b.BindReadOnly<string>("edit-domain-context", () => { source.BuildView(); return T("EditContext") + ": " + EditContext(); });
         b.BindReadOnly<string>("action-row-diagnostic", () => {
-            string[] parts = (production?.RowDiagnostic ?? "").Split(new[] { '\n' }, 2);
+            string[] parts = (RowDiagnostic(source) ?? "").Split(new[] { '\n' }, 2);
             return parts[0] == "" ? "" : t.Translate(parts[0]);
         });
-        b.BindReadOnly<string>("transaction-diagnostics", () => s.SourceChangeDiagnostic + "\n" + (production?.RowDiagnostic ?? ""));
-        b.BindReadOnly<string>("kernel-status-raw", () => SqueakerRuntime.PolicyStatus);
+        b.BindReadOnly<string>("transaction-diagnostics", () => s.SourceChangeDiagnostic + "\n" + (RowDiagnostic(source) ?? ""));
+        b.BindReadOnly<string>("kernel-status-raw", () => PolicyStatus(source));
         string carrier = typeof(UiHost).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
         b.BindReadOnly<string>("dependency-status", () => source.BuildIdentity + "\nFerriteLib " + carrier + "\n" + T("ObservationBoundary"));
         BindRoster(source, writes, bumper, t);

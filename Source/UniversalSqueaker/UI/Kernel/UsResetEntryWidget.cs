@@ -1,6 +1,8 @@
 using System;
 
+#if !US_FULL_PREVIEW
 using UnityEngine;
+#endif
 
 using FerriteLib.UiKit.Kernel;
 
@@ -74,11 +76,15 @@ public sealed class UsResetEntryWidget : IUiWidget
             IUiBindingAccess editorBindings = ctx.Bindings;
             string effectKey = Attribute("EffectKey");
             if (effectKey.Length == 0) return;
+#if US_FULL_PREVIEW
+            throw new NotSupportedException("Reset requires a native confirmation window.");
+#else
             UsConfirmWindow.Open(
                 UsKernelDraw.Keyed(ctx, Attribute("TitleKey")),
                 UsKernelDraw.Keyed(ctx, Attribute("MessageKey")),
                 UsKernelDraw.Keyed(ctx, "US.Reset.Confirm"),
                 () => editorBindings.TryInvokeCommand(effectKey));
+#endif
         }
     }
 

@@ -15,7 +15,11 @@ public static partial class UsKernelSettingsHost
     private static void BindRoster(IUsKernelSettingsSource source, UsWriteBindings writes, SessionRevisionBumper bumper, IUiTranslation t)
     {
         var b = writes.Bindings; var s = source.ViewState;
+#if US_FULL_PREVIEW
+        var native = source as IUsSettingsHostServices;
+#else
         var native = source as UsKernelSettingsSource;
+#endif
         string T(string key) => t.Translate("US.B." + key);
         void Bump() => bumper.Bump();
         void Go(string page) { NavigatePage(s, page); Bump(); }
@@ -147,12 +151,12 @@ public static partial class UsKernelSettingsHost
         IReadOnlyList<UsBrowseItem> Sources(bool paged)
         {
             var q = Browse();
-            object input = s.BrowseDefinitions ? RaceDefinitionCatalog.Current : (object)source.BuildView();
+            object input = s.BrowseDefinitions ? Directory(source) : (object)source.BuildView();
             if (ReferenceEquals(sourcesInput, input) && sourcesQuery == q.SourceQuery && sourcesDefinitions == s.BrowseDefinitions)
                 return paged ? UsBrowseListView.Slice(sourceRows, q.SourcePage, 5, out _, out _) : sourceRows;
             var all = s.BrowseDefinitions
-                ? RaceDefinitionCatalog.Current.Races.Select(x => new UsBrowseItem(x.SourcePackageId, x.SourcePackageName))
-                    .Concat(RaceDefinitionCatalog.Current.Xenotypes.Select(x => new UsBrowseItem(x.SourcePackageId, x.SourcePackageName)))
+                ? Directory(source).Races.Select(x => new UsBrowseItem(x.SourcePackageId, x.SourcePackageName))
+                    .Concat(Directory(source).Xenotypes.Select(x => new UsBrowseItem(x.SourcePackageId, x.SourcePackageName)))
                 : source.BuildView().AllPackCards.Select(p => new UsBrowseItem(p.Key.Split(new[] { ':' })[0], p.ModName));
             var rows = all.Where(x => x.Value != "").GroupBy(x => x.Value, StringComparer.Ordinal).Select(g => g.First())
                 .Where(x => UsBrowseListView.Contains(x.Value + " " + x.Label, q.SourceQuery)).OrderBy(x => x.Label, StringComparer.Ordinal).ToArray();
@@ -174,7 +178,7 @@ public static partial class UsKernelSettingsHost
         b.BindReadOnly<bool>("b-no-sheet", () => s.BrowseDefinitions ? Current() == null : !Pack(s.SelectedPackKey).HasValue);
         b.BindReadOnly<bool>("b-no-results", () => s.BrowseDefinitions ? Targets(false).Count == 0 : Packs(false).Count == 0);
         b.BindReadOnly<bool>("b-packs-empty", () => !s.BrowseDefinitions && source.BuildView().PackNoPacks);
-        b.BindReadOnly<string>("b-summary", () => { source.BuildView(); return s.PackSelected + "/" + s.PackTotal + " " + T("PacksOn") + " · " + s.OrphanSelectionCount + " " + T("Missing") + " · " + t.Translate("US.Kernel." + SqueakerRuntime.PolicyStatus); });
+        b.BindReadOnly<string>("b-summary", () => { source.BuildView(); return s.PackSelected + "/" + s.PackTotal + " " + T("PacksOn") + " · " + s.OrphanSelectionCount + " " + T("Missing") + " · " + t.Translate("US.Kernel." + PolicyStatus(source)); });
         writes.Value<string>("b-query", () => Browse().Query, value => { Browse().Query = value; Browse().Page = 0; Bump(); });
         writes.Value<string>("b-range", () => Browse().Group.ToString(), value => { if (Enum.TryParse(value, out UsBoardBrowsePolicy.BoardGroup g)) { Browse().Group = g; Browse().Page = 0; Bump(); } });
         b.BindChoices<string>("b-ranges", () => new[] { UsBoardBrowsePolicy.BoardGroup.PlayerRaces, UsBoardBrowsePolicy.BoardGroup.Races,

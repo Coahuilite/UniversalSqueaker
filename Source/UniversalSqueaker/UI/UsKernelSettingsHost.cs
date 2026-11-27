@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+#if !US_FULL_PREVIEW
 using UnityEngine;
+using Verse;
+#endif
 
 using FerriteLib.UiKit.Kernel;
-using Verse;
 
 namespace UniversalSqueaker.UI;
 
@@ -24,15 +26,16 @@ namespace UniversalSqueaker.UI;
 /// </summary>
 public static partial class UsKernelSettingsHost
 {
-    private static IReadOnlyList<UiChoice<string>> EatOptions(Type type)
+    private static IReadOnlyList<UiChoice<string>> EatOptions(Type type, IUiTranslation translation)
     {
-        var options = new List<UiChoice<string>> { new("US.Eat.Inherit".Translate(), "") };
-        foreach (string value in Enum.GetNames(type)) options.Add(new UiChoice<string>(("US.Eat." + value).Translate(), value));
+        var options = new List<UiChoice<string>> { new(translation.Translate("US.Eat.Inherit"), "") };
+        foreach (string value in Enum.GetNames(type)) options.Add(new UiChoice<string>(translation.Translate("US.Eat." + value), value));
         return options;
     }
 
 
 
+#if !US_FULL_PREVIEW
     /// <summary>Production entry point: the Host measures text with the real Verse text engine.</summary>
     public static UiHost Create(IUsKernelSettingsSource source)
     {
@@ -103,7 +106,7 @@ public static partial class UsKernelSettingsHost
         // removed identity together with its scroll position (UiSession.PruneNodesExcept).
         var bumper = new SessionRevisionBumper();
         // (translation was created above the manifest parse - the D4 budget measures with it.)
-        writes = BuildBindings(source, bumper, translation, remixFlow, metrics, retainBehaviorDisplay);
+        writes = BuildBindings(source, bumper, translation, remixFlow == null ? null : remixFlow.RequestRemix, metrics, retainBehaviorDisplay);
         UiHost host = VerseUiDiagnosticLog.CreateHost(
             UsUiDiagnostics.Consumer, Source,
             manifest,
@@ -174,6 +177,7 @@ public static partial class UsKernelSettingsHost
 
 
 
+#endif
     // S4-3, the timing card. The interval atom is a float slider (input/slider validates float), and the
     // window it declares in the manifest is 1..600 ticks - the same window the retired us/timing widget
     // clamped into. The multiplier step and window are the widget's constants, moved to the host with the
@@ -316,7 +320,7 @@ public static partial class UsKernelSettingsHost
 
     private static UsWriteBindings BuildBindings(
         IUsKernelSettingsSource source, SessionRevisionBumper bumper, IUiTranslation translation,
-        RemixConfirmationFlow? remixFlow, ITextMetrics metrics, bool retainBehaviorDisplay)
+        Func<Action, bool>? requestRemix, ITextMetrics metrics, bool retainBehaviorDisplay)
     {
         Action bump = bumper.Bump;
         VoicePacksPageState state = source.ViewState;
@@ -396,10 +400,10 @@ public static partial class UsKernelSettingsHost
                 // step's explicit enable, and Cancel/ESC/close never reach it. A null flow (the harness
                 // default and every host without a parent window) keeps the direct typed write, so the
                 // existing mode lanes stay honest.
-                if (remixFlow != null
+                if (requestRemix != null
                     && value == SqueakVoicePackMode.Remix
                     && source.BuildView().Mode != SqueakVoicePackMode.Remix
-                    && remixFlow.RequestRemix(
+                    && requestRemix(
                         () => { source.SetMode(SqueakVoicePackMode.Remix); bump(); }))
                 {
                     return;
@@ -479,9 +483,9 @@ public static partial class UsKernelSettingsHost
         bindings.BindReadOnly<bool>(PresetBalancedKey, () => IsDistancePreset(source, SqueakDistancePreset.Balanced));
         bindings.BindReadOnly<string>("response-details", () => source.ResponseExplanation);
         bindings.BindReadOnly<string>("kernel-policy-note", () => translation.Translate(
-            "US.Kernel." + SqueakerRuntime.PolicyStatus));
-        bindings.BindReadOnly<bool>("kernel-needs-policy", () => SqueakerRuntime.PolicyStatus != "OrdinaryActive");
-        bindings.BindReadOnly<bool>("kernel-ordinary-active", () => SqueakerRuntime.PolicyStatus == "OrdinaryActive");
+            "US.Kernel." + PolicyStatus(source)));
+        bindings.BindReadOnly<bool>("kernel-needs-policy", () => PolicyStatus(source) != "OrdinaryActive");
+        bindings.BindReadOnly<bool>("kernel-ordinary-active", () => PolicyStatus(source) == "OrdinaryActive");
         bindings.BindReadOnly<bool>(PresetStrongKey, () => IsDistancePreset(source, SqueakDistancePreset.Strong));
         // Each button's own payload. A declarative input/button with a PayloadBind opens the STRING contract
         // (G2), so each datum lives in a value binding rather than as a manifest literal - the same shape
@@ -504,19 +508,24 @@ public static partial class UsKernelSettingsHost
         writes.Value<bool>("scale-talking", () => source.BuildView().ScaleFrequencyWithTalking, value => { source.SetTalkingScaling(value); bump(); });
         writes.Value<bool>("camera-indicator", () => source.BuildView().ShowCameraIndicator, value => { source.SetCameraIndicator(value); bump(); });
 
+#if US_FULL_PREVIEW
+        string OwnEat(string field, string fallback) => Behavior(source).Fields?.ReadActionField(field, CoreActions.Eat,
+            state.TuningLayer == 0 ? "" : state.TuningRaceDefName, state.TuningLayer == 2 ? state.TuningXenotypeDefName : "") ?? fallback;
+#else
         string OwnEat(string field, string fallback) => source is UsKernelSettingsSource native ? native.ReadActionField(field, CoreActions.Eat,
             state.TuningLayer == 0 ? "" : state.TuningRaceDefName, state.TuningLayer == 2 ? state.TuningXenotypeDefName : "") : fallback;
+#endif
         writes.Value<string>("eat-phase", () => OwnEat("phase", source.BuildView().EatPhase.ToString()), value => { source.SetEatParameter("phase", value); bump(); });
         writes.Value<string>("eat-nutrition", () => OwnEat("nutritionScope", source.BuildView().EatNutritionScope.ToString()), value => { source.SetEatParameter("nutritionScope", value); bump(); });
         writes.Value<string>("eat-drug", () => OwnEat("drugScope", source.BuildView().EatDrugScope.ToString()), value => { source.SetEatParameter("drugScope", value); bump(); });
-        bindings.BindChoices<string>("eat-phase-options", () => EatOptions(typeof(EatPhase)));
-        bindings.BindChoices<string>("eat-nutrition-options", () => EatOptions(typeof(EatNutritionScope)));
-        bindings.BindChoices<string>("eat-drug-options", () => EatOptions(typeof(EatDrugScope)));
+        bindings.BindChoices<string>("eat-phase-options", () => EatOptions(typeof(EatPhase), translation));
+        bindings.BindChoices<string>("eat-nutrition-options", () => EatOptions(typeof(EatNutritionScope), translation));
+        bindings.BindChoices<string>("eat-drug-options", () => EatOptions(typeof(EatDrugScope), translation));
         writes.Value<string>("select-player-controlled", () => source.BuildView().SelectRequirePlayerControlled?.ToString() ?? "", value => { source.SetSelectParameter("playerControlled", value); bump(); });
         writes.Value<string>("select-awake", () => source.BuildView().SelectRequireAwake?.ToString() ?? "", value => { source.SetSelectParameter("awake", value); bump(); });
         writes.Value<string>("select-not-downed", () => source.BuildView().SelectRequireNotDowned?.ToString() ?? "", value => { source.SetSelectParameter("notDowned", value); bump(); });
         bindings.BindChoices<string>("select-qualification-options", () => new[] {
-            new UiChoice<string>("US.Select.Inherit".Translate(), ""), new UiChoice<string>("US.Select.Required".Translate(), "True"), new UiChoice<string>("US.Select.NotRequired".Translate(), "False") });
+            new UiChoice<string>(translation.Translate("US.Select.Inherit"), ""), new UiChoice<string>(translation.Translate("US.Select.Required"), "True"), new UiChoice<string>(translation.Translate("US.Select.NotRequired"), "False") });
         // Diagnostics (T3-2: us/diagnostics is retired). The three-way logging choice is three declarative
         // buttons over ONE string action, so the enum parse lives here on the host side of the boundary - the
         // same split set-distance-preset uses. Each button's payload and its selected answer are READ-ONLY, so
@@ -555,12 +564,19 @@ public static partial class UsKernelSettingsHost
         // live open state), so opening it changes what the page draws and the clock must follow. The
         // window seam goes through the source facade (the RequestLayoutReport precedent): production
         // opens the real panel, the harness records the call - Verse.Find is not stubbable here.
+#if US_FULL_PREVIEW
+        bindings.BindReadOnly<bool>("dev-panel-open", () => false);
+        writes.Command("open-dev-panel", source.OpenDeveloperPanel, () => false);
+        writes.Command("open-response-diagnostics", () => ((IUsSettingsHostServices)source).OpenResponseDiagnostics(), () => false);
+        bindings.BindReadOnly<string>("response-diagnostics-entry-status", () => ((IUsSettingsHostServices)source).ResponseDiagnosticsEntryStatus);
+#else
         bindings.BindReadOnly<bool>("dev-panel-open", () => UniversalSqueaker.UI.Dev.UsDevPanelWindow.Active != null);
         writes.Command("open-dev-panel", () => { source.OpenDeveloperPanel(); bump(); });
         writes.Command("open-response-diagnostics", () => { if (source is UsKernelSettingsSource native) native.OpenResponseDiagnostics(); bump(); },
             () => source is UsKernelSettingsSource native && native.CanOpenResponseDiagnostics);
         bindings.BindReadOnly<string>("response-diagnostics-entry-status", () =>
-            source is UsKernelSettingsSource native ? native.ResponseDiagnosticsEntryStatus : "US.Diagnostics.Capture.Unavailable".Translate());
+            source is UsKernelSettingsSource native ? native.ResponseDiagnosticsEntryStatus : translation.Translate("US.Diagnostics.Capture.Unavailable"));
+#endif
         bindings.BindReadOnly<string>("layout-diagnosis-status", () => source.LayoutDiagnosisStatus);
         // RPT1: the sentence that answers the Report click, printed immediately below the button by the
         // manifest. Read-only for the same reason the capture sentence is: the outcome is carrier state the
@@ -696,7 +712,7 @@ public static partial class UsKernelSettingsHost
             if (!Enum.TryParse(value, out UsBoardBrowsePolicy.BoardGroup group)) return;
             state.PackGroup = group;
             // Only incompatible query criteria clear; operation identities and selections stay put.
-            if (state.RaceFilter != "" && !RaceDefinitionCatalog.Current.Races.Any(x => x.DefName == state.RaceFilter && UsBoardBrowsePolicy.InGroup(x, group))) source.SetRaceFilter("");
+            if (state.RaceFilter != "" && !Directory(source).Races.Any(x => x.DefName == state.RaceFilter && UsBoardBrowsePolicy.InGroup(x, group))) source.SetRaceFilter("");
             if (group == UsBoardBrowsePolicy.BoardGroup.Creatures || group == UsBoardBrowsePolicy.BoardGroup.Other) source.SetXenotypeFilter("");
             state.PackPage = 0; bump();
         });
@@ -1408,14 +1424,14 @@ public static partial class UsKernelSettingsHost
     {
         float min = view.DistanceRangeMin;
         float max = view.DistanceRangeMax;
-        float distance = Mathf.Lerp(AttenuationMath.MinDistance, AttenuationMath.MaxDistance, Mathf.Clamp01(change.X));
+        float distance = AttenuationMath.MinDistance + (AttenuationMath.MaxDistance - AttenuationMath.MinDistance) * Math.Max(0f, Math.Min(1f, change.X));
         if (change.Index == 1)
         {
-            min = Mathf.Clamp(distance, AttenuationMath.MinDistance, max - AttenuationMath.MinRange);
+            min = Math.Max(AttenuationMath.MinDistance, Math.Min(max - AttenuationMath.MinRange, distance));
         }
         else if (change.Index == 2)
         {
-            max = Mathf.Clamp(distance, min + AttenuationMath.MinRange, AttenuationMath.MaxDistance);
+            max = Math.Max(min + AttenuationMath.MinRange, Math.Min(AttenuationMath.MaxDistance, distance));
         }
         else
         {

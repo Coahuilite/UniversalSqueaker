@@ -32,7 +32,7 @@ public static partial class UsKernelSettingsHost
             return text;
         });
         b.BindReadOnly<bool>("b-final-can-create", () => s.FallbackCreating && s.PendingFallbackRace != ""
-            && RaceDefinitionCatalog.Current.Races.Any(r => r.DefName == s.PendingFallbackRace) && !source.BuildView().FallbackRaces.Any(r => r.DefName == s.PendingFallbackRace));
+            && Directory(source).Races.Any(r => r.DefName == s.PendingFallbackRace) && !source.BuildView().FallbackRaces.Any(r => r.DefName == s.PendingFallbackRace));
         writes.Command("b-final-create", () => {
             string race = s.PendingFallbackRace; if (race == "") return;
             source.CreateFallbackTable(race); bumper.Bump();
@@ -53,7 +53,7 @@ public static partial class UsKernelSettingsHost
         writes.Command("b-final-restore", () => { source.RestoreFallbackDefault(); bumper.Bump(); });
         writes.Command("b-final-delete", () => {
             string race = source.BuildView().FallbackSelectedRace; if (race == "") return;
-            UsConfirmWindow.Open(t.Translate("US.VF1.Delete"), t.Translate("US.VF1.DeleteQuestion") + " " + race,
+            Confirm(source, t.Translate("US.VF1.Delete"), t.Translate("US.VF1.DeleteQuestion") + " " + race,
                 t.Translate("US.VF1.DeleteConfirm"), () => { source.DeleteFallbackTable(race); bumper.Bump(); });
         });
         foreach (string listId in new[] { "table", "candidate", "sound" })

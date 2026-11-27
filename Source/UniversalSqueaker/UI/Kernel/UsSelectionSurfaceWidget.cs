@@ -1,5 +1,7 @@
 using System;
+#if !US_FULL_PREVIEW
 using UnityEngine;
+#endif
 
 using FerriteLib.UiKit.Kernel;
 
@@ -77,7 +79,7 @@ public sealed class UsSelectionSurfaceWidget : IUiWidget
     /// arithmetic (this session already paid twice for one convention living in two places).</summary>
     public static UiColour Composite(UiColour foreground, UiColour background)
     {
-        float a = Mathf.Clamp01(foreground.Alpha);
+        float a = Math.Max(0f, Math.Min(1f, foreground.Alpha));
         return new UiColour(
             foreground.Red * a + background.Red * (1f - a),
             foreground.Green * a + background.Green * (1f - a),
@@ -141,7 +143,9 @@ public sealed class UsSelectionSurfaceWidget : IUiWidget
     public void Draw(UiLayoutRect rect, UiWidgetContext ctx)
     {
         if (rect.Width <= 1f || rect.Height <= 1f) return;
+#if !US_FULL_PREVIEW
         using var cost = UsUiCostMetrics.ObserveDraw(ctx, modeRow: false);
+#endif
         // TryGetBool, as a CONVENTION and NOT as a fix. An earlier revision of this comment claimed the read
         // failed because 'selected' is a READ-ONLY registration; that is wrong, and the correction is worth
         // keeping: BindReadOnly and BindValue land in the same values table and TryGet<T> reads that same
