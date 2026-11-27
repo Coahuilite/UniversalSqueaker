@@ -382,6 +382,10 @@ public static class TranslatorFormattedStringExtensions
 
 public static class Text
 {
+    // Match the consumer runtime used by the current FL paint-isolation path; the styles
+    // have stable per-font identity and are not a single synthesized style.
+    public static readonly GUIStyle[] fontStyles = { new(), new(), new() };
+    public static GUIStyle CurFontStyle => fontStyles[(int)Font];
     public static GameFont Font { get; set; }
 
     public static TextAnchor Anchor { get; set; }
