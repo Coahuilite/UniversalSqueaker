@@ -711,7 +711,12 @@ public static class UI
 
 public sealed class LoadedLanguage
 {
+    public sealed class KeyedReplacement
+    {
+    }
+
     public string folderName = "";
+    public Dictionary<string, KeyedReplacement> keyedReplacements = new();
 }
 
 // Only the surface UsKernelTranslation reads to report the active language. Real RimWorld exposes
@@ -722,6 +727,11 @@ public static class LanguageDatabase
     public static LoadedLanguage? activeLanguage;
     public static LoadedLanguage? defaultLanguage;
     public static string DefaultLangFolderName = "";
+}
+
+public static class Prefs
+{
+    public static bool DevMode { get; set; }
 }
 
 /// <summary>

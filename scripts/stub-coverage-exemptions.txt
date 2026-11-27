@@ -235,10 +235,16 @@ Assembly-CSharp!Verse.RaceProperties::get_IsMechanoid() | defs
 Assembly-CSharp!Verse.RaceProperties::get_IsAnomalyEntity() | defs
 
 # OneShot S1: these paths are outside the page Host fixture. Production compiles against real
-# 1.6.4871 refs; game-session construction/reset and the explicit developer-mode gate require
-# target-game observation. No same-named stubs are added to the pure OneShot source test.
+# 1.6.4871 refs; game-session construction/reset requires target-game observation. Verse.Prefs.DevMode
+# is now declared directly in tools/FerriteLib08.Stubs/Stubs/VerseStub/VerseStubs.cs.
 Assembly-CSharp!Verse.GameComponent::.ctor() | world
-Assembly-CSharp!Verse.Prefs::get_DevMode() | debug
+
+# Wave 1 translation revision: LoadedLanguage.KeyedReplacement and LoadedLanguage.keyedReplacements ARE
+# declared and executed in tools/FerriteLib08.Stubs/Stubs/VerseStub/VerseStubs.cs (verified by Gate 13).
+# FL 83e8b7a's stub-coverage-scan.ps1 decodes nested TypeReference field signatures as c:KeyedReplacement
+# instead of c:Verse.LoadedLanguage+KeyedReplacement; remove this entry once FL's scanner decodes nested
+# TypeReference scopes inside FlStubCoverageProvider.GetTypeFromReference.
+Assembly-CSharp!Verse.LoadedLanguage::keyedReplacements:c:System.Collections.Generic.Dictionary`2<String,c:KeyedReplacement> | utility
 
 # S2 startup observation: target 1.6.4871 methods/field are checked in the CO SEAMS16 record.
 # Gate 18 exercises the production observer/binding code over isolated controlled doubles;
