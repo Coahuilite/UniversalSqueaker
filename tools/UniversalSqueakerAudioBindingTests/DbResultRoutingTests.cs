@@ -70,6 +70,8 @@ internal static partial class Program
                 "DB routing ordinary state Eat first dispatch nutrition=" + nutrition);
             long due = session.State.NextStateTick;
             long attempt = session.State.AttemptTick;
+            long initialTick = Find.TickManager.TicksGame;
+            long sequence = session.ObservationSequence;
             string before = session.DiagnosticText;
             int starts = SoundStarter.Played.Count;
             Find.TickManager.TicksGame += 5; // hard deadlines elapsed, but the original soft state wait has not.
@@ -82,8 +84,21 @@ internal static partial class Program
                 && ReferenceEquals(session, RuntimeSession(pawn)) && SoundStarter.Played.Count == starts
                 && session.State.AttemptTick == attempt && session.DiagnosticText == before,
                 "DB no Result consumer: normal return " + nutrition + " leaves playback, opportunity, attempts, cooldowns, rolls and diagnostics untouched"));
+            // The ordinary TryTick owns maintenance even when the state decision is not due.
+            // Preserve exact decision/cooldown/roll text; only the recorded maintenance tick may
+            // advance from the first dispatch to this real periodic maintenance with no owned slot.
+            long waitingTick = Find.TickManager.TicksGame;
+            string initialMaintenance = " maintenanceTick=" + initialTick + " maintenance=NoOwnedSlot ";
+            string expectedMaintenance = " maintenanceTick=" + waitingTick + " maintenance=NoOwnedSlot ";
             SqueakerRuntime.TryTick(pawn);
-            observations.Add((SoundStarter.Played.Count == starts && session.State.AttemptTick == attempt && session.DiagnosticText == before,
+            string waiting = session.DiagnosticText;
+            Console.WriteLine("WAITING_ONLY_EAT nutrition=" + nutrition + " tick=" + waitingTick
+                + " due=" + session.State.NextStateTick + " sequence=" + session.ObservationSequence
+                + " after=[" + waiting + "]");
+            observations.Add((SoundStarter.Played.Count == starts && session.State.AttemptTick == attempt
+                && session.State.NextStateTick == due && session.ObservationSequence == sequence
+                && before.Contains(initialMaintenance) && waiting.Contains(expectedMaintenance)
+                && waiting == before.Replace(initialMaintenance, expectedMaintenance),
                 "DB no Result consumer: state still waits for its original due tick nutrition=" + nutrition));
             starts = SoundStarter.Played.Count;
             Find.TickManager.TicksGame = (int)due;

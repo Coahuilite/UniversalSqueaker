@@ -18,12 +18,12 @@ internal readonly struct SqueakLogData
     // protocol tier vocabulary; SettingsOrigin carries the session settings-source fact.
     internal readonly string? Race, Xenotype, Tier, Stage; internal readonly SqueakSettingsOrigin? SettingsOrigin;
     internal readonly string? Detail, AuthoringClaim;
-    internal readonly bool AuthoringFieldsKnown;
+    internal readonly bool AuthoringFieldsKnown, CapabilityReasonKnown;
     // UI text-fit audit facts: measured need vs the rect actually offered. Pixels carry one decimal so a
     // reviewer can tell a 1px rounding disagreement from a string that is twice as wide as its box.
     internal readonly float? Needed, Available;
-    internal SqueakLogData(string? action = null, string? target = null, string? pack = null, string? reason = null, string? sound = null, string? source = null, int? count = null, int? dispatched = null, int? suppressedDetail = null, bool? enabled = null, Exception? exception = null, string? pawnName = null, string? pawnId = null, string? race = null, string? xenotype = null, string? tier = null, SqueakSettingsOrigin? settingsOrigin = null, bool? egg = null, bool? pawnControlled = null, string? pawnFaction = null, float? needed = null, float? available = null, string? stage = null, string? detail = null, bool authoringFieldsKnown = false, string? authoringClaim = null)
-    { Action = action; Target = target; Pack = pack; Reason = reason; Sound = sound; Source = source; Count = count; Dispatched = dispatched; SuppressedDetail = suppressedDetail; Enabled = enabled; Exception = exception; PawnName = pawnName; PawnId = pawnId; Race = race; Xenotype = xenotype; Tier = tier; SettingsOrigin = settingsOrigin; Egg = egg; PawnControlled = pawnControlled; PawnFaction = pawnFaction; Needed = needed; Available = available; Stage = stage; Detail = detail; AuthoringFieldsKnown = authoringFieldsKnown; AuthoringClaim = authoringClaim; }
+    internal SqueakLogData(string? action = null, string? target = null, string? pack = null, string? reason = null, string? sound = null, string? source = null, int? count = null, int? dispatched = null, int? suppressedDetail = null, bool? enabled = null, Exception? exception = null, string? pawnName = null, string? pawnId = null, string? race = null, string? xenotype = null, string? tier = null, SqueakSettingsOrigin? settingsOrigin = null, bool? egg = null, bool? pawnControlled = null, string? pawnFaction = null, float? needed = null, float? available = null, string? stage = null, string? detail = null, bool authoringFieldsKnown = false, string? authoringClaim = null, bool capabilityReasonKnown = false)
+    { Action = action; Target = target; Pack = pack; Reason = reason; Sound = sound; Source = source; Count = count; Dispatched = dispatched; SuppressedDetail = suppressedDetail; Enabled = enabled; Exception = exception; PawnName = pawnName; PawnId = pawnId; Race = race; Xenotype = xenotype; Tier = tier; SettingsOrigin = settingsOrigin; Egg = egg; PawnControlled = pawnControlled; PawnFaction = pawnFaction; Needed = needed; Available = available; Stage = stage; Detail = detail; AuthoringFieldsKnown = authoringFieldsKnown; AuthoringClaim = authoringClaim; CapabilityReasonKnown = capabilityReasonKnown; }
 }
 
 internal readonly struct SqueakLogDefinition
@@ -420,7 +420,7 @@ internal static class SqueakProductionProtocol
             ? "AuthoringRejected|" + (data.AuthoringFieldsKnown ? "known|" : "free|") + ClaimPart(data.Target) + ClaimPart(data.Reason) + ClaimPart(data.Source)
                 + ClaimPart(data.Action) + ClaimPart(data.Detail) + ClaimPart(data.AuthoringClaim)
             : evt + "|" + data.Target + "|" + data.Source + "|" + data.Race + "|" + data.Sound
-                + "|" + SqueakLogText.SanitizeExceptionMessage(data.Reason) + "|" + data.Exception?.GetType().FullName;
+                + "|" + Reason(evt, data) + "|" + data.Exception?.GetType().FullName;
         lock (failures)
         {
             if (failures.Contains(key)) { suppressedFailures++; return false; }
@@ -434,6 +434,11 @@ internal static class SqueakProductionProtocol
             return true;
         }
     }
+    // Native missing-target reasons contain fixed colon-separated identities, not exception prose.
+    // Use the same reason for the once key and emitted record so distinct targets cannot collapse.
+    private static string Reason(SqueakProductionEvent evt, SqueakLogData data)
+        => evt == SqueakProductionEvent.CapabilityUnavailable && data.CapabilityReasonKnown
+            ? data.Reason ?? "-" : SqueakLogText.SanitizeExceptionMessage(data.Reason);
     private static string ClaimPart(string? value) => value == null ? "-:" : value.Length.ToString(CultureInfo.InvariantCulture) + ":" + value;
     internal static SqueakLogLevel Level(SqueakProductionEvent evt) => evt is SqueakProductionEvent.PrerequisiteUnverified
         or SqueakProductionEvent.AudioObservationFailed or SqueakProductionEvent.ThemeFallback or SqueakProductionEvent.SaveStatusUnknown
@@ -472,7 +477,7 @@ internal static class SqueakProductionProtocol
         Add(text, "source", freeAuthoring ? null : data.Source); Add(text, "race", data.Race);
         Add(text, "sound", data.Sound); Add(text, "count", data.Count);
         Add(text, "reason", evt == SqueakProductionEvent.AuthoringRejected ? freeAuthoring ? "UnstructuredIssue" : data.Reason
-            : data.Reason == null ? null : SqueakLogText.SanitizeExceptionMessage(data.Reason));
+            : data.Reason == null ? null : Reason(evt, data));
         if (evt == SqueakProductionEvent.AuthoringRejected)
         {
             Add(text, "action", freeAuthoring ? null : data.Action);

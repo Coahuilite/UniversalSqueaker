@@ -28,7 +28,7 @@ internal static class UsSelectObservation
         if (!reported)
         {
             reported = true;
-            SqueakLog.CapabilityUnavailable("SelectObservation", FactKey, FailureReason);
+            SqueakLog.CapabilityUnavailableKnown("SelectObservation", FactKey, FailureReason);
         }
         return false;
     }

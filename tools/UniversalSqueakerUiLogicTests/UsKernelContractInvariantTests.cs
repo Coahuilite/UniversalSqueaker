@@ -144,12 +144,17 @@ internal static class UsKernelContractInvariantTests
         Assert(draw.Contains("DropdownButton(rect, popupId, ctx);") && draw.Contains("OpenPopupAnchor"),
             "UsKernelDraw dropdown trigger stores the Host window-space anchor and draws from it");
 
-        // Re-cut 2026-09-24 (T3-1): the write-registration funnel renamed the raw `BindAction<...>` calls to
-        // `writes.Action<...>`. Both clauses assert the same INTENT - the action exists on the Host and its
-        // handler invalidates the layout - so the receiver is no longer pinned; "it must be registered through
-        // the funnel" is asserted by VerifyWriteBindingsGoThroughTheRegistry instead.
-        Assert(host.Contains("Action<string>(\"set-pack-filter\"") && host.Contains("source.SetPackFilter(value); bump();"),
-            "FilterBar reset action exists and invalidates layout");
+        // Both existing author-filter entry points must reach the same ordered write boundary.
+        // Its three effects are intentionally distinct: preserve the full author token, return the
+        // roster to its first page, then invalidate layout. Observe the handler, not adjacent literals
+        // elsewhere in the Host (the actual binding funnel is checked separately).
+        var authorHandler = System.Text.RegularExpressions.Regex.Match(host,
+            @"\bvoid\s+SetAuthorFilter\s*\(\s*string\s+value\s*\)\s*\{(?<body>[^{}]*)\}");
+        string handlerBody = System.Text.RegularExpressions.Regex.Replace(authorHandler.Groups["body"].Value, @"\s+", "");
+        Assert(authorHandler.Success && handlerBody == "source.SetPackFilter(value);state.RosterPackBrowse.Page=0;bump();"
+            && host.Contains("writes.Value<string>(\"pack-filter\", () => state.PackFilter.Author ?? \"\", SetAuthorFilter);")
+            && host.Contains("writes.Action<string>(\"set-pack-filter\", SetAuthorFilter);"),
+            "both author-filter bindings preserve the full author, reset the roster page and invalidate layout in order");
         // US-PACK1: the checklist's page-level "toggle-pack" ACTION retired with the list; the card row's
         // switch is an item-scoped VALUE whose write resolves the (pack, domain) identity and bumps.
         Assert(host.Contains("ItemValue<bool>(") && host.Contains("source.ToggleVoicePack(row.Value.Scope")

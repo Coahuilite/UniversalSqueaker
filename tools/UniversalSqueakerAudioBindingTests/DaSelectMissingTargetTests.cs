@@ -39,11 +39,14 @@ internal static partial class Program
         foreach (var target in new[] { selection, feedback }.Where(x => x != null))
             Check(Harmony.GetPatchInfo(target)?.Owners.Contains(harmony.Id) != true,
                 "the surviving Select target is not left with a half observer");
-        string missingName = selection == null ? "SelectInternal" : "PlaySelectionSoundFor";
-        var notices = Log.Lines.Where(x => x.Contains("capability=SelectObservation")).ToArray();
-        Check(notices.Length == 1 && notices[0].Contains("MissingTarget") && notices[0].Contains(missingName),
+        string missingTarget = selection == null ? "RimWorld.Selector.SelectInternal(object,bool,bool)"
+            : "RimWorld.Selector.PlaySelectionSoundFor(object)";
+        var notices = EventRecords("game.capability.unavailable")
+            .Where(line => LogField(line, "source") == "SelectObservation").ToArray();
+        foreach (string line in notices) Console.WriteLine(line);
+        Check(notices.Length == 1 && IsDailyV3(notices[0]) && LogField(notices[0], "target") == "us.core/SelectEvent"
+            && LogField(notices[0], "reason") == "SelectObservationUnavailable:MissingTarget:" + missingTarget,
             "both Prepare calls share one named missing-target diagnostic");
-        Console.WriteLine(notices.Single());
 
         // One real binding, not a replay of the ordinary binding matrix.
         var owner = new ModContentPack { PackageId = "fixture.readiness" };

@@ -177,6 +177,10 @@ public static class SqueakLog
     public static void AudioBindingRejected(string sound, string reason) => Production(SqueakProductionEvent.AudioBindingRejected, new(sound: sound, reason: reason));
     public static void OutputVolumeInvalid() => Production(SqueakProductionEvent.OutputVolumeInvalid, default);
     public static void CapabilityUnavailable(string capability, string fact, string reason) => Production(SqueakProductionEvent.CapabilityUnavailable, new(source: capability, target: fact, reason: reason));
+    // Only native observers with fixed, code-owned target names use this entry. Free caller
+    // reasons still go through the existing path/exception-message sanitizer.
+    internal static void CapabilityUnavailableKnown(string capability, string fact, string reason)
+        => Production(SqueakProductionEvent.CapabilityUnavailable, new(source: capability, target: fact, reason: reason, capabilityReasonKnown: true));
     public static void PrerequisiteUnverified(string reason) => Production(SqueakProductionEvent.PrerequisiteUnverified, new(reason: reason));
     public static void BehaviorRefreshPaused(string reason) => Production(SqueakProductionEvent.BehaviorRefreshPaused, new(reason: reason));
     public static void SettingsSaveFailed(long generation, string reason) => Production(SqueakProductionEvent.SettingsSaveFailed, new(target: generation.ToString(System.Globalization.CultureInfo.InvariantCulture), reason: reason));

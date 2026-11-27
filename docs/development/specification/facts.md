@@ -59,7 +59,7 @@
 
 SelectInternal与PlaySelectionSoundFor共同实现一个观察能力。仅发现其中一个不能装半套patch。原实现直接返回AccessTools.Method：在明确缺少反馈方法的编译替身上，实际Harmony2.4.2 PatchAll抛HarmonyException（TargetMethod返回null），且另一端已经挂接。Mod构造未捕获该调用；从调用位置可知该异常会传播，未运行原生Mod构造。
 
-现在两patch共用缓存目标与Prepare：任一目标缺失时两者都跳过，一次记录`capability=SelectObservation`、`us.core/SelectEvent`、`SelectObservationUnavailable:MissingTarget:<完整目标>`。没有全局PatchAll异常吞掉或对其他能力的停用。缺实现时SelectEvent保留Unknown并携带具名缺口，不能被直接通知造为True；显式requires该事实的行为贡献暂停，意图／快照不删除。普通Select、继承子合同和独立引用该事实的根均不能起播，无关合同继续成立。
+现在两patch共用缓存目标与Prepare：任一目标缺失时两者都跳过，一次记录 `fmt=3 evt=game.capability.unavailable`，其中 `source=SelectObservation`、`target=us.core/SelectEvent`、解码后的 `reason=SelectObservationUnavailable:MissingTarget:<完整目标>`。没有全局PatchAll异常吞掉或对其他能力的停用。缺实现时SelectEvent保留Unknown并携带具名缺口，不能被直接通知造为True；显式requires该事实的行为贡献暂停，意图／快照不删除。普通Select、继承子合同和独立引用该事实的根均不能起播，无关合同继续成立。
 
 `DaSelectMissingTargetTests`用编译时真正移除的方法，分别验证缺SelectInternal、缺PlaySelectionSoundFor，各13项通过：PatchAll返回、无半套挂接、单次具名诊断、原版选择保留、直接通知／作者调用无伪造、相关来源暂停及无关Work仍派发。两端存在的原63项另通过。这里使用真实Harmony与生产源、明确Selector／音频double，未据此关闭目标1.6.4871原生证据。
 

@@ -8,9 +8,11 @@ internal static class UsAtomicConfigFile
 {
     internal static bool TryWrite(string target, Action<string> serialize, out string failure, Action? beforeCommit = null)
     {
-        string staging = target + ".us-source-" + Guid.NewGuid().ToString("N") + ".tmp";
+        string staging = "";
         try
         {
+            // Do not append to the target filename: a valid Config path may leave no room for that suffix.
+            staging = Path.Combine(Path.GetDirectoryName(target) ?? "", ".us-source-" + Guid.NewGuid().ToString("N") + ".tmp");
             serialize(staging);
             // The serializer has closed its stream. Flush staged bytes before the filesystem commit.
             using (var stream = new FileStream(staging, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) stream.Flush(true);
@@ -23,7 +25,7 @@ internal static class UsAtomicConfigFile
         catch (Exception error)
         {
             // Retain a failed staged file for diagnosis; it is never consumed as settings.
-            failure = error.GetType().Name + ":" + error.Message + "; staged candidate=" + staging;
+            failure = error.GetType().Name + ":" + error.Message + "; target=" + target + "; staged candidate=" + staging;
             return false;
         }
     }

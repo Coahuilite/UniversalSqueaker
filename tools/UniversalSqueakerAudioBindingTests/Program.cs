@@ -307,9 +307,35 @@ internal static partial class Program
         DefDatabase<SoundDef>.AllDefsListForReading.Add(sound);
         UsAudioBindings.Publish();
         Check(UsAudioBindings.KeyForName("HiddenConflict") == null, "incomplete original batch cannot invent unique owner after later duplicate deletion");
-        Check(Log.Lines.Any(line => line.Contains("controlled original-observation failure")), "original observation exception context preserved");
-        Check(Log.Lines.Any(line => line.Contains("IncompleteSourceObservation")), "dependent binding reports incomplete source observation");
+        var failures = EventRecords("audio.observation.failed");
+        Check(failures.Length == 1 && IsDailyV3(failures[0]) && LogField(failures[0], "source") == "original"
+            && LogField(failures[0], "ex_type") == "System.InvalidOperationException"
+            && LogField(failures[0], "ex_site") == "Verse.GenTypes.GetTypeInAnyAssembly"
+            && LogField(failures[0], "ex_msg") == "controlled original-observation failure",
+            "original observation exception context preserved");
+        var rejections = EventRecords("audio.binding.rejected");
+        Check(rejections.Any(line => IsDailyV3(line) && LogField(line, "sound") == "HiddenConflict"
+            && LogField(line, "reason") == "IncompleteSourceObservation"),
+            "dependent binding reports incomplete source observation");
+        foreach (string line in failures.Concat(rejections)) Console.WriteLine(line);
     }
+    // Read the actual sink records using the adopted fmt=3 wire contract. Decode fields
+    // independently of the production formatter; do not infer success from its event call.
+    private static string? LogField(string line, string field)
+    {
+        int start = line.IndexOf("usdiag fmt=", StringComparison.Ordinal);
+        if (start < 0) return null;
+        string prefix = field + "=";
+        string? token = line.Substring(start).Split(' ').SingleOrDefault(part => part.StartsWith(prefix, StringComparison.Ordinal));
+        return token == null ? null : Uri.UnescapeDataString(token.Substring(prefix.Length));
+    }
+
+    private static string[] EventRecords(string eventId) =>
+        Log.Lines.Where(line => LogField(line, "evt") == eventId).ToArray();
+
+    private static bool IsDailyV3(string record) =>
+        LogField(record, "fmt") == "3" && LogField(record, "vis") == "daily";
+
     private sealed class NoRolls : UniversalSqueaker.Kernel.IRollSource
     {
         public double Next01() => throw new Exception("Unexpected adapter selection reroll");
