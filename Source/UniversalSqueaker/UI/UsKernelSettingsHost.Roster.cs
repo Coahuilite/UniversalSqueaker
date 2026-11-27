@@ -124,8 +124,9 @@ public static partial class UsKernelSettingsHost
         IReadOnlyList<PackCardView> Packs(bool paged)
         {
             var q = s.RosterPackBrowse; string cov = s.RosterPackCoverage;
+            string author = s.PackFilter.Author ?? "";
             var view = source.BuildView();
-            string identity = q.Query + "\n" + q.Group + "\n" + q.SourcePackageId + "\n" + cov;
+            string identity = q.Query + "\n" + q.Group + "\n" + q.SourcePackageId + "\n" + cov + "\n" + author;
             if (ReferenceEquals(packsView, view) && packConditions == identity + "\n" + s.RosterPackRetentionIdentity)
                 return paged ? UsBrowseListView.Slice(packRows, q.Page, 12, out _, out _) : packRows;
             var all = view.AllPackCards.Where(p => q.Group == UsBoardBrowsePolicy.BoardGroup.All
@@ -137,6 +138,7 @@ public static partial class UsKernelSettingsHost
             }
             var rows = all.Where(p => UsBrowseListView.Contains(p.Label + "\n" + p.Key + "\n" + p.Author + "\n" + p.ModName + "\n"
                 + string.Join("\n", p.Rows.Select(d => d.DisplayName + " " + d.RaceDefName + " " + d.TargetDefName)), q.Query)
+                && (author == "" || string.Equals(p.Author, author, StringComparison.Ordinal))
                 && (q.SourcePackageId == "" || p.Key.StartsWith(q.SourcePackageId + ":", StringComparison.Ordinal))
                 && (cov == "any" || cov == "enabled" && s.RosterPackRetained.Contains(p.Key) || cov == "none" && !p.AnyDomainEnabled
                     || cov == "has" || cov == "issues" && p.Rows.Any(d => source.BuildView().Roster.Any(r => r.Race == d.RaceDefName && r.Xeno == d.TargetDefName && r.Issue))))
@@ -192,7 +194,17 @@ public static partial class UsKernelSettingsHost
         writes.Command("b-source-clear", () => { Browse().SourcePackageId = ""; Browse().Page = 0; Bump(); });
         writes.Command("b-source-prev", () => { Browse().SourcePage = Math.Max(0, Browse().SourcePage - 1); Bump(); });
         writes.Command("b-source-next", () => { Browse().SourcePage = Math.Min(Math.Max(0, (Sources(false).Count - 1) / 5), Browse().SourcePage + 1); Bump(); });
-        writes.Command("b-clear", () => { Browse().Clear(); if (s.BrowseDefinitions) s.RosterCoverage = "any"; else s.RosterPackCoverage = "any"; Bump(); });
+        writes.Command("b-clear", () => {
+            Browse().Clear();
+            if (s.BrowseDefinitions) s.RosterCoverage = "any";
+            else
+            {
+                s.RosterPackCoverage = "any";
+                if (!string.IsNullOrEmpty(s.PackFilter.Author)) source.SetPackFilter("");
+                s.PackAuthorBrowse.Clear();
+            }
+            Bump();
+        });
         writes.Command("b-refresh", () => { if (s.BrowseDefinitions) s.RosterRetentionIdentity = ""; else s.RosterPackRetentionIdentity = ""; Bump(); });
         writes.Command("b-prev", () => Page(-1)); writes.Command("b-next", () => Page(1));
         b.BindReadOnly<bool>("b-retained", () => Coverage() == "enabled");
@@ -201,7 +213,10 @@ public static partial class UsKernelSettingsHost
         b.BindReadOnly<bool>("b-has-pages", () => (s.BrowseDefinitions ? Targets(false).Count : Packs(false).Count) > 12);
         b.BindReadOnly<bool>("b-source-has-pages", () => Sources(false).Count > 5);
         bool Filtered() => Browse().Query != "" || Browse().Group != UsBoardBrowsePolicy.BoardGroup.PlayerRaces
-            || Browse().SourcePackageId != "" || Browse().SourceQuery != "" || Coverage() != "any";
+            || Browse().SourcePackageId != "" || Browse().SourceQuery != "" || Coverage() != "any"
+            || !s.BrowseDefinitions && !string.IsNullOrEmpty(s.PackFilter.Author);
+        b.BindReadOnly<bool>("b-author-visible", () => !s.BrowseDefinitions);
+        b.BindReadOnly<bool>("b-author-summary-visible", () => !s.BrowseDefinitions && !string.IsNullOrEmpty(s.PackFilter.Author));
         b.BindReadOnly<bool>("b-filtered", Filtered);
         string FilterSummary() => string.Join(" · ", new[] {
             t.Translate(UsBoardBrowsePolicy.GroupLabelKey(Browse().Group)), CoverageLabel(Coverage()),

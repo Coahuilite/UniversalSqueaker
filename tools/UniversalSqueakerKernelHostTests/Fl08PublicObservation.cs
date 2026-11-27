@@ -135,7 +135,7 @@ internal static class Fl08PublicObservation
             // These two US composites declare their dropdowns inside their own widget;
             // ordinary default dropdowns have their own declared element id.
             string ownerId = id.StartsWith("scope-tree-", StringComparison.Ordinal) ? "scope-tree"
-                : id == "pack-filter" ? "filter-bar" : id;
+                : id == "pack-filter" ? "filter-bar" : id == "pack-author-candidate" ? "b-author-filter" : id;
             var owner = host.Session.GetNodeByElementId(ownerId);
             if (owner == null) {
                 var declarations = BoundDropdowns(host.Manifest.Roots, id).ToArray();
@@ -154,7 +154,7 @@ internal static class Fl08PublicObservation
             owner = owner
                 ?? throw new InvalidOperationException("No declared US owner for observed popup " + id);
             // US composites now own each popup through their public named child context.
-            if (ownerId == "scope-tree" || ownerId == "filter-bar")
+            if (ownerId == "scope-tree" || ownerId == "filter-bar" || ownerId == "b-author-filter")
                 owner = host.CreateContext(viewport.width).WithNode(owner).Child(id).Node;
             record.Popup = new UiHitLayer(owner, new UiLayoutRect(v[0], v[1], v[2], v[3]), true, id);
         };

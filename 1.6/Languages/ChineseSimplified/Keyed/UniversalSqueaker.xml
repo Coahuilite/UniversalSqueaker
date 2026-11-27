@@ -808,6 +808,8 @@
   <US.B.Targets>目标</US.B.Targets>
   <US.B.Search>搜索名称、标识、语音包或来源…</US.B.Search>
   <US.B.SearchSources>搜索来源（不会自动选择）…</US.B.SearchSources>
+  <US.B.AuthorSearch>搜索</US.B.AuthorSearch>
+  <US.B.AuthorCandidates>选择作者</US.B.AuthorCandidates>
   <US.B.AllSources>全部来源</US.B.AllSources>
   <US.B.Source>来源</US.B.Source>
   <US.B.Coverage>覆盖条件</US.B.Coverage>

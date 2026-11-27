@@ -700,8 +700,14 @@ public static partial class UsKernelSettingsHost
         // with the browse cards, so "All" is the page's single reset gesture (clear-pack-filters).
         writes.Value<string>("race-filter", () => state.RaceFilter, value => { source.SetRaceFilter(value); bump(); });
         writes.Value<string>("xenotype-filter", () => state.XenotypeFilter, value => { source.SetXenotypeFilter(value); bump(); });
-        writes.Value<string>("pack-filter", () => state.PackFilter.Author ?? "", value => { source.SetPackFilter(value); bump(); });
-        writes.Action<string>("set-pack-filter", value => { source.SetPackFilter(value); bump(); });
+        void SetAuthorFilter(string value) { source.SetPackFilter(value); state.RosterPackBrowse.Page = 0; bump(); }
+        writes.Value<string>("pack-filter", () => state.PackFilter.Author ?? "", SetAuthorFilter);
+        writes.Action<string>("set-pack-filter", SetAuthorFilter);
+        // The current roster and independent author preview expose unfiltered cards as facts.
+        // Preserve the existing author inventory, including authors with no row in the current range.
+        FilterOptionView[] AuthorOptions(VoicePacksViewState view) => view.Authors.Concat(view.AllPackCards.Select(p => p.Author))
+            .Where(author => !string.IsNullOrEmpty(author)).Distinct(StringComparer.Ordinal).OrderBy(author => author, StringComparer.Ordinal)
+            .Select(author => new FilterOptionView(author, author)).ToArray();
         bindings.BindChoices<string>("pack-range-options", () => new[] {
             UsBoardBrowsePolicy.BoardGroup.PlayerRaces, UsBoardBrowsePolicy.BoardGroup.HarHumanlike,
             UsBoardBrowsePolicy.BoardGroup.Human, UsBoardBrowsePolicy.BoardGroup.Creatures,
@@ -731,7 +737,7 @@ public static partial class UsKernelSettingsHost
                 {
                     var view = source.BuildView();
                     var options = id == "race" ? view.RaceFilterOptions : id == "xeno" ? view.XenotypeFilterOptions
-                        : view.Authors.Select(x => new FilterOptionView(x, x)).ToArray();
+                        : AuthorOptions(view);
                     int count = options.Count(x => UsBrowseListView.Contains(x.DisplayName, browse.Query) || UsBrowseListView.Contains(x.Value, browse.Query));
                     int last = Math.Max(0, (count - 1) / 8);
                     browse.Page = Math.Max(0, Math.Min(last, browse.Page + (op == "next" ? 1 : -1)));
@@ -782,9 +788,7 @@ public static partial class UsKernelSettingsHost
             return list;
         });
 
-        bindings.BindOptions<FilterOptionView>("author-options", () => source.BuildView().Authors
-            .Select(author => new FilterOptionView(author, author))
-            .ToList());
+        bindings.BindOptions<FilterOptionView>("author-options", () => AuthorOptions(source.BuildView()));
         // US-PACK1: the unified keyword - the page's ONE text condition (the retired per-list searches
         // folded into it) - same write/bump/read-back shape as before, same single substring rule.
         writes.Value<string>("search-text", () => state.SearchText, value => { source.SetSearchText(value); bump(); });

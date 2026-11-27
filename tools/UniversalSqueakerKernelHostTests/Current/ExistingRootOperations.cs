@@ -240,43 +240,41 @@ internal static partial class Program
         var stub = new StubMetrics();
         var fake = new RecordingSettingsSource { RichData = true, Authors = new[] { shortAuthor, longAuthor } };
         using UiHost host = UsKernelSettingsHost.Create(fake, stub);
-        using var page = new Page(host);
-        host.Bindings.Invoke("set-tab", "Packs");
-        // The author control belongs to the initially collapsed advanced filters.
-        host.Bindings.Invoke("voice-filters");
+        using var page = new Page(host, Fl08PublicObservation.ExecutionFor(host));
         host.Bindings.Invoke("set-pack-filter", shortAuthor);
-        // Keep the actual full-width trigger below the display cap while leaving room for cap + 12px.
-        // At the stub's default screen: cap=640, trigger=700-24(root padding)-80(label)=596.
+        // Leave room for the capped display plus the actual popup row padding.
         Rect viewport = new(0f, 0f, 700f, 600f);
         float cap = OptionDisplayCap();
         float rawNeeded = stub.MeasureWidth(longAuthor, UiFont.Small) + 12f;
 
-        var reports = new List<UiOverflowReport>();
-        UiFitAudit.Attach(stub, reports.Add);
+        // Native gestures borrow the actual Host subscription. Its paired text findings do not
+        // flow back to the legacy process-wide sink once that subscription owns the output.
+        var diagnostics = host.Diagnostics;
+        List<UiOverflowReport> Reports() => diagnostics.Snapshot().Where(e => e.Overflow.HasValue)
+            .Select(e => e.Overflow!.Value).ToList();
         UiFitAudit.Enabled = true;
         SetTranslatorResolver(ReadKeyedTable("English"));
         try
         {
+            RevealAuthorFilter(page, viewport);
             page.Draw(VerseUiExecution.Rect(viewport));
             UiFitAudit.Reset();
-            reports.Clear();
+            diagnostics.Clear();
             page.Draw(VerseUiExecution.Rect(viewport));
+            var reports = Reports();
             Assert(
-                reports.FindAll(r => r.ElementPath.Contains("filter-bar")).Count == 0,
+                reports.FindAll(r => r.ElementPath.Contains("b-author-filter")).Count == 0,
                 "the selected author must fit its measured control without overflow: "
                 + DescribeOverflow(reports));
 
             // WO-US17 r1 adopts bounded searchable candidates instead of the old unlimited popup.
             // Keep this same long-credit scenario, display bounds, text-fit and exact-token guarantees.
-            host.SetScrollPosition("voice-filter-body", new UiLayoutPoint(0, 10000));
-            page.Draw(VerseUiExecution.Rect(viewport));
-            var trigger = page.Observation.Controls.Single(x => x.ControlKey.IndexOf("pack-author-open", StringComparison.Ordinal) >= 0);
-            Click(page, VerseUiExecution.Rect(viewport), trigger.Rect);
-            Assert(fake.ViewState.PackAuthorBrowse.SourcesOpen, "the actual author control opens its bounded candidate list");
+            OpenAuthorChooser(page, viewport);
             host.Bindings.Set("pack-author-query", longAuthor.Substring(0, 10));
-            host.SetScrollPosition("voice-filter-body", new UiLayoutPoint(0, 10000));
-            page.Draw(VerseUiExecution.Rect(viewport));
-            Rect popup = VerseUiExecution.Rect(page.Observation.Controls.Single(x => x.ControlKey.IndexOf("pack-author-option", StringComparison.Ordinal) >= 0).Rect);
+            Assert(fake.ViewState.PackAuthorBrowse.SourcesOpen && fake.LastPackFilter == shortAuthor && fake.PackFilterWriteCount == 1,
+                "the actual author control opens its bounded candidate list; entering a query does not select its first result");
+            UiHitLayer layer = OpenAuthorPopup(page, viewport);
+            Rect popup = VerseUiExecution.Rect(layer.Rect);
 
             Assert(cap < rawNeeded,
                 "the display-bound clause needs a cap below the raw credit: cap=" + cap);
@@ -288,22 +286,23 @@ internal static partial class Program
                 "the candidate must remain inside the viewport: " + popup.width);
 
             UiFitAudit.Reset();
-            reports.Clear();
-            page.Draw(VerseUiExecution.Rect(viewport));
+            diagnostics.Clear();
+            host.DrawChecked(viewport);
+            reports = Reports();
             Assert(
-                reports.FindAll(r => r.ElementPath.Length == 0 || r.ElementPath.Contains("filter-bar")).Count == 0,
+                reports.FindAll(r => r.ElementPath.Length == 0 || r.ElementPath.Contains("b-author-filter")).Count == 0,
                 "the bounded candidate must render the long credit without overflow: " + DescribeOverflow(reports));
 
             Click(page, VerseUiExecution.Rect(viewport), VerseUiExecution.Rect(popup));
             Assert(!fake.ViewState.PackAuthorBrowse.SourcesOpen,
                 "clicking the actual candidate closes its chooser exactly once");
-            Assert(string.Equals(fake.LastPackFilter, longAuthor, StringComparison.Ordinal),
-                "the candidate writes the complete machine token independently of its wrapped display: '"
+            Assert(string.Equals(fake.LastPackFilter, longAuthor, StringComparison.Ordinal) && fake.PackFilterWriteCount == 2,
+                "the candidate writes the complete machine token once, independently of its capped display: '"
                 + (fake.LastPackFilter ?? "(none)") + "'");
         }
         finally
         {
-            UiFitAudit.Detach();
+            UiFitAudit.Enabled = false;
             SetTranslatorResolver(null);
         }
     }
@@ -320,25 +319,24 @@ internal static partial class Program
             var stub = new StubMetrics();
             var fake = new RecordingSettingsSource { RichData = true, Authors = new[] { overCapAuthor } };
             using UiHost host = UsKernelSettingsHost.Create(fake, stub);
-            host.Bindings.Invoke("set-tab", "Packs");
-            host.Bindings.Invoke("voice-filters");
+            using var page = new Page(host, Fl08PublicObservation.ExecutionFor(host));
             // The current 1280px window ceiling gives a 640px display cap, so a capped row must
             // overflow this viewport's 588px padded text band; the old 800px viewport no longer did.
             Rect viewport = new(0f, 0f, 600f, 600f);
 
-            var reports = new List<UiOverflowReport>();
-            UiFitAudit.Attach(stub, reports.Add);
+            var diagnostics = host.Diagnostics;
             UiFitAudit.Enabled = true;
             SetTranslatorResolver(ReadKeyedTable("English"));
             try
             {
-                host.MeasureAndArrange(VerseUiExecution.Point(new UnityEngine.Vector2(viewport.width, viewport.height)));
-                host.DrawChecked(viewport);
-                host.Session.OpenPopup("pack-filter", VerseUiExecution.Rect(new Rect(300f, 200f, 143f, 24f)));
+                RevealAuthorFilter(page, viewport);
+                OpenAuthorChooser(page, viewport);
+                UiHitLayer layer = OpenAuthorPopup(page, viewport);
                 UiFitAudit.Reset();
-                reports.Clear();
-                host.MeasureAndArrange(VerseUiExecution.Point(new UnityEngine.Vector2(viewport.width, viewport.height)));
+                diagnostics.Clear();
                 host.DrawChecked(viewport);
+
+                var reports = diagnostics.Snapshot().Where(e => e.Overflow.HasValue).Select(e => e.Overflow!.Value).ToList();
 
                 Assert(reports.Count > 0, "a popup row wider than the capped popup must be reported at all");
                 foreach (UiOverflowReport report in reports)
@@ -347,12 +345,14 @@ internal static partial class Program
                         "every popup overflow report must carry the owner's element identity, got '" + report.ElementPath + "'");
                 }
 
-                Assert(reports.Exists(r => r.ElementPath.EndsWith("/popup", StringComparison.Ordinal)),
+                // Paired text now reports the explicit Child context's exact path, instead of
+                // the legacy ambient "/popup" suffix. Match the actual published popup owner.
+                Assert(reports.Exists(r => r.ElementPath == layer.Element.Path && r.Axis == UiOverflowAxis.Width),
                     "the popup finding must be scoped to the owner's popup path: " + DescribeOverflow(reports));
             }
             finally
             {
-                UiFitAudit.Detach();
+                UiFitAudit.Enabled = false;
                 SetTranslatorResolver(null);
             }
         }
@@ -365,7 +365,7 @@ internal static partial class Program
 
     private static void PopupWidthFollowsWidestOptionThenViewport()
     {
-        Rect anchor = new(300f, 200f, 143f, 24f);
+        Rect anchor = default; // populated from the actual trigger, never an injected popup anchor
         // As in the long-author case, the real trigger must leave room for option-driven growth.
         Rect viewport = new(0f, 0f, 700f, 600f);
         var stub = new StubMetrics();
@@ -642,18 +642,42 @@ internal static partial class Program
     {
         var fake = new RecordingSettingsSource { RichData = true, Authors = authors };
         using UiHost host = UsKernelSettingsHost.Create(fake, stub);
-        host.Bindings.Invoke("set-tab", "Packs");
-        host.Bindings.Invoke("voice-filters");
-        host.MeasureAndArrange(VerseUiExecution.Point(new Vector2(viewport.width, viewport.height)));
-        host.DrawChecked(viewport); // prime the view cache before the popup opens
-        host.Session.OpenPopup("pack-filter", VerseUiExecution.Rect(anchor));
-        host.MeasureAndArrange(VerseUiExecution.Point(new Vector2(viewport.width, viewport.height)));
-        host.DrawChecked(viewport);
-        Assert(TryGetPopupHitLayer(host.Session, out UiHitLayer layer),
-            "an open pack-filter dropdown must publish its popup layer (authors: " + string.Join(",", authors) + ")");
+        using var page = new Page(host, Fl08PublicObservation.ExecutionFor(host));
+        RevealAuthorFilter(page, viewport);
+        OpenAuthorChooser(page, viewport);
+        UiHitLayer layer = OpenAuthorPopup(page, viewport);
         Assert(host.Session.OpenPopupAnchor.HasValue, "the drawn popup must have a live owner anchor");
         anchor = VerseUiExecution.Rect(host.Session.OpenPopupAnchor!.Value);
         return layer.Rect.Width;
+    }
+
+    private static void RevealAuthorFilter(Page page, Rect viewport)
+    {
+        var view = VerseUiExecution.Rect(viewport);
+        Press(page, view, "browse-packs");
+        Press(page, view, "voice-filter-toggle");
+        WindowRect(page, view, "b-author-filter");
+    }
+
+    private static void OpenAuthorChooser(Page page, Rect viewport)
+    {
+        var view = VerseUiExecution.Rect(viewport);
+        WindowRect(page, view, "b-author-filter");
+        var trigger = page.Observation.Controls.Single(x => x.ElementId == "b-author-filter"
+            && x.ControlKey.IndexOf("pack-author-open", StringComparison.Ordinal) >= 0);
+        Click(page, view, trigger.Rect);
+    }
+
+    private static UiHitLayer OpenAuthorPopup(Page page, Rect viewport)
+    {
+        var view = VerseUiExecution.Rect(viewport);
+        WindowRect(page, view, "b-author-filter");
+        var trigger = page.Observation.Controls.Single(x => x.ControlKey.IndexOf("pack-author-candidate", StringComparison.Ordinal) >= 0);
+        Click(page, view, trigger.Rect);
+        page.Host.DrawChecked(viewport);
+        Assert(TryGetPopupHitLayer(page.Host.Session, out UiHitLayer layer) && layer.PopupOwnerId == "pack-author-candidate",
+            "the actual author candidate dropdown must publish its popup layer");
+        return layer;
     }
 
     private static string DescribeOverflow(List<UiOverflowReport> reports)

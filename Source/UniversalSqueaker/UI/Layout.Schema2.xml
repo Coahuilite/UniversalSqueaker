@@ -98,6 +98,7 @@
             <Widget Id="packs-keyword" Kind="input/text-field" HelpRef="us/filter-bar/keyword" Bind="b-query" PlaceholderKey="US.B.Search" Height="30" Live="true" />
             <Scroll Id="b-filter-scroll" Height="164" Gap="4" Padding="0" VisibleBind="voice-filters-open">
               <Widget Id="b-range" Kind="input/dropdown" Bind="b-range" OptionsBind="b-ranges" Height="30" />
+              <Widget Id="b-author-filter" Kind="us/roster-author" VisibleBind="b-author-visible" HelpRef="us/filter-bar/author" />
               <Widget Id="b-coverage" Kind="input/dropdown" Bind="b-coverage" OptionsBind="b-coverages" Height="30" />
               <Widget Id="b-source-query" Kind="input/text-field" Bind="b-source-query" PlaceholderKey="US.B.SearchSources" Height="30" Live="true" />
               <Widget Id="b-source-clear" Kind="input/button" TextKey="US.B.AllSources" ActionBind="b-source-clear" Height="30" />
@@ -112,6 +113,7 @@
               <Widget Id="b-count" Kind="text/wrapped" Bind="b-count" Emphasis="Muted" HelpRef="us/filter-bar/summary" />
               <Widget Id="b-clear" Kind="input/button" TextKey="US.UI.Clear" ActionBind="b-clear" Width="64" Height="30" VisibleBind="b-filtered" />
             </Row>
+            <Widget Id="b-author-summary" Kind="us/roster-author" SummaryOnly="true" VisibleBind="b-author-summary-visible" HelpRef="us/filter-bar/author" />
             <Row Id="b-retained-row" Gap="4" Padding="0" VisibleBind="b-retained">
               <Widget Id="b-kept-note" Kind="text/wrapped" TextKey="US.B.Kept" VisibleBind="b-has-kept" Scheme="us-roster-meta" />
               <Widget Id="b-refresh" Kind="input/button" TextKey="US.UI.Refresh" ActionBind="b-refresh" Width="80" Height="30" />

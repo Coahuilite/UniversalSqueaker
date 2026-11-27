@@ -816,6 +816,8 @@ Observed {3} · retained {2}/64 · overwritten {4} · capture failures {5}</US.D
   <US.B.Targets>Targets</US.B.Targets>
   <US.B.Search>Search names, IDs, packs or sources…</US.B.Search>
   <US.B.SearchSources>Search sources (does not select)…</US.B.SearchSources>
+  <US.B.AuthorSearch>Search</US.B.AuthorSearch>
+  <US.B.AuthorCandidates>Choose author</US.B.AuthorCandidates>
   <US.B.AllSources>All sources</US.B.AllSources>
   <US.B.Source>Source</US.B.Source>
   <US.B.Coverage>Coverage</US.B.Coverage>
