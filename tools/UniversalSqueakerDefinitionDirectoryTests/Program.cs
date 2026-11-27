@@ -134,8 +134,10 @@ internal static class Fixtures
             typeof(object), race: null!, pack: CorePack()));
         DefDatabase<ThingDef>.Add(Pawn(new ThingDef(), "Wall", "wall", ThingCategory.Building,
             typeof(object), race: null!, pack: CorePack()));
-        DefDatabase<ThingDef>.Add(Pawn(new ThingDef(), "Human", "human", ThingCategory.Pawn,
-            typeof(Pawn), Humanlike(), CorePack()));
+        ThingDef human = Pawn(new ThingDef(), "Human", "human", ThingCategory.Pawn,
+            typeof(Pawn), Humanlike(), CorePack());
+        ThingDefOf.Human = human;
+        DefDatabase<ThingDef>.Add(human);
         DefDatabase<ThingDef>.Add(Pawn(new ThingDef(), "thirdfolk", "Third Folk", ThingCategory.Pawn,
             typeof(Pawn), Humanlike(), FolkPack()));
         DefDatabase<ThingDef>.Add(Pawn(new ThingDef(), "Wild_boar", "wild boar", ThingCategory.Pawn,

@@ -122,6 +122,9 @@ public static class GUIUtility
 
     public static int hotControl { get; set; }
 
+    // Keep diagnostic copy actions observable without touching the system clipboard.
+    public static string systemCopyBuffer { get; set; } = "";
+
     // Real IMGUI hands the same id to the same control sequence on every event pass. The stub has no
     // frame callback to reset its counter, so it treats a new Event instance (or the transition to
     // null) as a new pass - which is exactly how the lanes pump events, one Event per DrawFrame.

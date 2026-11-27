@@ -14,3 +14,17 @@ namespace RimWorld
     {
     }
 }
+
+namespace RimWorld.Planet
+{
+    public class World
+    {
+        public WorldInfo? info;
+    }
+
+    /// <summary>The persistent seed comes from the attached world fixture, not process time.</summary>
+    public class WorldInfo
+    {
+        public int persistentRandomValue;
+    }
+}

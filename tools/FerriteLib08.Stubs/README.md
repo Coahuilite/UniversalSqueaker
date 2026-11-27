@@ -32,4 +32,13 @@ or output is a build target. The earlier
 The ordinary Host harness uses these 0.8 doubles; DefinitionDirectory retains its separately
 declared model extension. Neither establishes native game/Config/font/input acceptance.
 
+The 0.6 consumer's Gate 15 adds exact long and five-/seven-argument translation forms through
+the existing resolver/formatter, an in-process clipboard, and fixture-supplied world seed,
+map ID, loaded Human Def identity and loading state. The definition-directory collector seeds
+the same Human object into the DefOf slot and its own database; its translation copy follows
+the same overloads. World-to-UI projection is a fixture-supplied function of the world point,
+not a pretend game camera; a call without a configured projection fails. No game world,
+native clipboard, projection or lifecycle acceptance is claimed by these doubles. Four
+unreferenced selector/old map-rendering exemptions are removed; no exemption is added.
+
 These files remain under the repository's MPL-2.0 license. No stub assembly ships in the mod.

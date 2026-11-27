@@ -59,8 +59,6 @@ Assembly-CSharp!RimWorld.Pawn_GeneTracker::get_Xenotype() | world
 Assembly-CSharp!RimWorld.Pawn_NeedsTracker::mood:c:RimWorld.Need_Mood | world
 Assembly-CSharp!RimWorld.Planet.WorldRendererUtility::get_WorldRendered() | world
 Assembly-CSharp!RimWorld.RestUtility::Awake(c:Verse.Pawn) | world
-Assembly-CSharp!RimWorld.Selector::Select(Object,Boolean,Boolean) | world
-Assembly-CSharp!RimWorld.Selector::get_SingleSelectedThing() | world
 Assembly-CSharp!Verse.AI.Job::def:c:Verse.JobDef | world
 Assembly-CSharp!Verse.AI.Job::playerForced:Boolean | world
 Assembly-CSharp!Verse.AI.Job::workGiverDef:c:RimWorld.WorkGiverDef | world
@@ -189,7 +187,6 @@ Assembly-CSharp!Verse.SoundDef::sustain:Boolean | audio
 # ------------------------------------------------------------------------------------------------
 # backend (5) - backend - renderer / world-space entry points, also fenced by the containment whitelist
 # ------------------------------------------------------------------------------------------------
-Assembly-CSharp!Verse.GenMapUI::DrawText(v:UnityEngine.Vector2,String,v:UnityEngine.Color) | backend
 Assembly-CSharp!Verse.Widgets::Label(v:UnityEngine.Rect,v:Verse.TaggedString) | backend
 UnityEngine.CoreModule!UnityEngine.Camera::get_orthographicSize() | backend
 UnityEngine.CoreModule!UnityEngine.Component::get_transform() | backend
@@ -205,7 +202,6 @@ Assembly-CSharp!Verse.Current::get_ProgramState() | utility
 Assembly-CSharp!Verse.Find::get_Camera() | utility
 Assembly-CSharp!Verse.Find::get_CameraDriver() | utility
 Assembly-CSharp!Verse.Find::get_CurrentMap() | utility
-Assembly-CSharp!Verse.Find::get_Selector() | utility
 Assembly-CSharp!Verse.Find::get_TickManager() | utility
 Assembly-CSharp!Verse.LongEventHandler::ExecuteWhenFinished(c:System.Action) | utility
 Assembly-CSharp!Verse.Messages::Message(String,c:Verse.MessageTypeDef,Boolean) | utility

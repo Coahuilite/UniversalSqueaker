@@ -132,6 +132,8 @@ public readonly struct NamedArgument
 
     public static implicit operator NamedArgument(int value) => new NamedArgument(value);
 
+    public static implicit operator NamedArgument(long value) => new NamedArgument(value);
+
     public static implicit operator NamedArgument(float value) => new NamedArgument(value);
 
     public static implicit operator NamedArgument(bool value) => new NamedArgument(value);
@@ -284,7 +286,7 @@ public static class Translator
         return TranslateFormatted(key, arg0, arg1, arg2, arg3);
     }
 
-    private static TaggedString TranslateFormatted(string key, params NamedArgument[] args)
+    internal static TaggedString TranslateFormatted(string key, params NamedArgument[] args)
     {
         return new TaggedString(FormatWith(Translate(key).RawText, args));
     }
@@ -351,6 +353,30 @@ public static class TranslatorFormattedStringExtensions
         NamedArgument arg3)
     {
         return Translator.Translate(key, arg0, arg1, arg2, arg3);
+    }
+
+    public static TaggedString Translate(
+        this string key,
+        NamedArgument arg0,
+        NamedArgument arg1,
+        NamedArgument arg2,
+        NamedArgument arg3,
+        NamedArgument arg4)
+    {
+        return Translator.TranslateFormatted(key, arg0, arg1, arg2, arg3, arg4);
+    }
+
+    public static TaggedString Translate(
+        this string key,
+        NamedArgument arg0,
+        NamedArgument arg1,
+        NamedArgument arg2,
+        NamedArgument arg3,
+        NamedArgument arg4,
+        NamedArgument arg5,
+        NamedArgument arg6)
+    {
+        return Translator.TranslateFormatted(key, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
     }
 }
 

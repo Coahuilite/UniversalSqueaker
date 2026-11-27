@@ -132,6 +132,8 @@ public readonly struct NamedArgument
 
     public static implicit operator NamedArgument(int value) => new NamedArgument(value);
 
+    public static implicit operator NamedArgument(long value) => new NamedArgument(value);
+
     public static implicit operator NamedArgument(float value) => new NamedArgument(value);
 
     public static implicit operator NamedArgument(bool value) => new NamedArgument(value);
@@ -284,7 +286,7 @@ public static class Translator
         return TranslateFormatted(key, arg0, arg1, arg2, arg3);
     }
 
-    private static TaggedString TranslateFormatted(string key, params NamedArgument[] args)
+    internal static TaggedString TranslateFormatted(string key, params NamedArgument[] args)
     {
         return new TaggedString(FormatWith(Translate(key).RawText, args));
     }
@@ -351,6 +353,30 @@ public static class TranslatorFormattedStringExtensions
         NamedArgument arg3)
     {
         return Translator.Translate(key, arg0, arg1, arg2, arg3);
+    }
+
+    public static TaggedString Translate(
+        this string key,
+        NamedArgument arg0,
+        NamedArgument arg1,
+        NamedArgument arg2,
+        NamedArgument arg3,
+        NamedArgument arg4)
+    {
+        return Translator.TranslateFormatted(key, arg0, arg1, arg2, arg3, arg4);
+    }
+
+    public static TaggedString Translate(
+        this string key,
+        NamedArgument arg0,
+        NamedArgument arg1,
+        NamedArgument arg2,
+        NamedArgument arg3,
+        NamedArgument arg4,
+        NamedArgument arg5,
+        NamedArgument arg6)
+    {
+        return Translator.TranslateFormatted(key, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
     }
 }
 
@@ -674,6 +700,13 @@ public static class UI
     public static int screenWidth = 1920;
 
     public static int screenHeight = 1080;
+
+    // The fixture supplies the camera/scale-dependent logical UI projection. There is no
+    // game camera in this runtime, so an unconfigured world-space draw is an error, not (x,z).
+    public static Func<Vector3, Vector2>? MapToUIProjector { get; set; }
+
+    public static Vector2 MapToUIPosition(this Vector3 worldPosition)
+        => (MapToUIProjector ?? throw new InvalidOperationException("No map-to-UI projection configured."))(worldPosition);
 }
 
 public sealed class LoadedLanguage
@@ -1097,6 +1130,12 @@ public class Def
     public string defName = "";
     public string label = "";
 }
+
+/// <summary>Definition identity only; the definition-directory fixture owns its richer model.</summary>
+public class ThingDef : Def
+{
+}
+
 /// <summary>
 /// Sound definition type token only. Audio lookup and playback remain game-only paths.
 /// </summary>
@@ -1133,13 +1172,26 @@ public struct CellRect
 }
 
 /// <summary>
-/// The game's static world locator, stubbed with the single slot a consumer's window seams name at JIT
-/// time: a method that mentions Find.WindowStack must be able to resolve the type even when the
-/// harness always injects its own stack and never executes that branch. The default instance is a
-/// live stub WindowStack, so a production call that forgot to inject lands in a visible empty
-/// stack instead of a null reference.
+/// The game's static world locator. Even when the harness injects its own stack, methods that
+/// mention Find.WindowStack must resolve at JIT time. The default instance is a live empty
+/// stub WindowStack rather than a null reference. World identity is attached separately.
 /// </summary>
 public static class Find
 {
     public static WindowStack WindowStack { get; set; } = new WindowStack();
+
+    // Null when the fixture has not attached a world; a seed is never synthesized.
+    public static RimWorld.Planet.World? World { get; set; }
+}
+
+/// <summary>Map identity supplied by the fixture, independent of the screen projection.</summary>
+public class Map
+{
+    public int uniqueID;
+}
+
+/// <summary>Fixture-controlled loading state; no long event is pending initially.</summary>
+public static class LongEventHandler
+{
+    public static bool ShouldWaitForEvent { get; set; }
 }
