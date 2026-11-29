@@ -11,6 +11,7 @@ public sealed class AudioInputBuilder
     private readonly DefinitionCatalog definitions;
     private readonly List<AudioCandidate> audio = new();
     private readonly HashSet<string> packKeys = new(StringComparer.Ordinal);
+    private readonly HashSet<string> selectionKeys = new(StringComparer.Ordinal);
     public readonly List<string> Issues = new();
     internal readonly List<AuthoringIssue> IssueRecords = new();
     private void AddIssue(string message, string target, string reason, string inputTarget, string? inputSource = null, string? action = null)
@@ -20,6 +21,24 @@ public sealed class AudioInputBuilder
             claim: AuthoringIssue.Inputs(inputTarget, inputSource, action)));
     }
     public AudioCandidate[] Entries => audio.ToArray();
+    // F-03/GAME-02: immutable admission record of a fully validated pack declaration, independent of
+    // whether the author enabled any playable entry. Pure Core data, no framework reference.
+    public sealed class AdmittedVoicePack
+    {
+        public readonly string Key;
+        public readonly string SelectionKey;
+        public readonly BehaviorDomain Domain;
+        public readonly double Weight;
+        public AdmittedVoicePack(string key, string selectionKey, BehaviorDomain domain, double weight)
+        {
+            Key = key;
+            SelectionKey = selectionKey;
+            Domain = domain;
+            Weight = weight;
+        }
+    }
+    private readonly List<AdmittedVoicePack> admittedPacks = new();
+    public AdmittedVoicePack[] Packs => admittedPacks.ToArray();
     public AudioInputBuilder(DefinitionCatalog definitions) { this.definitions = definitions; }
     public bool AddPack(string packageId, string defName, VoicePackDeclaration declaration, Func<string, string?> bindSound,
         string? selectionKey = null) => AddPack(packageId, defName, declaration, bindSound, selectionKey, null);
@@ -29,9 +48,20 @@ public sealed class AudioInputBuilder
     {
         string diagnosticOwner = diagnosticTarget ?? "VoicePack";
         string key = packageId + "/" + defName;
+        string resolvedSelectionKey = selectionKey ?? packageId + ":" + defName;
+        bool reservedKey = false;
+        bool reservedSelection = false;
         try
         {
-            if (!AuthorXml.ExactKey(packageId) || !AuthorXml.ExactKey(defName) || declaration.FormatVersion != 1 || packKeys.Contains(key))
+            if (!AuthorXml.ExactKey(packageId) || !AuthorXml.ExactKey(defName) || !AuthorXml.ExactKey(resolvedSelectionKey)
+                || declaration.FormatVersion != 1 || packKeys.Contains(key) || selectionKeys.Contains(resolvedSelectionKey))
+            {
+                throw new ArgumentException("Invalid/duplicate pack identity");
+            }
+            // Reserve both keys before bindSound callbacks so synchronous re-entrant AddPack cannot bypass deduplication.
+            reservedKey = packKeys.Add(key);
+            reservedSelection = selectionKeys.Add(resolvedSelectionKey);
+            if (!reservedKey || !reservedSelection)
             {
                 throw new ArgumentException("Invalid/duplicate pack identity");
             }
@@ -57,6 +87,30 @@ public sealed class AudioInputBuilder
                     throw new ArgumentException("Duplicate entry key");
                 }
 
+                // F-03: structural/schema checks (including namespaced ActionId) run before Enabled==false skip
+                // so a malformed disabled entry can never silently admit a race or directory entry.
+                if (!AuthorXml.ActionId(entry.Action))
+                {
+                    throw new ArgumentException("Invalid entry action identity");
+                }
+                if ((entry.Sound == "") == (entry.Sounds.Count == 0) || entry.Age.HasValue && !Enum.IsDefined(typeof(Kernel.AgeBucket), entry.Age.Value))
+                    throw new ArgumentException("Use exactly one sound or sounds list and a valid age");
+                var references = entry.Sound != "" ? (IEnumerable<string>)new[] { entry.Sound } : entry.Sounds;
+                foreach (string name in references)
+                {
+                    if (!AuthorXml.ExactKey(name)) throw new ArgumentException("Exact sound reference required");
+                }
+                if (entry.Participation.Keys.Any(x => !AuthorXml.ExactKey(x)))
+                {
+                    throw new ArgumentException("Invalid entry participation identity");
+                }
+                if (double.IsNaN(entry.Weight) || double.IsInfinity(entry.Weight) || entry.Weight <= 0 || entry.Weight > float.MaxValue
+                    || entry.Volume.HasValue && (double.IsNaN(entry.Volume.Value) || double.IsInfinity(entry.Volume.Value) || entry.Volume.Value < 0 || entry.Volume.Value > float.MaxValue)
+                    || double.IsNaN(entry.Pitch) || double.IsInfinity(entry.Pitch) || entry.Pitch <= 0 || entry.Pitch > float.MaxValue)
+                {
+                    throw new ArgumentException("Invalid entry numeric parameters");
+                }
+
                 if (entry.Enabled == false)
                 {
                     continue;
@@ -68,13 +122,9 @@ public sealed class AudioInputBuilder
                     continue;
                 }
 
-                if ((entry.Sound == "") == (entry.Sounds.Count == 0) || entry.Age.HasValue && !Enum.IsDefined(typeof(Kernel.AgeBucket), entry.Age.Value))
-                    throw new ArgumentException("Use exactly one sound or sounds list and a valid age");
                 var sounds = new List<string>();
-                var references = entry.Sound != "" ? (IEnumerable<string>)new[] { entry.Sound } : entry.Sounds;
                 foreach (string name in references.OrderBy(x => x, StringComparer.Ordinal))
                 {
-                    if (!AuthorXml.ExactKey(name)) throw new ArgumentException("Exact sound reference required");
                     string? bound = bindSound(name);
                     if (bound == null) AddIssue(key + ":Unbound sound " + name, diagnosticOwner, "UnboundSound", key, name, definitions.KnownAction(entry.Action));
                     else if (!sounds.Contains(bound)) sounds.Add(bound);
@@ -98,7 +148,7 @@ public sealed class AudioInputBuilder
                 }
                 batch.Add(new AudioCandidate(key + "/" + entry.Key, sounds.FirstOrDefault() ?? "", entry.Action, target.Target,
                     entry.Weight, entry.Volume ?? 1, target.Family == "Pawn" ? SubjectFamily.PawnRace : SubjectFamily.NonPawn, target.Namespace, pitch: entry.Pitch, participation: participation,
-                    packKey: selectionKey ?? packageId + ":" + defName, packWeight: declaration.Weight, childDomain: target.Child,
+                    packKey: resolvedSelectionKey, packWeight: declaration.Weight, childDomain: target.Child,
                     sounds: sounds, age: entry.Age, egg: entry.Egg));
             }
             foreach (var fallback in declaration.Fallbacks)
@@ -108,15 +158,17 @@ public sealed class AudioInputBuilder
                 if (bound == null) { AddIssue(key + ":Unbound fallback " + fallback.Value, diagnosticOwner, "UnboundFallback", key, fallback.Value, definitions.KnownAction(fallback.Key)); continue; }
                 batch.Add(new AudioCandidate(key + "/fallback/" + fallback.Key, bound, fallback.Key, target.Target, 1,
                     family: target.Family == "Pawn" ? SubjectFamily.PawnRace : SubjectFamily.NonPawn, targetNamespace: target.Namespace,
-                    packKey: selectionKey ?? packageId + ":" + defName, packWeight: declaration.Weight, childDomain: target.Child, fallback: true));
+                    packKey: resolvedSelectionKey, packWeight: declaration.Weight, childDomain: target.Child, fallback: true));
             }
 
             audio.AddRange(batch);
-            packKeys.Add(key);
+            admittedPacks.Add(new AdmittedVoicePack(key, resolvedSelectionKey, target, declaration.Weight));
             return true;
         }
         catch (Exception error)
         {
+            if (reservedKey) packKeys.Remove(key);
+            if (reservedSelection) selectionKeys.Remove(resolvedSelectionKey);
             AddIssue(key + ":" + error.Message, diagnosticOwner, "PackRejected", key);
             return false;
         }

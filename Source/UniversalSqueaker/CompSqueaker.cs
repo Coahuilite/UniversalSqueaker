@@ -286,9 +286,11 @@ public partial class CompSqueaker : ThingComp
 
     public static void ApplyDistanceRange(FloatRange range)
     {
+        // F-05: identical ranges must not churn the periodic population snapshot (component compare avoids operator assumptions).
+        bool changed = activeDistanceRange.min != range.min || activeDistanceRange.max != range.max;
         activeDistanceRange = range;
-        SqueakPeriodicPopulation.NotifyDistanceChanged();
         UsInstanceOutput.Distance = range;
+        if (changed) SqueakPeriodicPopulation.NotifyDistanceChanged();
     }
 
     /// <summary>Explicit overlay/diagnostic maintenance; snapshot readers remain side-effect free.</summary>

@@ -29,9 +29,20 @@ public partial class GameSettings
         Scribe_Values.Look(ref distancePreset, "distancePreset", SqueakDistancePreset.Balanced);
         Scribe_Values.Look(ref distanceRange, "outputDistance", GetDistancePresetRange(SqueakDistancePreset.Balanced));
         Scribe_Values.Look(ref allowEasterEggSounds, "eggParticipation", false);
-        Scribe_Values.Look(ref behaviorSourcesXml, "behaviorSources", "");
-        Scribe_Collections.Look(ref voicePackSelections, "audioSelections", LookMode.Deep);
-        Scribe_Collections.Look(ref actionTuning, "playerResponses", LookMode.Deep);
+        if (Scribe.mode == LoadSaveMode.Saving)
+        {
+            string savedSources = StagedBehaviorSourcesXml ?? behaviorSourcesXml;
+            var savedTuning = StagedActionTuning ?? actionTuning;
+            Scribe_Values.Look(ref savedSources, "behaviorSources", "");
+            Scribe_Collections.Look(ref voicePackSelections, "audioSelections", LookMode.Deep);
+            Scribe_Collections.Look(ref savedTuning, "playerResponses", LookMode.Deep);
+        }
+        else
+        {
+            Scribe_Values.Look(ref behaviorSourcesXml, "behaviorSources", "");
+            Scribe_Collections.Look(ref voicePackSelections, "audioSelections", LookMode.Deep);
+            Scribe_Collections.Look(ref actionTuning, "playerResponses", LookMode.Deep);
+        }
         Scribe_Values.Look(ref localizeDebugActions, "localizedDebugMenu", false);
         Scribe_Values.Look(ref showCameraIndicator, "cameraIndicator", false);
         Scribe_Values.Look(ref devLoggingMode, "diagnosticLogging", SqueakDevLoggingMode.Auto);

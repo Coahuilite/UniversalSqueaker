@@ -306,9 +306,19 @@ public partial class GameSettings : ModSettings
     internal void SetAllowEasterEggSounds(bool value)
     {
         if (allowEasterEggSounds == value) return;
+        bool previous = allowEasterEggSounds;
         allowEasterEggSounds = value;
+        try
+        {
+            // F-07: publish before queueing, rolling back on failure so same-value retry remains possible.
+            NotifyDiscreteResolverRuntimeChanged();
+        }
+        catch
+        {
+            allowEasterEggSounds = previous;
+            throw;
+        }
         QueuePersistence();
-        NotifyDiscreteResolverRuntimeChanged();
     }
 
     /// <summary>Explicit future D2 refresh entry; intentionally does not evaluate notifications or normalize saved records.</summary>

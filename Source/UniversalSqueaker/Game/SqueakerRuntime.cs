@@ -241,12 +241,23 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         if (notificationFact != null) values[notificationFact] = Truth.True;
         var ingestion = result == null ? null : new IngestionResultFact(SqueakerRuntime.SubjectKey(result.Ingester), result.ItemId, result.ItemDef, result.Nutrition);
         values[EatPolicy.Result] = UsIngestionObservation.Ingested == null ? Truth.Unknown : ingestion == null ? Truth.False : Truth.True;
-        bool detailed = pawn.GetComp<CompSqueaker>().WantsDetailedDiagnostics;
+        // F-02/DIAG-03: only the diagnostic switch read and evidence formatting are fault-isolated;
+        // business facts stay unprotected so real business/native exceptions are never swallowed.
         if (captureEvidence)
         {
-            resultEvidence = !detailed || result == null ? "" : "ingester=" + result.Ingester.ThingID + ",item=" + result.ItemId
-                + ",def=" + result.ItemDef + ",nutrition=" + result.Nutrition;
-            ingestionEvidence = detailed ? UsIngestionObservation.Describe(pawn) : "";
+            try
+            {
+                bool detailed = TryReadWantsDetailedDiagnostics();
+                resultEvidence = !detailed || result == null ? "" : "ingester=" + result.Ingester.ThingID + ",item=" + result.ItemId
+                    + ",def=" + result.ItemDef + ",nutrition=" + result.Nutrition;
+                ingestionEvidence = detailed ? UsIngestionObservation.Describe(pawn) : "";
+            }
+            catch (Exception error) when (SqueakLog.IsOrdinary(error))
+            {
+                resultEvidence = "";
+                ingestionEvidence = "";
+                ReportDiagnosticFault(error);
+            }
         }
         var numbers = new Dictionary<string, double>(StringComparer.Ordinal);
         if (result != null) numbers["ingestion.nutrition"] = result.Nutrition;
@@ -292,10 +303,19 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         if (!state.PhaseInput.HasValue && SqueakerRuntime.PhaseInputFor(pawn) is StatePhaseInput phase)
             state.BindPhaseInput(phase);
         if (eventKey == null && now < owner.State.NextStateTick) return;
-        detailedEvidenceCaptured = pawn.GetComp<CompSqueaker>().WantsDetailedDiagnostics;
-        observationEvidence = !detailedEvidenceCaptured ? ""
-            : evidence != "" ? evidence : eventKey == null
-            ? "StateOpportunity:job=" + pawn.CurJob?.def?.defName + ",driver=" + pawn.jobs?.curDriver?.GetType().FullName : "Event:" + eventKey;
+        try
+        {
+            detailedEvidenceCaptured = TryReadWantsDetailedDiagnostics();
+            observationEvidence = !detailedEvidenceCaptured ? ""
+                : evidence != "" ? evidence : eventKey == null
+                ? "StateOpportunity:job=" + pawn.CurJob?.def?.defName + ",driver=" + pawn.jobs?.curDriver?.GetType().FullName : "Event:" + eventKey;
+        }
+        catch (Exception error) when (SqueakLog.IsOrdinary(error))
+        {
+            detailedEvidenceCaptured = false;
+            observationEvidence = "";
+            ReportDiagnosticFault(error);
+        }
         configuration = SqueakerMod.Settings.CaptureBehaviorConfiguration();
         var view = new RuntimeView(catalog, configuration, SqueakerRuntime.Audio);
         decisionAudioSnapshot = SqueakerRuntime.AudioSnapshot;
@@ -326,6 +346,11 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         catch (Exception error) when (SqueakLog.IsOrdinary(error)) { ReportDiagnosticFault(error); }
         try { pawn.GetComp<CompSqueaker>().RecordKernelOutcome(LastOutcome, preparedSound, lastRequest); }
         catch (Exception error) { ReportDiagnosticFault(error); }
+    }
+    private bool TryReadWantsDetailedDiagnostics()
+    {
+        try { return pawn.GetComp<CompSqueaker>()?.WantsDetailedDiagnostics == true; }
+        catch (Exception error) when (SqueakLog.IsOrdinary(error)) { ReportDiagnosticFault(error); return false; }
     }
     private void ReportDiagnosticFault(Exception error)
     {
@@ -364,7 +389,11 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         }
         owner.Maintain();
         slotChanged |= ObserveSlot();
-        if (reviewed || slotChanged) SqueakDiagnosticsOverlay.RecordMaintenance(pawn, this);
+        if (reviewed || slotChanged)
+        {
+            try { SqueakDiagnosticsOverlay.RecordMaintenance(pawn, this); }
+            catch (Exception error) when (SqueakLog.IsOrdinary(error)) { ReportDiagnosticFault(error); }
+        }
     }
     public void Stop() => EndSustained("SessionReleased");
     private void EndSustained(string reason, BehaviorConfiguration? adopted = null)
@@ -510,70 +539,82 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
             return true;
         }
 
-        void Play()
-        {
-            int token = UsInstanceOutput.Mark(ref info, new UsOutputContribution(request.Audio.Volume));
-            try
-            {
-                sound!.PlayOneShot(info);
-            }
-            finally
-            {
-                UsInstanceOutput.ReleaseRequest(token);
-            }
-        }
-
         if (request.Sustained)
         {
+            // F-04/OUT-04: Mark() belongs to pre-call preparation, so its failure settles as
+            // Rejected ("Preparation:…"), never Indeterminate; release stays guaranteed by finally.
+            int token = 0;
             try
             {
                 if (!Preflight())
                 {
                     return new PlaybackReceipt(PlaybackResult.Rejected, rejection);
                 }
+                token = UsInstanceOutput.Mark(ref info, new UsOutputContribution(request.Audio.Volume));
             }
             catch (Exception error)
             {
+                if (token != 0) UsInstanceOutput.ReleaseRequest(token);
                 return new PlaybackReceipt(PlaybackResult.Rejected, "Preparation:" + error.GetType().Name);
             }
-            var result = owner.StartPrepared(request, sound!.sustain, () =>
+            try
             {
-                if (!sound.sustain)
+                var result = owner.StartPrepared(request, sound!.sustain, () =>
                 {
-                    Play();
-                    return new SustainedStart(new PlaybackReceipt(PlaybackResult.Dispatched, "NonSustainOneShotFallback"));
-                }
-                int token = UsInstanceOutput.Mark(ref info, new UsOutputContribution(request.Audio.Volume));
-                try
-                {
+                    if (!sound.sustain)
+                    {
+                        sound!.PlayOneShot(info);
+                        return new SustainedStart(new PlaybackReceipt(PlaybackResult.Dispatched, "NonSustainOneShotFallback"));
+                    }
                     Sustainer? native = sound!.TrySpawnSustainer(info);
                     if (native == null || native.Ended)
                     {
                         return new SustainedStart(new PlaybackReceipt(PlaybackResult.Indeterminate, "NoEffectiveSustainerAfterCall"));
                     }
                     return new SustainedStart(new PlaybackReceipt(PlaybackResult.Dispatched, "NativeSustainerEstablished"), new NativeSustainedHandle(native));
-                }
-                finally
-                {
-                    UsInstanceOutput.ReleaseRequest(token);
-                }
-            });
-            ReportEndFault();
-            return result;
+                });
+                ReportEndFault();
+                return result;
+            }
+            finally
+            {
+                UsInstanceOutput.ReleaseRequest(token);
+            }
         }
-        var receipt = OneShotDispatch.Execute(
-            Preflight,
-            Play,
-            null);
-        return receipt.Result == PlaybackResult.Rejected && receipt.Reason == "PreflightRejected"
-            ? new PlaybackReceipt(PlaybackResult.Rejected, rejection)
-            : receipt;
+        int oneShotToken = 0;
+        try
+        {
+            // F-04/OUT-04: Mark() runs at the end of preflight so a Mark failure is Rejected, never Indeterminate.
+            var receipt = OneShotDispatch.Execute(
+                () =>
+                {
+                    if (!Preflight()) return false;
+                    oneShotToken = UsInstanceOutput.Mark(ref info, new UsOutputContribution(request.Audio.Volume));
+                    return true;
+                },
+                () => sound!.PlayOneShot(info),
+                null);
+            return receipt.Result == PlaybackResult.Rejected && receipt.Reason == "PreflightRejected"
+                ? new PlaybackReceipt(PlaybackResult.Rejected, rejection)
+                : receipt;
+        }
+        finally
+        {
+            if (oneShotToken != 0) UsInstanceOutput.ReleaseRequest(oneShotToken);
+        }
     }
 }
 
 public static class SqueakerRuntime
 {
+    private sealed class PendingLifecycleOp
+    {
+        internal readonly Game? ReadyGame;
+        internal PendingLifecycleOp(Game? readyGame) { ReadyGame = readyGame; }
+    }
     private static readonly Dictionary<int, PawnResponseAdapter> sessions = new();
+    private static PendingLifecycleOp? pendingLifecycle;
+    private static int pendingMainThreadDrainScheduled;
     internal static string SubjectKey(Pawn pawn) => "Pawn/" + pawn.thingIDNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
     internal static double CurrentSystemVolume => SqueakerMod.Settings.CaptureBehaviorConfiguration().SystemVolume;
     private static DefinitionCatalog catalog = new(720, 216, fullDevCandidate: true);
@@ -592,9 +633,38 @@ public static class SqueakerRuntime
             ? new StatePhaseInput(Find.World.info.persistentRandomValue, pawn.thingIDNumber) : null;
     internal static void WorldReady(Game game)
     {
-        ResetSession();
+        // F-06: coalesce worker-thread WorldReady with ResetSession into one atomic immutable pending op
+        // consumed once by whichever main-thread entry runs first (SessionFor or ExecuteWhenFinished).
+        if (!UnityData.IsInMainThread)
+        {
+            System.Threading.Interlocked.Exchange(ref pendingLifecycle, new PendingLifecycleOp(game));
+            SchedulePendingMainThreadLifecycle();
+            return;
+        }
+        System.Threading.Interlocked.Exchange(ref pendingLifecycle, null);
+        ResetSessionOnMainThread();
         sessionGame = new System.WeakReference<Game>(game);
         worldReady = true;
+    }
+    private static void SchedulePendingMainThreadLifecycle()
+    {
+        if (System.Threading.Interlocked.Exchange(ref pendingMainThreadDrainScheduled, 1) == 0)
+        {
+            LongEventHandler.ExecuteWhenFinished(ApplyPendingMainThreadLifecycle);
+        }
+    }
+    private static void ApplyPendingMainThreadLifecycle()
+    {
+        if (!UnityData.IsInMainThread) return;
+        System.Threading.Interlocked.Exchange(ref pendingMainThreadDrainScheduled, 0);
+        var pending = System.Threading.Interlocked.Exchange(ref pendingLifecycle, null);
+        if (pending == null) return;
+        ResetSessionOnMainThread();
+        if (pending.ReadyGame != null)
+        {
+            sessionGame = new System.WeakReference<Game>(pending.ReadyGame);
+            worldReady = true;
+        }
     }
     internal static bool DevelopmentActive => selectedPolicy != null;
     internal static bool AttackObservationActive => DevelopmentActive || ordinaryPolicy != null;
@@ -649,6 +719,7 @@ public static class SqueakerRuntime
 
     private static PawnResponseAdapter? SessionFor(Pawn pawn)
     {
+        ApplyPendingMainThreadLifecycle();
         var runtimePolicy = CurrentPolicy;
         if (!ReferenceEquals(Current.Game, SessionGame))
         {
@@ -675,7 +746,12 @@ public static class SqueakerRuntime
         }
         return session;
     }
-    public static IEnumerable<string> DeclaredRaces => audioInputs.Entries.Where(x => x.Family == SubjectFamily.PawnRace).Select(x => x.Domain).Distinct(StringComparer.Ordinal);
+    // F-03/GAME-02: admission comes from fully validated pack declarations, not playable entries, so a
+    // valid pack whose author disabled every entry still admits its race.
+    public static IEnumerable<string> DeclaredRaces => audioInputs.Packs
+        .Where(x => x.Domain.Family == "Pawn")
+        .Select(x => x.Domain.Target)
+        .Distinct(StringComparer.Ordinal);
     public static BehaviorSourceDirectory BehaviorSources => catalog.BehaviorSources;
     internal static DefinitionCatalog Definitions => catalog;
     internal static bool ImplementationAvailable(string key) => catalog.HasFact(key)
@@ -775,7 +851,7 @@ public static class SqueakerRuntime
             }
         }
 
-        VoicePackDirectory.Refresh(audioInputs.Entries);
+        VoicePackDirectory.RefreshWithAdmissions(audioInputs.Entries, audioInputs.Packs);
         RefreshAudio();
         catalog.Issues.AddRange(audioInputs.Issues);
         catalog.IssueRecords.AddRange(audioInputs.IssueRecords);
@@ -913,15 +989,29 @@ public static class SqueakerRuntime
 
     public static void ResetSession()
     {
-        foreach (var session in sessions.Values)
+        // F-06: never touch non-thread-safe dictionaries or Unity handles from a LongEvent worker thread;
+        // coalesce into one atomic immutable pending op consumed once on the main thread.
+        if (!UnityData.IsInMainThread)
         {
-            session.Stop();
+            System.Threading.Interlocked.Exchange(ref pendingLifecycle, new PendingLifecycleOp(null));
+            SchedulePendingMainThreadLifecycle();
+            return;
         }
+        System.Threading.Interlocked.Exchange(ref pendingLifecycle, null);
+        ResetSessionOnMainThread();
+    }
+    private static void ResetSessionOnMainThread()
+    {
+        var existing = sessions.Count == 0 ? Array.Empty<PawnResponseAdapter>() : sessions.Values.ToArray();
         sessions.Clear();
         sessionGame = null;
         worldReady = false;
         UsIngestionObservation.Reset();
         SqueakLog.ResetSession();
+        foreach (var session in existing)
+        {
+            session.Stop();
+        }
     }
 }
 
