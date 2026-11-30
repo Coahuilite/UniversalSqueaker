@@ -72,7 +72,30 @@ public readonly struct AudioDomain : IEquatable<AudioDomain>
     }
 
     public static AudioDomain NonPawn(string objectNamespace, string target) => new(objectNamespace, target);
-    public AudioDomain Parent => IsNonPawn ? this : new AudioDomain(Race, null);
+
+    /// <summary>显式目标根（UNIFIED §3.1 替代歧义 Parent 语义）：音频常规后备、末级内置表与
+    /// 能力查表的锚点。NonPawn 与 race-only 恒等自身（常规层对该池只访问一次），带 xeno 的
+    /// Pawn 收敛到 race-only。旧 Pawn/NonPawn 序列化与本类型公共入口保持不变。</summary>
+    public AudioDomain TargetRoot => IsNonPawn ? this : new AudioDomain(Race, null);
+
+    /// <summary>旧公开入口：保留为 <see cref="TargetRoot"/> 的别名（tools 锚点不变）；新代码用 TargetRoot。</summary>
+    public AudioDomain Parent => TargetRoot;
+
+    /// <summary>统一类别域身份只读投影（配置分类身份，不替代采集事实的实例 token）。
+    /// 与 <see cref="SubjectDomain.ToAudioDomain"/> 对全部旧合法键无损往返。</summary>
+    public SubjectDomain Subject => SubjectDomain.FromAudioDomain(this);
+
+    // Legacy object domains cannot have children. Do not construct their tagged host string
+    // on every sound selection or sustain check just to establish that fact.
+    internal bool HasSeparateTargetRoot
+    {
+        get
+        {
+            if (IsNonPawn) return false;
+            var exact = Subject;
+            return exact.TryTargetRoot(out var root) && root != exact;
+        }
+    }
 
     public bool IsRaceOnly => Family == AudioDomainFamily.Pawn && Xenotype == null;
 
@@ -90,6 +113,8 @@ public readonly struct AudioDomain : IEquatable<AudioDomain>
     public static bool operator ==(AudioDomain a, AudioDomain b) => a.Equals(b);
     public static bool operator !=(AudioDomain a, AudioDomain b) => !a.Equals(b);
 
+    // 旧序列化字节（race[+xeno] / "NonPawn:<escaped>"）刻意逐字保留（既有池键、entryKey 与 tools 锚点）；
+    // 统一有界无歧义编码并行存在于 SubjectDomain.CanonicalKey，持久化切换归后续窗口裁定。
     public override string ToString()
     {
         if (IsNonPawn)
