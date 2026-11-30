@@ -10,6 +10,8 @@
 
 两个属于同一 Host/Target/SubTarget 的 Pawn 可以共用设置和声音候选，但其 `Capture` 与 `Evaluate` 必须仍能区分个体。新增的宿主句柄用于真正的注册／释放；它不反向成为旧通知门面、XML 作者或既有纯 Core 调用的前置条件。
 
+向仍接收 `AudioDomain` 的调用方传值时，用 `subject.TryToAudioDomain(out var audio)`；返回 false 就跳过该音频路径。HostProfile、未初始化的域和没有旧式表示的 Thing／WorldObject 都不是音频池键。Pawn 以 race、可选 xenotype 路由；要展示来源，从目录分别读取 race Def 和 xenotype Def 的包元数据，不把任一包 ID 拼进回退链。
+
 ## 公开程序集迁移放在 Kernel 边界
 
 `Truth`、`ResponseStage`、`ResponseContribution`、`ResponseContext`（含 `UniversalSqueaker.IngestionResultFact`）和 `ProviderBatch` 的具体类型身份会随作者侧公开程序集一起迁移。独立版今天的三个实际消费点是 `DefinitionCatalog.AddProvider`、同一目录的事实采集和 `ResponseModulation.Compose`。迁移当次由 Kernel 接收正式 Contracts 类型、适配到纯算法的值并从实例回调取回结果；Core 和 Contracts 不相互引用。不要仅因两个类型同名、来自同一个源文件就跨程序集强转。拟议的私用 Headless SDK 也不跨此边界传递对象。本分支没有该 SDK 的可交付程序集；独立的作者门面须以真实查询调用方验收。

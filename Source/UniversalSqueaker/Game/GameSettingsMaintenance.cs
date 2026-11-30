@@ -17,6 +17,9 @@ internal static class GameSettingsMaintenance
         if (ReferenceEquals(persistence, owner)) return;
         persistence = owner;
         lastFrame = -1;
+        // Reaching this point means initialization completed legally, so one bounded verdict sample is
+        // queued here - never from an Update frame, which would put work on the pump.
+        owner.QueueTargetRefresh();
     }
 
     internal static void Update(bool rootDestroyed)
