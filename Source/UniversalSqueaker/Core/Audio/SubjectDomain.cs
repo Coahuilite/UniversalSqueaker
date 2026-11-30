@@ -18,7 +18,14 @@ namespace UniversalSqueaker.Kernel;
 /// 仅拒绝以它开头的 Host（<c>':'</c> 字符本身合法，如 <c>mod:world</c> 可正常声明），因此旧
 /// Pawn/NonPawn 两空间（含与 Pawn 同名的 namespace）不被挤成同一身份，且规范编码不合并任何
 /// 两种可达旧键（孤立代理项按三字节序列编码，与真实 U+FFFD 不同码）。旧键桥接逐字保留组件，
-/// 不反向收紧旧键；作者工厂对<b>新</b>键拒绝孤立代理项。</para>
+/// 不反向收紧旧键；作者工厂对<b>新</b>键拒绝孤立代理项。代理项保全编码只在<b>既有桥接键</b>这一面生效
+/// （旧 <see cref="AudioDomain.ToString"/> 的 <c>Uri.EscapeDataString</c> 字节面是池键/entryKey/tools
+/// 锚点的 ABI，本批逐字未改，也不承担代理项单射）。</para>
+/// <para>路由身份（PR #2 返审裁定 1/6）：本值只有类别三段，<b>原生 Def 的 packageId 永不拼入键</b>——
+/// 来源（Core／官方 DLC／第三方／未知与包名、包 ID）只作为 <c>UsRaceIdentity</c>／<c>UsXenotypeIdentity</c>
+/// 的独立事实由目录发布，Target 与 SubTarget 各取自己的元数据，不从标签反推包，也不另建第二套路由表或
+/// 第二个 origin。回桥有两个形：<see cref="ToAudioDomain"/> 保留原抛出错形的语义，
+/// <see cref="TryToAudioDomain"/> 是非抛出形，供需要旧域入参的调用点按形态跳过。</para>
 /// </summary>
 public readonly struct SubjectDomain : IEquatable<SubjectDomain>
 {
@@ -143,14 +150,16 @@ public readonly struct SubjectDomain : IEquatable<SubjectDomain>
 
     /// <summary>统一类别身份 → 旧音频域：桥接形态无损往返；Host 无旧域形态
     /// （新作者宿主如 "WorldObject"/第三方 id）、HostProfile 或带子域的桥接宿主（旧 NonPawn 无 child，
-    /// 静默丢弃会合并键）一律抛错，绝不静默折叠身份。非法态返回 default(AudioDomain)。</summary>
+    /// 静默丢弃会合并键）一律抛错，绝不静默折叠身份。非法态返回 default(AudioDomain)。
+    /// 与 <see cref="TryToAudioDomain"/> 共用同一处旧形构造（<see cref="LegacyPawnForm"/> 与
+    /// <see cref="AudioDomain.HasLegacyNonPawnForm"/>），因此不存在第二套桥接判据。</summary>
     public AudioDomain ToAudioDomain()
     {
         if (!IsValid) return default;
         if (IsHostProfile)
             throw new InvalidOperationException("HostProfile has no legacy AudioDomain equivalent and never enters audio pools.");
         if (host == PawnHost)
-            return new AudioDomain(new RaceKey(target!), subTarget == null ? null : new XenotypeKey(subTarget));
+            return LegacyPawnForm(target!, subTarget);
         if (host!.StartsWith(LegacyNonPawnHostPrefix, StringComparison.Ordinal))
         {
             if (host.Length == LegacyNonPawnHostPrefix.Length || subTarget != null)
@@ -159,6 +168,39 @@ public readonly struct SubjectDomain : IEquatable<SubjectDomain>
         }
         throw new InvalidOperationException("SubjectDomain host has no legacy AudioDomain equivalent: " + host);
     }
+
+    /// <summary><see cref="ToAudioDomain"/> 的非抛出形（PR #2 返审裁定 1/6）：需要旧 <see cref="AudioDomain"/>
+    /// 入参的调用点（旧池查询、<c>Func&lt;AudioDomain,string,bool&gt;</c> 选择回调、旧配置行）用本形取值，
+    /// 从而按形态跳过而非捕获异常。返回 false 且 <paramref name="legacy"/> 为 <c>default(AudioDomain)</c>
+    /// 的形态：非法态（含 <c>default(SubjectDomain)</c> 与旧退化空 race 的投影）、HostProfile（永不入音频池）、
+    /// 无旧域形态的宿主（未来 Thing/WorldObject 或第三方作者宿主）、只剩历史前缀的桥接宿主、
+    /// 带子域的旧 NonPawn 宿主（旧对象域无 child），以及旧构造本身不接受的分量形态
+    /// （空白或未 trim 的命名空间/目标）。返回 true 时值与 <see cref="ToAudioDomain"/> 逐字相同，
+    /// 故旧可表示键的 <c>FromAudioDomain → TryToAudioDomain</c> 往返与旧池键/序列化字节全部不变；
+    /// 本形既不抛错也不静默折叠身份，更不反向收紧历史 raw 分量。</summary>
+    public bool TryToAudioDomain(out AudioDomain legacy)
+    {
+        legacy = default;
+        if (!IsValid || IsHostProfile) return false;
+        if (host == PawnHost)
+        {
+            legacy = LegacyPawnForm(target!, subTarget);
+            return true;
+        }
+        if (!host!.StartsWith(LegacyNonPawnHostPrefix, StringComparison.Ordinal)) return false;
+        if (host.Length == LegacyNonPawnHostPrefix.Length || subTarget != null) return false;
+        string bridgeNamespace = host.Substring(LegacyNonPawnHostPrefix.Length);
+        if (!AudioDomain.HasLegacyNonPawnForm(bridgeNamespace, target!)) return false;
+        legacy = AudioDomain.NonPawn(bridgeNamespace, target!);
+        return true;
+    }
+
+    /// <summary>Pawn 家族的旧键构造（To/Try 两形共用的唯一出处，直接落到
+    /// <see cref="AudioDomain.LegacyRaceForm"/>）：目标即 raceDefName，子域即 xenotypeDefName，
+    /// 两维度各自取值、互不派生。空串子域是历史 raw xeno 键的形态，保留为"有子域"（root ≠ exact），
+    /// 不得当成无子域（见 <see cref="FromAudioDomain"/>）。</summary>
+    private static AudioDomain LegacyPawnForm(string target, string? subTarget)
+        => AudioDomain.LegacyRaceForm(target, subTarget);
 
     /// <summary>有界无歧义规范编码：<c>enc(host)/enc(target)[/enc(sub)]</c>。
     /// 分量仅由作者工厂保证 ≤256 与良构 Unicode；桥接值长度不设上限且编码永不抛错。

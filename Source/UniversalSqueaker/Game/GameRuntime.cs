@@ -31,7 +31,10 @@ internal sealed class GameRuntimeView
         if (actual == null) return new NativeSubjectContext(null);
         if (!definitions.XenotypeByDefName.TryGetValue(actual.defName, out var canonical) || !ReferenceEquals(actual, canonical))
             return new NativeSubjectContext(null);
-        var domain = new Kernel.AudioDomain(new Kernel.RaceKey(pawn.def.defName), new Kernel.XenotypeKey(canonical.defName));
+        // The native Pawn bridge: race and xenotype are read as SEPARATE axes (pawn.def.defName and the
+        // canonical XenotypeDef.defName), through the one legacy-key construction origin. No package id
+        // of either def enters the domain key; source identity stays on the directory records.
+        var domain = Kernel.AudioDomain.LegacyRaceForm(pawn.def.defName, canonical.defName);
         if (!configuration.HasDomain(domain) && !SqueakerRuntime.Audio.HasDomain(domain) && !SqueakerRuntime.BehaviorSources.HasDomain(domain))
             return new NativeSubjectContext(null);
         return new NativeSubjectContext(canonical);

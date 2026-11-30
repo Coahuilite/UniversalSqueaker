@@ -23,10 +23,13 @@ public sealed class BehaviorDomain : IEquatable<BehaviorDomain>
     public string Child => Identity.Xenotype?.DefName ?? "";
     public BehaviorDomain(string family, string targetNamespace, string target, string child = "")
     {
+        // The NonPawn component rule has exactly ONE origin (Kernel.AudioDomain.HasLegacyNonPawnForm),
+        // shared with the legacy key constructor, its parser and the unified bridge probe, so a config
+        // row can never accept a shape the audio key would later reject.
         if ((family != "Pawn" && family != "NonPawn") || string.IsNullOrWhiteSpace(target)
             || target != target.Trim() || child != child.Trim()
             || (family == "Pawn" && targetNamespace != "")
-            || (family == "NonPawn" && (string.IsNullOrWhiteSpace(targetNamespace) || targetNamespace != targetNamespace.Trim() || child != "")))
+            || (family == "NonPawn" && (child != "" || !Kernel.AudioDomain.HasLegacyNonPawnForm(targetNamespace, target))))
         {
             throw new ArgumentException("Invalid behavior domain");
         }
