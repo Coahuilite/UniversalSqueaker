@@ -1,0 +1,19 @@
+# 作者回调：保留实例，域只回答配置归属
+
+从 `bbce3ad` 迁移到本纪元时，下面三个已经交付的 C# 入口保留其命名空间、成员和参数含义。此处裁定源级签名，不签发 `Contracts.V06` 二进制；现有独立版和无头调用在切换前仍使用原入口，无须新句柄或 FL。
+
+| 路由 | 本纪元约定 |
+|---|---|
+| `UniversalSqueaker.Authoring.IUsDefinitionProvider` | `void Collect(ProviderBatch batch)`。类型名是 `ProviderBatch`。批次公开 `Facts`、`Responses`、`AddFactSource(IUsFactSource)`、`AddResponse(IUsResponseRule)`。收集或验证失败不发布半个提供器。 |
+| `UniversalSqueaker.Authoring.IUsFactSource` | `string Key { get; }`、`UniversalSqueaker.Responses.Truth Capture(string subject)`。参数是本次采样的**实例**；原生 Pawn 继续给出 `Pawn/<thingIDNumber>`（不受系统区域设置影响）。 |
+| `UniversalSqueaker.Responses.IUsResponseRule` | `string Key { get; }`、`ResponseStage Stage { get; }`、`ResponseContribution Evaluate(ResponseContext context)`。同一次调制向规则传同一上下文；`context.Subject` 仍是实例键，不是宿主、种族或配置行键。 |
+
+两个属于同一 Host/Target/SubTarget 的 Pawn 可以共用设置和声音候选，但其 `Capture` 与 `Evaluate` 必须仍能区分个体。新增的宿主句柄用于真正的注册／释放；它不反向成为旧通知门面、XML 作者或既有纯 Core 调用的前置条件。
+
+## 公开程序集迁移放在 Kernel 边界
+
+`Truth`、`ResponseStage`、`ResponseContribution`、`ResponseContext`（含 `UniversalSqueaker.IngestionResultFact`）和 `ProviderBatch` 的具体类型身份会随作者侧公开程序集一起迁移。独立版今天的三个实际消费点是 `DefinitionCatalog.AddProvider`、同一目录的事实采集和 `ResponseModulation.Compose`。迁移当次由 Kernel 接收正式 Contracts 类型、适配到纯算法的值并从实例回调取回结果；Core 和 Contracts 不相互引用。不要仅因两个类型同名、来自同一个源文件就跨程序集强转。私用 Headless 的对象也不跨这个边界。
+
+七个原生 Def、Comp/GameComponent 外壳、声明 DTO（含年龄和行为源解析）以及第三方通知/触发入口都属于**完整**发现期闭包。只有这些壳与实际作者示例在两游戏目标满足原生发现与真实调用，才按目标冻结 `00_Bootstrap` 和 `01_Contracts.V06`。不发行只有三个接口的中途合同。公开入口按[既有作者示例](../../../examples/0.6/DeclaredNotification.cs)工作：注册声明，触发时仍传实际 Pawn，而非配置域。
+
+原始实现：[提供器与事实采集](../../../../Source/UniversalSqueaker/Core/Definitions/DefinitionCatalog.cs) · [响应上下文与调用](../../../../Source/UniversalSqueaker/Core/Responses/ResponseModulation.cs) · [游戏实例键](../../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs)。
