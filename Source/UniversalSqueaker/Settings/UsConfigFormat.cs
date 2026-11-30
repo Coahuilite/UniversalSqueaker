@@ -23,16 +23,14 @@ namespace UniversalSqueaker;
 /// also false for an inaccessible path). There is no node, depth or size budget, so a legitimately
 /// large player document stays writable.
 ///
-/// A verdict may be reused only for the bytes it was judged from. <see cref="Sample"/> takes one short
-/// open, reads a bounded file completely and probes past its end on the same handle, then closes;
-/// <see cref="Judge"/> turns those immutable bytes into a verdict, so the parse can happen without a
-/// file handle, a Verse member, or anything a writer has to wait for. <see cref="Matches"/> re-proves a
-/// retained snapshot against the current file, element for element plus one byte past the end: content
-/// that appeared behind a read never passes and is never folded into a verdict, which is why nothing is
-/// hashed. Content that cannot be proven whole - above the bound, shrinking, growing, unreadable - is
-/// judged by one stream pass and kept unretainable, so it is never refused for being large and never
-/// reused on trust. Length and write time only rule a reuse out: with no trustworthy change token from
-/// the platform, content is the only thing that authorises.
+/// A verdict may be reused only for the bytes it was judged from, so the caller keeps what
+/// <see cref="Prove"/> returns: one read-only open that reads a bounded file completely, probes one byte
+/// past its end on the same handle, and compares. Equal bytes means the same document and no XML is
+/// parsed at all; different content is judged from that one buffer, once. Content that cannot be proven
+/// whole - above the bound, shrinking, growing, unreadable - is judged by a single stream pass and kept
+/// unretainable, so a large document is never refused for being large and never reused on trust. The
+/// handle is always closed on return, so no observation of ours can collide with a physical write, and
+/// nothing is hashed: a length the file already reported may rule a reuse out, but only content decides.
 /// </summary>
 internal static class UsConfigFormat
 {
@@ -101,29 +99,24 @@ internal static class UsConfigFormat
     };
 
     /// <summary>
-    /// A verdict plus the exact bytes it was judged from. Immutable once returned. A snapshot holding no
-    /// bytes and no proved absence (unreadable content, a document above the bound, or a file that grew
-    /// behind the read) states a verdict that cannot be reused, which forces the next look to be a real
-    /// one instead of trust in a name.
+    /// A verdict plus the exact proven-whole bytes it was judged from. Immutable once returned: stale
+    /// metadata can never be paired with unverified bytes, because only <see cref="Prove"/> creates one,
+    /// from a read whose end it checked on the same handle. No retained bytes (above the
+    /// bound, changed shape, unreadable) means the verdict is honest but cannot be reused.
     /// </summary>
     internal sealed class Snapshot
     {
         internal readonly DiskState State;
         internal readonly int Format;
         internal readonly byte[]? Bytes;
-        internal readonly long Length;
-        internal readonly DateTime Written;
-        internal readonly bool Absent;
 
-        internal Snapshot(DiskState state, int format, byte[]? bytes, long length, DateTime written, bool absent)
+        internal Snapshot(DiskState state, int format, byte[]? bytes)
         {
-            State = state; Format = format; Bytes = bytes; Length = length; Written = written; Absent = absent;
+            State = state; Format = format; Bytes = bytes;
         }
-
-        internal bool Reusable => Absent || Bytes != null;
     }
 
-    // Immutable and shared; every inspection creates its own reader over its own buffer or stream.
+    // Immutable and shared; every proof creates its own reader over its own buffer or stream.
     private static readonly XmlReaderSettings ReaderSettings = new()
     {
         DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null,
@@ -131,161 +124,72 @@ internal static class UsConfigFormat
     };
 
     /// <summary>
-    /// An unjudged but complete read of one bounded file, taken by the only thread that touches the disk:
-    /// proven whole bytes, or a proved absence, plus the metadata that may only rule a reuse out.
+    /// The one disk-facing entry: a single read-only open that both proves what is on disk and re-warms
+    /// the caller's cache, so a write never has to read the file twice and no second pass is needed to
+    /// know what it is replacing. Small content is read completely and its end is checked on the same
+    /// handle: equal to what the caller last verified means the earlier verdict still stands and no XML
+    /// is parsed at all; different content is judged from that one buffer, parsed once. Length is the free
+    /// prune the handle already gives us - equal length and an untouched timestamp never authorise
+    /// anything by themselves, because the comparison is what decides. A document above the bound, or one
+    /// that shrank or grew while being read, is judged by one forward pass on the stream and simply is not
+    /// retainable: it stays writable and is re-proven next time rather than refused for being large.
+    /// Nothing here is left open when it returns, so no later write can collide with this handle.
     /// </summary>
-    internal sealed class Content
-    {
-        internal readonly byte[]? Bytes;
-        internal readonly long Length;
-        internal readonly DateTime Written;
-        internal readonly bool Absent;
+    internal static Snapshot Prove(string target, Snapshot? previous, ref byte[] scratch)
+        => Read(target, previous, ref scratch, primeOnly: false)!;
 
-        internal Content(byte[]? bytes, long length, DateTime written, bool absent)
-        {
-            Bytes = bytes; Length = length; Written = written; Absent = absent;
-        }
-    }
+    internal static Snapshot? Prime(string target, ref byte[] scratch)
+        => Read(target, null, ref scratch, primeOnly: true);
 
-    /// <summary>
-    /// One short open, a complete bounded read, an end-of-file probe on the same handle, and the handle is
-    /// closed - no parse, so nothing is left running and no verdict is older than the bytes it came from.
-    /// Null means there is nothing to pre-warm with: a document above the bound, a read that shrank or was
-    /// appended behind it, or any access failure. A caller must then judge the file itself, never reuse an
-    /// older answer.
-    /// </summary>
-    internal static Content? Sample(string target)
+    private static Snapshot? Read(string target, Snapshot? previous, ref byte[] scratch, bool primeOnly)
     {
         try
         {
-            using var file = Share(target);
+            using var file = new FileStream(target, FileMode.Open, FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
             long length = file.Length;
-            if (length > CacheBound) return null;
-            var bytes = new byte[checked((int)length)];
-            if (!Fill(file, bytes)) return null;
-            if (file.ReadByte() >= 0) return null;   // appended while reading: no whole file was seen
-            return new Content(bytes, length, File.GetLastWriteTimeUtc(target), false);
+            if (length > CacheBound) return primeOnly ? null : StreamPass(file);
+            int size = checked((int)length);
+            if (scratch.Length < size) scratch = new byte[size];
+            int filled = 0;
+            while (filled < size)
+            {
+                int read = file.Read(scratch, filled, size - filled);
+                if (read <= 0) break;
+                filled += read;
+            }
+            if (filled != size || file.ReadByte() >= 0)
+                return primeOnly ? null : StreamPass(file);   // changed shape; never cache the prefix
+            if (previous?.Bytes is byte[] before && before.LongLength == length && SameBytes(before, scratch, size))
+                return previous;                   // same bytes: same verdict, zero XML
+            var retained = new byte[size];
+            Array.Copy(scratch, retained, size);
+            DiskState state;
+            int format;
+            using (var buffer = new MemoryStream(retained, 0, size, false, false))
+                state = Scan(buffer, out format);   // buffer end == file end, proved above
+            return new Snapshot(state, format, retained);
         }
-        catch (FileNotFoundException) { return new Content(null, 0, default, true); }
-        catch (DirectoryNotFoundException) { return new Content(null, 0, default, true); }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException
-            or ArgumentException or NotSupportedException or System.Security.SecurityException)
-        { return null; }
-    }
-
-    /// <summary>
-    /// Judges content that was already proven whole. Runs on a memory buffer only, so it can be done off
-    /// the main thread without a file handle, a Verse member, or anything to coordinate with a writer.
-    /// </summary>
-    internal static Snapshot Judge(Content content)
-    {
-        if (content.Absent) return new Snapshot(DiskState.NewFile, 0, null, 0, default, true);
-        var bytes = content.Bytes!;
-        DiskState state;
-        int format;
-        using (var buffer = new MemoryStream(bytes, 0, bytes.Length, false, false))
-            state = Scan(buffer, out format);   // buffer end == file end, proved by Sample
-        return new Snapshot(state, format, bytes, content.Length, content.Written, false);
-    }
-
-    private static FileStream Share(string target) =>
-        new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-
-    private static bool Fill(FileStream file, byte[] bytes)
-    {
-        int filled = 0;
-        while (filled < bytes.Length)
-        {
-            int read = file.Read(bytes, filled, bytes.Length - filled);
-            if (read <= 0) break;
-            filled += read;
-        }
-        return filled == bytes.Length;
-    }
-
-    /// <summary>
-    /// Full inspection of what is on disk: one open, one forward pass, and a check that the read really
-    /// reached the end of the file. Only a pass that can say so retains content for reuse; a document
-    /// above the bound, or one that grew behind the read, is still judged on the stream and simply never
-    /// reusable - it is never refused for being large.
-    /// </summary>
-    internal static Snapshot Inspect(string target)
-    {
-        var proven = Sample(target);
-        if (proven != null) return Judge(proven);
-        try
-        {
-            // File.Exists also returns false for some access failures. Only an actual missing-file
-            // outcome from the open permits a first write.
-            using var file = Share(target);
-            long length = file.Length;
-            var written = File.GetLastWriteTimeUtc(target);
-            // Sample declined: the document is above the bound, or its content would not stay whole under
-            // us. Judge the current stream without retaining anything - a document being appended only
-            // ever loses the reuse, and this transaction re-proves itself at the replace boundary.
-            file.Seek(0, SeekOrigin.Begin);
-            DiskState state = Scan(file, out int format);
-            return new Snapshot(state, format, null, length, written, false);
-        }
+        catch (FileNotFoundException) { return new Snapshot(DiskState.NewFile, 0, null); }
+        catch (DirectoryNotFoundException) { return new Snapshot(DiskState.NewFile, 0, null); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or XmlException
             or ArgumentException or NotSupportedException or System.Security.SecurityException)
-        { return new Snapshot(DiskState.Unparseable, 0, null, 0, default, false); }
+        { return new Snapshot(DiskState.Unparseable, 0, null); }
     }
 
-    /// <summary>
-    /// Whether the file is still the exact content <paramref name="verified"/> was judged from. Length
-    /// and write time only rule a reuse out; the positive answer is a byte-for-byte comparison of the
-    /// whole retained content followed by one more read, so bytes that appeared behind it lose. The
-    /// caller supplies <paramref name="scratch"/> so a small document costs no per-call allocation.
-    /// </summary>
-    internal static bool Matches(Snapshot? verified, string target, byte[] scratch)
+    /// <summary>One forward pass over the live stream, with no content retained. The handle sits at an
+    /// unknown position after a partial read, so the pass starts from the beginning again.</summary>
+    private static Snapshot StreamPass(FileStream file)
     {
-        if (verified == null || !verified.Reusable) return false;
-        if (verified.Absent) return GenuinelyAbsent(target);
-        var content = verified.Bytes!;
-        try
-        {
-            var info = new FileInfo(target);
-            if (!info.Exists || info.Length != verified.Length || info.LastWriteTimeUtc != verified.Written)
-                return false;
-            using var file = Share(target);
-            if (file.Length != content.LongLength) return false;
-            int offset = 0;
-            while (offset < content.Length)
-            {
-                int want = Math.Min(scratch.Length, content.Length - offset);
-                int read = 0;
-                while (read < want)
-                {
-                    int step = file.Read(scratch, read, want - read);
-                    if (step <= 0) break;
-                    read += step;
-                }
-                if (read != want) return false;
-                for (int index = 0; index < want; index++)
-                    if (scratch[index] != content[offset + index]) return false;
-                offset += want;
-            }
-            return file.ReadByte() < 0;
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException
-            or ArgumentException or NotSupportedException or System.Security.SecurityException)
-        { return false; }   // unprovable: the caller re-inspects, and a false answer only costs a pass
+        file.Seek(0, SeekOrigin.Begin);
+        DiskState state = Scan(file, out int format);
+        return new Snapshot(state, format, null);
     }
 
-    /// <summary>Absence as a proved fact: only the two not-found outcomes of a real open say so.</summary>
-    private static bool GenuinelyAbsent(string target)
+    private static bool SameBytes(byte[] verified, byte[] read, int length)
     {
-        try
-        {
-            using var file = Share(target);
-            return false;
-        }
-        catch (FileNotFoundException) { return true; }
-        catch (DirectoryNotFoundException) { return true; }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException
-            or ArgumentException or NotSupportedException or System.Security.SecurityException)
-        { return false; }   // an inaccessible path is not an absent one
+        for (int index = 0; index < length; index++) if (verified[index] != read[index]) return false;
+        return true;
     }
 
     /// <summary>

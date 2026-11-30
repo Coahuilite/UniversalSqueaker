@@ -1,7 +1,5 @@
 using System;
 using System.IO;
-using System.Threading;
-using System.Threading.Tasks;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -11,18 +9,11 @@ namespace UniversalSqueaker;
 /// <summary>1.6 serialization/notification adapter for the single neutral save owner.</summary>
 internal sealed class GameSettingsPersistence
 {
-    // One verdict slot that a transaction discards the moment a writer touches the target, plus one
-    // merged background pass that refills it. The split is deliberate: the main thread does the only disk
-    // read (one short open, a complete bounded read, an end-of-file probe, closed again) and hands over
-    // unparsed immutable bytes; the task parses a MemoryStream and never opens a file or a Verse member,
-    // so there is no handle for a physical write to collide with and nothing to wait for. A miss or a lost
-    // sample costs the transaction its own stream pass - a real save never depends on pre-warming, and no
-    // thread is ever blocked on this cache.
+    // Memoize a verdict about bytes, never permission to overwrite a path. Every prospective write
+    // opens the target and compares those bytes again; a successful write needs no second file read.
     private const int ScratchBytes = 4 * 1024;
-    private UsConfigFormat.Snapshot? targetCache;
-    private UsConfigFormat.Content? pendingContent;
-    private int judgeQueued;
-    private readonly byte[] targetScratch = new byte[ScratchBytes];   // main thread only
+    private UsConfigFormat.Snapshot? targetProof;
+    private byte[] targetScratch = new byte[ScratchBytes];
 
     private readonly GameSettings settings;
     private readonly string folder, handle;
@@ -61,7 +52,7 @@ internal sealed class GameSettingsPersistence
         // Active framework session: defer. No owner transition, so the pending generation and its
         // deadline survive and the idle pump (or the next legitimate entry) performs the same write.
         if (ScribeSessionActive) { if (closing) DeferClosingFlush(); return; }
-        if (Owner.Flush(Time.realtimeSinceStartup, WritePhysical, force, closing)) QueueTargetRefresh();
+        Owner.Flush(Time.realtimeSinceStartup, WritePhysical, force, closing);
         NotifyFailure();
     }
     /// <summary>
@@ -111,51 +102,25 @@ internal sealed class GameSettingsPersistence
     // generation visible as Failed - retried on a bounded backoff only when the fault looked momentary.
     private void WritePhysical()
     {
-        if (Refusal(VerifiedTarget(TargetFile)) is Exception refusal) throw refusal;
-        Volatile.Write(ref targetCache, null);   // the engine truncates: no earlier verdict describes this file
+        if (Refusal(CurrentProof(TargetFile)) is Exception refusal) throw refusal;
         frameworkWrite();
     }
-    private UsConfigFormat.Snapshot VerifiedTarget(string target)
+    internal void PrimeTargetProof()
     {
-        var cached = Volatile.Read(ref targetCache);
-        if (UsConfigFormat.Matches(cached, target, targetScratch)) return cached!;
-        return Retarget(UsConfigFormat.Inspect(target));
-    }
-    private UsConfigFormat.Snapshot Retarget(UsConfigFormat.Snapshot fresh)
-    {
-        Volatile.Write(ref targetCache, fresh);
-        return fresh;
+        if (!settings.IsConfigurationUnreadable)
+            targetProof = UsConfigFormat.Prime(TargetFile, ref targetScratch);
     }
     /// <summary>
-    /// The refresh points - initialization reached its ready step, or a write really landed. The main
-    /// thread takes one short bounded sample and closes the handle before returning; above the bound, or
-    /// when the content will not stay whole, there is nothing to pre-warm with and no old verdict is
-    /// accepted instead. Parsing is what gets merged into the single background pass.
+    /// The one look a transaction takes at the target: <see cref="UsConfigFormat.Prove"/> opens it once,
+    /// reads and end-checks bounded content, and either hands back the retained verdict without parsing or
+    /// judges the new content from that same buffer. The proof it returns is what the caller writes
+    /// against, so nothing else has to be read beforehand or afterwards.
     /// </summary>
-    internal void QueueTargetRefresh()
+    private UsConfigFormat.Snapshot CurrentProof(string target)
     {
-        var content = UsConfigFormat.Sample(TargetFile);
-        if (content == null) return;
-        Volatile.Write(ref pendingContent, content);
-        if (Interlocked.CompareExchange(ref judgeQueued, 1, 0) != 0) return;   // merged into the one task
-        Task.Run(JudgePending);
-    }
-    private void JudgePending()
-    {
-        try
-        {
-            UsConfigFormat.Content? content;
-            while ((content = Interlocked.Exchange(ref pendingContent, null)) != null)
-                Volatile.Write(ref targetCache, UsConfigFormat.Judge(content));   // MemoryStream only
-        }
-        catch (Exception) { /* a lost pre-warm is only a lost optimization */ }
-        finally
-        {
-            Interlocked.Exchange(ref judgeQueued, 0);
-            // Content queued while this pass was ending must not be stranded without a reader.
-            if (Volatile.Read(ref pendingContent) != null && Interlocked.CompareExchange(ref judgeQueued, 1, 0) == 0)
-                Task.Run(JudgePending);
-        }
+        var proof = UsConfigFormat.Prove(target, targetProof, ref targetScratch);
+        targetProof = proof;
+        return proof;
     }
     // The writer-side half of the format lock: the load-side gate refuses what US read as an unsupported
     // marker, this refuses what is on disk now - a newer document, bytes that never parsed, a document
@@ -192,7 +157,7 @@ internal sealed class GameSettingsPersistence
         string target = TargetFile;
         bool committed = Owner.CommitAtomic(Time.realtimeSinceStartup, () =>
         {
-            var verified = VerifiedTarget(target);
+            var verified = CurrentProof(target);
             if (Refusal(verified) is Exception refusal)
             {
                 SqueakLog.BehaviorCandidateFailed(refusal.Message);
@@ -209,19 +174,19 @@ internal sealed class GameSettingsPersistence
                 finally { Scribe.saver.FinalizeSaving(); }
             }, out string failure, () =>
             {
-                // The actual replace boundary, immediately before File.Replace/File.Move: the verdict is
-                // reused only while the file is proved byte-identical to it, and anything else - changed,
+                // The actual replace boundary, immediately before File.Replace/File.Move. The check is
+                // never dropped: one more open proves whether the file still holds the bytes the accepted
+                // verdict was judged from (equal means no XML at all), and anything else - changed,
                 // vanished, appeared, unreadable, still growing, or above the retained bound - is
-                // re-decided from a fresh pass. The check itself is never dropped.
-                var now = UsConfigFormat.Matches(verified, target, targetScratch) ? verified : Retarget(UsConfigFormat.Inspect(target));
+                // re-decided from that same single read.
+                var now = UsConfigFormat.Prove(target, verified, ref targetScratch);
                 if (Refusal(now) is Exception late) throw late;
-                Volatile.Write(ref targetCache, null);
+                targetProof = now;   // reusable only if the next open proves the same exact bytes
             });
             if (!written) SqueakLog.BehaviorCandidateFailed(failure);
             return written;
         }, out string commitFailure);
         if (!committed) SqueakLog.BehaviorCandidateFailed(commitFailure);
-        else QueueTargetRefresh();   // the replacement is on disk: the old verdict is gone with it
         return committed;
     }
     internal bool TryCommitBehaviorSource(BehaviorDomain domain, string? source, out string diagnostic)
