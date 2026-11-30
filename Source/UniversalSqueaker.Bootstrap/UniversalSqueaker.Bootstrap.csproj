@@ -58,12 +58,6 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
-    <!-- Release bytes carry no debug entry, so the frozen image is the payload itself. -->
-    <DebugType>none</DebugType>
-    <DebugSymbols>false</DebugSymbols>
-  </PropertyGroup>
-
   <PropertyGroup>
     <!-- Per-target slot outside every game payload slot: this assembly is not staged into any package
          by an existing entry yet (packaging owner's call), and the two frameworks must never overwrite
@@ -71,6 +65,21 @@
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <UsBootstrapRepoRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '../..'))</UsBootstrapRepoRoot>
     <OutputPath>$([MSBuild]::NormalizeDirectory('$(UsBootstrapRepoRoot)', 'dist/build/bootstrap/$(Configuration)/$(UsRimWorldTarget)'))</OutputPath>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <!-- Release carries a portable PDB beside the DLL so a stack trace resolves, and no emitted file
+         keeps the build machine's source path: DeterministicSourcePaths maps the source-control root to
+         a fixed prefix, which covers the document names, the CodeView PDB path written into the DLL and
+         the SourceLink entry written into the PDB; PathMap is the floor when no source-control
+         information is available. The DLL therefore gains a debug-directory entry (CodeView + PDB
+         checksum) that points at a file which is deliberately not distributed: the PDB stays in this
+         development slot, *.pdb is git-ignored, and no packaging or CI entry collects it. Per-target
+         byte freeze remains a separate packaging decision and is not claimed here. -->
+    <DebugType>portable</DebugType>
+    <DebugSymbols>true</DebugSymbols>
+    <DeterministicSourcePaths>true</DeterministicSourcePaths>
+    <PathMap>$(UsBootstrapRepoRoot)=/_/UniversalSqueaker/</PathMap>
   </PropertyGroup>
 
   <Target Name="RequireValidUsRimWorldTarget" BeforeTargets="ResolveReferences">

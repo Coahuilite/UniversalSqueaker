@@ -12,7 +12,7 @@
 
 ## 公开程序集迁移放在 Kernel 边界
 
-`Truth`、`ResponseStage`、`ResponseContribution`、`ResponseContext`（含 `UniversalSqueaker.IngestionResultFact`）和 `ProviderBatch` 的具体类型身份会随作者侧公开程序集一起迁移。独立版今天的三个实际消费点是 `DefinitionCatalog.AddProvider`、同一目录的事实采集和 `ResponseModulation.Compose`。迁移当次由 Kernel 接收正式 Contracts 类型、适配到纯算法的值并从实例回调取回结果；Core 和 Contracts 不相互引用。不要仅因两个类型同名、来自同一个源文件就跨程序集强转。私用 Headless 的对象也不跨这个边界。
+`Truth`、`ResponseStage`、`ResponseContribution`、`ResponseContext`（含 `UniversalSqueaker.IngestionResultFact`）和 `ProviderBatch` 的具体类型身份会随作者侧公开程序集一起迁移。独立版今天的三个实际消费点是 `DefinitionCatalog.AddProvider`、同一目录的事实采集和 `ResponseModulation.Compose`。迁移当次由 Kernel 接收正式 Contracts 类型、适配到纯算法的值并从实例回调取回结果；Core 和 Contracts 不相互引用。不要仅因两个类型同名、来自同一个源文件就跨程序集强转。拟议的私用 Headless SDK 也不跨此边界传递对象。本分支没有该 SDK 的可交付程序集；独立的作者门面须以真实查询调用方验收。
 
 七个原生 Def、Comp/GameComponent 外壳、声明 DTO（含年龄和行为源解析）以及第三方通知/触发入口都属于**完整**发现期闭包。只有这些壳与实际作者示例在两游戏目标满足原生发现与真实调用，才按目标冻结 `00_Bootstrap` 和 `01_Contracts.V06`。不发行只有三个接口的中途合同。公开入口按[既有作者示例](../../../examples/0.6/DeclaredNotification.cs)工作：注册声明，触发时仍传实际 Pawn，而非配置域。
 

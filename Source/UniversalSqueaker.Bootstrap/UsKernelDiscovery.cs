@@ -6,9 +6,11 @@ namespace UniversalSqueaker.Bootstrap;
 /// <summary>One place to put packages and demands, and one call to elect. The discovery layer is the
 /// seam a production caller actually uses: the in-process locator adds each
 /// <c>LoadedModManager.RunningMods</c> entry with ITS OWN resolved <c>foldersToLoadDescendingOrder</c>
-/// and <c>PackageId</c>, and an offline tool adds package roots from disk. Both then ask the same
-/// question through the same code path, so an offline answer cannot disagree with the game answer by
-/// accident.
+/// and <c>PackageId</c> through <see cref="AddPackage"/>, and an offline tool reads a directory from
+/// disk through <see cref="AddOfflinePackageRoot"/>. Both then ask the same question through the same
+/// code path, so an offline answer cannot disagree with the game answer by accident - while the two
+/// entries stay named apart, because only the in-process one carries a decision the game actually made:
+/// the offline read is a layout observation for a report and never grants a load or a binding.
 ///
 /// The layer is a plain accumulator: it holds no process slot, registers no owner, runs no election
 /// barrier and starts nothing. §2.1's frozen locator protocol (the <c>AppDomain</c> process-owner slot,
@@ -46,17 +48,34 @@ public sealed class UsKernelDiscovery
 
     public IReadOnlyList<UsPackageProbeResult> Packages { get { return _packages; } }
 
-    /// <summary>Probes one real package directory and records what it contributed.</summary>
-    public UsPackageProbeResult AddPackageRoot(string packageRootDirectory)
+    /// <summary>OFFLINE diagnosis only: probe one package directory from disk. Named for what it is,
+    /// because the folder order it reads is this assembly's derivation from the package's own
+    /// <c>LoadFolders.xml</c> and not a decision the game made: a content folder carrying a
+    /// <c>required*/disallowed*</c> condition is skipped and recorded, and a package the player never
+    /// enabled is probed exactly like one they did. What comes back is a layout observation for a
+    /// report - never an admission. The runtime question is answered from the game's own ordered
+    /// folders and package identity through <see cref="AddPackage"/>.</summary>
+    public UsPackageProbeResult AddOfflinePackageRoot(string packageRootDirectory)
     {
         if (string.IsNullOrEmpty(packageRootDirectory)) throw new ArgumentException("A package root directory is required.", "packageRootDirectory");
-        var result = UsModPackageProbe.ProbePackageRoot(packageRootDirectory!, _options);
+        var result = UsModPackageProbe.ProbeOfflinePackageRoot(packageRootDirectory!, _options);
         Record(result);
         return result;
     }
 
-    /// <summary>The in-process shape: the caller's already-resolved folder priority order plus the
-    /// game's own packageId, so the layout never overrules the identity the game used to sort mods.</summary>
+    /// <summary>The pre-existing public entry, kept as a pure delegate to
+    /// <see cref="AddOfflinePackageRoot"/> so a diagnostic caller written against it compiles and behaves
+    /// unchanged: the same offline read with the same offline-only notes. New callers use the explicit
+    /// name so an in-process locator cannot reach the disk guess without meaning to.</summary>
+    public UsPackageProbeResult AddPackageRoot(string packageRootDirectory)
+    {
+        return AddOfflinePackageRoot(packageRootDirectory);
+    }
+
+    /// <summary>The in-process shape: the caller's already-resolved folder priority order
+    /// (<c>mod.foldersToLoadDescendingOrder</c>, slot 0 highest) plus the game's own packageId, so the
+    /// layout never overrules the identity the game used to sort mods. Nothing is derived here and no
+    /// <c>LoadFolders.xml</c> is consulted: what the game resolved is exactly what gets read.</summary>
     public UsPackageProbeResult AddPackage(string packageRootDirectory, IReadOnlyList<string> foldersInPriorityOrder, string? declaredPackageId)
     {
         if (string.IsNullOrEmpty(packageRootDirectory)) throw new ArgumentException("A package root directory is required.", "packageRootDirectory");

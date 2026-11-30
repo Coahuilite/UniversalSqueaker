@@ -184,10 +184,14 @@ public sealed class UsPackageProbeResult
 /// <c>UsKernel/</c> directory with its manifest (§1 path convention).
 ///
 /// Two entry shapes, because the only trustworthy folder order is the game's:
-/// <see cref="ProbePackageRoot"/> derives one from <c>LoadFolders.xml</c> the way
+/// <see cref="ProbeOfflinePackageRoot"/> derives one from <c>LoadFolders.xml</c> the way
 /// <c>ModContentPack.InitLoadFolders</c> does (1.6 <c>Verse/ModContentPack.cs:259-353</c>) for offline
 /// tools, and <see cref="ProbeContentFolders"/> takes the caller's already-resolved
-/// <c>foldersToLoadDescendingOrder</c> for the in-process locator. Both read the same priority rule:
+/// <c>foldersToLoadDescendingOrder</c> for the in-process locator. The names carry that boundary: the
+/// offline entry observes a directory the game may never have loaded (its conditional slots are
+/// recorded, never resolved), so its result is a layout observation for a report and cannot grant a
+/// load; only the order the game itself produced feeds the runtime question. Both read the same
+/// priority rule:
 /// earlier slot wins, matching <c>GetAllFilesForModPreserveOrder</c> (1.6
 /// <c>Verse/ModContentPack.cs:418-455</c>, 1.7 <c>:507-525</c>), whose reverse walk plus
 /// last-wins dedup makes the FIRST slot of the descending list authoritative for a repeated relative
@@ -198,12 +202,31 @@ public sealed class UsPackageProbeResult
 /// <c>Activator.CreateInstance</c>.</summary>
 public static class UsModPackageProbe
 {
-    public static UsPackageProbeResult ProbePackageRoot(string packageRootDirectory, UsProbeOptions options)
+    /// <summary>The offline diagnostic entry: it reads a package directory from disk and derives the
+    /// folder order from the package's own <c>LoadFolders.xml</c>, the way the game would if it loaded
+    /// this package for the probed target. The derivation is a guess, not a game decision, and the
+    /// two ways it can be wrong are recorded instead of smoothed over: a folder carrying a
+    /// <c>required*/disallowed*</c> condition leaves as <see cref="UsProbeNoteCode.ConditionalLoadFolderSkipped"/>
+    /// (only the active mod set resolves it), and a missing or unreadable <c>LoadFolders.xml</c> leaves
+    /// as <see cref="UsProbeNoteCode.LoadFoldersAbsent"/>. A caller therefore gets an observation about
+    /// a directory, never an admission: nothing that arrived through this entry may be the reason a
+    /// carrier is loaded or bound at runtime. §3.2's runtime question is answered from the game's own
+    /// order, which is <see cref="ProbeContentFolders"/>.</summary>
+    public static UsPackageProbeResult ProbeOfflinePackageRoot(string packageRootDirectory, UsProbeOptions options)
     {
         if (options == null) throw new ArgumentNullException("options");
         var notes = new List<UsProbeNote>();
         var folders = ResolveFolderOrder(packageRootDirectory, options.Target, notes);
         return ProbeCore(packageRootDirectory, folders, null, options, notes);
+    }
+
+    /// <summary>The pre-existing public name, kept as a pure delegate to
+    /// <see cref="ProbeOfflinePackageRoot"/> so the diagnostic callers written against it keep working
+    /// unchanged. It is the same offline read with the same offline-only notes; new callers use the
+    /// explicit name so an in-process locator cannot pick the disk guess by accident.</summary>
+    public static UsPackageProbeResult ProbePackageRoot(string packageRootDirectory, UsProbeOptions options)
+    {
+        return ProbeOfflinePackageRoot(packageRootDirectory, options);
     }
 
     /// <summary>The in-process shape: <c>mod.foldersToLoadDescendingOrder</c> (slot 0 highest priority)

@@ -1,12 +1,15 @@
 <Project>
   <!--
-    Shared by the two pure-managed Core artifacts:
-      * UniversalSqueaker.Core.dll          - the elected kernel core, later staged under <target>/UsKernel/
-      * UniversalSqueaker.Headless.V06.dll  - an author's private headless core, separate CLR identity
+    The pure-managed Core artifact of this tree:
+      * UniversalSqueaker.Core.dll  - the elected kernel core, later staged under <target>/UsKernel/
 
-    Both link the same production tree Source/UniversalSqueaker/Core/**/*.cs in place, with no game,
-    Harmony or FerriteLib reference and no reference to each other. Import after Sdk.props: the
-    identity axes come from the root Directory.Build.props (UsVersion), which the SDK imports.
+    It links the production tree Source/UniversalSqueaker/Core/**/*.cs in place, with no game, Harmony
+    or FerriteLib reference and no reference to any other assembly. Import after Sdk.props: the identity
+    axes come from the root Directory.Build.props (UsVersion), which the SDK imports.
+
+    This import has one in-tree consumer. It stays a .props rather than being folded into the csproj so
+    a separately delivered author-facing artifact can decide for itself whether to reuse it or own a
+    copy; no such artifact is part of this tree.
   -->
 
   <PropertyGroup>
@@ -33,18 +36,29 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
-    <DebugType>none</DebugType>
-    <DebugSymbols>false</DebugSymbols>
-  </PropertyGroup>
-
   <PropertyGroup>
-    <!-- Separate slot per target, outside every game payload slot: an author's private headless
-         core must never reach a mod package, and the elected core belongs under UsKernel/. -->
+    <!-- Separate slot per target, outside every game payload slot: the elected core belongs under
+         UsKernel/ and nothing here is copied into a package by an existing entry. -->
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <UsPureBclRepoRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '../..'))</UsPureBclRepoRoot>
     <UsPureBclCoreSourceRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '../UniversalSqueaker/Core'))</UsPureBclCoreSourceRoot>
     <OutputPath>$([MSBuild]::NormalizeDirectory('$(UsPureBclRepoRoot)', 'dist/build/$(UsPureBclArtifactSlot)/$(Configuration)/$(UsRimWorldTarget)'))</OutputPath>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <!-- Release carries a portable PDB beside the DLL so a stack trace resolves, and no emitted file
+         keeps the build machine's source path: DeterministicSourcePaths maps the source-control root to
+         a fixed prefix, which covers the document names, the CodeView PDB path written into the DLL and
+         the SourceLink entry written into the PDB; PathMap is the floor when no source-control
+         information is available. Deterministic keeps the MVID and PDB identity stable per input set.
+         The PDB is engineering output only: it stays in this development slot, *.pdb is git-ignored, and
+         no packaging or CI entry collects it, so a payload slot and a public release receive the DLL
+         alone. -->
+    <DebugType>portable</DebugType>
+    <DebugSymbols>true</DebugSymbols>
+    <Deterministic>true</Deterministic>
+    <DeterministicSourcePaths>true</DeterministicSourcePaths>
+    <PathMap>$(UsPureBclRepoRoot)=/_/UniversalSqueaker/</PathMap>
   </PropertyGroup>
 
   <ItemGroup>
