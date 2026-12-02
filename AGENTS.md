@@ -82,8 +82,11 @@ Use the existing Kernel/Core checks and affected adapter, settings, consumer or 
 [build and verification guidance](docs/build-and-debug.md). No new unit tests/cases or equivalent renamed
 probes; no changed golden/thresholds merely to pass. Keep 1.6/1.7, FL profiles and native/headless evidence
 separate. Reuse applicable checks instead of repeating full matrices for a documentation or session change. A passing save or projection check does not establish that the runtime selector adopted the result.
-The selected compile-time FL artifact must match the runtime pair; US never ships its own FL DLL. Use pwsh 7
-only, including child processes. Real game/Config/Saves, foreground input, installation and publication
+When consuming FerriteLib, use the clean, immutable Release/build artifact explicitly handed off for that target; never infer a DLL from a dirty or neighboring checkout. Match the compiler input to the runtime pair; US never ships its own FL DLL. Report offline Gate 13 under its fixed conditions (`CanIsolatePaint=false`, no native RW1.7 `_pendingScroll`); the enabled path, first bind and physical input require separate evidence on the matching 1.6 or 1.7 host.
+
+When editing public Markdown or preparing it for publication, run the repository [privacy audit](docs/push-privacy-gate.md) on the bytes to be shared. Use `--candidate-list` for untracked drafts, `--staged` for the index, and `--pre-push` for commits ahead of the configured upstream. Keep relative links inside the repository, replace local `file://` links and autolinks, remove private exchange frontmatter, and use valid UTF-8 or BOM-marked UTF-16.
+
+Use pwsh 7 only, including child processes. Real game/Config/Saves, foreground input, installation and publication
 require their corresponding authorization, not just permission to edit the repository.
 
 Current verification and CI use the Node script entries; retain the PowerShell 7-only caller
