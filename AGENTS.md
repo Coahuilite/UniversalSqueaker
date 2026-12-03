@@ -23,6 +23,17 @@ consumers and entries. Keep this file concise and stable: durable rules and a fe
 Current owners, phases, versions and provisional conclusions stay in the linked authorities; update this
 entry only when responsibilities or structure change, not for each task.
 
+### Skill timing (`work-like-a-magpie`)
+
+| Moment | Use first |
+|---|---|
+| Feedback, an issue, a proposal, or an external patch needs scoping | `scope-change` |
+| About to amend an authoritative spec or plugin rules, before editing | `gate-spec-merge` (seal `ΔSpec` off-repo; a dedicated delta worktree is recommended) |
+| Need the real running path, or taking over someone's unfinished work | `trace-subsystem` |
+| Signing off a change, or evidence was supplemented after a conditional approval | `verify-change` (return to the original or an equivalent new reviewer to re-decide) |
+| Before implementing, committing, pushing, releasing, or closing out a handoff | `curate-project-memory` (match each [LESSONS](LESSONS.md) entry's applicability conditions first) |
+| The same failure must be stopped mechanically on everyday commands | `build-regression-gate` |
+
 ## Project identity
 
 - Project: RimWorld mod **Universal Squeaker**. Version/adapter guarantees and implemented support are described in `docs/specification.md`; publication status belongs in `MEMORY.md`, not this stable entry.
@@ -82,8 +93,11 @@ Use the existing Kernel/Core checks and affected adapter, settings, consumer or 
 [build and verification guidance](docs/build-and-debug.md). No new unit tests/cases or equivalent renamed
 probes; no changed golden/thresholds merely to pass. Keep 1.6/1.7, FL profiles and native/headless evidence
 separate. Reuse applicable checks instead of repeating full matrices for a documentation or session change. A passing save or projection check does not establish that the runtime selector adopted the result.
-The selected compile-time FL artifact must match the runtime pair; US never ships its own FL DLL. Use pwsh 7
-only, including child processes. Real game/Config/Saves, foreground input, installation and publication
+When consuming FerriteLib, use the clean, immutable Release/build artifact explicitly handed off for that target; never infer a DLL from a dirty or neighboring checkout. Match the compiler input to the runtime pair; US never ships its own FL DLL. Report offline Gate 13 under its fixed conditions (`CanIsolatePaint=false`, no native RW1.7 `_pendingScroll`); the enabled path, first bind and physical input require separate evidence on the matching 1.6 or 1.7 host.
+
+When editing public Markdown or preparing it for publication, run the repository [privacy audit](docs/push-privacy-gate.md) on the bytes to be shared. Node is its sole implementation; the PowerShell entry only forwards legacy parameters and the installed hook requires Node. Use `--candidate-list` for untracked drafts, `--staged` for the index, and manual `--pre-push` for commits ahead of the configured upstream. The hook checks actual outgoing commits, including new branches without an upstream; it rejects shallow clones and new refs whose named remote's fetch and single push URL do not match the actual destination. Keep relative links inside the repository, replace local `file://` links and autolinks, remove private exchange frontmatter, and use valid UTF-8 or BOM-marked UTF-16.
+
+Use pwsh 7 only, including child processes. Real game/Config/Saves, foreground input, installation and publication
 require their corresponding authorization, not just permission to edit the repository.
 
 Current verification and CI use the Node script entries; retain the PowerShell 7-only caller
@@ -104,7 +118,7 @@ The responsible owner follows [MEMORY / Working protocol](MEMORY.md#working-prot
 
 - Default scope is this repository root. Reading outside it requires path-specific authorization and remains read-only.
 - Never place personal local paths, diagnostic-log excerpts, credentials, API keys, tokens, private keys, or `PublishedFileId.txt` values in Git, documentation, generated artifacts, staging, or reachable history.
-- An authorized push is preceded by a privacy review of the complete reachable range (`scripts/privacy-audit.ps1 -FullHistory`; `docs/push-privacy-gate.md`). Current-tree success is not history success. Configuring a remote, pushing, tagging or releasing remains an external operation requiring explicit maintainer authorization.
+- An authorized push is preceded by a privacy review of the complete reachable range (`node scripts/privacy-audit.mjs --full-history`; [procedure](docs/push-privacy-gate.md)). The installed pre-push hook also reviews changed public Markdown in the actual outgoing commits and blocks a push when its range cannot be determined. Current-tree success is not history success. Configuring a remote, pushing, tagging or releasing remains an external operation requiring explicit maintainer authorization.
 - Destructive history/tag rewrites of the SR repository are out of scope here and must be handled on the SR side.
 
 ## External-state boundaries
