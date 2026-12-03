@@ -23,6 +23,17 @@ consumers and entries. Keep this file concise and stable: durable rules and a fe
 Current owners, phases, versions and provisional conclusions stay in the linked authorities; update this
 entry only when responsibilities or structure change, not for each task.
 
+### Skill timing (`work-like-a-magpie`)
+
+| Moment | Use first |
+|---|---|
+| Feedback, an issue, a proposal, or an external patch needs scoping | `scope-change` |
+| About to amend an authoritative spec or plugin rules, before editing | `gate-spec-merge` (seal `ΔSpec` off-repo; a dedicated delta worktree is recommended) |
+| Need the real running path, or taking over someone's unfinished work | `trace-subsystem` |
+| Signing off a change, or evidence was supplemented after a conditional approval | `verify-change` (return to the original or an equivalent new reviewer to re-decide) |
+| Before implementing, committing, pushing, releasing, or closing out a handoff | `curate-project-memory` (match each [LESSONS](LESSONS.md) entry's applicability conditions first) |
+| The same failure must be stopped mechanically on everyday commands | `build-regression-gate` |
+
 ## Project identity
 
 - Project: RimWorld mod **Universal Squeaker**. Version/adapter guarantees and implemented support are described in `docs/specification.md`; publication status belongs in `MEMORY.md`, not this stable entry.
