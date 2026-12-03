@@ -59,8 +59,7 @@ public readonly struct AudioDomain : IEquatable<AudioDomain>
 
     private AudioDomain(string objectNamespace, string target)
     {
-        if (string.IsNullOrWhiteSpace(objectNamespace) || objectNamespace != objectNamespace.Trim()
-            || string.IsNullOrWhiteSpace(target) || target != target.Trim())
+        if (!HasLegacyNonPawnForm(objectNamespace, target))
         {
             throw new ArgumentException("NonPawn requires a namespace and exact target");
         }
@@ -72,7 +71,48 @@ public readonly struct AudioDomain : IEquatable<AudioDomain>
     }
 
     public static AudioDomain NonPawn(string objectNamespace, string target) => new(objectNamespace, target);
-    public AudioDomain Parent => IsNonPawn ? this : new AudioDomain(Race, null);
+
+    /// <summary>The ONE construction site of a legacy Pawn-family key: the target axis is the race
+    /// defName and the child axis is the xenotype defName, taken separately and never derived from each
+    /// other. A null child means "no xenotype dimension"; an EMPTY-string child is the historical raw
+    /// key shape and must stay a distinct child (it keeps exact ≠ target root). Shared by
+    /// <see cref="SubjectDomain.ToAudioDomain"/>, <see cref="SubjectDomain.TryToAudioDomain"/> and
+    /// <see cref="AudioDomains.TryFromRaceKeys"/>, so no caller restates the pair.</summary>
+    internal static AudioDomain LegacyRaceForm(string raceDefName, string? xenotypeDefName)
+        => new(new RaceKey(raceDefName), xenotypeDefName == null ? null : new XenotypeKey(xenotypeDefName));
+
+    /// <summary>ONE origin of the historical NonPawn component rule (namespace and exact target are
+    /// both non-blank and already trimmed). The private constructor above, the NonPawn parser below and
+    /// <see cref="SubjectDomain.TryToAudioDomain"/> all read this predicate, so the unified bridge never
+    /// restates a second rule and can never disagree with the key it claims to represent. It is a
+    /// FORM check only: it grants no admission, source or eligibility.</summary>
+    internal static bool HasLegacyNonPawnForm(string objectNamespace, string target)
+        => !string.IsNullOrWhiteSpace(objectNamespace) && objectNamespace == objectNamespace.Trim()
+            && !string.IsNullOrWhiteSpace(target) && target == target.Trim();
+
+    /// <summary>显式目标根（UNIFIED §3.1 替代歧义 Parent 语义）：音频常规后备、末级内置表与
+    /// 能力查表的锚点。NonPawn 与 race-only 恒等自身（常规层对该池只访问一次），带 xeno 的
+    /// Pawn 收敛到 race-only。旧 Pawn/NonPawn 序列化与本类型公共入口保持不变。</summary>
+    public AudioDomain TargetRoot => IsNonPawn ? this : new AudioDomain(Race, null);
+
+    /// <summary>旧公开入口：保留为 <see cref="TargetRoot"/> 的别名（tools 锚点不变）；新代码用 TargetRoot。</summary>
+    public AudioDomain Parent => TargetRoot;
+
+    /// <summary>统一类别域身份只读投影（配置分类身份，不替代采集事实的实例 token）。
+    /// 与 <see cref="SubjectDomain.ToAudioDomain"/> 对全部旧合法键无损往返。</summary>
+    public SubjectDomain Subject => SubjectDomain.FromAudioDomain(this);
+
+    // Legacy object domains cannot have children. Do not construct their tagged host string
+    // on every sound selection or sustain check just to establish that fact.
+    internal bool HasSeparateTargetRoot
+    {
+        get
+        {
+            if (IsNonPawn) return false;
+            var exact = Subject;
+            return exact.TryTargetRoot(out var root) && root != exact;
+        }
+    }
 
     public bool IsRaceOnly => Family == AudioDomainFamily.Pawn && Xenotype == null;
 
@@ -90,6 +130,13 @@ public readonly struct AudioDomain : IEquatable<AudioDomain>
     public static bool operator ==(AudioDomain a, AudioDomain b) => a.Equals(b);
     public static bool operator !=(AudioDomain a, AudioDomain b) => !a.Equals(b);
 
+    // 旧序列化字节（race[+xeno] / "NonPawn:<escaped>"）刻意逐字保留（既有池键、entryKey 与 tools 锚点）；
+    // 统一有界无歧义编码并行存在于 SubjectDomain.CanonicalKey，持久化切换归后续窗口裁定。
+    // 代理项边界的评估结论（PR #2 r2）：本方法只走 BCL 的 Uri.EscapeDataString，不承担也不声明代理项
+    // 单射——既有字节面是池键/entryKey/tools 锚点的 ABI，改动它的转义语义才是回归（本批未改）。
+    // WTF-8 形（孤立代理项编码成三字节、与真实 U+FFFD 不同码）只存在于 SubjectDomain 的桥接键编码器，
+    // 作用域限于旧 C# 可构造的原始分量；作者新键在 CheckAuthoringComponent 已拒孤立代理项，常规供音的
+    // 目标根判断（AudioDomain.HasSeparateTargetRoot → SubjectDomain.TryTargetRoot）不调用任何编码器。
     public override string ToString()
     {
         if (IsNonPawn)
@@ -117,6 +164,28 @@ public static class AudioDomainStatuses
 /// <summary>域键工具：构造/校验/去重/排序 <see cref="AudioDomain"/>。只处理键，不判断音频归属。</summary>
 public static class AudioDomains
 {
+    /// <summary>DecisionInput uses an empty child field for “no xenotype”. Keep that convention at
+    /// this boundary; the raw SubjectDomain bridge separately preserves a present, empty child.</summary>
+    internal static bool TryFromRaceKeys(string? raceDefName, string? xenotypeDefName, out AudioDomain domain)
+    {
+        domain = default;
+        if (!RaceKey.IsValid(raceDefName)) return false;
+        domain = AudioDomain.LegacyRaceForm(raceDefName!, xenotypeDefName == "" ? null : xenotypeDefName);
+        return true;
+    }
+
+    /// <summary>Non-throwing legacy object-domain key. False for a namespace or target the historical
+    /// <see cref="AudioDomain.NonPawn"/> constructor rejects (blank or untrimmed) — the same predicate,
+    /// so this never accepts a key the parser or the unified bridge would later refuse.</summary>
+    internal static bool TryFromObjectForm(string? objectNamespace, string? objectTarget, out AudioDomain domain)
+    {
+        domain = default;
+        if (objectNamespace == null || objectTarget == null
+            || !AudioDomain.HasLegacyNonPawnForm(objectNamespace, objectTarget)) return false;
+        domain = AudioDomain.NonPawn(objectNamespace, objectTarget);
+        return true;
+    }
+
     public static bool TryCreate(string? raceDefName, string? xenotypeDefName, out AudioDomain domain)
     {
         domain = default;
@@ -155,7 +224,7 @@ public static class AudioDomains
         }
         string scope = Uri.UnescapeDataString(value.Substring(prefix.Length, separator - prefix.Length));
         string target = Uri.UnescapeDataString(value.Substring(separator + 1));
-        if (string.IsNullOrWhiteSpace(scope) || scope != scope.Trim() || string.IsNullOrWhiteSpace(target) || target != target.Trim())
+        if (!AudioDomain.HasLegacyNonPawnForm(scope, target))
         {
             return false;
         }

@@ -1,0 +1,25 @@
+<Project>
+  <!--
+    UniversalSqueaker.Core - the elected kernel core as an independent assembly (product map #3).
+
+    It links the real production tree at Source/UniversalSqueaker/Core/**/*.cs through
+    PureBclArtifact.props; nothing is copied, and no game, Harmony or FerriteLib reference exists, so
+    the only compile inputs are the BCL. The main project, the neutral harnesses and the packaging
+    entries are untouched: staging into <target>/UsKernel/ stays with the packaging owner.
+
+      dotnet build Source/UniversalSqueaker.Core/UniversalSqueaker.Core.csproj -c Release
+      dotnet build Source/UniversalSqueaker.Core/UniversalSqueaker.Core.csproj -c Release -p:UsRimWorldTarget=RimWorld17
+  -->
+  <PropertyGroup Condition="'$(UsRimWorldTarget)' == 'RimWorld17'">
+    <!-- Restore-graph isolation, same convention as the main project. -->
+    <BaseIntermediateOutputPath>obj/RimWorld17/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <AssemblyName>UniversalSqueaker.Core</AssemblyName>
+    <UsPureBclArtifactSlot>core</UsPureBclArtifactSlot>
+  </PropertyGroup>
+  <Import Project="PureBclArtifact.props" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

@@ -23,17 +23,25 @@ public sealed class BehaviorDomain : IEquatable<BehaviorDomain>
     public string Child => Identity.Xenotype?.DefName ?? "";
     public BehaviorDomain(string family, string targetNamespace, string target, string child = "")
     {
+        // The NonPawn component rule has exactly ONE origin (Kernel.AudioDomain.HasLegacyNonPawnForm),
+        // shared with the legacy key constructor, its parser and the unified bridge probe, so a config
+        // row can never accept a shape the audio key would later reject.
         if ((family != "Pawn" && family != "NonPawn") || string.IsNullOrWhiteSpace(target)
             || target != target.Trim() || child != child.Trim()
             || (family == "Pawn" && targetNamespace != "")
-            || (family == "NonPawn" && (string.IsNullOrWhiteSpace(targetNamespace) || targetNamespace != targetNamespace.Trim() || child != "")))
+            || (family == "NonPawn" && (child != "" || !Kernel.AudioDomain.HasLegacyNonPawnForm(targetNamespace, target))))
         {
             throw new ArgumentException("Invalid behavior domain");
         }
         Identity = family == "NonPawn" ? Kernel.AudioDomain.NonPawn(targetNamespace, target)
             : new Kernel.AudioDomain(new Kernel.RaceKey(target), child == "" ? null : new Kernel.XenotypeKey(child));
     }
-    public BehaviorDomain Parent => new(Family, Namespace, Target);
+    /// <summary>显式目标根（UNIFIED §3.1）：Pawn 剥离子域，NonPawn 恒等自身。</summary>
+    public BehaviorDomain TargetRoot => new(Family, Namespace, Target);
+    /// <summary>旧公开入口：保留为 <see cref="TargetRoot"/> 的别名；新代码用 TargetRoot/Subject。</summary>
+    public BehaviorDomain Parent => TargetRoot;
+    /// <summary>统一类别域身份投影（作者层/配置层分类身份；不替代采集事实的实例 token）。</summary>
+    public Kernel.SubjectDomain Subject => Identity.Subject;
     public bool Equals(BehaviorDomain? other) => other != null && Identity.Equals(other.Identity);
     public override bool Equals(object? obj) => Equals(obj as BehaviorDomain);
     public override int GetHashCode() => Identity.GetHashCode();
@@ -299,7 +307,10 @@ public sealed class BehaviorSourceState
     {
         var result = new BehaviorValues();
         paused = false;
-        foreach (var layer in domain.Child == "" ? new[] { domain } : new[] { domain.Parent, domain })
+        // 统一域身份：解算入口一次可复用 typed 映射，层序由 SubjectDomain 的 ExactDomain/TargetRoot
+        // 状态机判定（root != exact）；合法 Pawn 与历史 NonPawn 在桥接形态中区分，非法投影走单层。
+        bool hasAuthorSubLayer = domain.Identity.HasSeparateTargetRoot;
+        foreach (var layer in hasAuthorSubLayer ? new[] { domain.TargetRoot, domain } : new[] { domain })
         {
             var binding = Read(layer);
             if (binding.Intent != BehaviorSourceIntent.Bound)

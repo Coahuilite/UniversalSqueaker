@@ -411,7 +411,7 @@ public sealed class AudioCandidate
         ChildDomain = childDomain;
         SourceDomain = sourceDomain ?? (family == SubjectFamily.NonPawn
             ? Kernel.AudioDomain.NonPawn(targetNamespace, domain)
-            : new Kernel.AudioDomain(new Kernel.RaceKey(domain), childDomain == "" ? null : new Kernel.XenotypeKey(childDomain)));
+            : Kernel.AudioDomain.LegacyRaceForm(domain, childDomain == "" ? null : childDomain));
         SourceTier = sourceTier;
     }
 }
@@ -714,14 +714,37 @@ public sealed class ResponseDecision
 
     private static AudioCandidate? Select(DecisionInput input, ActionPlan plan, IResponseRandom random)
     {
-        var domain = input.Family == SubjectFamily.NonPawn
-            ? Kernel.AudioDomain.NonPawn(input.TargetNamespace, input.Domain)
-            : new Kernel.AudioDomain(new Kernel.RaceKey(input.Domain), input.ChildDomain == "" ? null : new Kernel.XenotypeKey(input.ChildDomain));
+        // This is a production call point that NEEDS the legacy AudioDomain: the context below and
+        // input.SelectedPacks (the Func<AudioDomain,string,bool> callback) speak the old key. It now
+        // takes the key through the non-throwing form, so a subject shape the old vocabulary cannot
+        // hold (blank or untrimmed object namespace/target, a missing race axis, or a subject family
+        // added later with no legacy form) leaves through the existing "NoBoundAudio" rejection
+        // instead of escaping the old constructor as an UnhandledDispatchFault settlement. Every
+        // representable domain keeps the identical key, tier order, roll consumption and callbacks.
+        if (!TryLegacyDomain(input, out Kernel.AudioDomain domain)) return null;
         var captured = input.AudioContext;
         var context = new Kernel.SelectionContext(domain, plan.Key,
             captured?.Age ?? Kernel.AgeBucket.Adult, captured?.Production ?? true, captured?.AllowEggs ?? false);
         return input.AudioCatalog.Select(context, input.SourceMode, input.SoundGate ?? new BoundAudioGate(),
             new SelectionRandom(random), input.SelectedPacks);
+    }
+
+    /// <summary>ONE non-throwing legacy key for the axes this decision carries, built by the same
+    /// predicates as the historical constructor and the unified bridge probe
+    /// (<see cref="Kernel.SubjectDomain.TryToAudioDomain"/>). An unknown or later-added subject family is
+    /// declined, never folded into the race/xenotype pair.</summary>
+    private static bool TryLegacyDomain(DecisionInput input, out Kernel.AudioDomain domain)
+    {
+        switch (input.Family)
+        {
+            case SubjectFamily.NonPawn:
+                return Kernel.AudioDomains.TryFromObjectForm(input.TargetNamespace, input.Domain, out domain);
+            case SubjectFamily.PawnRace:
+                return Kernel.AudioDomains.TryFromRaceKeys(input.Domain, input.ChildDomain, out domain);
+            default:
+                domain = default;
+                return false;
+        }
     }
     private static bool MatchesSubject(DecisionInput input, Kernel.AudioDomain domain) => input.Family == SubjectFamily.NonPawn
         ? domain.IsNonPawn && domain.ObjectNamespace == input.TargetNamespace && domain.ObjectTarget == input.Domain

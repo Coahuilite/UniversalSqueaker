@@ -7,7 +7,7 @@ namespace UniversalSqueaker;
 /// <summary>New-line settings format only. The new Mod handle owns a different physical file.</summary>
 public partial class GameSettings
 {
-    private int configurationFormat = 1;
+    private int configurationFormat = UsConfigFormat.Supported;
     private bool configurationUnreadable;
     private bool settingsLoadedFromFile;
     private bool appearanceRepairPending;
@@ -21,7 +21,7 @@ public partial class GameSettings
     {
         base.ExposeData();
         if (Scribe.mode == LoadSaveMode.LoadingVars) settingsLoadedFromFile = true;
-        Scribe_Values.Look(ref configurationFormat, "responseConfigurationFormat", Scribe.mode == LoadSaveMode.LoadingVars ? 0 : 1, forceSave: true);
+        Scribe_Values.Look(ref configurationFormat, UsConfigFormat.MarkerKey, Scribe.mode == LoadSaveMode.LoadingVars ? 0 : UsConfigFormat.Supported, forceSave: true);
         Scribe_Values.Look(ref voicePackMode, "audioMode", SqueakVoicePackMode.Fallback);
         Scribe_Values.Look(ref globalVolumeFactor, "outputVolume", 1f);
         Scribe_Values.Look(ref activity, "activity", 1d);
@@ -51,7 +51,7 @@ public partial class GameSettings
         Scribe_Values.Look(ref showMainMenuEntry, "showMainMenuEntry", true);
         Scribe_Values.Look(ref showOptionsEntry, "showOptionsEntry", true);
         if (Scribe.mode != LoadSaveMode.PostLoadInit) return;
-        configurationUnreadable = configurationFormat != 1;
+        configurationUnreadable = configurationFormat != UsConfigFormat.Supported;
         if (configurationUnreadable) { SqueakLog.ConfigurationUnsupported(configurationFormat); return; }
         voicePackSelections ??= new List<VoicePackSelectionRecord>();
         actionTuning ??= new List<ActionTuningRecord>();

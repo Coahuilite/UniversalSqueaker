@@ -66,22 +66,31 @@ public sealed class SqueakPoolRegistry
         ChainResult vanilla = ctx.Domain.IsNonPawn ? ChainResult.None : SelectBuiltIn(ctx, gate);
         if (mode == SelectionMode.Off) return vanilla;
 
-        ChainResult x = ctx.Domain.Xenotype != null
-            ? SelectTier(PoolFor(ctx.Domain), ChainTier.XenotypePack, ctx, gate, rolls, selectedPacks)
+        // 统一域供音链（UNIFIED §3.1）：事件入口做一次可复用 typed 域映射，是否另有精确常规层
+        // 由 SubjectDomain 自身的 ExactDomain/TargetRoot 状态机判定（root != exact），不是旧分支改名。
+        // exact == root（合法 race-only / 历史 NonPawn / 非法退化投影）时常规层只访问目标根池一次，
+        // 同一池绝不重复计入 Fallback 短路序或 Remix 权重与随机序列。非法退化旧域走 None 分支不抛错；
+        // 旧公开池查询（PoolFor(AudioDomain)）与 "final/" 序列化字节不变，字典与每帧成本不变。
+        bool hasSubTarget = ctx.Domain.HasSeparateTargetRoot;
+        AudioDomain exact = ctx.Domain;
+        AudioDomain targetRoot = exact.TargetRoot;
+        ChainResult x = hasSubTarget
+            ? SelectTier(PoolFor(exact), ChainTier.XenotypePack, ctx, gate, rolls, selectedPacks)
             : ChainResult.None;
-        ChainResult r = SelectTier(PoolFor(ctx.Domain.Parent), ctx.Domain.IsNonPawn ? ChainTier.ObjectPack : ChainTier.RacePack, ctx, gate, rolls, selectedPacks);
+        ChainResult r = SelectTier(PoolFor(targetRoot), exact.IsNonPawn ? ChainTier.ObjectPack : ChainTier.RacePack, ctx, gate, rolls, selectedPacks);
 
         if (mode == SelectionMode.Fallback)
         {
             if (!x.IsNone) return x;
             if (!r.IsNone) return r;
-            ChainResult fallback = SelectPackFallback(PoolFor(ctx.Domain), ctx, gate, rolls, selectedPacks);
+            // 包内 fallbacks 挂 ExactDomain；末级内置表（SelectBuiltIn）挂 TargetRoot；HostProfile 永不入池。
+            ChainResult fallback = SelectPackFallback(PoolFor(exact), ctx, gate, rolls, selectedPacks);
             return !fallback.IsNone ? fallback : vanilla;
         }
 
         // Preserve the frozen default-state draw stream only when this action has no declared fallback.
         // A declared but currently gated fallback remains a fourth, non-playable tier and is skipped.
-        DomainPool? fallbackPool = PoolFor(ctx.Domain);
+        DomainPool? fallbackPool = PoolFor(exact);
         if (!HasPackFallback(fallbackPool, ctx.ActionKey, selectedPacks)) return SelectRemixThree(x, r, vanilla, rolls);
         ChainResult p = SelectPackFallback(fallbackPool, ctx, gate, rolls, selectedPacks);
         return SelectRemixFour(x, r, p, vanilla, rolls);
@@ -117,24 +126,28 @@ public sealed class SqueakPoolRegistry
         ISoundGate? gate, Func<AudioDomain, string, bool>? selectedPacks)
     {
         if (mode != SelectionMode.Off && mode != SelectionMode.Fallback && mode != SelectionMode.Remix) return false;
-        var domain = ctx.Domain;
-        if (active.Action != ctx.ActionKey || active.Family != (domain.IsNonPawn ? Responses.SubjectFamily.NonPawn : Responses.SubjectFamily.PawnRace)
-            || active.Domain != (domain.IsNonPawn ? domain.ObjectTarget : domain.Race.DefName)
-            || active.TargetNamespace != (domain.IsNonPawn ? domain.ObjectNamespace : "")
-            || active.ChildDomain != (domain.Xenotype?.DefName ?? "")) return false;
+        var exact = ctx.Domain;
+        var targetRoot = exact.TargetRoot;
+        // 与 Select 同一份 typed ExactDomain/TargetRoot 判定（事件入口一次映射，复核各分支复用）。
+        bool hasSubTarget = exact.HasSeparateTargetRoot;
+        if (active.Action != ctx.ActionKey || active.Family != (exact.IsNonPawn ? Responses.SubjectFamily.NonPawn : Responses.SubjectFamily.PawnRace)
+            || active.Domain != (exact.IsNonPawn ? exact.ObjectTarget : exact.Race.DefName)
+            || active.TargetNamespace != (exact.IsNonPawn ? exact.ObjectNamespace : "")
+            || active.ChildDomain != (exact.Xenotype?.DefName ?? "")) return false;
 
         bool Tier(ChainTier tier) => !active.SourceTier.HasValue || active.SourceTier == tier;
-        if (!domain.IsNonPawn && Tier(ChainTier.BuiltInFallback) && active.SourceDomain == domain.Parent
-            && active.PackKey == "" && active.EntryKey == "final/" + domain.Parent + "/" + ctx.ActionKey
-            && builtIn.TryGetSoundKey(domain.Race, ctx.ActionKey, out string? final) && final == active.AudioId)
+        if (!exact.IsNonPawn && Tier(ChainTier.BuiltInFallback) && active.SourceDomain == targetRoot
+            && active.PackKey == "" && active.EntryKey == "final/" + targetRoot + "/" + ctx.ActionKey
+            && builtIn.TryGetSoundKey(exact.Race, ctx.ActionKey, out string? final) && final == active.AudioId)
             return gate?.Playable(active.AudioId, ctx) ?? true;
         if (mode == SelectionMode.Off) return false;
 
         var source = active.SourceDomain;
-        var regularTier = domain.IsNonPawn ? ChainTier.ObjectPack
-            : source == domain && domain.Xenotype.HasValue ? ChainTier.XenotypePack : ChainTier.RacePack;
-        bool regular = Tier(regularTier) && (source == domain.Parent || domain.Xenotype.HasValue && source == domain);
-        bool fallback = Tier(ChainTier.PackFallback) && source == domain;
+        var regularTier = exact.IsNonPawn ? ChainTier.ObjectPack
+            : source == exact && hasSubTarget ? ChainTier.XenotypePack : ChainTier.RacePack;
+        // 常规层授权域 = TargetRoot ∪（有子域时的）ExactDomain；无子域时二者相等，不重复计层。
+        bool regular = Tier(regularTier) && (source == targetRoot || hasSubTarget && source == exact);
+        bool fallback = Tier(ChainTier.PackFallback) && source == exact;
         var pool = PoolFor(source);
         if (pool == null) return false;
         foreach (var pack in pool.Entries)
@@ -206,8 +219,8 @@ public sealed class SqueakPoolRegistry
     {
         if (!builtIn.TryGetSoundKey(ctx.Domain.Race, ctx.ActionKey, out string? key) || key == null) return ChainResult.None;
         return gate.Playable(key, ctx) ? new ChainResult(key, ChainTier.BuiltInFallback, null, false,
-            new SelectionContext(ctx.Domain.Parent, ctx.ActionKey, ctx.Age, ctx.Production, ctx.AllowEggs),
-            entryKey: "final/" + ctx.Domain.Parent + "/" + ctx.ActionKey) : ChainResult.None;
+            new SelectionContext(ctx.Domain.TargetRoot, ctx.ActionKey, ctx.Age, ctx.Production, ctx.AllowEggs),
+            entryKey: "final/" + ctx.Domain.TargetRoot + "/" + ctx.ActionKey) : ChainResult.None;
     }
 
     private static ChainResult SelectTier(DomainPool? pool, ChainTier tier, SelectionContext ctx, ISoundGate gate, IRollSource rolls, Func<AudioDomain, string, bool>? selectedPacks)

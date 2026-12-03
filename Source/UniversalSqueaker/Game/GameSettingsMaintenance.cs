@@ -17,6 +17,7 @@ internal static class GameSettingsMaintenance
         if (ReferenceEquals(persistence, owner)) return;
         persistence = owner;
         lastFrame = -1;
+        owner.PrimeTargetProof();
     }
 
     internal static void Update(bool rootDestroyed)
