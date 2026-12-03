@@ -38,7 +38,16 @@ public sealed class SustainedPlayback
 
     public PlaybackReceipt Dispatch(PlaybackRequest request, bool sustainedMaterial, Func<SustainedStart> startPrepared)
     {
-        if (Active)
+        bool active;
+        try
+        {
+            active = Active;
+        }
+        catch (Exception error)
+        {
+            return new PlaybackReceipt(PlaybackResult.Rejected, "SlotCheckFault:" + error.GetType().Name);
+        }
+        if (active)
         {
             if (key == request.Action)
             {

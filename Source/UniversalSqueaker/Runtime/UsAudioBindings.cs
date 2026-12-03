@@ -212,10 +212,25 @@ internal static class UsObserveOriginalAudio
 [HarmonyPatch]
 internal static class UsObserveConstructedAudio
 {
+    // F-06: a loader method missing on one target line must fail closed (reported, patch skipped)
+    // instead of feeding null into TargetMethods() and crashing Harmony.PatchAll().
+    private static bool Prepare()
+    {
+        var legacy = AccessTools.Method(typeof(DirectXmlLoader), "DefFromNode");
+        var modern = AccessTools.Method(AccessTools.TypeByName("Verse.DirectXmlToObjectNew"), "DefFromNodeNew");
+        if (legacy == null || modern == null)
+        {
+            UsAudioBindings.ObservationFailed("declaration", new MissingMethodException("Missing constructed audio loader target"));
+        }
+        return legacy != null || modern != null;
+    }
+
     private static IEnumerable<MethodBase> TargetMethods()
     {
-        yield return AccessTools.Method(typeof(DirectXmlLoader), "DefFromNode");
-        yield return AccessTools.Method(AccessTools.TypeByName("Verse.DirectXmlToObjectNew"), "DefFromNodeNew");
+        var legacy = AccessTools.Method(typeof(DirectXmlLoader), "DefFromNode");
+        if (legacy != null) yield return legacy;
+        var modern = AccessTools.Method(AccessTools.TypeByName("Verse.DirectXmlToObjectNew"), "DefFromNodeNew");
+        if (modern != null) yield return modern;
     }
 
     private static void Prefix(object[] __args)

@@ -131,6 +131,41 @@ internal static class UsIngestionObservation
     internal static string Describe(Pawn recipient)
         => string.Join(";", processes.Values.Where(x => x.Recipient == recipient && x.Active)
             .Select(x => "actor=" + x.Driver.pawn.ThingID + ",ingester=" + recipient.ThingID + ",item=" + x.Item?.ThingID + ",phaseGeneration=" + x.Generation));
+    // F-06: detach stale feeder/recipient entries atomically in DeSpawn Prefix (zero side effects),
+    // and run recipient maintenance refresh only in Postfix after vanilla Pawn.DeSpawn succeeds.
+    internal static List<Pawn>? DetachPawnExiting(Pawn? pawn)
+    {
+        if (pawn == null || processes.Count == 0) return null;
+        List<KeyValuePair<JobDriver, Process>>? stale = null;
+        foreach (var pair in processes)
+        {
+            if (ReferenceEquals(pair.Value.Driver.pawn, pawn) || ReferenceEquals(pair.Value.Recipient, pawn))
+            {
+                stale ??= new List<KeyValuePair<JobDriver, Process>>();
+                stale.Add(pair);
+            }
+        }
+        if (stale == null) return null;
+        var recipients = new HashSet<Pawn>();
+        foreach (var entry in stale)
+        {
+            ended.GetValue(entry.Key, _ => new object());
+            if (processes.TryGetValue(entry.Key, out var current) && ReferenceEquals(current, entry.Value))
+            {
+                processes.Remove(entry.Key);
+                recipients.Add(entry.Value.Recipient);
+            }
+        }
+        return recipients.Count == 0 ? null : recipients.ToList();
+    }
+    internal static void NotifyDetachedRecipients(List<Pawn>? recipients)
+    {
+        if (recipients == null) return;
+        foreach (var recipient in recipients)
+        {
+            SqueakerRuntime.IngestionChanged(recipient);
+        }
+    }
     internal static void Reset() { processes.Clear(); ended = new ConditionalWeakTable<JobDriver, object>(); }
     private static Truth Yes(bool value) => value ? Truth.True : Truth.False;
 }

@@ -26,18 +26,23 @@ public partial class GameSettings
         QueuePersistence();
     }
 
+    internal string? StagedBehaviorSourcesXml { get; private set; }
+    internal List<ActionTuningRecord>? StagedActionTuning { get; private set; }
+
     internal bool TryWriteBehaviorCandidate(string path, string candidate, Action<string> serialize,
         out string failure, Action? beforeCommit = null)
     {
-        string previous = behaviorSourcesXml;
+        // F-01: stage the candidate XML for Scribe saving without ever mutating live behaviorSourcesXml,
+        // so re-entrant reads/publishes/edits during serialization only ever observe committed state.
+        string? previousStaged = StagedBehaviorSourcesXml;
         try
         {
-            behaviorSourcesXml = candidate;
+            StagedBehaviorSourcesXml = candidate;
             return UsAtomicConfigFile.TryWrite(path, serialize, out failure, beforeCommit);
         }
         finally
         {
-            behaviorSourcesXml = previous;
+            StagedBehaviorSourcesXml = previousStaged;
         }
     }
 
@@ -171,22 +176,89 @@ public partial class GameSettings
             || !new ActionTuningRecord { serviceFamily = family, targetNamespace = targetNamespace, raceDefName = family == "Pawn" ? target : "", objectTarget = family == "NonPawn" ? target : "", xenotypeDefName = child }.IsValidLayer(out _) || !values.Valid || !values.ApplicableTo(family))
         { diagnostic = "InvalidPlayerOverride"; return false; }
         var row = CreatePlayerRecord(family, targetNamespace, target, child, action, values);
-        var previous = actionTuning;
-        var candidate = previous.Where(x => !(x.serviceFamily == family && x.targetNamespace == targetNamespace
-            && (family == "Pawn" ? x.raceDefName : x.objectTarget) == target && x.xenotypeDefName == child
-            && x.actionKey == row.actionKey)).Select(ActionTuningRecord.Clone).ToList();
-        row.sourcePresetDefName = previous.LastOrDefault(x => x.serviceFamily == family && x.targetNamespace == targetNamespace
-            && (family == "Pawn" ? x.raceDefName : x.objectTarget) == target && x.xenotypeDefName == child && x.actionKey == action)?.sourcePresetDefName ?? "";
+        static bool MatchesTarget(ActionTuningRecord x, string f, string ns, string t, string c, string a)
+            => x.serviceFamily == f && x.targetNamespace == ns && (f == "Pawn" ? x.raceDefName : x.objectTarget) == t
+                && x.xenotypeDefName == c && x.actionKey == a;
+        BehaviorValues CaptureTargetValues()
+        {
+            var folded = new BehaviorValues();
+            foreach (var match in actionTuning.Where(x => MatchesTarget(x, family, targetNamespace, target, child, row.actionKey)))
+            {
+                try { folded.Overlay(ProjectBehaviorPlayerValues(match)); }
+                catch (ArgumentException) { }
+            }
+            return folded;
+        }
+        var beforeValues = CaptureTargetValues();
+        var stagedValues = new BehaviorValues();
+        stagedValues.Overlay(ProjectBehaviorPlayerValues(row));
+        var candidate = actionTuning.Where(x => !MatchesTarget(x, family, targetNamespace, target, child, row.actionKey))
+            .Select(ActionTuningRecord.Clone).ToList();
+        row.sourcePresetDefName = actionTuning.LastOrDefault(x => MatchesTarget(x, family, targetNamespace, target, child, action))?.sourcePresetDefName ?? "";
         candidate.Add(row);
+        // F-01: stage candidate rows exclusively for Scribe saving; live actionTuning is never mutated
+        // before commit, so re-entrant reads (ReadSelectParameterOverrides) and edits (SetSelectParameter /
+        // SetGlobalVolume in BeforeFinalize) never see staged data and are never rolled back on failure.
+        // Merge uses normalized stagedValues projected from the written row, never re-reading mutable caller values.
+        var previousStaged = StagedActionTuning;
         try
         {
-            actionTuning = candidate;
-            if (acceptCandidate()) { publishedBehavior = null; return true; }
+            StagedActionTuning = candidate;
+            if (acceptCandidate())
+            {
+                var currentValues = CaptureTargetValues();
+                var mergedValues = stagedValues.Copy();
+                OverlayConcurrentRowDelta(mergedValues, beforeValues, currentValues);
+                var committedRow = CreatePlayerRecord(family, targetNamespace, target, child, action, mergedValues);
+                committedRow.sourcePresetDefName = actionTuning.LastOrDefault(x => MatchesTarget(x, family, targetNamespace, target, child, action))?.sourcePresetDefName ?? row.sourcePresetDefName;
+                actionTuning.RemoveAll(x => MatchesTarget(x, family, targetNamespace, target, child, row.actionKey));
+                actionTuning.Add(committedRow);
+                publishedBehavior = null;
+                return true;
+            }
             diagnostic = "PlayerOverrideCandidateRejected";
         }
         catch (Exception error) { diagnostic = error.GetType().Name + ":" + error.Message; }
-        actionTuning = previous;
+        finally
+        {
+            StagedActionTuning = previousStaged;
+        }
         return false;
+    }
+
+    private static void OverlayConcurrentRowDelta(BehaviorValues target, BehaviorValues before, BehaviorValues current)
+    {
+        if (current.Enabled != before.Enabled) target.Enabled = current.Enabled;
+        if (current.Scope != before.Scope) target.Scope = current.Scope;
+        if (current.SimulationIntervalTicks != before.SimulationIntervalTicks) target.SimulationIntervalTicks = current.SimulationIntervalTicks;
+        if (!Nullable.Equals(current.InteractionIntervalSeconds, before.InteractionIntervalSeconds)) target.InteractionIntervalSeconds = current.InteractionIntervalSeconds;
+        if (current.TalkingEnabled != before.TalkingEnabled) target.TalkingEnabled = current.TalkingEnabled;
+        if (!Nullable.Equals(current.Volume, before.Volume)) target.Volume = current.Volume;
+        if (!Nullable.Equals(current.Pitch, before.Pitch)) target.Pitch = current.Pitch;
+        if (current.AgeEnabled != before.AgeEnabled) target.AgeEnabled = current.AgeEnabled;
+        if (current.MoodEnabled != before.MoodEnabled) target.MoodEnabled = current.MoodEnabled;
+        if (current.Phase != before.Phase) target.Phase = current.Phase;
+        if (current.NutritionScope != before.NutritionScope) target.NutritionScope = current.NutritionScope;
+        if (current.DrugScope != before.DrugScope) target.DrugScope = current.DrugScope;
+        if (current.SelectRequirePlayerControlled != before.SelectRequirePlayerControlled) target.SelectRequirePlayerControlled = current.SelectRequirePlayerControlled;
+        if (current.SelectRequireAwake != before.SelectRequireAwake) target.SelectRequireAwake = current.SelectRequireAwake;
+        if (current.SelectRequireNotDowned != before.SelectRequireNotDowned) target.SelectRequireNotDowned = current.SelectRequireNotDowned;
+        OverlayConcurrentMapDelta(target.ResponseEnabled, before.ResponseEnabled, current.ResponseEnabled);
+        OverlayConcurrentMapDelta(target.ResponseParameters, before.ResponseParameters, current.ResponseParameters);
+        OverlayConcurrentMapDelta(target.Participation, before.Participation, current.Participation);
+    }
+
+    private static void OverlayConcurrentMapDelta<T>(Dictionary<string, T> target, Dictionary<string, T> before, Dictionary<string, T> current)
+    {
+        foreach (var pair in current)
+        {
+            if (!before.TryGetValue(pair.Key, out var oldValue) || !EqualityComparer<T>.Default.Equals(oldValue, pair.Value))
+                target[pair.Key] = pair.Value;
+        }
+        foreach (var key in before.Keys)
+        {
+            if (!current.ContainsKey(key)) target.Remove(key);
+        }
     }
 
     private static ActionTuningRecord CreatePlayerRecord(string family, string targetNamespace, string target, string child,

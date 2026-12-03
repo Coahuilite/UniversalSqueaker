@@ -43,9 +43,12 @@ internal sealed class GameSettingsPersistence
         }
     }
     internal void Retry() { Owner.Retry(); Flush(true); }
+    // F-05: publish/repair uses the narrow runtime entry only; it must not re-enter the full
+    // Mod-level ApplyToRuntime surface during a save-owner repair.
+    private void PublishConfiguration() => GameRuntime.PublishConfiguration(settings);
     private void RepairPublication()
     {
-        if (Owner.PublicationPending && !Owner.RepairPublication(settings.ApplyToRuntime, out string failure))
+        if (Owner.PublicationPending && !Owner.RepairPublication(PublishConfiguration, out string failure))
             SqueakLog.PublicationRepairFailed(failure);
     }
     internal bool PersistBehaviorCandidate(string candidate)
@@ -74,7 +77,7 @@ internal sealed class GameSettingsPersistence
     internal bool TryCommitBehaviorSource(BehaviorDomain domain, string? source, out string diagnostic)
     {
         bool committed = settings.TryChangeBehaviorSource(domain, source, SqueakerRuntime.BehaviorSources, PersistBehaviorCandidate, out diagnostic);
-        if (committed) Owner.PublishCommitted(settings.ApplyToRuntime, out diagnostic);
+        if (committed) Owner.PublishCommitted(PublishConfiguration, out diagnostic);
         return committed;
     }
     internal bool TryCommitBehaviorOverride(string family, string targetNamespace, string target, string child, string action,
@@ -82,7 +85,7 @@ internal sealed class GameSettingsPersistence
     {
         bool committed = settings.TryReplaceBehaviorOverride(family, targetNamespace, target, child, action, values,
             () => PersistBehaviorCandidate(settings.behaviorSourcesXml), out diagnostic);
-        if (committed) Owner.PublishCommitted(settings.ApplyToRuntime, out diagnostic);
+        if (committed) Owner.PublishCommitted(PublishConfiguration, out diagnostic);
         return committed;
     }
 }

@@ -91,9 +91,19 @@ internal static class UsInstanceOutput
         {
             nextToken = nextToken == 16777215 ? 1 : nextToken + 1;
         } while (requests.ContainsKey(nextToken));
-        requests.Add(nextToken, owner);
-        info.SetParameter(RequestParameter, nextToken);
-        return nextToken;
+        int token = nextToken;
+        requests.Add(token, owner);
+        try
+        {
+            info.SetParameter(RequestParameter, token);
+            return token;
+        }
+        catch
+        {
+            // F-04/OUT-04: a failed mark must not leave a registered owner behind.
+            requests.Remove(token);
+            throw;
+        }
     }
     internal static void ReleaseRequest(int token) => requests.Remove(token);
 

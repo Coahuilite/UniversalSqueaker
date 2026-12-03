@@ -10,13 +10,31 @@ namespace UniversalSqueaker;
 internal static class VoicePackDirectory
 {
     internal static IReadOnlyList<VoicePackInfo> Directory { get; private set; } = Array.Empty<VoicePackInfo>();
-    internal static void Refresh(IReadOnlyList<AudioCandidate> inputs)
+    internal static void Refresh(IReadOnlyList<AudioCandidate> inputs) => RefreshWithAdmissions(inputs, null);
+    // F-03/GAME-02: distinct method name preserves reflection GetMethod("Refresh") without ambiguity;
+    // with admitted declarations supplied, a valid pack keeps its directory entry even when all entries are disabled.
+    internal static void RefreshWithAdmissions(IReadOnlyList<AudioCandidate> inputs, IReadOnlyList<Authoring.AudioInputBuilder.AdmittedVoicePack>? admittedPacks)
     {
         var result = new List<VoicePackInfo>();
+        Dictionary<string, Authoring.AudioInputBuilder.AdmittedVoicePack>? admittedByKey = admittedPacks == null
+            ? null
+            : admittedPacks.GroupBy(x => x.SelectionKey).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         foreach (var declaration in DefDatabase<UsVoicePackDef>.AllDefsListForReading)
         {
             string key = (declaration.modContentPack?.PackageId ?? "") + ":" + declaration.defName;
             var entries = inputs.Where(x => x.PackKey == key).ToArray();
+            if (admittedByKey != null)
+            {
+                if (!admittedByKey.TryGetValue(key, out Authoring.AudioInputBuilder.AdmittedVoicePack? admitted) || admitted.Domain.Family != "Pawn") continue;
+                result.Add(new VoicePackInfo
+                {
+                    defName = declaration.defName, label = declaration.label, description = declaration.description,
+                    modContentPack = declaration.modContentPack, weight = (float)admitted.Weight,
+                    scope = admitted.Domain.Child == "" ? SqueakVoicePackScope.Race : SqueakVoicePackScope.Xenotype,
+                    raceDefName = admitted.Domain.Target, targetDefName = admitted.Domain.Child, Entries = Array.AsReadOnly(entries)
+                });
+                continue;
+            }
             if (entries.Length == 0 || entries[0].Family != SubjectFamily.PawnRace) continue;
             var first = entries[0];
             result.Add(new VoicePackInfo
