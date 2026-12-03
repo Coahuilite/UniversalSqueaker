@@ -245,21 +245,97 @@ function auditPublicDocs(o) {
   return ok;
 }
 
+function outgoingRevisions(rangeArgs) {
+  return docGit(['rev-list', ...rangeArgs]).trim().split(/\s+/).filter(Boolean);
+}
+
+function auditDocRevisions(revisions) {
+  let ok = true;
+  // A later fix does not remove an earlier blob from the outgoing payload.
+  for (const rev of revisions) {
+    const raw = docGit(['diff-tree', '--root', '-m', '-r', '--no-renames', '--diff-filter=AMT',
+      '--no-commit-id', '--raw', '--no-abbrev', '-z', rev]).split('\0');
+    for (let i = 0; i < raw.length - 1; i += 2) {
+      const [, mode, , blob] = raw[i].split(' ');
+      if (regularMode(mode) && !auditDoc(raw[i + 1], blob, rev)) ok = false;
+    }
+  }
+  return ok;
+}
+
 function auditOutgoingDocs() {
   const upstream = runGitSync(repoRoot, ['rev-parse', '--verify', '--quiet', '@{u}']);
   if (upstream.exitCode !== 0) {
     if (!hosted) console.log('public-doc: no configured upstream range checked; review outgoing commits separately');
     return true;
   }
-  const range = upstream.stdout.trim() + '..HEAD';
+  return auditDocRevisions(outgoingRevisions([upstream.stdout.trim() + '..HEAD']));
+}
+
+// Compare only the approved URL differences. Do not resolve paths, decode
+// escapes, change credentials, or assume equivalent ports or protocols.
+function normalizeRemoteUrl(url) {
+  const stripSuffix = value => value.replace(/\/+$/, '').replace(/\.git$/, '').replace(/\/+$/, '');
+  const absolute = /^([a-z][a-z0-9+.-]*):\/\/([^/?#]*)(.*)$/i.exec(url);
+  if (absolute) {
+    const [, scheme, authority, tail] = absolute;
+    const at = authority.lastIndexOf('@') + 1;
+    return scheme.toLowerCase() + '://' + authority.slice(0, at) + authority.slice(at).toLowerCase() + stripSuffix(tail);
+  }
+  // Git's SCP-style SSH URL has a host but no scheme. A drive path is local.
+  const scp = !/^[a-z]:/i.test(url) && /^((?:[^@/\\:]+@)?)(\[[^\]]+\]|[^/\\:@]+):(?!:)(.*)$/.exec(url);
+  if (scp) return scp[1] + scp[2].toLowerCase() + ':' + stripSuffix(scp[3]);
+  return stripSuffix(url);
+}
+
+function requireNewRefRemote(remote, hookUrl) {
+  const recovery = ' Use a named remote with matching fetch and push URLs; correct the destination, run git fetch <remote> and retry.';
+  try {
+    if (!docGit(['remote']).split(/\r?\n/).includes(remote)) {
+      throw new Error('new ref requires a configured named remote; direct URL or unknown remote cannot establish the exclusion range.');
+    }
+    const pushUrls = docGit(['remote', 'get-url', '--push', '--all', '--', remote]).replace(/\r?\n$/, '').split(/\r?\n/);
+    if (pushUrls.length !== 1 || !pushUrls[0]) throw new Error('new ref requires exactly one configured push URL.');
+    const pushUrl = normalizeRemoteUrl(pushUrls[0]);
+    if (pushUrl !== normalizeRemoteUrl(hookUrl)) throw new Error('configured push URL differs from Git hook push URL.');
+    const fetchUrl = docGit(['remote', 'get-url', '--', remote]).replace(/\r?\n$/, '');
+    if (!fetchUrl || normalizeRemoteUrl(fetchUrl) !== pushUrl) throw new Error('fetch and push URLs differ.');
+  } catch (error) {
+    throw new Error(error.message + recovery);
+  }
+}
+
+// Git supplies the actual destinations, including refs other than HEAD and refs
+// with no upstream. An empty stream is a push with no ref updates.
+function auditPushDocs(remote, hookUrl) {
+  const lines = fs.readFileSync(0, 'utf8').split(/\r?\n/);
+  if (lines.at(-1) === '') lines.pop();
   let ok = true;
-  // A later fix does not remove an earlier blob from the outgoing payload.
-  for (const rev of docGit(['rev-list', range]).trim().split(/\s+/).filter(Boolean)) {
-    const raw = docGit(['diff-tree', '--root', '-m', '-r', '--no-renames', '--diff-filter=AMT',
-      '--no-commit-id', '--raw', '--no-abbrev', '-z', rev]).split('\0');
-    for (let i = 0; i < raw.length - 1; i += 2) {
-      const [, mode, , blob] = raw[i].split(' ');
-      if (regularMode(mode) && !auditDoc(raw[i + 1], blob, rev)) ok = false;
+  for (const [index, line] of lines.entries()) {
+    const label = 'pre-push: record ' + (index + 1);
+    try {
+      const record = /^(\S+) ([0-9a-f]{40}|[0-9a-f]{64}) (\S+) ([0-9a-f]{40}|[0-9a-f]{64})$/.exec(line);
+      if (!record || record[2].length !== record[4].length) throw new Error('invalid Git ref update record');
+      const [, , localSha, , remoteSha] = record;
+      if (/^0+$/.test(localSha)) {
+        console.log(label + ': deletion; no outgoing commits');
+        continue;
+      }
+      const local = docGit(['rev-parse', '--verify', localSha + '^{commit}']).trim();
+      let rangeArgs;
+      if (/^0+$/.test(remoteSha)) {
+        requireNewRefRemote(remote, hookUrl);
+        rangeArgs = [local, '--not', '--remotes=' + remote];
+      } else {
+        const previous = docGit(['rev-parse', '--verify', remoteSha + '^{commit}']).trim();
+        rangeArgs = [previous + '..' + local];
+      }
+      const revisions = outgoingRevisions(rangeArgs);
+      console.log(label + ': checking ' + revisions.length + ' outgoing commit(s)');
+      if (!auditDocRevisions(revisions)) ok = false;
+    } catch (error) {
+      console.error('[FAIL] ' + label + ': cannot inspect outgoing range; ' + error.message);
+      ok = false;
     }
   }
   return ok;
@@ -308,18 +384,29 @@ async function checkUsIdentityRemainder(flags) {
 }
 
 cli(import.meta.url, async (argv) => {
-  const f = args(argv, ['candidate-list'], ['full-history', 'pre-push', 'staged']);
+  const f = args(argv, ['candidate-list', 'push-remote', 'push-url'], ['full-history', 'pre-push', 'staged']);
+  if (Boolean(f['push-remote']) !== Boolean(f['push-url'])) {
+    throw new Error('Actual push records require both remote name and URL from Git.');
+  }
+  if (f['push-remote'] && (f['pre-push'] || f.staged || f['candidate-list'])) {
+    throw new Error('Actual push records require a separate full-history review.');
+  }
+  if (f['push-remote']) {
+    const shallow = docGit(['rev-parse', '--is-shallow-repository']).trim();
+    if (shallow === 'true') throw new Error('pre-push: shallow clone cannot determine outgoing range; run git fetch --unshallow first.');
+    if (shallow !== 'false') throw new Error('pre-push: cannot determine whether repository history is complete.');
+  }
   validateLedger();
   if (f['candidate-list']) checkCandidatePaths(f['candidate-list']);
   if (f['pre-push']) git(repoRoot, ['rev-parse', '--verify', '--quiet', 'refs/heads/main']);
   const result = await runPrivacyAudit({
-    repoRoot, policy: config.privacy, fullHistory: f['full-history'] || f['pre-push'],
+    repoRoot, policy: config.privacy, fullHistory: f['full-history'] || f['pre-push'] || Boolean(f['push-remote']),
     prePush: f['pre-push'], staged: f.staged, candidateList: f['candidate-list'],
     log: hosted ? () => {} : (line) => { if (line !== 'PRIVACY AUDIT CLEAN') console.log(line); },
   });
   const identityOk = await checkUsIdentityRemainder(f);
   const docsOk = auditPublicDocs(f);
-  const outgoingOk = !f['pre-push'] || auditOutgoingDocs();
+  const outgoingOk = f['push-remote'] ? auditPushDocs(f['push-remote'], f['push-url']) : !f['pre-push'] || auditOutgoingDocs();
   const ok = result.ok && identityOk && docsOk && outgoingOk;
   console.log(ok ? 'PRIVACY AUDIT CLEAN' : 'PRIVACY AUDIT FAILED');
   if (!ok) process.exitCode = 1;

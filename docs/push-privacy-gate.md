@@ -15,18 +15,58 @@ workflow checks full history on pushes and pull requests.
 Review the exact authorized index with `--staged`; the worktree scan does not include
 new untracked files. Use `--candidate-list <file>` for explicit new-file content
 review without staging. Neither mode establishes full-history or gameplay acceptance.
-`--pre-push` adds clean-tree and configured-remote checks; the ordinary hook does not
-require that mode.
+Manual `--pre-push` (PowerShell `-PrePush`) checks public Markdown changed in commits
+ahead of the configured upstream and adds the existing mechanical checks. The ordinary
+hook does not require that mode or an upstream.
 
-## Choose the runtime per clone
+## What the installed hook checks before sending
 
-An installed pre-push hook defaults to `pwsh -NoProfile -File scripts/privacy-audit.ps1 -FullHistory`
-when its local runtime key is absent. It never inherits a global or system setting.
-After an authorized owner confirms the hook is executable in the index and the clone
-already uses `core.hooksPath=scripts/githooks`, run `node scripts/install-hooks.mjs`
-to select Node in that clone. A failed audit blocks the push with the original exit
-code; the hook does not retry on the other runtime. PowerShell 7-only clones can
-continue to use `scripts/install-hooks.ps1`.
+The hook requires complete local history: a shallow clone is rejected before the
+audit because its outgoing range cannot be determined. Run `git fetch --unshallow`
+first. In a complete clone, the hook runs the full-history audit and checks changed
+public Markdown in every outgoing commit, even when a later commit removes the
+offending content. It reads each ref update supplied by Git on standard input:
+
+- An existing ref: commits reachable from the local SHA but not the remote SHA.
+- A new ref: commits reachable from the local SHA but not from any locally known
+  remote-tracking ref for the destination remote. This exclusion is allowed only
+  for a configured named remote with exactly one push URL, matching both the URL
+  supplied by Git to the hook and the remote's fetch URL. Comparison removes
+  trailing slashes and the `.git` suffix and lowercases only the scheme and host.
+  Direct URL pushes and other unproven destinations are rejected. Use a named
+  remote with matching fetch and push addresses; after correcting the destination,
+  run `git fetch <remote>` and retry.
+- A deleted ref: no outgoing commits to check. The existing full-history audit
+  still runs.
+
+All records in a multi-ref push are checked. An invalid record or a range that
+cannot be determined locally blocks the push with a diagnostic. The hook uses the
+actual destination, not the current branch's upstream. The CI full-history scan
+continues to check the existing historical vectors and current-tree Markdown;
+it does not replace the hook's review of the outgoing commits before transmission.
+
+### Known boundary
+
+The hook does not contact the remote to check whether its tracking refs are still
+current. If a remote branch was deleted after the last fetch, excluded commits
+were previously public on that remote. Run `git fetch --prune` before pushing to
+refresh the known refs.
+
+## One implementation, two command entry points
+
+Node.js 20 or later is required for the audit and the installed hook. Existing
+PowerShell 7 callers may continue to invoke `scripts/privacy-audit.ps1` with
+`-FullHistory`, `-PrePush`, `-Staged` or `-CandidateList`; the wrapper forwards
+these options to Node and returns its output and exit code. All modes now use the
+Node audit, including its full-history behavior in manual `--pre-push` mode and
+its selected-content vectors for staged and candidate-list reviews.
+
+The hook always runs `scripts/privacy-audit.mjs` with `--full-history`, the remote
+name and URL, and Git's original standard input. It ignores the former clone-local
+runtime selection. A missing Node executable or failed audit blocks the push.
+An authorized owner can install the hook with `scripts/install-hooks.ps1` after
+confirming it is executable in the index; clones already using
+`core.hooksPath=scripts/githooks` need no runtime selection or setup change.
 
 ## What the historical exceptions cover
 
