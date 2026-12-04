@@ -147,6 +147,7 @@ public readonly struct AudioDomain : IEquatable<AudioDomain>
     }
 }
 
+#if !US_DISCOVERY_CONTRACT
 public enum AudioDomainStatus { Available, Dormant, TargetUnavailable, Orphan }
 
 /// <summary>域状态分类：装配+选择存在=Available；
@@ -275,3 +276,4 @@ public static class AudioDomains
         return result;
     }
 }
+#endif

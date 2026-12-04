@@ -141,6 +141,128 @@ internal static class UsConfigFormat
     internal static Snapshot? Prime(string target, ref byte[] scratch)
         => Read(target, null, ref scratch, primeOnly: true);
 
+    /// <summary>The committing writer must retain the exact complete document, including large
+    /// documents that the optional read-verdict cache does not retain.</summary>
+    internal static Snapshot ProveForCommit(string target)
+    {
+        try
+        {
+            using var file = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var bytes = new MemoryStream();
+            file.CopyTo(bytes);
+            var retained = bytes.ToArray();
+            using var input = new MemoryStream(retained, false);
+            return new Snapshot(Scan(input, out int format), format, retained);
+        }
+        catch (FileNotFoundException) { return new Snapshot(DiskState.NewFile, 0, null); }
+        catch (DirectoryNotFoundException) { return new Snapshot(DiskState.NewFile, 0, null); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or XmlException
+            or ArgumentException or NotSupportedException or System.Security.SecurityException)
+        { return new Snapshot(DiskState.Unparseable, 0, null); }
+    }
+
+    internal static bool SameDocument(Snapshot earlier, Snapshot later)
+    {
+        if (earlier.State == DiskState.NewFile) return later.State == DiskState.NewFile;
+        return earlier.State == later.State && earlier.Bytes is byte[] a && later.Bytes is byte[] b
+            && a.Length == b.Length && SameBytes(a, b, a.Length);
+    }
+
+    // The former top-level format lock accepted descendants without checking if ExposeData
+    // could carry them. Refuse unsupported shapes rather than let an unrelated save erase them.
+    // The complete known v1 row vocabulary is that of VoicePackSelectionRecord and
+    // ActionTuningRecord (including retained legacy timing evidence).
+    private static readonly string[] SelectionFields =
+        { "scope", "raceDefName", "xenotypeDefName", "enabledPackKeys" };
+    private static readonly string[] ResponseFields =
+        { "key", "hasEnabled", "enabled", "hasParticipation", "apply" };
+    private static readonly string[] ParameterFields = { "key", "value" };
+    private static readonly string[] TuningFields =
+    {
+        "actionKey", "raceDefName", "xenotypeDefName", "serviceFamily", "targetNamespace", "objectTarget",
+        "sourcePresetDefName", "hasScope", "scope", "hasEnabled", "enabled",
+        "hasSimulationIntervalTicks", "simulationIntervalTicks", "hasHardIntervalTicks", "hardIntervalTicks",
+        "hasInteractionIntervalSeconds", "interactionIntervalSeconds", "hasTalkingEnabled", "talkingEnabled",
+        "hasVolume", "volume", "hasPitch", "pitch", "hasEatPhase", "eatPhase",
+        "hasNutritionScope", "nutritionScope", "hasDrugScope", "drugScope",
+        "hasSelectRequirePlayerControlled", "selectRequirePlayerControlled", "hasSelectRequireAwake",
+        "selectRequireAwake", "hasSelectRequireNotDowned", "selectRequireNotDowned", "responses", "responseParameters",
+    };
+
+    internal static void RequirePreservableStructure(Snapshot previous, Snapshot staged)
+    {
+        if (previous.State == DiskState.Current) RequireKnownDocument(previous);
+        RequireKnownDocument(staged);
+    }
+
+    private static void RequireKnownDocument(Snapshot snapshot)
+    {
+        if (snapshot.State != DiskState.Current || snapshot.Bytes == null)
+            throw new InvalidDataException("ConfigDocumentNotProven");
+        var document = new XmlDocument { XmlResolver = null };
+        using var input = new MemoryStream(snapshot.Bytes, false);
+        using var reader = XmlReader.Create(input, ReaderSettings);
+        document.Load(reader);
+        var root = document.DocumentElement!;
+        RequireAttributes(root);
+        var settings = root[SettingsKey]!;
+        RequireFields(settings, V1Fields, field =>
+        {
+            if (field.Name == "audioSelections") RequireList(field, row => RequireFields(row, SelectionFields,
+                value => { if (value.Name == "enabledPackKeys") RequireList(value, RequireScalar); else RequireScalar(value); }));
+            else if (field.Name == "playerResponses") RequireList(field, row => RequireFields(row, TuningFields,
+                value =>
+                {
+                    if (value.Name == "responses") RequireList(value, item => RequireFields(item, ResponseFields, RequireScalar));
+                    else if (value.Name == "responseParameters") RequireList(value, item => RequireFields(item, ParameterFields, RequireScalar));
+                    else RequireScalar(value);
+                }));
+            else RequireScalar(field);
+        });
+    }
+
+    private static void RequireFields(XmlElement node, string[] fields, Action<XmlElement> visit)
+    {
+        RequireAttributes(node);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (XmlNode child in node.ChildNodes)
+        {
+            if (child is not XmlElement field || field.NamespaceURI.Length != 0
+                || Array.IndexOf(fields, field.Name) < 0 || !seen.Add(field.Name))
+                throw new InvalidDataException("ConfigDocumentNestedContentUnrecognized");
+            visit(field);
+        }
+    }
+
+    private static void RequireList(XmlElement node, Action<XmlElement> visit)
+    {
+        // Scribe represents a missing list as IsNull=True, which the existing loader
+        // legitimately normalizes to an empty list. No other attribute is understood.
+        if (node.HasAttribute("IsNull") && node.Attributes.Count == 1
+            && string.Equals(node.GetAttribute("IsNull"), "True", StringComparison.OrdinalIgnoreCase)
+            && !node.HasChildNodes) return;
+        RequireAttributes(node);
+        foreach (XmlNode child in node.ChildNodes)
+        {
+            if (child is not XmlElement row || row.Name != "li" || row.NamespaceURI.Length != 0)
+                throw new InvalidDataException("ConfigDocumentListContentUnrecognized");
+            visit(row);
+        }
+    }
+
+    private static void RequireScalar(XmlElement field)
+    {
+        RequireAttributes(field);
+        foreach (XmlNode child in field.ChildNodes)
+            if (child.NodeType != XmlNodeType.Text && child.NodeType != XmlNodeType.CDATA)
+                throw new InvalidDataException("ConfigDocumentScalarContentUnrecognized");
+    }
+
+    private static void RequireAttributes(XmlElement node)
+    {
+        if (node.HasAttributes) throw new InvalidDataException("ConfigDocumentAttributesUnrecognized");
+    }
+
     private static Snapshot? Read(string target, Snapshot? previous, ref byte[] scratch, bool primeOnly)
     {
         try

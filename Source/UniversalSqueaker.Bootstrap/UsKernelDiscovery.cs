@@ -6,17 +6,15 @@ namespace UniversalSqueaker.Bootstrap;
 /// <summary>One place to put packages and demands, and one call to elect. The discovery layer is the
 /// seam a production caller actually uses: the in-process locator adds each
 /// <c>LoadedModManager.RunningMods</c> entry with ITS OWN resolved <c>foldersToLoadDescendingOrder</c>
-/// and <c>PackageId</c> through <see cref="AddPackage"/>, and an offline tool reads a directory from
+/// and <c>PackageId</c> through the internal binding entry, and an offline tool reads a directory from
 /// disk through <see cref="AddOfflinePackageRoot"/>. Both then ask the same question through the same
 /// code path, so an offline answer cannot disagree with the game answer by accident - while the two
 /// entries stay named apart, because only the in-process one carries a decision the game actually made:
 /// the offline read is a layout observation for a report and never grants a load or a binding.
 ///
-/// The layer is a plain accumulator: it holds no process slot, registers no owner, runs no election
-/// barrier and starts nothing. §2.1's frozen locator protocol (the <c>AppDomain</c> process-owner slot,
-/// <c>UsLocatorEntry.ExecuteElection</c> and the single <c>SqueakLogSink.Emit</c>) is a later slice, and
-/// this type intentionally cannot be mistaken for it: nothing here is reachable from a Mod constructor
-/// or a load-stage hook in the current product.</summary>
+/// The layer is a plain accumulator: it holds no process slot, registers no owner, and starts
+/// nothing. The internal standalone locator owns the process slot and consumes the authenticated
+/// selection. The public observation entries do not authorize that irreversible call.</summary>
 public sealed class UsKernelDiscovery
 {
     private readonly UsProbeOptions _options;
@@ -80,6 +78,13 @@ public sealed class UsKernelDiscovery
     {
         if (string.IsNullOrEmpty(packageRootDirectory)) throw new ArgumentException("A package root directory is required.", "packageRootDirectory");
         var result = UsModPackageProbe.ProbeContentFolders(packageRootDirectory!, foldersInPriorityOrder, declaredPackageId, _options);
+        Record(result);
+        return result;
+    }
+
+    internal UsPackageProbeResult AddBindingPackage(string root, IReadOnlyList<string> folders, string packageId)
+    {
+        var result = UsModPackageProbe.ProbeForBinding(root, folders, packageId, _options);
         Record(result);
         return result;
     }

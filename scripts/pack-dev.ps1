@@ -24,6 +24,13 @@ function Resolve-NormalizedPath {
 }
 
 $root = Resolve-NormalizedPath -Path $ProjectRoot
+if (!$FerriteLibArtifactPath) {
+    if ($FerriteLib17ArtifactPath) { throw 'The legacy dual carrier route requires its explicit RW1.6 carrier.' }
+    $degraded = @{ ProjectRoot = $root; RimWorld17Dir = $RimWorld17Dir; Harmony17ArtifactPath = $Harmony17ArtifactPath; Zip = $Zip }
+    if ($OutputRoot) { $degraded.OutputRoot = $OutputRoot }
+    & (Join-Path $PSScriptRoot 'pack-degraded.ps1') @degraded
+    return
+}
 $carrierDll = & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -Configuration Dev -FerriteLibArtifactPath $FerriteLibArtifactPath
 $carrier17 = if ($FerriteLib17ArtifactPath) {
     & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -Configuration Dev -RimWorld17 -FerriteLibArtifactPath $FerriteLib17ArtifactPath

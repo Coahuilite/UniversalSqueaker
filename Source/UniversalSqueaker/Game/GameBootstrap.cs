@@ -2,7 +2,9 @@ using System;
 using System.Linq;
 using HarmonyLib;
 using Verse;
+#if !US_SPLIT_KERNEL
 using FerriteLib.UiKit.Kernel;
+#endif
 
 namespace UniversalSqueaker;
 
@@ -12,6 +14,9 @@ internal static class GameBootstrap
     internal static bool PrerequisiteVerified { get; private set; } = true;
     internal static void Start(Harmony Harmony, GameSettings Settings, GameSettingsPersistence persistence)
     {
+        persistence.SetHostWriteAvailability(() => UnityData.IsInMainThread && !LongEventHandler.ShouldWaitForEvent);
+        persistence.PrimeTargetProof();
+#if !US_SPLIT_KERNEL
         // Prerequisite contract check. RimWorld's modDependencies cannot carry a version (ModRequirement
         // parses only packageId / alternativePackageIds / displayName), so this is the one place where the
         // API range US was compiled against meets the API range that actually loaded. It reports and keeps
@@ -24,19 +29,24 @@ internal static class GameBootstrap
             SqueakLog.PrerequisiteUnverified(prerequisiteReport);
         }
 
+#endif
         // Loading may run on LongEvent's worker thread. PostLoadInit validates/captures the new settings format;
         // this constructor must not consume it, read Unity Time, initialize resolver/UI state, or publish runtime.
         // SettingsOrigin (usdiag v2): LoadedFromFile = Scribe deserialization completed (ExposeData ran);
         // FreshCreated = framework-created settings; unsupported new-format markers remain explicitly unreadable.
         SqueakLog.SettingsOrigin(Settings.SettingsLoadedFromFile ? SqueakSettingsOrigin.LoadedFromFile : SqueakSettingsOrigin.FreshCreated);
         SqueakLog.StartupIdentity();
-        Harmony.PatchAll();
+        Harmony.PatchAll(typeof(GameBootstrap).Assembly);
         UsInstanceOutput.Initialize(Harmony);
 
         // The first callback appends initialization after native ResolveReferences audio callbacks.
         // Executing LongEventHandler consumes its growing queue; no time delay or polling is involved.
         UsAudioBindings.InitializeAfterNativeAudioResolution(() =>
         {
+#if US_SPLIT_KERNEL
+            try
+            {
+#endif
             // ExecuteWhenFinished is the first Unity-main-thread operation in this startup path.
             // Bind before catalog/settings code can call any resolver mutator.
             GameRuntime.InitializeMainThread();
@@ -75,6 +85,16 @@ internal static class GameBootstrap
             GameSettingsMaintenance.Start(persistence);
             SqueakAudioPoolNotificationService.EvaluateAndMaybeShow(Settings, SqueakXenotypeCatalog.Current);
             SqueakLog.StartupReady(Harmony.GetPatchedMethods().Count());
+#if US_SPLIT_KERNEL
+                KernelComposition.ReadyToServe();
+            }
+            catch (Exception error)
+            {
+                // A late native audio/definition initialization failure is still a failed
+                // binding, not an exception that the game's remaining startup must handle.
+                KernelComposition.Fail("KernelInitializationFailed:" + error.GetType().Name);
+            }
+#endif
         });
 
     }

@@ -33,10 +33,12 @@ public sealed class SettingsSaveOwner
     private double due, statusUntil, retryNotBefore;
     private int automaticRetries;
     private bool writing, retryableFault;
+    private string publicationKind = "Committed";
     public long RequestCount { get; private set; }
     public long PhysicalSaveCount { get; private set; }
     public SettingsSaveState State { get; private set; }
     public bool Dirty => requested > persisted;
+    internal bool Writing => writing;
     public bool PublicationPending { get; private set; }
     public long Generation => requested;
     public string Failure { get; private set; } = "";
@@ -135,20 +137,31 @@ public sealed class SettingsSaveOwner
 
     /// <summary>Disk is already committed. Failure schedules publication repair, never a second disk transaction.</summary>
     public bool PublishCommitted(Action publish, out string failure)
+        => PublishAdopted("Committed", publish, out failure);
+
+    // An ordinary edit remains queued even if runtime publication fails.
+    internal bool PublishQueued(Action publish, out string failure)
+        => PublishAdopted("Queued", publish, out failure);
+
+    internal bool PublishDiscarded(Action publish, out string failure)
+        => PublishAdopted("Discarded", publish, out failure);
+
+    private bool PublishAdopted(string kind, Action publish, out string failure)
     {
+        publicationKind = kind;
         failure = "";
         try { publish(); PublicationPending = false; return true; }
         catch (Exception error)
         {
             PublicationPending = true;
-            failure = "Committed:RuntimePublishFailed:" + error.GetType().Name;
+            failure = kind + ":RuntimePublishFailed:" + error.GetType().Name;
             return false;
         }
     }
     public bool RepairPublication(Action publish, out string failure)
     {
         failure = "";
-        return !PublicationPending || PublishCommitted(publish, out failure);
+        return !PublicationPending || PublishAdopted(publicationKind, publish, out failure);
     }
     /// <summary>The player asking again: the same dirty generation forgets a settled refusal, gets a fresh
     /// bounded budget for a momentary one, and its document verdict is re-read from disk rather than
@@ -158,6 +171,18 @@ public sealed class SettingsSaveOwner
         if (!Dirty) return;
         failed = -1; due = double.NegativeInfinity;
         retryableFault = false; automaticRetries = 0; retryNotBefore = 0;
+    }
+    // Reconcile the same queue after removing a window's uncommitted operation set. This is not a
+    // physical save and must not confirm or revive the generation that has just been cancelled.
+    internal void ReconcileAfterDiscard(bool remaining, double realtime)
+    {
+        if (writing) throw new InvalidOperationException("SettingsWriteInProgress");
+        requested++;
+        failed = closeRetried = closingTicket = -1;
+        retryableFault = false; automaticRetries = 0; retryNotBefore = 0;
+        Failure = "";
+        if (remaining) { due = realtime + .35; State = SettingsSaveState.Saving; }
+        else { persisted = requested; State = SettingsSaveState.Idle; statusUntil = realtime; }
     }
     public void TickStatus(double realtime)
     { if (!Dirty && State == SettingsSaveState.Saved && realtime >= statusUntil) State = SettingsSaveState.Idle; }

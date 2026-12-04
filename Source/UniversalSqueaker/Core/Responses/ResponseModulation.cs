@@ -33,6 +33,7 @@ public sealed class ResponseContext
         Ingestion = ingestion;
         this.values = values.ToDictionary(x => x.Key, x => x.Value, StringComparer.Ordinal);
     }
+    internal IEnumerable<KeyValuePair<string, double>> Values => values;
     public bool TryRead(string key, out double value) => values.TryGetValue(key, out value);
     public double Require(string key)
     {
@@ -52,6 +53,7 @@ public interface IUsResponseRule
     ResponseContribution Evaluate(ResponseContext context);
 }
 
+#if !US_DISCOVERY_CONTRACT
 public sealed class NativeAgeResponse : IUsResponseRule
 {
     public string Key => "us.core/Age";
@@ -204,3 +206,4 @@ public static class ResponseModulation
             : new LocalParameters(false, 0, 0, "InvalidLocalParameters");
     }
 }
+#endif

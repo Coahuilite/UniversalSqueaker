@@ -13,6 +13,6 @@ public static class Patch_Pawn_EquipmentAdded
     {
         Pawn pawn = __instance.pawn;
         if (pawn.Spawned && pawn.MapHeld == Find.CurrentMap && __instance.AllEquipmentListForReading.Contains(eq))
-            pawn.GetComp<CompSqueaker>()?.Notify_Equip(eq);
+            CompSqueaker.For(pawn)?.Notify_Equip(eq);
     }
 }

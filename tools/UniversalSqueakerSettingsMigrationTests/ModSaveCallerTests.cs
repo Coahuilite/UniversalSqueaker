@@ -92,14 +92,24 @@ internal static partial class Program
             }
             Check(File.ReadAllText(path) == beforeFile, "caller: failed source commit preserves original target bytes", ref failures);
             mod.WriteSettings();
-            Check(mod.PhysicalSaveCount == writes + 1 && Mod.BaseWrites == 1 && !mod.IsSettingsDirty,
+            var afterRejection = new System.Xml.XmlDocument();
+            afterRejection.Load(path);
+            float afterRejectionVolume = float.Parse(afterRejection.SelectSingleNode("SettingsBlock/ModSettings/outputVolume")!.InnerText,
+                System.Globalization.CultureInfo.InvariantCulture);
+            var afterRejectionSource = BehaviorSourceState.FromXml(afterRejection.SelectSingleNode("SettingsBlock/ModSettings/behaviorSources")!.InnerText);
+            Check(mod.PhysicalSaveCount == writes + 1 && Mod.BaseWrites == 0 && !mod.IsSettingsDirty
+                && afterRejectionVolume == .5f && afterRejectionSource.Read(domain).SourceId == a.Id,
                 "caller: original pending generation remains writable after source failure", ref failures);
 
             settings.SetGlobalVolume(.6f);
-            Mod.FailWrite = true;
+            string beforeOrdinaryFailure = File.ReadAllText(path);
+            long beforeOrdinaryWrites = mod.PhysicalSaveCount;
+            long beforeOrdinaryRequests = mod.SaveQueueRequestCount;
+            ScribeSaver.BeforeFinalize = () => throw new IOException("injected staging serialization fault");
             mod.WriteSettings();
-            Mod.FailWrite = false;
-            Check(mod.SaveState == SettingsSaveState.Failed && mod.IsSettingsDirty,
+            Check(mod.SaveState == SettingsSaveState.Failed && mod.IsSettingsDirty
+                && mod.PhysicalSaveCount == beforeOrdinaryWrites && mod.SaveQueueRequestCount == beforeOrdinaryRequests
+                && File.ReadAllText(path) == beforeOrdinaryFailure && Mod.BaseWrites == 0,
                 "caller: original serializer failure retains its ordinary generation", ref failures);
             Check(mod.TryCommitBehaviorSource(domain, b.Id, out _) && !mod.IsSettingsDirty
                 && mod.SaveState == SettingsSaveState.Saved,

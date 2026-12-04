@@ -36,10 +36,9 @@ public enum UsOfferAssurance
     BytesVerified = 2,
     /// <summary>Reserved for the static PE/metadata half of §3.2 step 3 (PE machine, TargetFramework
     /// attribute, AssemblyDef identity, the strict AssemblyRef whitelist, and the exact <c>Attach</c>
-    /// MethodDef signature). <b>Nothing in this assembly produces this level yet</b>, so with the
-    /// production policy the candidate pool is EMPTY by construction. The value exists so the eventual
-    /// gate can be written against it and so no caller can claim "preflight passed" against today's
-    /// bytes.</summary>
+    /// MethodDef signature). The internal binding entry authenticates the exact complete images
+    /// against the official release catalogue produced by these checks. External observations
+    /// cannot mint this evidence.</summary>
     StaticPreflightPassed = 3,
 }
 
@@ -64,8 +63,8 @@ public enum UsOfferExclusionCode
     /// <summary>Offer for another runtime target than the one being elected for (§3.1 conjunct 1).</summary>
     TargetMismatch = 8,
     /// <summary>The offer's evidence level is below what the admission allows. Under production
-    /// (<see cref="UsOfferAdmission.StaticPreflightOnly"/>) EVERY offer lands here today, because no
-    /// PE parser exists - that is the fail-closed behaviour A002 asked for, not a defect.</summary>
+    /// (<see cref="UsOfferAdmission.StaticPreflightOnly"/>) a mere declaration or disk digest
+    /// match never suffices.</summary>
     DeclaredOnlyNotAdmitted = 9,
     /// <summary>§3.2 step 4: more than one distinct verified digest pair inside one exact key group and
     /// no official offer in that group, so the WHOLE group is rejected without ordering ("绝不依赖加载
@@ -180,7 +179,20 @@ public sealed class UsKernelOffer
     /// unset set is recorded as unvalidated rather than passed.</summary>
     public int LocatorProtocol { get; }
 
-    public UsOfferAssurance Assurance { get; }
+    public UsOfferAssurance Assurance { get; private set; }
+    internal byte[]? CoreImage { get; private set; }
+    internal byte[]? KernelImage { get; private set; }
+
+    // Identity is established by the fixed trusted image, never the package's declarations.
+    // The retained arrays are exactly those read and hashed by UsModPackageProbe.
+    internal bool Authenticate(string coreName, string kernelName, byte[] coreImage, byte[] kernelImage)
+    {
+        if (Assurance != UsOfferAssurance.BytesVerified
+            || !OfficialPair.Accepts(this, coreName, kernelName)) return false;
+        CoreImage = coreImage; KernelImage = kernelImage;
+        Assurance = UsOfferAssurance.StaticPreflightPassed;
+        return true;
+    }
 
     /// <summary>Provenance of <see cref="Assurance"/>; <see cref="UsOfferAssurance.BytesVerified"/> is
     /// only ever paired with <see cref="UsEvidenceOrigin.DiskRead"/>.</summary>

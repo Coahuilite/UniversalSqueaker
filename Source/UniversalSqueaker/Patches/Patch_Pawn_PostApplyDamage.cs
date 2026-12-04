@@ -11,6 +11,6 @@ public static class Patch_Pawn_PostApplyDamage
     private static MethodBase TargetMethod() => UsPawnEventObservation.Wounded!;
     private static void Postfix(Pawn __instance, float totalDamageDealt)
     {
-        __instance.GetComp<CompSqueaker>()?.Notify_Wounded(totalDamageDealt);
+        CompSqueaker.For(__instance)?.Notify_Wounded(totalDamageDealt);
     }
 }

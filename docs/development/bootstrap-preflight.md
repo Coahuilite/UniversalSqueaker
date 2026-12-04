@@ -18,15 +18,9 @@ $observed.PackageId; $observed.Classification; $observed.Notes
 $production.Status; $production.IsBindingAuthorized; $production.Describe()
 ```
 
-游戏内定位器的形状是同一个类的另一个入口：
-
-```csharp
-var observed = discovery.AddPackage(mod.RootDir, mod.foldersToLoadDescendingOrder, mod.PackageId);
-```
-
-`observed.Classification` 区分无载体、旧单体、混装、坏载体和可进一步检查的载体。`production.Status` 是本次选择的
-结论。只有正式静态预检通过的报价才可能获生产准入；目前还没有能签发该证据的 PE 检查器，因此完整分体包也不能从
-这一步取得加载权。旧单体或混装会直接返回对应的不兼容原因。
+公开观察入口 `AddPackage` 仍接受游戏已解析的目录顺序及身份；它和离线调用一样不签发加载权。
+`observed.Classification` 区分无载体、旧单体、混装、坏载体和可进一步检查的载体。仅内部
+`UsLocatorEntry.AttachStandalone` 使用真实活动模组目录执行认证，再消费兼容选择。旧单体或混装会返回对应的不兼容原因。
 
 ## 离线与运行是两个入口
 
@@ -34,10 +28,11 @@ var observed = discovery.AddPackage(mod.RootDir, mod.foldersToLoadDescendingOrde
 | :--- | :--- | :--- | :--- | :--- |
 | `AddOfflinePackageRoot(root)`／`UsModPackageProbe.ProbeOfflinePackageRoot` | 本装配按包自己的 `LoadFolders.xml` 推导 | 读 `About/About.xml` | `ConditionalLoadFolderSkipped`、`LoadFoldersAbsent` | **否**，只是对一个目录的版面观察 |
 | `AddPackageRoot(root)`／`ProbePackageRoot(root, options)` | 同上 | 同上 | 同上 | 否。保留为原委托，行为与记录与新名完全相同，只为已写好的诊断调用兼容 |
-| `AddPackage(root, foldersInPriorityOrder, packageId)` | 游戏已经求出的有序目录 | 游戏自己的 `PackageId` | 不读 `LoadFolders.xml`，因此不产生上两行那两条记录 | 运行时的形状 |
+| `AddPackage(root, foldersInPriorityOrder, packageId)` | 调用方传入的已解析顺序 | 调用方传入包 ID | 不读 `LoadFolders.xml`，因此不产生上两行那两条记录 | 否，公开观察形状 |
+| 内部 `AddBindingPackage` | 真实活动模组已求出的顺序 | 游戏自己的 `PackageId` | 同上 | 仅固定可信配对可认证 |
 
 两条离线入口记录缺件，而不是把它抹平：条件目录依赖当前启用包集（1.6 `Verse/LoadFolder.cs:17-32` 读
-`ModLister`），本装配没有游戏引用，所以跳过该槽并报码。因此离线结果只是报告事实，不改变任何准入判断。目标由宿主
+`ModLister`），离线调用没有真实启用包集，所以跳过该槽并报码。因此离线结果只是报告事实，不改变任何准入判断。目标由宿主
 明确指定。About、LoadFolders 和载体清单共用按原始字节读 XML 的入口；接受 BOM、禁止 DTD 和外部解析。
 
 ## 读什么，信什么
@@ -51,18 +46,21 @@ var observed = discovery.AddPackage(mod.RootDir, mod.foldersToLoadDescendingOrde
   内核版本发生摘要冲突，只采用该精确组中经核实的官方摘要，否则整组出局。跨纪元按兼容集合裁剪后，依次比较真实兼容
   客户数、内核版本、经核实的独立版身份，最后按规范化包 ID 的序数顺序打破平局。
 
-## PE 实物之前的 fail-closed 界
+## 实物静态预检与运行期绑定
 
-这一层只返回只读事实，没有任何布尔可以被调用方注入成「可生产绑定」：
+公开选择层只返回事实，没有任何布尔可以被调用方注入成「可生产绑定」：
 
 - `UsBootstrapLayer.GrantsLoadOrBinding` 是编译期常量 `false`，`UsSelectionResult.IsBindingAuthorized` 只能等于它。
-- `UsKernelOffer` 构造函数私有；唯一的公开工厂 `TryCreateDeclared` 不收摘要参数，成功即恒为 `DeclaredOnly` ＋
-  `Declared` 来源。通往 `BytesVerified` 的只有同装配 internal 的 `TryCreateFromDisk`，只能由 `UsModPackageProbe`
-  用自己的一次受限读铸造。
+- `UsKernelOffer` 构造函数私有；公开工厂 `TryCreateDeclared` 不收摘要参数，成功即恒为 `DeclaredOnly` ＋
+  `Declared` 来源。通往 `BytesVerified` 的只有同装配 internal 的 `TryCreateFromDisk`，由 `UsModPackageProbe`
+  用自己的一次受限读取建立。
 - `UsSelectionPolicy` 构造函数私有，只有 `Production`／`DigestPreview`／`DeclaredClaimPreview` 三档；`Production`
-  要求 `StaticPreflightPassed`，而本装配没有任何路径铸造它，所以今天的真实分体包也必然得到 `NoValidCarrier`。
-- 未来的 PE 门接的是只读入口返回的事实（简单名、`AssemblyVersion`、MVID、`AssemblyRef` 表、`TargetFramework`
-  属性），不是第三方递进来的「已通过」布尔；具体接口随首个真实载体接上。
+  要求 `StaticPreflightPassed`；公开观察没有提升该证据的路径。
+- `scripts/pack-degraded.ps1` 对待打包实物读取 PE 架构、简单名、版本、MVID、引用表、目标框架及确切
+  `Attach` MethodDef，再把官方发布号和两份载荷摘要及 Contracts 身份嵌进 Bootstrap。
+- 内部绑定入口只提升与这一固定可信名单完全相同的两份完整镜像；镜像就是随后交给 CLR 的字节。
+  单一进程槽保一次调用，Attach 检查实际 Core 与 Contracts 对象；绑定失败不会重选另一内核。
+  Native audio 和配置发布准备完成后才开放服务。未带名单的直接构建保持拒绝。
 
 ## 符号
 
@@ -79,6 +77,5 @@ dotnet build Source/UniversalSqueaker.Bootstrap/UniversalSqueaker.Bootstrap.cspr
 dotnet build Source/UniversalSqueaker.Bootstrap/UniversalSqueaker.Bootstrap.csproj -c Release -p:UsRimWorldTarget=RimWorld17
 ```
 
-输出不进入默认模组包。下一步先用真实的分体外壳和作者样本对齐清单，再核对 PE 架构、框架、程序集身份、允许引用以及
-目标纪元的精确 `Kernel.Attach` 签名。之后才接游戏原生定位器、单次绑定与失败回退，最后按游戏目标冻结 Bootstrap／
-Contracts 字节。完整进度见[变更任务](../openspec/changes/us06-unified-subject-and-embedded/tasks.md)。
+以上直接构建用于离线观察；要生成可信配对，请按[构建指南](../build-and-debug.md)使用无 FL 分体封包入口。
+真实两版绑定、Pawn 输出及关闭保存需在匹配的游戏宿主验收；这一独立候选不签发多载体混装、完整 UI 或正式发布证据。

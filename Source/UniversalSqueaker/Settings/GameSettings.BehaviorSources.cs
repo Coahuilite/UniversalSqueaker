@@ -32,13 +32,22 @@ public partial class GameSettings
     internal bool TryWriteBehaviorCandidate(string path, string candidate, Action<string> serialize,
         out string failure, Action? beforeCommit = null)
     {
+        string diagnostic = "";
+        bool result = WithStagedBehaviorCandidate(candidate, () =>
+            UsAtomicConfigFile.TryWrite(path, serialize, out diagnostic, beforeCommit));
+        failure = diagnostic;
+        return result;
+    }
+
+    internal T WithStagedBehaviorCandidate<T>(string candidate, Func<T> write)
+    {
         // F-01: stage the candidate XML for Scribe saving without ever mutating live behaviorSourcesXml,
         // so re-entrant reads/publishes/edits during serialization only ever observe committed state.
         string? previousStaged = StagedBehaviorSourcesXml;
         try
         {
             StagedBehaviorSourcesXml = candidate;
-            return UsAtomicConfigFile.TryWrite(path, serialize, out failure, beforeCommit);
+            return write();
         }
         finally
         {

@@ -31,7 +31,11 @@ public static class BehaviorPresetImporter
             {
                 if (!Authoring.AuthorXml.ActionId(row.ActionId) || !row.Values.Valid || !row.Values.ApplicableTo("Pawn")) throw new ArgumentException("InvalidPlayerTemplate");
                 if (!values.TryGetValue(row.ActionId, out var target)) values.Add(row.ActionId, target = new BehaviorValues());
+                #if US_SPLIT_KERNEL
+                target.Overlay(ContractAdapter.Values(row.Values));
+#else
                 target.Overlay(row.Values);
+#endif
             }
         }
         if (child == null || child.inheritFromRace) Add(parent.actions);

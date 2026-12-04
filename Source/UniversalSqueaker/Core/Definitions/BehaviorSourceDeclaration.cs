@@ -16,7 +16,7 @@ public sealed class BehaviorSourceDeclaration
         Sources.Clear();
         if (element.HasAttribute("family"))
         {
-            Sources.Add(BehaviorSourceState.ReadSource(element, BehaviorSourceState.ReadDomain(element), ""));
+            Sources.Add(BehaviorSourceXml.ReadSource(element, BehaviorSourceXml.ReadDomain(element), ""));
         }
         else
         {
@@ -30,7 +30,7 @@ public sealed class BehaviorSourceDeclaration
                 {
                     throw new ArgumentException("Expected exact target block");
                 }
-                var source = BehaviorSourceState.ReadSource(target, BehaviorSourceState.ReadDomain(target), "");
+                var source = BehaviorSourceXml.ReadSource(target, BehaviorSourceXml.ReadDomain(target), "");
                 if (Sources.Any(x => x.Domain.Equals(source.Domain)))
                 {
                     throw new ArgumentException("Duplicate exact source target");

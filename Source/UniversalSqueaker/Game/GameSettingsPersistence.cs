@@ -9,19 +9,28 @@ namespace UniversalSqueaker;
 /// <summary>1.6 serialization/notification adapter for the single neutral save owner.</summary>
 internal sealed class GameSettingsPersistence
 {
-    // Memoize a verdict about bytes, never permission to overwrite a path. Every prospective write
-    // opens the target and compares those bytes again; a successful write needs no second file read.
-    private const int ScratchBytes = 4 * 1024;
-    private UsConfigFormat.Snapshot? targetProof;
-    private byte[] targetScratch = new byte[ScratchBytes];
+    // The last actual committed document or the originally loaded document. A later read may
+    // disprove this baseline but must never silently redefine it.
+    private UsConfigFormat.Snapshot? committedDocument;
 
     private readonly GameSettings settings;
     private readonly string folder, handle;
-    private readonly Action frameworkWrite;
+    private Func<bool>? canWriteInHost;
+#if US_SPLIT_KERNEL
+    private readonly BasicSettingsJournal journal;
+    private Guid? session;
+    private bool loadProofUnavailable;
+#endif
     private long notifiedFailure = -1, messagedFailure = -1;
     internal SettingsSaveOwner Owner { get; } = new();
-    internal GameSettingsPersistence(GameSettings settings, string folder, string handle, Action frameworkWrite)
-    { this.settings = settings; this.folder = folder; this.handle = handle; this.frameworkWrite = frameworkWrite; }
+    internal GameSettingsPersistence(GameSettings settings, string folder, string handle)
+    {
+        this.settings = settings; this.folder = folder; this.handle = handle;
+#if US_SPLIT_KERNEL
+        journal = new BasicSettingsJournal(settings);
+#endif
+    }
+    internal void SetHostWriteAvailability(Func<bool> isSafe) => canWriteInHost = isSafe;
 
     // RA-WRITER (block 2-B, REPORT-US-STATE N-9/G-2): Verse ScribeSaver.InitSaving() logs an error and
     // calls Scribe.ForceStop() whenever it is entered while another save/load session is active, closing
@@ -30,9 +39,80 @@ internal sealed class GameSettingsPersistence
     // synchronous candidate commit - could destroy a game save instead of only its own settings file.
     // Deferral keeps owner, generation and debounce deadline untouched, so the queued intent survives;
     // an atomic candidate is honestly rejected, never reported as queued or committed.
-    private static bool ScribeSessionActive => Scribe.mode != LoadSaveMode.Inactive;
+    private bool HostBusy => Scribe.mode != LoadSaveMode.Inactive || canWriteInHost?.Invoke() == false;
 
-    internal void Queue() { if (!settings.IsConfigurationUnreadable) Owner.Edited(Time.realtimeSinceStartup); }
+    internal void Queue()
+    {
+        if (settings.IsConfigurationUnreadable) return;
+        Owner.Edited(Time.realtimeSinceStartup);
+#if US_SPLIT_KERNEL
+        journal.Observe(settings, session, Owner.Generation);
+#endif
+    }
+
+#if US_SPLIT_KERNEL
+    internal bool TryQueueBehaviorOverride(string family, string targetNamespace, string target, string child, string action,
+        BehaviorValues values, out string diagnostic)
+    {
+        if (!settings.TryReplaceBehaviorOverride(family, targetNamespace, target, child, action, values,
+            () => true, out diagnostic)) return false;
+        var previous = session;
+        session = null;
+        try { Queue(); }
+        finally { session = previous; }
+        Owner.PublishQueued(PublishConfiguration, out diagnostic);
+        return true;
+    }
+
+    internal void EditFromWindow(Guid token, Action edit)
+    {
+        if (settings.IsConfigurationUnreadable) return;
+        var previous = session;
+        session = token;
+        try { edit(); }
+        finally { session = previous; }
+    }
+
+    internal void PublishQueuedSettings()
+    {
+        if (!Owner.PublishQueued(PublishConfiguration, out string reason))
+        {
+            SqueakLog.PublicationRepairFailed(reason);
+            try { Messages.Message("US.Basic.PublicationPending".Translate(), MessageTypeDefOf.RejectInput, false); }
+            catch (Exception error) { SqueakLog.PublicationRepairFailed("NoticeFailed:" + error.GetType().Name); }
+        }
+    }
+
+    internal bool TryCommitForClose(Guid token, bool retry, out string reason)
+    {
+        reason = "";
+        if (!journal.HasSession(token)) return true;
+        if (HostBusy || Owner.Writing) { reason = "SettingsWriterBusy"; return false; }
+        if (retry) Owner.Retry();
+        Flush(true, true);
+        if (!journal.HasSession(token))
+        {
+            if (Owner.PublicationPending) reason = "Committed:RuntimePublishPending";
+            return true;
+        }
+        reason = Owner.Failure.Length != 0 ? Owner.Failure : "SettingsWriterBusy";
+        return false;
+    }
+
+    internal bool TryDiscardWindow(Guid token, out string reason)
+    {
+        reason = "";
+        if (!journal.HasSession(token)) return true;
+        // Only an in-progress transaction owned by US can suspend this decision. Foreign Scribe
+        // activity and disk failure must not prevent an in-memory discard.
+        if (Owner.Writing) { reason = "SettingsWriteInProgress"; return false; }
+        journal.Discard(token, settings);
+        Owner.ReconcileAfterDiscard(journal.Remaining, Time.realtimeSinceStartup);
+        if (!Owner.PublishDiscarded(PublishConfiguration, out reason))
+            SqueakLog.PublicationRepairFailed(reason);
+        return true;
+    }
+#endif
     internal void Tick()
     {
         RepairPublication();
@@ -51,7 +131,7 @@ internal sealed class GameSettingsPersistence
         if (settings.IsConfigurationUnreadable) return;
         // Active framework session: defer. No owner transition, so the pending generation and its
         // deadline survive and the idle pump (or the next legitimate entry) performs the same write.
-        if (ScribeSessionActive) { if (closing) DeferClosingFlush(); return; }
+        if (HostBusy) { if (closing) DeferClosingFlush(); return; }
         Owner.Flush(Time.realtimeSinceStartup, WritePhysical, force, closing);
         NotifyFailure();
     }
@@ -93,34 +173,106 @@ internal sealed class GameSettingsPersistence
     }
     // The engine's own file rule (Verse LoadedModManager.GetSettingsFilename), so the guard inspects the
     // exact document both writers are about to replace, and both share this one verdict cache.
-    private string TargetFile => Path.Combine(GenFilePaths.ConfigFolderPath,
+    internal static string TargetFileFor(string folder, string handle) => Path.Combine(GenFilePaths.ConfigFolderPath,
         GenText.SanitizeFilename("Mod_" + folder + "_" + handle + ".xml"));
-    // The only physical settings writer US drives from the save owner. The verdict is taken inside the
-    // decided transaction and before anything is opened, because the framework writer truncates its
-    // target during InitSaving: a check later would already have destroyed the file, a check earlier
-    // would re-run on frames that have nothing to write. A refusal throws, so the owner keeps the
-    // generation visible as Failed - retried on a bounded backoff only when the fault looked momentary.
-    private void WritePhysical()
+    private string TargetFile => TargetFileFor(folder, handle);
+    private void WritePhysical() => WriteDocument();
+
+#if US_SPLIT_KERNEL
+    internal void InitializeLoadedProof(UsConfigFormat.Snapshot before)
     {
-        if (Refusal(CurrentProof(TargetFile)) is Exception refusal) throw refusal;
-        frameworkWrite();
+        var after = UsConfigFormat.ProveForCommit(TargetFile);
+        if (UsConfigFormat.SameDocument(before, after) && UsConfigFormat.AllowsRewrite(after.State)
+            && (after.State == UsConfigFormat.DiskState.NewFile ? !settings.SettingsLoadedFromFile : settings.SettingsLoadedFromFile))
+            committedDocument = after;
+        else
+            loadProofUnavailable = true;
     }
+#endif
     internal void PrimeTargetProof()
     {
-        if (!settings.IsConfigurationUnreadable)
-            targetProof = UsConfigFormat.Prime(TargetFile, ref targetScratch);
+#if US_SPLIT_KERNEL
+        // The load boundary has proved (or declined to prove) the initial document.
+        if (loadProofUnavailable) return;
+#endif
+        if (settings.IsConfigurationUnreadable || committedDocument != null) return;
+        var proof = UsConfigFormat.ProveForCommit(TargetFile);
+        if (UsConfigFormat.AllowsRewrite(proof.State))
+            committedDocument = proof;
     }
-    /// <summary>
-    /// The one look a transaction takes at the target: <see cref="UsConfigFormat.Prove"/> opens it once,
-    /// reads and end-checks bounded content, and either hands back the retained verdict without parsing or
-    /// judges the new content from that same buffer. The proof it returns is what the caller writes
-    /// against, so nothing else has to be read beforehand or afterwards.
-    /// </summary>
-    private UsConfigFormat.Snapshot CurrentProof(string target)
+
+    // Ordinary and persist-first writes use the identical physical transaction. No framework pass
+    // opens the official path for writing. The committed snapshot is advanced only after Replace/Move.
+    private void WriteDocument()
     {
-        var proof = UsConfigFormat.Prove(target, targetProof, ref targetScratch);
-        targetProof = proof;
-        return proof;
+        if (HostBusy) throw new IOException("SettingsWriterBusy");
+        string target = TargetFile;
+        var verified = UsConfigFormat.ProveForCommit(target);
+        if (Refusal(verified) is Exception refusal) throw refusal;
+#if US_SPLIT_KERNEL
+        long writtenGeneration = Owner.Generation;
+        var writtenBasic = new BasicSettingsJournal.Snapshot(settings);
+        bool basicOnly = journal.OnlyWindowEdits(writtenGeneration) && settings.StagedBehaviorSourcesXml == null && settings.StagedActionTuning == null;
+        if (loadProofUnavailable)
+            throw new InvalidDataException("ConfigLoadedDocumentNotProven");
+#endif
+        if (committedDocument != null && !UsConfigFormat.SameDocument(committedDocument, verified))
+        {
+#if US_SPLIT_KERNEL
+            if (!basicOnly || committedDocument.Bytes == null || verified.Bytes == null
+                || !BasicSettingsJournal.CanCarryChangedDocument(committedDocument.Bytes, verified.Bytes))
+#endif
+                throw new InvalidDataException("ConfigDocumentChangedSinceLoad");
+        }
+        committedDocument ??= verified;
+        UsConfigFormat.Snapshot? candidate = null;
+        UsAtomicConfigFile.Write(target, staging =>
+        {
+            // Do not finalize a session if InitSaving itself failed. The native saver cleans up
+            // that failure; subsequent successful initialization is owned by this call.
+            Scribe.saver.InitSaving(staging, UsConfigFormat.RootKey);
+            try
+            {
+                // Scribe_Deep catches ExposeData exceptions and can leave a well-formed partial
+                // settings element. This exact known root must propagate the real failure.
+                if (!Scribe.EnterNode(UsConfigFormat.SettingsKey))
+                    throw new IOException("SettingsNodeUnavailable");
+                try { settings.ExposeData(); }
+                finally { Scribe.ExitNode(); }
+            }
+            finally
+            {
+                if (Scribe.mode == LoadSaveMode.Saving) Scribe.saver.FinalizeSaving();
+            }
+            candidate = UsConfigFormat.ProveForCommit(staging);
+            if (candidate.State != UsConfigFormat.DiskState.Current)
+                throw new InvalidDataException("ConfigStagedDocumentInvalid");
+#if US_SPLIT_KERNEL
+            BasicSettingsJournal.RequireWrittenBasic(candidate.Bytes!, writtenBasic);
+            if (basicOnly
+                && verified.State == UsConfigFormat.DiskState.Current && verified.Bytes != null)
+            {
+                // Validate what the serializer generated before carrying unchanged opaque subtrees.
+                UsConfigFormat.RequirePreservableStructure(new UsConfigFormat.Snapshot(UsConfigFormat.DiskState.NewFile, 0, null), candidate);
+                journal.PreserveUnedited(staging, verified.Bytes, writtenGeneration);
+                candidate = UsConfigFormat.ProveForCommit(staging);
+                if (candidate.State != UsConfigFormat.DiskState.Current)
+                    throw new InvalidDataException("ConfigMergedDocumentInvalid");
+            }
+            else
+#endif
+            UsConfigFormat.RequirePreservableStructure(verified, candidate);
+        }, () =>
+        {
+            var now = UsConfigFormat.ProveForCommit(target);
+            if (Refusal(now) is Exception late) throw late;
+            if (!UsConfigFormat.SameDocument(verified, now))
+                throw new IOException("ConfigDocumentChangedBeforeCommit");
+        }, targetExisted: verified.State != UsConfigFormat.DiskState.NewFile);
+        committedDocument = candidate!;
+#if US_SPLIT_KERNEL
+        journal.Confirm(writtenGeneration, writtenBasic);
+#endif
     }
     // The writer-side half of the format lock: the load-side gate refuses what US read as an unsupported
     // marker, this refuses what is on disk now - a newer document, bytes that never parsed, a document
@@ -148,44 +300,22 @@ internal sealed class GameSettingsPersistence
             SqueakLog.PublicationRepairFailed(failure);
     }
     internal bool PersistBehaviorCandidate(string candidate)
+        => PersistBehaviorCandidate(candidate, out _);
+
+    private bool PersistBehaviorCandidate(string candidate, out string commitFailure)
     {
-        if (settings.IsConfigurationUnreadable) return false;
+        commitFailure = "";
+        if (settings.IsConfigurationUnreadable) { commitFailure = "ConfigurationUnreadable"; return false; }
         // Active framework session: reject the synchronous commit. Persist-before-adopt means memory is
         // not adopted and no publication is issued; the caller receives false with its own rejection
         // diagnostic and the debounce generation stays exactly as it was.
-        if (ScribeSessionActive) return false;
-        string target = TargetFile;
+        if (HostBusy) { commitFailure = "SettingsWriterBusy"; return false; }
         bool committed = Owner.CommitAtomic(Time.realtimeSinceStartup, () =>
-        {
-            var verified = CurrentProof(target);
-            if (Refusal(verified) is Exception refusal)
+            settings.WithStagedBehaviorCandidate(candidate, () =>
             {
-                SqueakLog.BehaviorCandidateFailed(refusal.Message);
-                return false;
-            }
-            bool written = settings.TryWriteBehaviorCandidate(target, candidate, staging =>
-            {
-                try
-                {
-                    Scribe.saver.InitSaving(staging, UsConfigFormat.RootKey);
-                    var current = settings;
-                    Scribe_Deep.Look(ref current, UsConfigFormat.SettingsKey);
-                }
-                finally { Scribe.saver.FinalizeSaving(); }
-            }, out string failure, () =>
-            {
-                // The actual replace boundary, immediately before File.Replace/File.Move. The check is
-                // never dropped: one more open proves whether the file still holds the bytes the accepted
-                // verdict was judged from (equal means no XML at all), and anything else - changed,
-                // vanished, appeared, unreadable, still growing, or above the retained bound - is
-                // re-decided from that same single read.
-                var now = UsConfigFormat.Prove(target, verified, ref targetScratch);
-                if (Refusal(now) is Exception late) throw late;
-                targetProof = now;   // reusable only if the next open proves the same exact bytes
-            });
-            if (!written) SqueakLog.BehaviorCandidateFailed(failure);
-            return written;
-        }, out string commitFailure);
+                WriteDocument();
+                return true;
+            }), out commitFailure);
         if (!committed) SqueakLog.BehaviorCandidateFailed(commitFailure);
         return committed;
     }
@@ -198,9 +328,12 @@ internal sealed class GameSettingsPersistence
     internal bool TryCommitBehaviorOverride(string family, string targetNamespace, string target, string child, string action,
         BehaviorValues values, out string diagnostic)
     {
+        string physicalFailure = "";
         bool committed = settings.TryReplaceBehaviorOverride(family, targetNamespace, target, child, action, values,
-            () => PersistBehaviorCandidate(settings.behaviorSourcesXml), out diagnostic);
+            () => PersistBehaviorCandidate(settings.behaviorSourcesXml, out physicalFailure), out diagnostic);
         if (committed) Owner.PublishCommitted(PublishConfiguration, out diagnostic);
+        else if (physicalFailure.Length != 0 && diagnostic == "PlayerOverrideCandidateRejected")
+            diagnostic = physicalFailure;
         return committed;
     }
 }

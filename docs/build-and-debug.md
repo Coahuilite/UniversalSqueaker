@@ -1,5 +1,31 @@
 # Build and debug
 
+## Split standalone release candidate without FerriteLib
+
+The independent player slice builds and stages a native basic settings window and audio kernel
+without any FL compiler input. Use a fresh output root. For RW1.6/net472 only, omit the RW1.7
+reference directory; to produce both targets, supply the four matching native RW1.7 references.
+An optional matching RW1.7 Harmony reference may be passed with `--harmony17-artifact-path`.
+
+```powershell
+node scripts/pack-dev.mjs --output-root dist/<fresh-attempt> --rimworld17-dir '<exact-1.7-reference-directory>' --zip
+# Equivalent pwsh 7 entry:
+pwsh -NoProfile -File scripts/pack-dev.ps1 -OutputRoot dist/<fresh-attempt> -RimWorld17Dir '<exact-1.7-reference-directory>' -Zip
+```
+
+Without FL arguments these entries build Release, not the historical monolith Dev configuration.
+The staged `UniversalSqueaker` directory contains three startup DLLs per selected target in
+`Assemblies/` and the authenticated Core/Kernel pair and manifest in `UsKernel/`. Neither native
+references nor Harmony or FL are bundled. The [preflight guide](development/bootstrap-preflight.md)
+explains the difference between an offline observation, a packaged trusted pair and real binding.
+An unsealed direct build of Bootstrap cannot authorize a payload.
+
+The split DLL-only author build uses the staged `1.6/Assemblies/01_UniversalSqueaker.Contracts.V06.dll`
+as `UniversalSqueakerArtifactPath`. Native cold-start, output, window and storage acceptance
+remain separate from compilation or staging. Complete UiKit integration and mixed-carrier
+acceptance are not part of this candidate; the explicit FL arguments below retain the historical
+monolith engineering/release routes until their corresponding migration.
+
 ## Current0.6.x: separate native1.6 and1.7 inputs, one shared source
 
 The adopted [dual-target scope](openspec/changes/us06-fl09-dual-target/proposal.md) uses FL API

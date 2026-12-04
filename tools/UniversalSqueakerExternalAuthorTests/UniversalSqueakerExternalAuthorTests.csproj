@@ -5,7 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Krafs.Rimworld.Ref" Version="1.6.4871" />
-    <Reference Include="UniversalSqueaker"><HintPath>$(UniversalSqueakerArtifactPath)</HintPath><Private>false</Private></Reference>
+    <Reference Include="UniversalSqueaker.Contracts.V06"><HintPath>$(UniversalSqueakerArtifactPath)</HintPath><Private>false</Private></Reference>
     <!-- A real external compilation: no production source files or platform doubles are linked. -->
     <Compile Include="../../docs/examples/0.6/DeclaredNotification.cs" Link="DeclaredNotification.cs" />
     <Compile Include="../../docs/examples/0.6/CommittedOverride.cs" Link="CommittedOverride.cs" />

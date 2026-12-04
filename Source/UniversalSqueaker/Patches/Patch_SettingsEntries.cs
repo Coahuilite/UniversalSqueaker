@@ -26,7 +26,9 @@ internal static class Patch_USMainMenuEntry
         // Target 1.6: the play list then the separate web-links list. Preserve all original IL on drift.
         if (sites.Length != 2)
         {
+#if !US_SPLIT_STANDALONE
             SqueakLog.NativeEntryUnavailable("MainMenuEntrySeamUnavailable:OriginalMenuRetained");
+#endif
             return code;
         }
         sites[0].opcode = OpCodes.Call;
@@ -36,7 +38,11 @@ internal static class Patch_USMainMenuEntry
 
     private static float DrawPlayOptions(Rect rect, List<ListableOption> options)
     {
+#if US_SPLIT_STANDALONE
+        if (Current.ProgramState == ProgramState.Entry && SqueakerMod.Instance != null && SqueakerMod.ShowMainMenu)
+#else
         if (Current.ProgramState == ProgramState.Entry && SqueakerMod.Instance != null && SqueakerMod.Settings.showMainMenuEntry)
+#endif
             options.Insert(Math.Max(0, options.Count - 1), new ListableOption("US.UI.Entry".Translate(), () => SqueakerMod.Instance?.OpenSettings()));
         return OptionListingUtility.DrawOptionListing(rect, options);
     }
@@ -51,7 +57,11 @@ internal static class Patch_USOptionsEntry
     private static readonly FieldInfo? HasModSettings = AccessTools.Field(typeof(Dialog_Options), "hasModSettings");
     private static void Postfix(Dialog_Options __instance, Rect inRect)
     {
+#if US_SPLIT_STANDALONE
+        if (SqueakerMod.Instance == null || !SqueakerMod.ShowOptions || HasModSettings == null) return;
+#else
         if (SqueakerMod.Instance == null || !SqueakerMod.Settings.showOptionsEntry || HasModSettings == null) return;
+#endif
         bool hasMods = (bool)HasModSettings.GetValue(__instance)!;
         int rows = DefDatabase<OptionCategoryDef>.AllDefs.Count(category =>
             (Prefs.DevMode || !category.isDev) && category.modContentPack.IsOfficialMod
@@ -69,7 +79,11 @@ internal static class Patch_USOptionsEntry
             GUI.color = Color.white;
             Text.Font = GameFont.Small;
             Text.Anchor = TextAnchor.MiddleLeft;
+#if US_SPLIT_STANDALONE
+            Widgets.DrawOptionBackground(rect, SqueakerMod.SettingsOpen);
+#else
             Widgets.DrawOptionBackground(rect, Find.WindowStack.Windows.Any(window => window is UI.GameSettingsWindow));
+#endif
             if (Widgets.ButtonInvisible(rect))
             {
                 SoundDefOf.Click.PlayOneShotOnCamera();

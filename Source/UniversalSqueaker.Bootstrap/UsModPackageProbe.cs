@@ -250,12 +250,15 @@ public static class UsModPackageProbe
         return ProbeCore(packageRootDirectory, folders, declaredPackageId, options, notes);
     }
 
+    internal static UsPackageProbeResult ProbeForBinding(string root, IReadOnlyList<string> folders, string packageId, UsProbeOptions options)
+        => ProbeCore(root, new List<string>(folders), packageId, options, new List<UsProbeNote>(), true);
+
     private static UsPackageProbeResult ProbeCore(
         string packageRootDirectory,
         List<string> folders,
         string? declaredPackageId,
         UsProbeOptions options,
-        List<UsProbeNote> notes)
+        List<UsProbeNote> notes, bool authenticate = false)
     {
         var packageId = UsBootstrapLayer.NormalizePackageId(declaredPackageId);
         if (packageId.Length == 0) packageId = ReadPackageId(packageRootDirectory, notes);
@@ -322,7 +325,9 @@ public static class UsModPackageProbe
         }
 
         string? verifiedCore, verifiedKernel;
-        var payloadOk = ReadPayloadDigests(manifestDirectory!, coreName!, kernelName!, options, notes, out verifiedCore, out verifiedKernel);
+        byte[] coreImage = Array.Empty<byte>(), kernelImage = Array.Empty<byte>();
+        bool payloadOk = ReadPayloadDigests(manifestDirectory!, coreName!, kernelName!, options, notes,
+            out verifiedCore, out verifiedKernel, out coreImage, out kernelImage);
 
         // §3.2 step 3 validates locatorProtocol against the ACTIVE locator's SupportedProtocols set.
         // This slice has no locator (§2.1 is a later slice), so the two states are kept apart instead of
@@ -386,6 +391,15 @@ public static class UsModPackageProbe
                 TryRequirement(packageId, declaration, notes), notes, manifestSlot);
         }
 
+        if (authenticate && !offer.Authenticate(coreName!, kernelName!, coreImage, kernelImage))
+        {
+            notes.Add(new UsProbeNote(UsProbeNoteCode.OfferRejected,
+                "OfficialPairRejected:" + options.Target.FrameworkName + ":" + offer.KernelVersion));
+            return new UsPackageProbeResult(packageId,
+                hasStandalone ? UsPackageCarrierClassification.StandaloneCarrierDamaged : UsPackageCarrierClassification.EmbeddedCarrierDamaged,
+                null, TryRequirement(packageId, declaration, notes), notes, manifestSlot);
+        }
+
         if (detail.Length > 0 && detail.IndexOf("OfficialStandaloneLayoutAbsent", StringComparison.Ordinal) >= 0)
         {
             // The canonical packageId shipped a drop-in with no standalone assembly: reported, not
@@ -401,7 +415,9 @@ public static class UsModPackageProbe
         else
         {
             notes.Add(new UsProbeNote(UsProbeNoteCode.PayloadDigestComputed,
-                "Both payload digests matched the declaration; nothing was parsed as PE and nothing was loaded."));
+                authenticate
+                    ? "Both exact payload images matched the trusted official preflight catalogue; nothing was loaded."
+                    : "Both payload digests matched the declaration; nothing was parsed as PE and nothing was loaded."));
         }
 
         var classification = hasStandalone
@@ -651,22 +667,22 @@ public static class UsModPackageProbe
         UsProbeOptions options,
         List<UsProbeNote> notes,
         out string? coreSha256,
-        out string? kernelSha256)
+        out string? kernelSha256, out byte[] coreImage, out byte[] kernelImage)
     {
         coreSha256 = null;
         kernelSha256 = null;
+        coreImage = Array.Empty<byte>(); kernelImage = Array.Empty<byte>();
         string? core, kernel;
-        if (!ReadDigest(Path.Combine(kernelDirectory, coreFileName), options, notes, out core)) return false;
-        if (!ReadDigest(Path.Combine(kernelDirectory, kernelFileName), options, notes, out kernel)) return false;
+        if (!ReadDigest(Path.Combine(kernelDirectory, coreFileName), options, notes, out core, out coreImage)) return false;
+        if (!ReadDigest(Path.Combine(kernelDirectory, kernelFileName), options, notes, out kernel, out kernelImage)) return false;
         coreSha256 = core;
         kernelSha256 = kernel;
         return true;
     }
 
-    private static bool ReadDigest(string path, UsProbeOptions options, List<UsProbeNote> notes, out string? digest)
+    private static bool ReadDigest(string path, UsProbeOptions options, List<UsProbeNote> notes, out string? digest, out byte[] bytes)
     {
         digest = null;
-        byte[] bytes;
         if (!TryReadBounded(path, options.MaxPayloadBytes, notes, out bytes, UsProbeNoteCode.PayloadAbsent)) return false;
         using (var sha = SHA256.Create())
         {
@@ -695,7 +711,19 @@ public static class UsModPackageProbe
                 notes.Add(new UsProbeNote(UsProbeNoteCode.PayloadUnbounded, "Declared size exceeds the bounded read limit."));
                 return false;
             }
-            bytes = File.ReadAllBytes(path);
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                if (stream.Length > maxBytes || stream.Length > int.MaxValue) return false;
+                bytes = new byte[(int)stream.Length];
+                int count = 0;
+                while (count < bytes.Length)
+                {
+                    int received = stream.Read(bytes, count, bytes.Length - count);
+                    if (received == 0) { bytes = Array.Empty<byte>(); return false; }
+                    count += received;
+                }
+                if (stream.ReadByte() != -1) { bytes = Array.Empty<byte>(); return false; }
+            }
             if (bytes.Length > maxBytes)
             {
                 bytes = new byte[0];

@@ -39,7 +39,7 @@ public static class Patch_DraftGizmo_Toggle
                     {
                         bool before = pawn.Drafted;
                         original?.Invoke();
-                        if (pawn.Drafted != before) pawn.GetComp<CompSqueaker>()?.Notify_Draft(pawn.Drafted,
+                        if (pawn.Drafted != before) CompSqueaker.For(pawn)?.Notify_Draft(pawn.Drafted,
                             UsInteractionObservation.Accepted(BuiltInPawnContracts.FactKey(pawn.Drafted ? CoreActions.Draft : CoreActions.Undraft), root));
                     }
                     finally { depth--; }

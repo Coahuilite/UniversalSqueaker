@@ -968,4 +968,21 @@
   <US.B.Help.RosterSearch>按名称或身份搜索当前对象／语音包列表，类别、来源和供给筛选仍共同生效。搜索不会选择对象、启用语音包或改变编辑域。</US.B.Help.RosterSearch>
   <US.B.Help.RosterTargets>浏览已加载的对象，包括没有语音包的对象。打开对象查看其配置供给；只有明确点击开关才修改该准确域。编辑仍受 Biotech 与合法 Race／Xenotype 身份约束。</US.B.Help.RosterTargets>
   <US.B.Help.RosterPacks>按包名浏览语音包。一到两个域的包可直接操作准确行，更多域则打开可搜索的目标列表。查看包不会选择编辑目标、批量启用内容或改变路由模式。</US.B.Help.RosterPacks>
+  <US.Basic.Mode>基础模式 — 完整设置与诊断需要兼容的 UiKit。</US.Basic.Mode>
+  <US.Basic.Unavailable>声音服务不可用</US.Basic.Unavailable>
+  <US.Basic.ReadOnly>配置只读，不会覆盖已有数据。</US.Basic.ReadOnly>
+  <US.Basic.Volume>US 音量</US.Basic.Volume>
+  <US.Basic.Domain>为整个种族或该种族的指定异种分配音频包</US.Basic.Domain>
+  <US.Basic.NoDomains>没有可用的种族或异种</US.Basic.NoDomains>
+  <US.Basic.Status>域状态：</US.Basic.Status>
+  <US.Basic.Missing>不可用 — 保留</US.Basic.Missing>
+  <US.Basic.Close>关闭</US.Basic.Close>
+  <US.Basic.CloseFailed>暂时无法保存修改</US.Basic.CloseFailed>
+  <US.Basic.DiscardWarning>仅丢弃本窗尚未落盘的修改。此前已保存的值及其他来源的修改不会撤回。</US.Basic.DiscardWarning>
+  <US.Basic.Retry>重试</US.Basic.Retry>
+  <US.Basic.Discard>放弃本次修改并关闭</US.Basic.Discard>
+  <US.Basic.Available>可用</US.Basic.Available>
+  <US.Basic.NoSelection>此域没有已选音频包</US.Basic.NoSelection>
+  <US.Basic.PublicationPending>修改已接纳，运行时采用尚待修复，将由原配置主人重试采用。</US.Basic.PublicationPending>
+  <US.Basic.DiscardPublicationPending>未保存的修改已放弃，运行时采用尚待修复，将由原配置主人重试采用。</US.Basic.DiscardPublicationPending>
 </LanguageData>

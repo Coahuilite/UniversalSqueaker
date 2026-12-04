@@ -4,6 +4,7 @@ using System.Linq;
 
 namespace UniversalSqueaker.Responses;
 
+#if !US_DISCOVERY_CONTRACT
 internal static class TickDeadline
 {
     internal static long Add(long tick, long nonnegativeInterval)
@@ -18,6 +19,7 @@ public enum SubjectFamily
     NonPawn
 }
 
+#endif
 public enum Truth
 {
     False,
@@ -25,6 +27,7 @@ public enum Truth
     Unknown
 }
 
+#if !US_DISCOVERY_CONTRACT
 public enum PlaybackResult
 {
     Dispatched,
@@ -108,6 +111,7 @@ public sealed class FactSnapshot
     }
 }
 
+#endif
 public sealed class Condition
 {
     public readonly string Operation;
@@ -133,6 +137,7 @@ public sealed class Condition
 
     internal bool RequiresFact(string key) => requiredFacts.Contains(key);
 
+#if !US_DISCOVERY_CONTRACT
     public Truth Evaluate(FactSnapshot facts)
     {
         if (Operation == "ref")
@@ -170,6 +175,7 @@ public sealed class Condition
         return Operation == "all" ? Truth.True : Truth.False;
     }
 
+#endif
     public IEnumerable<string> RequiredFacts()
     {
         if (Operation == "ref")
@@ -185,6 +191,7 @@ public sealed class Condition
             }
         }
     }
+#if !US_DISCOVERY_CONTRACT
     private static Truth Negate(Truth value)
     {
         if (value == Truth.Unknown)
@@ -194,8 +201,10 @@ public sealed class Condition
 
         return value == Truth.True ? Truth.False : Truth.True;
     }
+#endif
 }
 
+#if !US_DISCOVERY_CONTRACT
 /// <summary>Immutable action input: declared defaults in the catalog, or an opportunity's folded values.
 /// It is not mutable subject state, a playback request or confirmation that the condition succeeded.</summary>
 public sealed class ActionPlan
@@ -898,3 +907,4 @@ public static class OneShotDispatch
         return new PlaybackReceipt(PlaybackResult.Dispatched, "NativeCallReturned");
     }
 }
+#endif

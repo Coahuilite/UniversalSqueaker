@@ -7,10 +7,9 @@ namespace UniversalSqueaker.Bootstrap;
 public enum UsOfferAdmission
 {
     /// <summary>Production default and the only admitting mode: requires
-    /// <see cref="UsOfferAssurance.StaticPreflightPassed"/>. Nothing in this assembly mints that level,
-    /// so with today's bytes the pool is EMPTY and the election returns
-    /// <see cref="UsSelectionStatus.NoValidCarrier"/>. That fail-closed behaviour is the point: the
-    /// election cannot authorize a carrier that has only been hashed.</summary>
+    /// <see cref="UsOfferAssurance.StaticPreflightPassed"/>. The internal binding entry can establish
+    /// it only for a fixed official image already checked for PE shape. An offline hash match alone
+    /// cannot enter this selection.</summary>
     StaticPreflightOnly = 0,
     /// <summary>Explicit READ-ONLY preview: ranks offers this assembly byte-verified from disk
     /// (<see cref="UsOfferAssurance.BytesVerified"/>) or better. The result is marked
@@ -34,8 +33,7 @@ public sealed class UsSelectionPolicy
         Admission = admission;
     }
 
-    /// <summary>The production setting: full static preflight required, therefore fail-closed until the
-    /// PE layer lands.</summary>
+    /// <summary>The production setting: full authenticated static preflight required.</summary>
     public static UsSelectionPolicy Production { get; } = new UsSelectionPolicy(UsOfferAdmission.StaticPreflightOnly);
 
     /// <summary>Hash-evidence read-only preview (what A001 called "Diagnosis" at this level).</summary>

@@ -4,8 +4,22 @@ import { assertDistChildPath, assertUsOutputRootSlotsFree, retainItemSameVolume 
 import { buildIdentity, resolveCarrier } from './resolve-carrier.mjs';
 import { archiveBase, packageStage } from './stage-package.mjs';
 import { args, assertPlainPath, cli, command, dotnet, fileExists, git, hosted, repoRoot, usRecoveryRoot } from './us-script-support.mjs';
+import { findPwsh7 } from './engine/runtime.mjs';
 
 export async function packDev(root, f) {
+  if (!f['ferritelib-artifact-path']) {
+    if (f['ferritelib17-artifact-path']) throw new Error('The legacy dual carrier route requires its explicit RW1.6 carrier.');
+    const out = path.resolve(root, f['output-root'] || 'dist/degraded-release-candidate');
+    const parameters = ['-NoProfile', '-File', path.join(root, 'scripts/pack-degraded.ps1'),
+      '-ProjectRoot', root, '-OutputRoot', out];
+    if (f['rimworld17-dir']) parameters.push('-RimWorld17Dir', f['rimworld17-dir']);
+    if (f['harmony17-artifact-path']) parameters.push('-Harmony17ArtifactPath', f['harmony17-artifact-path']);
+    if (f.zip) parameters.push('-Zip');
+    await command(root, findPwsh7(), parameters, { log: hosted ? () => {} : console.log });
+    const deliveryDir = path.join(out, 'UniversalSqueaker');
+    const stagedFiles = fs.readdirSync(deliveryDir, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile());
+    return { deliveryDir, stagedFiles, zip: f.zip };
+  }
   const carrier = resolveCarrier(root, f['ferritelib-artifact-path']).carrierPath;
   const carrier17 = f['ferritelib17-artifact-path'] && resolveCarrier(root, f['ferritelib17-artifact-path']).carrierPath;
   if (carrier17 && f['harmony17-artifact-path'] && !fileExists(path.resolve(root, f['harmony17-artifact-path']))) {

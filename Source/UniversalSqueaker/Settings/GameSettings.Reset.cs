@@ -84,7 +84,10 @@ public partial class GameSettings
         if (!changed) return SqueakResetOutcome.NoChange;
         activity = d.activity;
         allowEasterEggSounds = d.allowEasterEggSounds; scaleFrequencyWithTalking = d.scaleFrequencyWithTalking;
-        showCameraIndicator = d.showCameraIndicator; SqueakDebug.ShowCameraIndicator = showCameraIndicator;
+        showCameraIndicator = d.showCameraIndicator;
+#if !US_SPLIT_KERNEL
+        SqueakDebug.ShowCameraIndicator = showCameraIndicator;
+#endif
         PublishBehaviorConfiguration(); QueuePersistence(); return SqueakResetOutcome.Applied;
     }
     private static bool IsValidTuningDomain(string? race, string? child) => race != null && child != null

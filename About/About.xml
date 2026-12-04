@@ -7,29 +7,19 @@
   <name>Universal Squeaker</name>
   <author>Coahuilite</author>
   <supportedVersions><li>1.6</li><li>1.7</li></supportedVersions>
-  <!-- FerriteLib is a hard prerequisite: it carries FerriteLib.UiKit.dll, which US compiles against
-       and binds to at runtime. RimWorld's modDependencies cannot express a version (ModRequirement
-       only parses packageId / alternativePackageIds / displayName), so the API-range assert lives in
-       code: FerriteLib.UiKit.Kernel.FerriteLibVersion.Require, called from Mod's constructor. -->
+  <!-- Harmony is required. FerriteLib/UiKit is optional; retain load order when present. -->
   <modDependencies>
     <li>
       <packageId>brrainz.harmony</packageId>
       <displayName>Harmony</displayName>
       <steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077</steamWorkshopUrl>
     </li>
-    <li>
-      <packageId>coahuilite.ferritelib</packageId>
-      <displayName>FerriteLib</displayName>
-      <!-- The game logs "needs to have <downloadUrl> and/or <steamWorkshopUrl> specified" without one
-           (observed in the 2026-09-14 Player.log). The carrier is public on GitHub. -->
-      <downloadUrl>https://github.com/Coahuilite/FerriteLib/releases</downloadUrl>
-    </li>
-  </modDependencies>
+</modDependencies>
   <loadAfter>
     <li>brrainz.harmony</li>
     <li>coahuilite.ferritelib</li>
   </loadAfter>
-  <description>为任何种族接入语音包的通用内核。Universal Squeaker 本身不含任何语音内容：它提供路由表（把第三方语音包按种族/异种域挂到 pawn 上）、分层调音（全局/种族/异种三级覆盖）、距离衰减曲线、心情调制、彩蛋门与相机指示器，并附带 usdiag 诊断协议。从启动主菜单或原版设置中的“US 语音”入口打开同一窗口：语音管理首页集中管理语音包，次级“设置与工具”提供编辑器，页头“本页帮助”可展开或收起，打开后跟随字段悬浮并保留阅读内容。原 Mod Settings 入口仍可用于恢复访问。需要前置模组 Harmony 和 FerriteLib。
+  <description>为任何种族接入语音包的通用内核，本身不含语音内容。需要 Harmony。没有兼容的 FerriteLib／UiKit 时仍可供音，并从主菜单、原版 Options 或 Mod Settings 打开同一个基础设置窗：按种族和异种分配音频包、调整 US 音量。高级设置与诊断需要兼容的完整 UI；已有高级配置保留。
 
-Universal Squeaker is a voice-pack routing kernel for any race. It ships no audio itself: it provides a routing table (attaching third-party voice packs to pawns by race/xenotype domain), layered tuning (global/race/xenotype overrides), distance attenuation curves, mood modulation, easter-egg gating, and a camera indicator — with a built-in usdiag diagnostics protocol. Open the same window through US Voices in the startup menu or vanilla Options: the voice-management home manages packs, secondary Settings &amp; tools pages hold the editors, and page-header help toggles open or closed, follows field hover while open, and holds its last content for reading. The original Mod Settings route remains available to restore access. Requires the Harmony and FerriteLib prerequisite mods.</description>
+Universal Squeaker is a voice-pack routing kernel; it ships no audio itself. Harmony is required. Without compatible FerriteLib/UiKit, voice playback remains supported, with one native basic settings window accessible from the main menu, vanilla Options or Mod Settings. Assign packs by race or xenotype and adjust US volume. Advanced settings and diagnostics require the compatible full UI. Existing advanced configuration is retained.</description>
 </ModMetaData>

@@ -34,8 +34,13 @@ public partial class GameSettings
             string savedSources = StagedBehaviorSourcesXml ?? behaviorSourcesXml;
             var savedTuning = StagedActionTuning ?? actionTuning;
             Scribe_Values.Look(ref savedSources, "behaviorSources", "");
+#if US_SPLIT_KERNEL
+            WriteKnownRows(voicePackSelections, "audioSelections");
+            WriteKnownRows(savedTuning, "playerResponses");
+#else
             Scribe_Collections.Look(ref voicePackSelections, "audioSelections", LookMode.Deep);
             Scribe_Collections.Look(ref savedTuning, "playerResponses", LookMode.Deep);
+#endif
         }
         else
         {
@@ -60,8 +65,30 @@ public partial class GameSettings
         // Stored as a string, not an enum: removed DLC IDs and unknown values remain readable.
         // Capture repair only: GetSettings runs before the native persistence owner exists and
         // may be off the Unity thread. Main-thread startup queues the existing save funnel once.
+#if !US_SPLIT_KERNEL
         if (!UsSwatchIds.IsKnown(uiSwatchId)) { uiSwatchId = UsSwatchIds.Default; appearanceRepairPending = true; }
+#endif
         distanceRange = ClampDistanceRange(distanceRange);
         PublishBehaviorConfiguration();
     }
+#if US_SPLIT_KERNEL
+    // Our own concrete value rows have no native cross-references. Retain the Scribe list shape,
+    // but never use the native Deep writer's catch-and-log boundary to suppress row failures.
+    internal static void WriteKnownRows<T>(List<T> rows, string label) where T : class, IExposable
+    {
+        if (!Scribe.EnterNode(label)) throw new System.IO.IOException("SettingsListUnavailable:" + label);
+        try
+        {
+            if (rows == null) { Scribe.saver.WriteAttribute("IsNull", "True"); return; }
+            foreach (var row in rows)
+            {
+                if (row == null || row.GetType() != typeof(T)) throw new System.IO.InvalidDataException("UnknownSettingsRow:" + label);
+                if (!Scribe.EnterNode("li")) throw new System.IO.IOException("SettingsRowUnavailable:" + label);
+                try { row.ExposeData(); }
+                finally { Scribe.ExitNode(); }
+            }
+        }
+        finally { Scribe.ExitNode(); }
+    }
+#endif
 }

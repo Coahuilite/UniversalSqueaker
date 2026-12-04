@@ -1,3 +1,8 @@
+#if US_SPLIT_KERNEL
+using RuntimeSettingsOwner = UniversalSqueaker.KernelComposition;
+#else
+using RuntimeSettingsOwner = UniversalSqueaker.SqueakerMod;
+#endif
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -128,7 +133,7 @@ internal static class SqueakFallbackProfileStore
             string path = PathFor(race);
             if (!File.Exists(path)) return true;
             SqueakFallbackProfileCopy copy = Read(path);
-            if (!string.Equals(copy.packageId, SqueakerMod.PackageId, StringComparison.Ordinal))
+            if (!string.Equals(copy.packageId, RuntimeSettingsOwner.PackageId, StringComparison.Ordinal))
                 throw new InvalidDataException("Fallback profile package identity is invalid.");
             delta = ToDelta(copy, out bool invalid);
             if (invalid) throw new InvalidDataException("Fallback profile delta is invalid.");
@@ -245,7 +250,7 @@ internal static class SqueakFallbackProfileStore
         }
 
         bool invalid = false;
-        if (!string.Equals(copy?.packageId, SqueakerMod.PackageId, StringComparison.Ordinal)) corrupt = true;
+        if (!string.Equals(copy?.packageId, RuntimeSettingsOwner.PackageId, StringComparison.Ordinal)) corrupt = true;
         FallbackDelta? delta = corrupt ? null : ToDelta(copy, out invalid);
         corrupt |= invalid;
         int copyVersion = copy?.sourceVersion ?? 0;
@@ -253,6 +258,7 @@ internal static class SqueakFallbackProfileStore
         FallbackProfile resolved = disposition == CopyDisposition.MergeDelta
             ? FallbackProfileOperations.Merge(source, delta!)
             : source;
+#if !US_SPLIT_KERNEL
         if (disposition == CopyDisposition.RebuildFromSource)
             TryWrite(path, source, null);
         else if (disposition == CopyDisposition.MergeDelta)
@@ -261,6 +267,7 @@ internal static class SqueakFallbackProfileStore
             // VF1: the version bump never deletes a delta (DecideCopy), but a clean copy whose
             // stamp lags is re-stamped so the field cannot silently rot into "perpetually stale".
             TryWrite(path, source, null);
+#endif
         return resolved;
     }
 
@@ -319,7 +326,7 @@ internal static class SqueakFallbackProfileStore
             System.IO.Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             SqueakFallbackProfileCopy copy = new()
             {
-                packageId = SqueakerMod.PackageId,
+                packageId = RuntimeSettingsOwner.PackageId,
                 sourceVersion = source.Version,
                 hasOverrides = delta != null,
                 raceDefName = source.Race.DefName,
@@ -374,7 +381,7 @@ internal static class SqueakFallbackProfileStore
                 continue;
             }
 
-            if (copy == null || !string.Equals(copy.packageId, SqueakerMod.PackageId, StringComparison.Ordinal)) continue;
+            if (copy == null || !string.Equals(copy.packageId, RuntimeSettingsOwner.PackageId, StringComparison.Ordinal)) continue;
             string raceName = copy.raceDefName ?? "";
             if (string.IsNullOrWhiteSpace(raceName)) continue;
             RaceKey race = new(raceName);

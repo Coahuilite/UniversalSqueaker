@@ -6,7 +6,11 @@ using Verse;
 namespace UniversalSqueaker;
 
 /// <summary>Production notification callers shared by the native hooks and the controlled fixture.</summary>
+#if US_SPLIT_KERNEL
+internal partial class PawnCompRuntime
+#else
 public partial class CompSqueaker
+#endif
 {
     // F-02/DIAG-03: detail preparation stays behind the effective diagnostics gate; a gate or formatting
     // failure degrades to empty string and never blocks the business notification itself.

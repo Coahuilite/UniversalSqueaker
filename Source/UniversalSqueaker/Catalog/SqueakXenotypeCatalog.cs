@@ -1,3 +1,8 @@
+#if US_SPLIT_KERNEL
+using RuntimeSettingsOwner = UniversalSqueaker.KernelComposition;
+#else
+using RuntimeSettingsOwner = UniversalSqueaker.SqueakerMod;
+#endif
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -18,7 +23,7 @@ public static class SqueakXenotypeCatalog
 
     public static void Refresh(GameSettings? settings = null)
     {
-        settings ??= SqueakerMod.Settings;
+        settings ??= RuntimeSettingsOwner.Settings;
         var canonical = new Dictionary<string, XenotypeDef>(StringComparer.Ordinal);
         var ambiguousCanonicalNames = new HashSet<string>(StringComparer.Ordinal);
         CollectCanonical(canonical, ambiguousCanonicalNames);

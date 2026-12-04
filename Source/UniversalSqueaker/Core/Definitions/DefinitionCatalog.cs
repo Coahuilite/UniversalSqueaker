@@ -165,7 +165,7 @@ public static class AuthorXml
             {
                 throw new ArgumentException("Invalid participation identity");
             }
-            result.Add(key, BehaviorSourceState.ReadParticipation(entry.InnerText));
+            result.Add(key, BehaviorSourceXml.ReadParticipation(entry.InnerText));
         }
         return result;
     }
@@ -302,6 +302,7 @@ public sealed class ProviderBatch
     }
 }
 
+#if !US_DISCOVERY_CONTRACT
 /// <summary>Captured author facts beside the retained issue text; exception details are never reason codes.</summary>
 internal readonly struct AuthoringIssue
 {
@@ -415,7 +416,10 @@ public sealed class DefinitionCatalog
                     claim: AuthoringIssue.Inputs(source.Id, required, contribution.Action));
     }
 
-    public bool AddProvider(IUsDefinitionProvider provider)
+    public bool AddProvider(IUsDefinitionProvider provider) =>
+        AddProvider(provider, provider?.GetType().FullName ?? provider?.GetType().Name ?? "Provider");
+
+    internal bool AddProvider(IUsDefinitionProvider provider, string providerId)
     {
         RequireBuilding();
         try
@@ -424,7 +428,6 @@ public sealed class DefinitionCatalog
             provider.Collect(batch);
             var pending = new Dictionary<string, RegisteredFact>(StringComparer.Ordinal);
             var pendingResponses = new Dictionary<string, IUsResponseRule>(StringComparer.Ordinal);
-            string providerId = provider.GetType().FullName ?? provider.GetType().Name;
             foreach (var fact in batch.Facts)
             {
                 // Key is author code: read exactly once before publishing any fact.
@@ -461,7 +464,7 @@ public sealed class DefinitionCatalog
         }
         catch (Exception error)
         {
-            AddIssue("Provider:" + error.Message, provider?.GetType().FullName ?? "Provider", "ProviderRejected", detail: error.Message);
+            AddIssue("Provider:" + error.Message, providerId, "ProviderRejected", detail: error.Message);
             return false;
         }
     }
@@ -608,3 +611,4 @@ public sealed class DefinitionCatalog
         public Truth Capture(string subject) => Truth.Unknown;
     }
 }
+#endif

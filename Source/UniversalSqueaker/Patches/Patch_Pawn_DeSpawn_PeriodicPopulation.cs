@@ -9,7 +9,7 @@ internal static class Patch_Pawn_DeSpawn_PeriodicPopulation
 {
     private static void Prefix(Pawn __instance)
     {
-        __instance.TryGetComp<CompSqueaker>()?.NotifyPeriodicDespawn(__instance.MapHeld);
+        CompSqueaker.For(__instance)?.NotifyPeriodicDespawn(__instance.MapHeld);
     }
 
     private static void Postfix(Pawn __instance, bool __runOriginal)

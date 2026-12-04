@@ -90,5 +90,17 @@
   <!-- No Reference item and no PackageReference item, on purpose. net472 resolves its reference
        assemblies through the same implicit package the existing tools/ projects already use offline. -->
 
+  <Import Project="../UsNativeReferences.props" />
+  <PropertyGroup><PlatformTarget>AnyCPU</PlatformTarget></PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="UniversalSqueaker.Standalone" />
+    <AssemblyMetadata Include="US.TrustedRelease" Value="$(UsTrustedRelease)" />
+    <AssemblyMetadata Include="US.TrustedCore" Value="$(UsTrustedCore)" />
+    <AssemblyMetadata Include="US.TrustedKernel" Value="$(UsTrustedKernel)" />
+    <AssemblyMetadata Include="US.TrustedCoreMvid" Value="$(UsTrustedCoreMvid)" />
+    <AssemblyMetadata Include="US.TrustedKernelMvid" Value="$(UsTrustedKernelMvid)" />
+    <AssemblyMetadata Include="US.TrustedContractsMvid" Value="$(UsTrustedContractsMvid)" />
+    <AssemblyMetadata Include="US.TrustedContracts" Value="$(UsTrustedContracts)" />
+  </ItemGroup>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>

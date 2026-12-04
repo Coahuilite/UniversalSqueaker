@@ -1,0 +1,32 @@
+<Project>
+  <!-- Reuse the established two target reference sets. No FL reference or new package dependency. -->
+  <PropertyGroup>
+    <TargetFramework Condition="'$(UsRimWorldTarget)' == ''">net472</TargetFramework>
+    <TargetFramework Condition="'$(UsRimWorldTarget)' == 'RimWorld17'">net10.0</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <VersionSuffix></VersionSuffix>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <NuGetAudit>false</NuGetAudit>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <DebugSymbols Condition="'$(Configuration)' == 'Release'">false</DebugSymbols>
+    <DefineConstants Condition="'$(Configuration)' == 'Dev'">$(DefineConstants);US_DEV</DefineConstants>
+    <DefineConstants Condition="'$(UsRimWorldTarget)' == 'RimWorld17'">$(DefineConstants);US_RW17</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Condition="'$(UsRimWorldTarget)' == ''" Include="Krafs.Rimworld.Ref" Version="1.6.4871"/>
+    <Reference Condition="'$(UsRimWorldTarget)' == 'RimWorld17'" Include="Assembly-CSharp"><HintPath>$(RimWorld17Dir)/Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Condition="'$(UsRimWorldTarget)' == 'RimWorld17'" Include="UnityStubs"><HintPath>$(RimWorld17Dir)/UnityStubs.dll</HintPath><Private>false</Private></Reference>
+    <Reference Condition="'$(UsRimWorldTarget)' == 'RimWorld17'" Include="RimWorld"><HintPath>$(RimWorld17Dir)/RimWorld.dll</HintPath><Private>false</Private></Reference>
+    <Reference Condition="'$(UsRimWorldTarget)' == 'RimWorld17'" Include="Waylith"><HintPath>$(RimWorld17Dir)/Waylith.dll</HintPath><Private>false</Private></Reference>
+    <PackageReference Condition="'$(UsNeedsHarmony)' == 'true' And ('$(UsRimWorldTarget)' != 'RimWorld17' Or '$(Harmony17ArtifactPath)' == '')" Include="Lib.Harmony" Version="2.4.2" ExcludeAssets="runtime"/>
+    <Reference Condition="'$(UsNeedsHarmony)' == 'true' And '$(UsRimWorldTarget)' == 'RimWorld17' And '$(Harmony17ArtifactPath)' != ''" Include="0Harmony"><HintPath>$(Harmony17ArtifactPath)</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <Target Name="RequireNativeTargetInputs" BeforeTargets="ResolveReferences">
+    <Error Condition="'$(UsRimWorldTarget)' == 'RimWorld17' And '$(Harmony17ArtifactPath)' != '' And !Exists('$(Harmony17ArtifactPath)')" Text="The explicitly selected Harmony17ArtifactPath does not exist." />
+    <Error Condition="'$(UsRimWorldTarget)' != '' And '$(UsRimWorldTarget)' != 'RimWorld17'" Text="UsRimWorldTarget must be empty (RW1.6/net472) or RimWorld17 (RW1.7/net10)." />
+    <Error Condition="'$(UsRimWorldTarget)' == 'RimWorld17' And (!Exists('$(RimWorld17Dir)/Assembly-CSharp.dll') Or !Exists('$(RimWorld17Dir)/UnityStubs.dll') Or !Exists('$(RimWorld17Dir)/RimWorld.dll') Or !Exists('$(RimWorld17Dir)/Waylith.dll'))" Text="Select the four exact native1.7 compiler references with RimWorld17Dir." />
+  </Target>
+</Project>

@@ -1,0 +1,24 @@
+<Project>
+  <PropertyGroup Condition="'$(UsRimWorldTarget)' == 'RimWorld17'">
+    <BaseIntermediateOutputPath>obj/RimWorld17/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <PropertyGroup>
+    <AssemblyName>UniversalSqueaker.Standalone</AssemblyName>
+    <RootNamespace>UniversalSqueaker</RootNamespace>
+    <UsNeedsHarmony>true</UsNeedsHarmony>
+    <Version>$(UsVersion)</Version>
+    <AssemblyVersion>$(UsVersion).0</AssemblyVersion>
+    <FileVersion>$(UsVersion).0</FileVersion>
+    <DefineConstants>$(DefineConstants);US_SPLIT_STANDALONE</DefineConstants>
+    <OutputPath>../../dist/build/standalone/$(Configuration)/$(UsRimWorldTarget)/</OutputPath>
+  </PropertyGroup>
+  <Import Project="../UsNativeReferences.props" />
+  <ItemGroup>
+    <ProjectReference Include="../UniversalSqueaker.Bootstrap/UniversalSqueaker.Bootstrap.csproj" />
+    <ProjectReference Include="../UniversalSqueaker.Contracts/UniversalSqueaker.Contracts.csproj" />
+    <Compile Include="../UniversalSqueaker/Patches/Patch_SettingsEntries.cs"/>
+    <Compile Include="../UniversalSqueaker/Patches/Patch_RedirectModSettingsWindow.cs"/>
+  </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

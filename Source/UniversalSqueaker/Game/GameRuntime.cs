@@ -11,6 +11,7 @@ internal static class GameRuntime
     private static int ownerThread;
     internal static GameRuntimeView Current { get; private set; } = new(SqueakXenotypeCatalogSnapshot.Empty);
     internal static void InitializeMainThread() => ownerThread = Thread.CurrentThread.ManagedThreadId;
+    internal static bool IsOwnerThread => ownerThread == Thread.CurrentThread.ManagedThreadId;
     internal static void PublishConfiguration(GameSettings settings)
     {
         if (ownerThread != Thread.CurrentThread.ManagedThreadId) throw new InvalidOperationException("GameRuntimeOwnerThreadRequired");

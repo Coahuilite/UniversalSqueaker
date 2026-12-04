@@ -976,4 +976,21 @@ Observed {3} · retained {2}/64 · overwritten {4} · capture failures {5}</US.D
   <US.B.Help.RosterSearch>Search the current target or voice-pack list by name or identity. Existing category, source and coverage filters still apply. Searching does not choose a target, enable a pack or change the editing domain.</US.B.Help.RosterSearch>
   <US.B.Help.RosterTargets>Browse loaded targets, including those without voice packs. Open a target to inspect its configured supply; only an explicit toggle changes that exact domain. Biotech and legal Race/Xenotype identity still govern edits.</US.B.Help.RosterTargets>
   <US.B.Help.RosterPacks>Browse voice packs by name. For packs with one or two domains, switch the exact row directly; open longer packs for their searchable target list. Viewing a pack never selects an editing target, enables its contents or changes the routing mode.</US.B.Help.RosterPacks>
+  <US.Basic.Mode>Basic mode — full settings and diagnostics require compatible UiKit.</US.Basic.Mode>
+  <US.Basic.Unavailable>Sound service unavailable</US.Basic.Unavailable>
+  <US.Basic.ReadOnly>Configuration is read-only. Existing data will not be overwritten.</US.Basic.ReadOnly>
+  <US.Basic.Volume>US volume</US.Basic.Volume>
+  <US.Basic.Domain>Voice packs for the entire race or its selected xenotype</US.Basic.Domain>
+  <US.Basic.NoDomains>No available race or xenotype</US.Basic.NoDomains>
+  <US.Basic.Status>Domain status:</US.Basic.Status>
+  <US.Basic.Missing>unavailable — retained</US.Basic.Missing>
+  <US.Basic.Close>Close</US.Basic.Close>
+  <US.Basic.CloseFailed>Could not save the changes yet</US.Basic.CloseFailed>
+  <US.Basic.DiscardWarning>Discard removes only this window's unsaved changes. Previously saved values and other callers' edits are retained.</US.Basic.DiscardWarning>
+  <US.Basic.Retry>Retry</US.Basic.Retry>
+  <US.Basic.Discard>Discard these changes and close</US.Basic.Discard>
+  <US.Basic.Available>Available</US.Basic.Available>
+  <US.Basic.NoSelection>No selected pack in this domain</US.Basic.NoSelection>
+  <US.Basic.PublicationPending>Change accepted; runtime application is pending. The same owner will retry application.</US.Basic.PublicationPending>
+  <US.Basic.DiscardPublicationPending>Unsaved changes discarded; runtime application is pending. The same owner will retry application.</US.Basic.DiscardPublicationPending>
 </LanguageData>

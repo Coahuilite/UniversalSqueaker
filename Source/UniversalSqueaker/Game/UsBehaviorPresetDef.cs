@@ -47,7 +47,7 @@ public sealed class PresetActionValues
         foreach (XmlAttribute attribute in node.Attributes!) action.SetAttribute(attribute.Name, attribute.Value);
         foreach (XmlNode child in node.ChildNodes) action.AppendChild(document.ImportNode(child, true));
         source.AppendChild(action);
-        var parsed = BehaviorSourceState.ReadSource(source, new BehaviorDomain("Pawn", "", "template"), "template").Contributions.Single();
+        var parsed = BehaviorSourceXml.ReadSource(source, new BehaviorDomain("Pawn", "", "template"), "template").Contributions.Single();
         if (parsed.RequiredFacts.Length != 0) throw new ArgumentException("PlayerTemplateCannotChangeFixedCondition");
         var checkedValue = new PresetActionValues(parsed.Action, parsed.Values);
         ActionId = checkedValue.ActionId; Values = checkedValue.Values;

@@ -69,6 +69,6 @@ internal static class UsAttackObservation
     internal static void Publish(Pawn pawn, string mechanism)
     {
         if (SqueakerRuntime.AttackObservationActive && pawn.Spawned && pawn.MapHeld == Find.CurrentMap)
-            pawn.GetComp<CompSqueaker>()?.Notify_Attack(mechanism);
+            CompSqueaker.For(pawn)?.Notify_Attack(mechanism);
     }
 }

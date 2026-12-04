@@ -14,6 +14,6 @@ public static class Patch_MentalBreak
     private static void Postfix(Pawn pawn, bool __result, MethodBase __originalMethod)
     {
         if (__result && pawn != null && pawn.Spawned && pawn.MapHeld == Find.CurrentMap)
-            pawn.GetComp<CompSqueaker>()?.Notify_MentalBreak(__originalMethod.DeclaringType?.FullName + "." + __originalMethod.Name);
+            CompSqueaker.For(pawn)?.Notify_MentalBreak(__originalMethod.DeclaringType?.FullName + "." + __originalMethod.Name);
     }
 }

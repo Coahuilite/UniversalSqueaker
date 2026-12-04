@@ -13,6 +13,7 @@ public sealed class IngestionResultFact
     { Ingester = ingester; Item = item; ItemDef = itemDef; Nutrition = nutrition; }
 }
 
+#if !US_DISCOVERY_CONTRACT
 /// <summary>Parameter-selected restrictions only; fixed author conditions remain outside this policy.</summary>
 public static class EatPolicy
 {
@@ -22,3 +23,4 @@ public static class EatPolicy
     public const string Drug = "us.core/IngestibleDrug";
     public const string Result = "us.core/IngestionResultEvent";
 }
+#endif

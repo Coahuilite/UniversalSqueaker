@@ -76,8 +76,18 @@ public class ActionTuningRecord : IExposable
         Scribe_Values.Look(ref hasSelectRequirePlayerControlled, "hasSelectRequirePlayerControlled", false); Scribe_Values.Look(ref selectRequirePlayerControlled, "selectRequirePlayerControlled", true);
         Scribe_Values.Look(ref hasSelectRequireAwake, "hasSelectRequireAwake", false); Scribe_Values.Look(ref selectRequireAwake, "selectRequireAwake", true);
         Scribe_Values.Look(ref hasSelectRequireNotDowned, "hasSelectRequireNotDowned", false); Scribe_Values.Look(ref selectRequireNotDowned, "selectRequireNotDowned", true);
-        Scribe_Collections.Look(ref responses, "responses", LookMode.Deep);
-        Scribe_Collections.Look(ref responseParameters, "responseParameters", LookMode.Deep);
+#if US_SPLIT_KERNEL
+        if (Scribe.mode == LoadSaveMode.Saving)
+        {
+            GameSettings.WriteKnownRows(responses, "responses");
+            GameSettings.WriteKnownRows(responseParameters, "responseParameters");
+        }
+        else
+#endif
+        {
+            Scribe_Collections.Look(ref responses, "responses", LookMode.Deep);
+            Scribe_Collections.Look(ref responseParameters, "responseParameters", LookMode.Deep);
+        }
         responses ??= new List<ResponseTuningValue>();
         responseParameters ??= new List<ResponseParameterValue>();
     }

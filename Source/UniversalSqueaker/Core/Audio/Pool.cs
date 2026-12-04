@@ -7,6 +7,7 @@ namespace UniversalSqueaker.Kernel;
 
 public enum AgeBucket { Baby, Toddler, Child, Adult }
 
+#if !US_DISCOVERY_CONTRACT
 /// <summary>一个动作变体的声音集合。AgeTag null = 全年龄；IsEgg 由 SelectionContext 过滤。</summary>
 public sealed class ActionSoundSet
 {
@@ -125,3 +126,4 @@ public interface ISelectionRollSource : IRollSource
 {
     double Next01(SelectionRollPurpose purpose);
 }
+#endif

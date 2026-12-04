@@ -19,25 +19,42 @@ internal static class UsAtomicConfigFile
     /// </summary>
     internal static bool TryWrite(string target, Action<string> serialize, out string failure, Action? beforeCommit = null)
     {
-        string staging = "";
         try
         {
-            // Do not append to the target filename: a valid Config path may leave no room for that suffix.
-            staging = Path.Combine(Path.GetDirectoryName(target) ?? "", ".us-source-" + Guid.NewGuid().ToString("N") + ".tmp");
-            serialize(staging);
-            // The serializer has closed its stream. Flush staged bytes before the filesystem commit.
-            using (var stream = new FileStream(staging, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) stream.Flush(true);
-            beforeCommit?.Invoke();
-            if (File.Exists(target)) File.Replace(staging, target, null);
-            else File.Move(staging, target);
+            Write(target, serialize, beforeCommit);
             failure = "";
             return true;
         }
         catch (Exception error)
         {
-            // Retain a failed staged file for diagnosis; it is never consumed as settings.
-            failure = error.GetType().Name + ":" + error.Message + "; target=" + target + "; staged candidate=" + staging;
+            failure = error.GetType().Name + ":" + error.Message
+                + "; target=" + target + "; staged candidate=" + error.Data["US.StagedCandidate"];
             return false;
+        }
+    }
+
+    // A production writer supplies the existence established by its document proof. In particular,
+    // a first creation must never turn into a replace just because another writer created the path.
+    // Keep the original exception class for the save owner's existing retry classification.
+    internal static void Write(string target, Action<string> serialize, Action? beforeCommit = null,
+        bool? targetExisted = null)
+    {
+        string staging = Path.Combine(Path.GetDirectoryName(target) ?? "", ".us-source-" + Guid.NewGuid().ToString("N") + ".tmp");
+        try
+        {
+            // Do not append to the target filename: a valid Config path may leave no room for that suffix.
+            serialize(staging);
+            // The serializer has closed its stream. Flush staged bytes before the filesystem commit.
+            using (var stream = new FileStream(staging, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) stream.Flush(true);
+            beforeCommit?.Invoke();
+            if (targetExisted ?? File.Exists(target)) File.Replace(staging, target, null);
+            else File.Move(staging, target);
+        }
+        catch (Exception error)
+        {
+            // Retain a failed staged file for diagnosis; it is never consumed as settings.
+            error.Data["US.StagedCandidate"] = staging;
+            throw;
         }
     }
 }

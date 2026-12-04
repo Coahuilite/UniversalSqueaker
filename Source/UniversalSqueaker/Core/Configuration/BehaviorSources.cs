@@ -6,6 +6,7 @@ using System.Xml;
 
 namespace UniversalSqueaker;
 
+#if !US_DISCOVERY_CONTRACT
 public enum BehaviorSourceIntent
 {
     Unconfigured,
@@ -13,6 +14,7 @@ public enum BehaviorSourceIntent
     Bound
 }
 
+#endif
 /// <summary>Configuration identity, not a running Pawn or an audio pool.</summary>
 public sealed class BehaviorDomain : IEquatable<BehaviorDomain>
 {
@@ -76,6 +78,7 @@ public sealed class BehaviorValues
         copy.Participation = new Dictionary<string, bool>(Participation, StringComparer.Ordinal);
         return copy;
     }
+#if !US_DISCOVERY_CONTRACT
     internal bool SameDisplayInputs(BehaviorValues other)
         => UnsupportedTiming == other.UnsupportedTiming && Enabled == other.Enabled
             && TalkingEnabled == other.TalkingEnabled && AgeEnabled == other.AgeEnabled && MoodEnabled == other.MoodEnabled
@@ -127,6 +130,7 @@ public sealed class BehaviorValues
         SelectRequireAwake = value.SelectRequireAwake ?? SelectRequireAwake;
         SelectRequireNotDowned = value.SelectRequireNotDowned ?? SelectRequireNotDowned;
     }
+#endif
     public bool Valid => UnsupportedTiming == "" && (!Scope.HasValue || Enum.IsDefined(typeof(BehaviorScope), Scope.Value))
         && (!Phase.HasValue || Enum.IsDefined(typeof(EatPhase), Phase.Value))
         && (!NutritionScope.HasValue || Enum.IsDefined(typeof(EatNutritionScope), NutritionScope.Value))
@@ -185,6 +189,7 @@ public sealed class BehaviorSource
     public BehaviorSource Copy() => new() { Id = Id, Domain = Domain, Semantics = Semantics, Contributions = Contributions.Select(x => x.Copy()).ToList() };
 }
 
+#if !US_DISCOVERY_CONTRACT
 public sealed class BehaviorBinding
 {
     public BehaviorDomain Domain = new("Pawn", "", "invalid");
@@ -494,7 +499,7 @@ public sealed class BehaviorSourceState
         return result;
     }
 
-    public static BehaviorDomain ReadDomain(XmlElement node) => new(node.GetAttribute("family"), node.GetAttribute("namespace"), node.GetAttribute("target"), node.GetAttribute("child"));
+    public static BehaviorDomain ReadDomain(XmlElement node) => BehaviorSourceXml.ReadDomain(node);
     private static void WriteDomain(XmlElement node, BehaviorDomain domain)
     {
         node.SetAttribute("family", domain.Family);
@@ -502,131 +507,7 @@ public sealed class BehaviorSourceState
         node.SetAttribute("target", domain.Target);
         node.SetAttribute("child", domain.Child);
     }
-    public static BehaviorSource ReadSource(XmlElement node, BehaviorDomain domain, string id)
-    {
-        if (node.Name == "snapshot")
-        {
-            CheckAttributes(node, "semantics");
-        }
-        else
-        {
-            CheckAttributes(node, "family", "namespace", "target", "child", "semantics");
-        }
-        var source = new BehaviorSource
-        {
-            Id = id,
-            Domain = domain,
-            Semantics = node.HasAttribute("semantics") ? int.Parse(node.GetAttribute("semantics"), CultureInfo.InvariantCulture) : 1
-        };
-        foreach (XmlElement action in node.ChildNodes.OfType<XmlElement>())
-        {
-            if (action.HasAttribute("hardIntervalTicks"))
-                throw new ArgumentException("UnsupportedBehaviorTiming:" + id + ":" + action.GetAttribute("key")
-                    + ":hardIntervalTicks; explicitly update to simulationIntervalTicks or interactionIntervalSeconds; no automatic conversion");
-            CheckAttributes(action, "key", "enabled", "scope", "simulationIntervalTicks", "interactionIntervalSeconds", "talkingEnabled", "ageEnabled", "moodEnabled", "volume", "pitch", "phase", "nutritionScope", "drugScope", "selectRequirePlayerControlled", "selectRequireAwake", "selectRequireNotDowned", "requires");
-            if (action.Name != "action")
-            {
-                throw new ArgumentException("Invalid behavior action shape");
-            }
-            string key = action.GetAttribute("key");
-            if (source.Contributions.Any(x => x.Action == key))
-            {
-                throw new ArgumentException("Duplicate behavior action");
-            }
-            var values = new BehaviorValues();
-            foreach (XmlAttribute field in action.Attributes)
-            {
-                string text = field.Value;
-                switch (field.Name)
-                {
-                    case "key":
-                    case "requires":
-                        break;
-                    case "enabled":
-                        values.Enabled = bool.Parse(text);
-                        break;
-                    case "scope":
-                        values.Scope = (BehaviorScope)Enum.Parse(typeof(BehaviorScope), text);
-                        break;
-                    case "simulationIntervalTicks":
-                        values.SimulationIntervalTicks = long.Parse(text, CultureInfo.InvariantCulture);
-                        break;
-                    case "interactionIntervalSeconds":
-                        values.InteractionIntervalSeconds = double.Parse(text, CultureInfo.InvariantCulture);
-                        break;
-                    case "talkingEnabled":
-                        values.TalkingEnabled = bool.Parse(text);
-                        break;
-                    case "ageEnabled":
-                        values.AgeEnabled = bool.Parse(text);
-                        break;
-                    case "moodEnabled":
-                        values.MoodEnabled = bool.Parse(text);
-                        break;
-                    case "volume":
-                        values.Volume = double.Parse(text, CultureInfo.InvariantCulture);
-                        break;
-                    case "pitch":
-                        values.Pitch = double.Parse(text, CultureInfo.InvariantCulture);
-                        break;
-                    case "phase": values.Phase = (EatPhase)Enum.Parse(typeof(EatPhase), text); break;
-                    case "nutritionScope": values.NutritionScope = (EatNutritionScope)Enum.Parse(typeof(EatNutritionScope), text); break;
-                    case "drugScope": values.DrugScope = (EatDrugScope)Enum.Parse(typeof(EatDrugScope), text); break;
-                    case "selectRequirePlayerControlled": values.SelectRequirePlayerControlled = bool.Parse(text); break;
-                    case "selectRequireAwake": values.SelectRequireAwake = bool.Parse(text); break;
-                    case "selectRequireNotDowned": values.SelectRequireNotDowned = bool.Parse(text); break;
-                    default:
-                        throw new ArgumentException("Unknown behavior parameter " + field.Name);
-                }
-            }
-            var seenSettings = new HashSet<string>(StringComparer.Ordinal);
-            foreach (XmlElement setting in action.ChildNodes.OfType<XmlElement>())
-            {
-                if (setting.ChildNodes.OfType<XmlElement>().Any())
-                {
-                    throw new ArgumentException("Response setting must be a leaf");
-                }
-                string identity = setting.GetAttribute("key");
-                if (!seenSettings.Add(setting.Name + ":" + identity))
-                {
-                    throw new ArgumentException("Duplicate response setting");
-                }
-                if (string.IsNullOrWhiteSpace(identity) || identity != identity.Trim())
-                {
-                    throw new ArgumentException("Invalid response setting identity");
-                }
-                if (setting.Name == "parameter")
-                {
-                    CheckAttributes(setting, "key", "value");
-                    values.ResponseParameters.Add(identity, double.Parse(setting.GetAttribute("value"), CultureInfo.InvariantCulture));
-                }
-                else if (setting.Name == "response")
-                {
-                    CheckAttributes(setting, "key", "enabled");
-                    if (!setting.HasAttribute("enabled"))
-                    {
-                        throw new ArgumentException("Empty response setting");
-                    }
-                    if (setting.HasAttribute("enabled"))
-                    {
-                        values.ResponseEnabled.Add(identity, bool.Parse(setting.GetAttribute("enabled")));
-                    }
-                }
-                else if (setting.Name == "participation")
-                {
-                    CheckAttributes(setting, "key", "apply");
-                    values.Participation.Add(identity, bool.Parse(setting.GetAttribute("apply")));
-                }
-                else
-                {
-                    throw new ArgumentException("Unknown response setting " + setting.Name);
-                }
-            }
-            source.Contributions.Add(new BehaviorContribution { Action = key, Values = values,
-                RequiredFacts = action.GetAttribute("requires").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries) });
-        }
-        return source;
-    }
+    public static BehaviorSource ReadSource(XmlElement node, BehaviorDomain domain, string id) => BehaviorSourceXml.ReadSource(node, domain, id);
     private static void WriteSource(XmlDocument document, XmlElement parent, BehaviorSource source)
     {
         var node = document.CreateElement("snapshot");
@@ -684,32 +565,7 @@ public sealed class BehaviorSourceState
         if (value.HasValue) node.SetAttribute(key, Convert.ToString(value.Value, CultureInfo.InvariantCulture)!);
     }
 
-    public static bool ReadParticipation(string text)
-    {
-        if (text == "Apply")
-        {
-            return true;
-        }
-        if (text == "Skip")
-        {
-            return false;
-        }
-        throw new ArgumentException("Expected Apply or Skip participation");
-    }
-
-    private static void CheckAttributes(XmlElement node, params string[] allowed)
-    {
-        if (node.ChildNodes.Cast<XmlNode>().Any(x => x.NodeType == XmlNodeType.Text && !string.IsNullOrWhiteSpace(x.InnerText)))
-        {
-            throw new ArgumentException("Unexpected behavior text in " + node.Name);
-        }
-        foreach (XmlAttribute attribute in node.Attributes)
-        {
-            if (!allowed.Contains(attribute.Name))
-            {
-                throw new ArgumentException("Unknown behavior field " + attribute.Name);
-            }
-        }
-    }
+    public static bool ReadParticipation(string text) => BehaviorSourceXml.ReadParticipation(text);
+    private static void CheckAttributes(XmlElement node, params string[] allowed) => BehaviorSourceXml.CheckAttributes(node, allowed);
 }
-
+#endif

@@ -12,22 +12,21 @@ namespace UniversalSqueaker.Bootstrap;
 /// declarations against each other. A result produced by this layer is therefore never a load result:
 /// <see cref="UsBootstrapLayer.GrantsLoadOrBinding"/> and <see cref="UsSelectionResult.IsBindingAuthorized"/>
 /// are the compile-time and result-time forms of that boundary, and the irreversible phase
-/// (CommitBind, section 3.3) has no entry point in this assembly.
+/// is owned separately by the internal standalone locator.
 /// </summary>
 public static class UsBootstrapLayer
 {
     /// <summary>Hard marker, not a setting: no member of this layer authorizes a CLR binding, an
     /// <c>Attach</c> call or a runtime stage advance. A caller that treats a winner of the
     /// compatibility order as "loaded" is misreading this layer, and nothing here can stop that
-    /// except this constant and the absent API.</summary>
+    /// except this constant and the absence of a public binding API.</summary>
     public const bool GrantsLoadOrBinding = false;
 
     /// <summary>Identifies which slice of the preflight contract these bytes implement:
     /// 1 = deterministic compatibility selection plus on-disk carrier evidence
     /// (sections 3.1-3.2 steps 1, 2, 3-partial, 4 and 5). It does NOT include the static PE/metadata
-    /// parser (step 3's AssemblyDef / AssemblyRef / <c>Attach</c> MethodDef checks) nor the frozen
-    /// locator hand-over protocol (section 2.1). A consumer that requires those must not read a
-    /// higher number into the current assembly: the value only rises when the layer actually lands.</summary>
+    /// parser (step 3's AssemblyDef / AssemblyRef / <c>Attach</c> MethodDef checks) nor the locator
+    /// hand-over protocol (section 2.1). These are separate from the public selection-layer version.</summary>
     public const int SelectionLayerVersion = 1;
 
     /// <summary>Measured product identity: the <c>packageId</c> element of <c>About/About.xml</c> in

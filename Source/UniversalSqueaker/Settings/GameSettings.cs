@@ -1,3 +1,8 @@
+#if US_SPLIT_KERNEL
+using RuntimeSettingsOwner = UniversalSqueaker.KernelComposition;
+#else
+using RuntimeSettingsOwner = UniversalSqueaker.SqueakerMod;
+#endif
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -85,7 +90,9 @@ public partial class GameSettings : ModSettings
     {
         GameRuntime.PublishConfiguration(this);
         Patch_DebugTabMenu_Actions.SetEnabled(localizeDebugActions);
+#if !US_SPLIT_KERNEL
         SqueakDebug.ShowCameraIndicator = showCameraIndicator;
+#endif
         CompSqueaker.ApplyDistanceRange(ClampDistanceRange(distanceRange));
     }
 
@@ -111,6 +118,14 @@ public partial class GameSettings : ModSettings
         float clamped = Mathf.Clamp(value, 0f, 1f);
         if (System.Math.Abs(clamped - globalVolumeFactor) < 0.0001f) return;
         globalVolumeFactor = clamped;
+#if US_SPLIT_KERNEL
+        if (RuntimeSettingsOwner.Instance is { } owner)
+        {
+            QueuePersistence();
+            owner.PublishQueuedSettings();
+            return;
+        }
+#endif
         PublishBehaviorConfiguration();
         QueuePersistence();
     }
@@ -151,7 +166,9 @@ public partial class GameSettings : ModSettings
     {
         if (showCameraIndicator == value) return;
         showCameraIndicator = value;
+#if !US_SPLIT_KERNEL
         SqueakDebug.ShowCameraIndicator = value;
+#endif
         QueuePersistence();
     }
 
@@ -171,7 +188,7 @@ public partial class GameSettings : ModSettings
 
     public void NotifyContinuousXenotypeRuntimeChanged() => GameRuntime.PublishConfiguration(this);
     public void NotifyDiscreteResolverRuntimeChanged() => GameRuntime.PublishConfiguration(this);
-    public void QueuePersistence() => SqueakerMod.Instance?.QueueSettingsSave();
+    public void QueuePersistence() => RuntimeSettingsOwner.Instance?.QueueSettingsSave();
 
 
     internal void ApplySettingsRuntimeSideEffects(bool announceLoggingChange = true)
@@ -359,6 +376,14 @@ public partial class GameSettings : ModSettings
             xenotypeDefName = target,
             enabledPackKeys = keys
         });
+#if US_SPLIT_KERNEL
+        if (RuntimeSettingsOwner.Instance is { } owner)
+        {
+            QueuePersistence();
+            owner.PublishQueuedSettings();
+            return;
+        }
+#endif
         NotifyDiscreteResolverRuntimeChanged();
         QueuePersistence();
     }
