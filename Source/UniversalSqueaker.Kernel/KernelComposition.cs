@@ -25,7 +25,7 @@ internal sealed class KernelComposition : A.INativeKernel
     private SqueakVoicePackMode projectedMode;
     private IReadOnlyList<A.BasicDomain> projectedDomains = Array.Empty<A.BasicDomain>();
     private static Harmony? harmony;
-    [ThreadStatic] private static bool readingSettings;
+    private static volatile bool resolvingKnownExposables;
     private KernelComposition(GameSettingsPersistence persistence) { this.persistence = persistence; }
 
     // Exactly one entry verified by the trusted preflight. K cannot infer configuration identity
@@ -39,54 +39,55 @@ internal sealed class KernelComposition : A.INativeKernel
         A.DiscoveryRuntime.LogEmit = emit;
         var initialDocument = UsConfigFormat.ProveForCommit(GameSettingsPersistence.TargetFileFor(folder, handle));
         harmony = new Harmony(PackageId + ".kernel");
-        try { Settings = ReadKnownSettings(harmony, folder, handle); }
+        try
+        {
+            InstallKnownExposableResolution(harmony);
+            Settings = LoadedModManager.ReadModSettings<GameSettings>(folder, handle);
+        }
         catch { Fail("KernelSettingsLoadFailed"); throw; }
-        var instance = new KernelComposition(new GameSettingsPersistence(Settings, folder, handle));
-        instance.persistence.InitializeLoadedProof(initialDocument);
-        Instance = instance;
-        A.DiscoveryRuntime.Kernel = instance;
-        try { GameBootstrap.Start(harmony, Settings, instance.persistence); }
+        KernelComposition instance;
+        try
+        {
+            instance = new KernelComposition(new GameSettingsPersistence(Settings, folder, handle));
+            instance.persistence.InitializeLoadedProof(initialDocument);
+            Instance = instance;
+            A.DiscoveryRuntime.Kernel = instance;
+            GameBootstrap.Start(harmony, Settings, instance.persistence);
+        }
         catch { Fail("KernelAttachFailed"); throw; }
         if (A.DiscoveryRuntime.Kernel == null) throw new InvalidOperationException(A.DiscoveryRuntime.Failure);
         return instance;
     }
 
     // The native deep reader resolves even an omitted Class through GenTypes, whose active
-    // assembly list does not include the authenticated, non-scanned Kernel. Supply only the
-    // already-known concrete settings types while retaining the native reader and its lifecycle.
-    private static GameSettings ReadKnownSettings(Harmony owner, string folder, string handle)
+    // assembly list does not include the authenticated, non-scanned Kernel. Keep this resolution
+    // available for its entire lifetime, including VF1 reads after settings and native startup.
+    private static void InstallKnownExposableResolution(Harmony owner)
     {
         var original = AccessTools.Method(typeof(BackCompatibility), nameof(BackCompatibility.GetBackCompatibleType),
             new[] { typeof(Type), typeof(string), typeof(XmlNode) })
             ?? throw new MissingMethodException(nameof(BackCompatibility.GetBackCompatibleType));
-        var postfix = AccessTools.Method(typeof(KernelComposition), nameof(ResolveKnownSettingsType))
-            ?? throw new MissingMethodException(nameof(ResolveKnownSettingsType));
-        try
-        {
-            owner.Patch(original, postfix: new HarmonyMethod(postfix));
-            readingSettings = true;
-            return LoadedModManager.ReadModSettings<GameSettings>(folder, handle);
-        }
-        finally
-        {
-            readingSettings = false;
-            owner.Unpatch(original, postfix);
-        }
+        var postfix = AccessTools.Method(typeof(KernelComposition), nameof(ResolveKnownExposableType))
+            ?? throw new MissingMethodException(nameof(ResolveKnownExposableType));
+        owner.Patch(original, postfix: new HarmonyMethod(postfix));
+        resolvingKnownExposables = true;
     }
 
-    private static void ResolveKnownSettingsType(Type baseType, string providedClassName, ref Type? __result)
+    private static void ResolveKnownExposableType(Type baseType, string providedClassName, ref Type? __result)
     {
-        if (!readingSettings || Scribe.mode != LoadSaveMode.LoadingVars || __result != null
+        // Return only a concrete Type already supplied by the native reader, never a type
+        // discovered by an arbitrary XML class name or a type owned by another assembly.
+        if (!resolvingKnownExposables || Scribe.mode != LoadSaveMode.LoadingVars || __result != null
+            || !ReferenceEquals(baseType.Assembly, typeof(KernelComposition).Assembly)
+            || !typeof(IExposable).IsAssignableFrom(baseType) || baseType.IsAbstract || baseType.ContainsGenericParameters
             || !string.Equals(providedClassName, baseType.FullName, StringComparison.OrdinalIgnoreCase)) return;
-        if (baseType == typeof(GameSettings) || baseType == typeof(VoicePackSelectionRecord)
-            || baseType == typeof(ActionTuningRecord) || baseType == typeof(ResponseTuningValue)
-            || baseType == typeof(ResponseParameterValue))
-            __result = baseType;
+        __result = baseType;
     }
 
     internal static void ReadyToServe() { A.DiscoveryRuntime.Failure = ""; A.DiscoveryRuntime.Ready = true; }
     internal static void Fail(string reason)
     {
+        resolvingKnownExposables = false;
         A.DiscoveryRuntime.Ready = false;
         A.DiscoveryRuntime.Kernel = null;
         A.DiscoveryRuntime.Failure = reason;
