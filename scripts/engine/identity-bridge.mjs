@@ -58,6 +58,55 @@ try {
             assemblyMetadata = @($metaRows.ToArray())
             references = $refs
         }
+        if ($cfg.shape) {
+            # Expose neutral metadata facts. Admission rules belong to the Node caller.
+            $typeRows = [Collections.Generic.List[object]]::new()
+            $typeRefs = [Collections.Generic.List[object]]::new()
+            foreach ($h in $reader.TypeReferences) {
+                $tr = $reader.GetTypeReference($h)
+                $scope = $null
+                if ($tr.ResolutionScope.Kind -eq 'AssemblyReference') {
+                    $ar = $reader.GetAssemblyReference([System.Reflection.Metadata.Ecma335.MetadataTokens]::AssemblyReferenceHandle(
+                        [System.Reflection.Metadata.Ecma335.MetadataTokens]::GetRowNumber($tr.ResolutionScope)))
+                    $scope = $reader.GetString($ar.Name)
+                }
+                $typeRefs.Add([ordered]@{
+                    row = [System.Reflection.Metadata.Ecma335.MetadataTokens]::GetRowNumber($h)
+                    namespace = $reader.GetString($tr.Namespace)
+                    name = $reader.GetString($tr.Name)
+                    assembly = $scope
+                })
+            }
+            foreach ($h in $reader.TypeDefinitions) {
+                $td = $reader.GetTypeDefinition($h)
+                $name = $reader.GetString($td.Namespace) + '.' + $reader.GetString($td.Name)
+                $base = $null
+                if (!$td.BaseType.IsNil -and $td.BaseType.Kind -eq 'TypeReference') {
+                    $bt = $reader.GetTypeReference([System.Reflection.Metadata.Ecma335.MetadataTokens]::TypeReferenceHandle(
+                        [System.Reflection.Metadata.Ecma335.MetadataTokens]::GetRowNumber($td.BaseType)))
+                    $base = $reader.GetString($bt.Namespace) + '.' + $reader.GetString($bt.Name)
+                }
+                $methodRows = [Collections.Generic.List[object]]::new()
+                if ($name -ceq [string]$cfg.shapeType) {
+                    foreach ($mh in $td.GetMethods()) {
+                        $method = $reader.GetMethodDefinition($mh)
+                        $methodRows.Add([ordered]@{
+                            name = $reader.GetString($method.Name)
+                            attributes = [int]$method.Attributes
+                            signature = [Convert]::ToBase64String($reader.GetBlobBytes($method.Signature))
+                        })
+                    }
+                }
+                $typeRows.Add([ordered]@{ name = $name; base = $base; methods = @($methodRows.ToArray()) })
+            }
+            $result.peShape = [ordered]@{
+                hasMetadata = $pe.HasMetadata
+                machine = $pe.PEHeaders.CoffHeader.Machine.ToString()
+                corFlags = [int]$pe.PEHeaders.CorHeader.Flags
+                types = @($typeRows.ToArray())
+                typeReferences = @($typeRefs.ToArray())
+            }
+        }
     } finally { $pe.Dispose() }
 } finally { $stream.Dispose() }
 if ($typeReq) {
@@ -93,7 +142,10 @@ export function readFileIdentity(dllPath, options = {}) {
     throw new Error(`Assembly file missing: ${abs}`);
   }
   const pwsh = findPwsh7();
-  const payloadB64 = Buffer.from(JSON.stringify({ p: toHostPath(abs), t: options.constantsType || '' }), 'utf8').toString('base64');
+  const payloadB64 = Buffer.from(JSON.stringify({
+    p: toHostPath(abs), t: options.constantsType || '',
+    shape: Boolean(options.includeShape), shapeType: options.shapeType || '',
+  }), 'utf8').toString('base64');
   const script = FILE_IDENTITY_PS.replace('__PAYLOAD_B64__', payloadB64);
   const res = runSync(pwsh, ['-NoProfile', '-NonInteractive', '-Command', script], {
     timeoutMs: 30000,

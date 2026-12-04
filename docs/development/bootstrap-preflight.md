@@ -56,7 +56,7 @@ $production.Status; $production.IsBindingAuthorized; $production.Describe()
   用自己的一次受限读取建立。
 - `UsSelectionPolicy` 构造函数私有，只有 `Production`／`DigestPreview`／`DeclaredClaimPreview` 三档；`Production`
   要求 `StaticPreflightPassed`；公开观察没有提升该证据的路径。
-- `scripts/pack-degraded.ps1` 对待打包实物读取 PE 架构、简单名、版本、MVID、引用表、目标框架及确切
+- `scripts/pack-dev.mjs` 的无 FL 路径对待打包实物读取 PE 架构、简单名、版本、MVID、引用表、目标框架及确切
   `Attach` MethodDef，再把官方发布号和两份载荷摘要及 Contracts 身份嵌进 Bootstrap。
 - 内部绑定入口只提升与这一固定可信名单完全相同的两份完整镜像；镜像就是随后交给 CLR 的字节。
   单一进程槽保一次调用，Attach 检查实际 Core 与 Contracts 对象；绑定失败不会重选另一内核。

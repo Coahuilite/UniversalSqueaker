@@ -9,11 +9,11 @@ An optional matching RW1.7 Harmony reference may be passed with `--harmony17-art
 
 ```powershell
 node scripts/pack-dev.mjs --output-root dist/<fresh-attempt> --rimworld17-dir '<exact-1.7-reference-directory>' --zip
-# Equivalent pwsh 7 entry:
+# Equivalent pwsh 7 compatibility entry (forwards to the same Node implementation):
 pwsh -NoProfile -File scripts/pack-dev.ps1 -OutputRoot dist/<fresh-attempt> -RimWorld17Dir '<exact-1.7-reference-directory>' -Zip
 ```
 
-Without FL arguments these entries build Release, not the historical monolith Dev configuration.
+Without FL arguments the Node packer builds Release, not the historical monolith Dev configuration.
 The staged `UniversalSqueaker` directory contains three startup DLLs per selected target in
 `Assemblies/` and the authenticated Core/Kernel pair and manifest in `UsKernel/`. Neither native
 references nor Harmony or FL are bundled. The [preflight guide](development/bootstrap-preflight.md)
