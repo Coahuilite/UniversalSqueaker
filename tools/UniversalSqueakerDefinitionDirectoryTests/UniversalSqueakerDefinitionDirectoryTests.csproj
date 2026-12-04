@@ -68,9 +68,24 @@
 
   <!-- Same serial explicit-build boundary as KernelHostTests; nested graph properties do not own this fixture's intermediates. -->
   <Target Name="BuildExtendedRuntime" BeforeTargets="ResolveAssemblyReferences">
-    <Exec Command="dotnet build &quot;$(MSBuildProjectDirectory)/Stubs/VerseStub/VerseStub.Extension.csproj&quot; -c $(Configuration) --nologo -v quiet -m:1 &quot;-p:FerriteLibStubOutputRoot=$(FerriteLibStubOutputRoot)&quot; &quot;-p:FerriteLibStubObjRoot=$(FerriteLibStubObjRoot)&quot; &quot;-p:RestoreFallbackFolders=$(RestoreFallbackFolders)&quot;" />
+    <!-- Quoted-argument boundary, the same rule UniversalSqueakerKernelHostTests.csproj records: a quoted
+         Windows argument whose last character is \ escapes its closing quote in the child argv, so the two
+         -p: roots fuse into one value and the stub output/obj roots collapse into an unparsable directory.
+         Forward slashes keep the trailing separator the child OutputPath/obj roots still need, and an
+         explicit caller override written with slashes is left identical. -->
+    <PropertyGroup>
+      <StubOutputCommandPath>$([System.String]::Copy('$(FerriteLibStubOutputRoot)').Replace('\', '/'))</StubOutputCommandPath>
+      <StubObjCommandPath>$([System.String]::Copy('$(FerriteLibStubObjRoot)').Replace('\', '/'))</StubObjCommandPath>
+    </PropertyGroup>
+    <Exec Command="dotnet build &quot;$(MSBuildProjectDirectory)/Stubs/VerseStub/VerseStub.Extension.csproj&quot; -c $(Configuration) --nologo -v quiet -m:1 &quot;-p:FerriteLibStubOutputRoot=$(StubOutputCommandPath)&quot; &quot;-p:FerriteLibStubObjRoot=$(StubObjCommandPath)&quot; &quot;-p:RestoreFallbackFolders=$(RestoreFallbackFolders)&quot;" />
   </Target>
-  <Target Name="BuildProductionAssemblies" BeforeTargets="ResolveReferences" Condition="'$(UsProductAlreadyBuilt)' != 'true'">
+  <Target Name="BuildProductionAssemblies" BeforeTargets="ResolveReferences;ResolveAssemblyReferences" Condition="'$(UsProductAlreadyBuilt)' != 'true'">
+    <!-- Cold-checkout ordering, measured on this entry: ResolveAssemblyReferences runs BEFORE the
+         ResolveReferences target body, so hooking only ResolveReferences resolves the HintPath in
+         ..\..\dist\build\$(Configuration)\UniversalSqueaker.dll while that file is still absent
+         (MSB3245 + CS0234/CS0246 on the first pass of a fresh checkout; the paired tree only ever
+         passed because the product was already built there). Hooking ResolveAssemblyReferences as well
+         makes this entry build its own reference target in time; the reference path itself is unchanged. -->
     <Exec Command="dotnet build &quot;..\..\Source\UniversalSqueaker\UniversalSqueaker.csproj&quot; -c $(Configuration) &quot;-p:FerriteLibArtifactPath=$(FerriteLibArtifactPath)&quot; --nologo -v quiet"
           WorkingDirectory="$(MSBuildProjectDirectory)" />
   </Target>
@@ -79,10 +94,16 @@
        UNCHANGED from the snapshot's own build slot; the VERSE half is this project's extended
        build - recorded separately in the report (path + hash), never claimed as frozen bytes. -->
   <Target Name="BuildAndCopyRuntimeStubs" AfterTargets="Build">
-    <Exec Command="dotnet build &quot;$(MSBuildProjectDirectory)\..\FerriteLib08.Stubs\Stubs\UnityEngineStub\UnityEngineStub.csproj&quot; -c $(Configuration) --nologo -v quiet -m:1 &quot;-p:FerriteLibStubOutputRoot=$(FerriteLibStubOutputRoot)&quot; &quot;-p:FerriteLibStubObjRoot=$(FerriteLibStubObjRoot)&quot;" />
-    <Exec Command="dotnet build &quot;$(MSBuildProjectDirectory)\..\FerriteLib08.Stubs\Stubs\UnityEngineImGuiStub\UnityEngineImGuiStub.csproj&quot; -c $(Configuration) --nologo -v quiet -m:1 &quot;-p:FerriteLibStubOutputRoot=$(FerriteLibStubOutputRoot)&quot; &quot;-p:FerriteLibStubObjRoot=$(FerriteLibStubObjRoot)&quot;" />
-    <Exec Command="dotnet build &quot;$(MSBuildProjectDirectory)\..\FerriteLib08.Stubs\Stubs\UnityEngineTextRenderingModuleStub\UnityEngineTextRenderingModuleStub.csproj&quot; -c $(Configuration) --nologo -v quiet -m:1 &quot;-p:FerriteLibStubOutputRoot=$(FerriteLibStubOutputRoot)&quot; &quot;-p:FerriteLibStubObjRoot=$(FerriteLibStubObjRoot)&quot;" />
-    <Exec Command="dotnet build &quot;$(MSBuildProjectDirectory)\..\FerriteLib08.Stubs\Stubs\UnityEngineInputLegacyModuleStub\UnityEngineInputLegacyModuleStub.csproj&quot; -c $(Configuration) --nologo -v quiet -m:1 &quot;-p:FerriteLibStubOutputRoot=$(FerriteLibStubOutputRoot)&quot; &quot;-p:FerriteLibStubObjRoot=$(FerriteLibStubObjRoot)&quot;" />
+    <!-- Same child-argv boundary as BuildExtendedRuntime above and as the KernelHostTests entry: convert
+         only what enters an Exec command line, while HintPath and the Copy item below keep the raw root. -->
+    <PropertyGroup>
+      <StubOutputCommandPath>$([System.String]::Copy('$(FerriteLibStubOutputRoot)').Replace('\', '/'))</StubOutputCommandPath>
+      <StubObjCommandPath>$([System.String]::Copy('$(FerriteLibStubObjRoot)').Replace('\', '/'))</StubObjCommandPath>
+    </PropertyGroup>
+    <Exec Command="dotnet build &quot;$(MSBuildProjectDirectory)\..\FerriteLib08.Stubs\Stubs\UnityEngineStub\UnityEngineStub.csproj&quot; -c $(Configuration) --nologo -v quiet -m:1 &quot;-p:FerriteLibStubOutputRoot=$(StubOutputCommandPath)&quot; &quot;-p:FerriteLibStubObjRoot=$(StubObjCommandPath)&quot;" />
+    <Exec Command="dotnet build &quot;$(MSBuildProjectDirectory)\..\FerriteLib08.Stubs\Stubs\UnityEngineImGuiStub\UnityEngineImGuiStub.csproj&quot; -c $(Configuration) --nologo -v quiet -m:1 &quot;-p:FerriteLibStubOutputRoot=$(StubOutputCommandPath)&quot; &quot;-p:FerriteLibStubObjRoot=$(StubObjCommandPath)&quot;" />
+    <Exec Command="dotnet build &quot;$(MSBuildProjectDirectory)\..\FerriteLib08.Stubs\Stubs\UnityEngineTextRenderingModuleStub\UnityEngineTextRenderingModuleStub.csproj&quot; -c $(Configuration) --nologo -v quiet -m:1 &quot;-p:FerriteLibStubOutputRoot=$(StubOutputCommandPath)&quot; &quot;-p:FerriteLibStubObjRoot=$(StubObjCommandPath)&quot;" />
+    <Exec Command="dotnet build &quot;$(MSBuildProjectDirectory)\..\FerriteLib08.Stubs\Stubs\UnityEngineInputLegacyModuleStub\UnityEngineInputLegacyModuleStub.csproj&quot; -c $(Configuration) --nologo -v quiet -m:1 &quot;-p:FerriteLibStubOutputRoot=$(StubOutputCommandPath)&quot; &quot;-p:FerriteLibStubObjRoot=$(StubObjCommandPath)&quot;" />
     <ItemGroup>
       <RuntimeStub Include="$(FerriteLibStubOutputRoot)unityengine\UnityEngine.CoreModule.dll" />
       <RuntimeStub Include="$(FerriteLibStubOutputRoot)unityengine-input\UnityEngine.InputLegacyModule.dll" />

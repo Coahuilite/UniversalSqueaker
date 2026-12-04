@@ -687,7 +687,17 @@ public static class UI
 
 public sealed class LoadedLanguage
 {
+    // ALIGNED with the canonical double (tools/FerriteLib08.Stubs/Stubs/VerseStub/VerseStubs.cs) and with
+    // the real 1.6.4871 members Verse.LoadedLanguage+KeyedReplacement and ::keyedReplacements. This extended
+    // copy forked before that block existed; the production UsKernelTranslation.TranslationRevision reads
+    // keyedReplacements in the same method body as folderName, so the missing nested type takes the whole
+    // Host lane out at JIT time instead of failing loudly (the header rule of this file).
+    public sealed class KeyedReplacement
+    {
+    }
+
     public string folderName = "";
+    public Dictionary<string, KeyedReplacement> keyedReplacements = new();
 }
 
 // Only the surface UsKernelTranslation reads to report the active language. Real RimWorld exposes
@@ -698,6 +708,14 @@ public static class LanguageDatabase
     public static LoadedLanguage? activeLanguage;
     public static LoadedLanguage? defaultLanguage;
     public static string DefaultLangFolderName = "";
+}
+
+// ALIGNED with the canonical double and the real Verse.Prefs::DevMode static property. The same production
+// getter that reads keyedReplacements reads DevMode, so this seam is on the identical JIT path; only that
+// member is declared, and no lane here ever writes it.
+public static class Prefs
+{
+    public static bool DevMode { get; set; }
 }
 
 /// <summary>
