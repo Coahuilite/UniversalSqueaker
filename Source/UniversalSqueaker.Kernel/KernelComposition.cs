@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Xml;
 using HarmonyLib;
 using RimWorld;
 using Verse;
@@ -24,6 +25,7 @@ internal sealed class KernelComposition : A.INativeKernel
     private SqueakVoicePackMode projectedMode;
     private IReadOnlyList<A.BasicDomain> projectedDomains = Array.Empty<A.BasicDomain>();
     private static Harmony? harmony;
+    [ThreadStatic] private static bool readingSettings;
     private KernelComposition(GameSettingsPersistence persistence) { this.persistence = persistence; }
 
     // Exactly one entry verified by the trusted preflight. K cannot infer configuration identity
@@ -36,17 +38,52 @@ internal sealed class KernelComposition : A.INativeKernel
             throw new InvalidOperationException("US binding identity mismatch");
         A.DiscoveryRuntime.LogEmit = emit;
         var initialDocument = UsConfigFormat.ProveForCommit(GameSettingsPersistence.TargetFileFor(folder, handle));
-        Settings = LoadedModManager.ReadModSettings<GameSettings>(folder, handle);
+        harmony = new Harmony(PackageId + ".kernel");
+        try { Settings = ReadKnownSettings(harmony, folder, handle); }
+        catch { Fail("KernelSettingsLoadFailed"); throw; }
         var instance = new KernelComposition(new GameSettingsPersistence(Settings, folder, handle));
         instance.persistence.InitializeLoadedProof(initialDocument);
         Instance = instance;
         A.DiscoveryRuntime.Kernel = instance;
-        harmony = new Harmony(PackageId + ".kernel");
         try { GameBootstrap.Start(harmony, Settings, instance.persistence); }
         catch { Fail("KernelAttachFailed"); throw; }
         if (A.DiscoveryRuntime.Kernel == null) throw new InvalidOperationException(A.DiscoveryRuntime.Failure);
         return instance;
     }
+
+    // The native deep reader resolves even an omitted Class through GenTypes, whose active
+    // assembly list does not include the authenticated, non-scanned Kernel. Supply only the
+    // already-known concrete settings types while retaining the native reader and its lifecycle.
+    private static GameSettings ReadKnownSettings(Harmony owner, string folder, string handle)
+    {
+        var original = AccessTools.Method(typeof(BackCompatibility), nameof(BackCompatibility.GetBackCompatibleType),
+            new[] { typeof(Type), typeof(string), typeof(XmlNode) })
+            ?? throw new MissingMethodException(nameof(BackCompatibility.GetBackCompatibleType));
+        var postfix = AccessTools.Method(typeof(KernelComposition), nameof(ResolveKnownSettingsType))
+            ?? throw new MissingMethodException(nameof(ResolveKnownSettingsType));
+        try
+        {
+            owner.Patch(original, postfix: new HarmonyMethod(postfix));
+            readingSettings = true;
+            return LoadedModManager.ReadModSettings<GameSettings>(folder, handle);
+        }
+        finally
+        {
+            readingSettings = false;
+            owner.Unpatch(original, postfix);
+        }
+    }
+
+    private static void ResolveKnownSettingsType(Type baseType, string providedClassName, ref Type? __result)
+    {
+        if (!readingSettings || Scribe.mode != LoadSaveMode.LoadingVars || __result != null
+            || !string.Equals(providedClassName, baseType.FullName, StringComparison.OrdinalIgnoreCase)) return;
+        if (baseType == typeof(GameSettings) || baseType == typeof(VoicePackSelectionRecord)
+            || baseType == typeof(ActionTuningRecord) || baseType == typeof(ResponseTuningValue)
+            || baseType == typeof(ResponseParameterValue))
+            __result = baseType;
+    }
+
     internal static void ReadyToServe() { A.DiscoveryRuntime.Failure = ""; A.DiscoveryRuntime.Ready = true; }
     internal static void Fail(string reason)
     {
