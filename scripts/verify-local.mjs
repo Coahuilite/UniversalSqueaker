@@ -295,9 +295,10 @@ async function verify(f) {
     await audio(34, '--refactor-through');
     await tool(35, settings, 'Release', ['--commit-contract']);
     await tool(36, settings, 'Release', ['--public-template']);
-    await gate(37, 'Build DLL-only author examples against the explicit built Release US artifact.',
+    await gate(37, 'Build the monolith author examples against the Gate 8 Release DLL.',
       (run) => run(dotnet, ['build', rootFile('tools/UniversalSqueakerExternalAuthorTests'), '-c', 'Release', '--no-restore',
-        '--nologo', '-p:UniversalSqueakerArtifactPath=' + rootFile('dist/build/Release/UniversalSqueaker.dll')]), 'Release');
+        '--nologo', '-p:UsExpectedAuthorAssembly=UniversalSqueaker',
+        '-p:UniversalSqueakerArtifactPath=' + rootFile('dist/build/Release/UniversalSqueaker.dll')]), 'Release');
     if (runner.failed) throw new Error('Verification failed or was incomplete; independent groups ran, see summary.json.');
     if (f['pack-dev']) {
       phase = 'pack';

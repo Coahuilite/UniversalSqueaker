@@ -454,9 +454,13 @@ Invoke-Check 'r2 ordinary queued edits versus physical atomic commit (Scribe dou
 Invoke-Check 'r2 public player template through the production value loader' `
     'SettingsMigrationTests -c Release --public-template' `
     { Invoke-Tool -Name 'UniversalSqueakerSettingsMigrationTests' -Configuration 'Release' -Arguments @('--public-template') }
-Invoke-Check 'r2 DLL-only external author examples against the built Release product' `
-    'dotnet build tools/UniversalSqueakerExternalAuthorTests -c Release with explicit UniversalSqueakerArtifactPath' `
-    { Invoke-DotNet -Arguments @('build',(Join-Path $root 'tools/UniversalSqueakerExternalAuthorTests'),'-c','Release','--no-restore','--nologo',"-p:UniversalSqueakerArtifactPath=$(Join-Path $root 'dist/build/Release/UniversalSqueaker.dll')") }
+Invoke-Check 'r2 DLL-only external author examples against the built Release monolith' `
+    'Build the monolith author examples against the Gate 8 Release DLL.' `
+    {
+        Invoke-DotNet -Arguments @('build',(Join-Path $root 'tools/UniversalSqueakerExternalAuthorTests'),'-c','Release',
+            '--no-restore','--nologo','-p:UsExpectedAuthorAssembly=UniversalSqueaker',
+            "-p:UniversalSqueakerArtifactPath=$(Join-Path $root 'dist/build/Release/UniversalSqueaker.dll')")
+    }
 if (@($script:results | Where-Object { $_.exit -ne 0 }).Count -gt 0) { throw "Verification failed; independent groups completed, see $logs/summary.json" }
 if ($DevelopmentCarrier) { Write-Host '[verify] all integration checks passed (development carrier; not release evidence).' }
 else { Write-Host '[verify] all checks passed.' }
