@@ -25,10 +25,10 @@ consumers and entries. Keep this file concise and stable: durable rules and a fe
 Current owners, phases, versions and provisional conclusions stay in the linked authorities; update this
 entry only when responsibilities or structure change, not for each task.
 
-### Skill timing (`work-like-a-magpie`)
+### WLAM skill timing
 
-Use the matching operation, not a six-step checklist. The English and Chinese
-(`work-like-a-magpie-zh`) 0.9.0 editions use the same skill names. The
+Use the matching operation, not a six-step checklist. Both WLAM 0.9.0 editions
+(`work-like-a-magpie` and `work-like-a-magpie-zh`) use the same skill names. The
 [US change guide](docs/development/specification/changes.md) also works without the plugin.
 
 | When | What to do here |
