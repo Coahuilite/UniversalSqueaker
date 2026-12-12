@@ -1,6 +1,31 @@
 # 现行保证与开放实现偏差
 本页是[规格](../../specification.md)的实现与证据状态；技术修复、原生运行与玩家听感分别记录。
 
+## 内核检查覆盖
+
+US `bb2b9f0` 的[四个现有入口](../../build-and-debug.md#select-the-checks-affected-by-a-local-change)已在本地 Release 运行（2026-12-12）。最能区分结果的是 [Gate 34 的通知链](../../../tools/UniversalSqueakerAudioBindingTests/RefactorThroughTests.cs)：同样是 `TryProcess=true`，缺映射时为 `NoBoundAudio` 且没有回执，输出预检拒绝时有 `Rejected` 回执。换 Race 与显示 ID 后，原会话和硬截止仍在；配置撤权后，原持续音只结束一次。
+
+| 证据 | 实际结果 | 本次未覆盖 |
+| --- | --- | --- |
+| Gate 1／32 · 纯 Core | 冻结语料逐字节一致，重复生成一致；中立检查 134 项通过，含四回执、同步重入和官方动作 | NonPawn 高层 `Respond`／`Review`、原生宿主 |
+| Gate 33 · 域适配 | 9 项通过，同名非原对象、另一 Race 的配置域被拒绝 | 游戏启动时从已加载 Def 收集规范身份 |
+| Gate 34 · `--refactor-through` | 67 项通过，含上述生产通知与结算路径 | 真实音频、VF1 写盘到下次选音、原生离图清理 |
+
+## DeSpawn 被取消时的会话寿命
+
+**优先处理：主体仍在场，却可能失去原会话。** 在 `bb2b9f0` 上，如果 US 的前置补丁已运行，而另一补丁随后取消 `Pawn.DeSpawn`，US 已经做了不可逆的清理。以下是源码推断；尚无该补丁顺序下的原生复现。
+
+- [Prefix](../../../Source/UniversalSqueaker/Patches/Patch_Pawn_DeSpawn_PeriodicPopulation.cs#L10) 立即调用 [NotifyPeriodicDespawn](../../../Source/UniversalSqueaker/CompSqueaker.cs#L134)。它经 [ReleasePawn](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs#L913) 停持续音、移除会话，同时通知诊断目标失效并注销人口成员。
+- 同文件的 Postfix 检查 `__runOriginal` 与 `Spawned`，保护的是**摄食过程**。`CompTick` 可以重新登记仍在场的 Pawn，但 [SessionFor](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs#L720) 新建的会话没有旧动作截止、已消费的交互 root 或原持续槽。只检查人口恢复会漏掉这个差别。
+
+**建议修在原生生命周期适配层。** 前置只保留离图前的 Map 和组件引用；确认原调用执行且 Pawn 已离图，才在后置执行原清理。保留销毁、地图卸载和切换 Game 的独立释放入口。不要给 Core 增加会话重建、冷却补偿或第二套成员表。
+
+**为什么现有检查发现不了：** MSBuild 的 `Compile` 清单显示 [Gate 34](../../../tools/UniversalSqueakerAudioBindingTests/UniversalSqueakerAudioBindingTests.csproj) 包含 `SqueakerRuntime` 和 `CompSqueaker.EntryPoints`，却没有编译这份离图补丁或生产 `CompSqueaker.cs`。[替身](../../../tools/UniversalSqueakerAudioBindingTests/RuntimeDoubles.cs#L78) 的成员同步只增加计数，记录结果只保存请求。
+
+**验收依据：** [CORE-02](../../openspec/specs/core-contracts/spec.md)、[RESP-04／08](../../openspec/specs/response-opportunities/spec.md)、[OUT-08](../../openspec/specs/audio-output/spec.md)。获准实机核验时，由原生适配维护者在对应目标对照同一主体的取消和真实离图：前者保留原会话、截止、成员及仍合法的持续音；后者按原 Map 注销，资源只结束一次。
+
+以下为各自版本的历史证据，构建输入按[当前构建指南](../../build-and-debug.md)选择。
+
 ## US06 Kernel维护（2026-11-09）
 
 D1已在本B维护线接通：启动就绪的单一保存owner由`Verse.Root.Update`主线程postfix独立维护，不再由设置窗绘制驱动；暂停／无地图仍用原0.35真实秒，长事件／Scribe占用等到安全更新。显式关闭Flush／Retry、物理失败代次、写中编辑与PublicationPending分离保持，K1精确原供给复核／K2每次维护一次发布修复不变。

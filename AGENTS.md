@@ -12,10 +12,12 @@ Only the authorized project owner changes the protocol or its map. Ordinary memo
 
 ## Work entry
 
-- Task and status: use the assigned task for current authorization; use [TODO](TODO.md) for relevant repository obligations and unaccepted work. This repository has no separate START entry.
+- US owns its work here. The assignment sets authority; [TODO](TODO.md) holds the next steps and outstanding acceptance. There is no separate START entry. A former cross-project assignment does not resume a paused branch.
 - Stable contracts: [specification](docs/specification.md) and the applicable rules below.
 - LESSONS: read relevant [repository lessons](LESSONS.md) and lessons supplied with the task.
 - Verification: [build and verification guidance](docs/build-and-debug.md) and the checks required by the assigned work; select by actual risk and permission.
+
+When another project supplies a decision or evidence, record the US consequence at the relevant entry above. Name the US revision, target, actual caller and limits. Keep joint evidence at its source, but make the US decision usable without a private checkout.
 
 Read applicable AGENTS first, then the responsibility entry and task evidence. The project owner controls
 path mappings; workers do not create competing STATUS/PROGRESS or relocate authority. Authorized moves update
@@ -25,14 +27,18 @@ entry only when responsibilities or structure change, not for each task.
 
 ### Skill timing (`work-like-a-magpie`)
 
-| Moment | Use first |
+Use the matching operation, not a six-step checklist. The English and Chinese
+(`work-like-a-magpie-zh`) 0.9.0 editions use the same skill names. The
+[US change guide](docs/development/specification/changes.md) also works without the plugin.
+
+| When | What to do here |
 |---|---|
-| Feedback, an issue, a proposal, or an external patch needs scoping | `scope-change` |
-| About to amend an authoritative spec or plugin rules, before editing | `gate-spec-merge` (seal `ΔSpec` off-repo; a dedicated delta worktree is recommended) |
-| Need the real running path, or taking over someone's unfinished work | `trace-subsystem` |
-| Signing off a change, or evidence was supplemented after a conditional approval | `verify-change` (return to the original or an equivalent new reviewer to re-decide) |
-| Before implementing, committing, pushing, releasing, or closing out a handoff | `curate-project-memory` (match each [LESSONS](LESSONS.md) entry's applicability conditions first) |
-| The same failure must be stopped mechanically on everyday commands | `build-regression-gate` |
+| Feedback, issue, proposal or external patch needs scoping | `scope-change`: separate the adopted promise, authorized work and protected callers per behavior. |
+| Taking over a subsystem or unsure which path runs | `trace-subsystem`: pin the checkout and target; follow the [Kernel/Core map](docs/development/specification/implementation.md) from caller to owner, readback and release. |
+| Changing a public seam, a protected contract, a hard invariant or the meaning of a `SKILL.md`; also after two reworks of the same issue | `gate-spec-merge`: before editing, seal the delta off-repo. Reconcile independent observations both ways. Readiness does not authorize adoption. |
+| Accepting a code/config change or reconsidering conditional approval | `verify-change`: compare the same candidate to baseline and target. Demonstrate what would fail without the fix. Return new evidence to the original or equivalent reviewer. |
+| A reproducible regression, blind spot or bypass needs a mechanical guard | `build-regression-gate`: identify the real checking entry and an independent consumer. Wiring a gate needs separate approval; the test restrictions below still apply. |
+| Before implementation, commit, push, release or handoff | `curate-project-memory`: match [lessons](LESSONS.md) to the actual caller first. Keep the reason, evidence and gaps with the change; respect [review ownership](MEMORY.md#review-and-lessons). |
 
 ## Project identity
 

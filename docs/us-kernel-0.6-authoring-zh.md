@@ -4,7 +4,7 @@
 
 先准备普通 SoundDef，再把完整动作ID映射到该声音。声音引用只写真实 defName；US 在定义就绪后绑定最终资源对象与实际提供者，不要求作者填写或伪造 AudioId owner。
 
-本轮 1.7 基础兼容沿用相同的声音包声明、准确来源、准入与模式语义，因此作者不需要增加版本专用字段或恢复旧格式。候选仍以 net472／1.6 引用编译，并须配套同次固定 FL；1.7 API／IL 核对不代替包的实际声音验收，作者仍应按自己的准确域与合法机会复验。
+RimWorld 1.6 与 1.7 共用声音包声明、来源、准入和模式语义，不需要版本专用 XML 字段。US 的[两个目标](build-and-debug.md)各用自己的程序集和匹配的 FL 0.9.x 载体；实际声音按目标、准确域和合法机会分别确认。
 
 ```xml
 <Defs>
@@ -51,7 +51,9 @@ Pawn 包声明准确 Race；可选 `child` 是该 Race 下真实 canonical Xenot
 
 ## 编译与验证作者调用
 
-引用当前 `UniversalSqueaker.dll` 和匹配的 RimWorld1.6编译引用，不链接US源码或测试替身。将示例中的 `Register()`放在本模组定义初始化阶段，只调用一次；实际工作成功后才用实际worker通知。不要按声音名字、标签或显示文本猜合同。
+按游戏目标引用对应的 `UniversalSqueaker.dll` 和游戏编译引用，不链接 US 源码或测试替身。仓内[外部作者编译入口](../tools/UniversalSqueakerExternalAuthorTests/UniversalSqueakerExternalAuthorTests.csproj)使用 1.6.4871 引用，只覆盖 1.6。将示例中的 `Register()` 放在本模组定义初始化阶段，只调用一次；工作成功后用实际 worker 通知。
+
+`TryProcess(pawn, contract)` 传注册时的同一个对象；按 XML 声明通知时，用 `TryProcess(pawn, "example.worker/XmlFinished")` 传[声明中的完整 ID](examples/0.6/DeclaredNotification.xml)。同名新对象不能代替原对象，声音名也不能代替动作 ID。
 
 通知用`TryProcess`，返回true只表示输入处理，不代表已派发。Mod的`TryCommit…`返回true表示实际文件已提交，out diagnostic仍可报告随后发布失败；GameSettings的行替换与普通setter不承诺即时落盘。提交边界见[配置提交](openspec/specs/configuration-publication/spec.md)，帮助ref／译文key见[UI帮助](openspec/specs/ui-consumption/spec.md)，保留名字的理由见[实现映射](development/specification/implementation.md)。
 
