@@ -4,6 +4,7 @@ This is the action list for `0.6.x` with FL API `[0.9.0, 0.10.0)`. Use the assig
 
 ## Open work and acceptance
 
+- [ ] **Kernel lifetime on cancelled despawn** — the native adapter owner should keep the same session, deadlines and active sound when a later patch vetoes despawn. Confirm actual departure before cleanup; distinguish restored population membership from retained session state. See the [source finding and native acceptance conditions](docs/development/specification/open-issues.md#despawn-被取消时的会话寿命).
 - [x] **Hosted RW1.6 CI carrier pin** — `.github/workflows/ci.yml:29` (`FL_CARRIER_COMMIT`) updated to immutable public FL `0.9.x` commit `83e8b7a08570a93c4594d6909fa8f26faebe1caa` (carrying Wave 1 `UiFontCapabilitySnapshot` / `UiImmutableChoices` and `IUiTextMetricsSource`).
 - [ ] **Hosted RW1.6 CI** — obtain the actual GitHub run for the current pair under maintainer authorization. Check that its compiler receipt names the immutable FL0.9 input and that the existing complete verification and artifact steps ran. A local build or package cannot close this gate.
 - [ ] **Retained PackCards Host fixture** — keep the [known red preservation case](docs/build-and-debug.md#current-local-engineering-evidence-2026-11-14) visible. Its `pack-card-row-expand#us.sang` control is absent from the accepted page. Resolve the fixture's original interaction contract in a separately authorized slice; do not skip the lane or reinterpret it as passing.

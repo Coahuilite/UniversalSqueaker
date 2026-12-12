@@ -5,6 +5,7 @@ US 0.6.x 的行为权威从[现行规格](specification.md)进入。当前开发
 | 你的任务 | 入口 |
 | --- | --- |
 | 找当前能力、连接、adapter及产品默认 | [现行规格与组合图](specification.md) |
+| 排查通知已处理却无声、选包后未采用或持续音提前结束 | [Kernel 与 Core：从入口查到结算和释放](development/specification/implementation.md#kernel-与-core) · [选择现有检查](build-and-debug.md#select-the-checks-affected-by-a-local-change) |
 | 制作声音包、独立动作或一次通知 | [0.6作者指南](us-kernel-0.6-authoring-zh.md)、[完整示例](examples/0.6/) |
 | 升级旧计时字段／恢复选定来源域 | [升级说明](upgrade-0.6-zh.md) |
 | 查源码入口、来源／反例、SR差异与开放项 | [开发映射](development/specification/implementation.md)、[事实](development/specification/facts.md)、[SR](development/specification/sr-comparison.md)、[实现偏差](development/specification/open-issues.md) |

@@ -375,14 +375,25 @@ The list is an entry point, not proof that a candidate passed it. Reuse evidence
 
 ### Select the checks affected by a local change
 
-From this checkout's root, these existing entries exercise the production Core without a FerriteLib carrier:
+Start at the [Kernel/Core caller map](development/specification/implementation.md#kernel-与-core). From the repository root, choose the command that reaches the disputed result. These four entries all compile the full production `Core/**/*.cs` without a FerriteLib carrier. Only the first two run without platform doubles.
+
+| Gate in [verify-local](../scripts/verify-local.mjs) | Use it for | Where the evidence stops |
+| --- | --- | --- |
+| [1 · KernelTests](../tools/UniversalSqueakerKernelTests/Program.cs) · net472 | Selector behavior, byte-for-byte replay of the frozen routing corpus and determinism. Leave the corpus untouched. | Historical input keys do not define today's official action set. No game or session integration. |
+| [32 · RefactorCoreTests](../tools/UniversalSqueakerRefactorCoreTests/Program.cs) · net8.0 | Neutral decisions, synchronous re-entry, four receipts, domain changes, save owner and author examples. | The output is supplied by the caller. A neutral decision does not establish a native host. |
+| [33 · DomainAdapterTests](../tools/UniversalSqueakerDomainAdapterTests/Program.cs) · net8.0 | Actual `GameRuntimeView.ResolveContext` with supplied canonical identities, DLC state and exact Race/Xenotype inputs. | The fixture supplies the snapshot; it does not collect loaded Defs. |
+| [34 · AudioBindingTests](../tools/UniversalSqueakerAudioBindingTests/RefactorThroughTests.cs) · net472 | `--refactor-through`: ordinary Select, Eat and Attack, declared notifications, retained owner and sustained authorization after a config change. Check the mode banner. | Harmony runs against doubles. This path does not include the despawn patch, a VF1 disk-to-selector transaction or real audio. |
 
 ```powershell
 dotnet run --project tools/UniversalSqueakerKernelTests -c Release
 dotnet run --project tools/UniversalSqueakerRefactorCoreTests -c Release
+dotnet run --project tools/UniversalSqueakerDomainAdapterTests -c Release
+dotnet run --project tools/UniversalSqueakerAudioBindingTests -c Release -- --refactor-through
 ```
 
-The first checks selector contracts, the frozen routing corpus and determinism; the second checks the current response, configuration and authoring contracts. Run the entry relevant to the changed contract, and run both when both are affected. Neither checks native adapters or the game. For a changed adapter, carrier or package, also exercise its affected existing path; keep the complete `verify-local.mjs` entry for CI and release. A documentation-only edit does not by itself invalidate unchanged code evidence.
+For a persistence change, [Gate 35](../tools/UniversalSqueakerSettingsMigrationTests/ModSaveCallerTests.cs) follows the Mod's commit, write failure and publication repair with Scribe doubles; the temporary-fixture permission below applies. For public signatures, [Gate 37](../tools/UniversalSqueakerExternalAuthorTests/UniversalSqueakerExternalAuthorTests.csproj) compiles external examples against a selected US DLL and RW1.6 references. Neither covers RW1.7 runtime binding.
+
+For a changed adapter, carrier or package, also exercise its affected existing path; keep the complete `verify-local.mjs` entry for CI and release. A documentation-only edit does not by itself invalidate unchanged code evidence.
 
 ### One restore owner, one build per identical tool input
 
