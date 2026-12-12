@@ -53,6 +53,7 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
     private readonly Pawn pawn;
     private readonly DefinitionCatalog catalog;
     private readonly ResponseSession owner;
+    private bool released;
     private DecisionState state => owner.State;
     private UsResponsePolicy candidate;
     private readonly List<KeyValuePair<RandomPurpose, double>> draws = new();
@@ -219,14 +220,12 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
 
     private bool HasAvailableFact(string key) => SqueakerRuntime.ImplementationAvailable(key);
 
-    internal PawnResponseAdapter(Pawn pawn, DefinitionCatalog catalog, UsResponsePolicy candidate)
+    internal PawnResponseAdapter(Pawn pawn, DefinitionCatalog catalog, UsResponsePolicy candidate, ResponseSession owner)
     {
         this.pawn = pawn;
         this.catalog = catalog;
         this.candidate = candidate;
-        long now = Find.TickManager.TicksGame;
-        owner = new ResponseSession(SqueakerRuntime.SubjectKey(pawn), now, candidate.State, candidate.InitialSpread,
-            pawn.thingIDNumber, SqueakerRuntime.PhaseInputFor(pawn), candidate.UsesNativeRhythm ? Find.TickManager.TickRateMultiplier : 1);
+        this.owner = owner;
         decisionSchedule = state.Schedule;
     }
 
@@ -303,6 +302,7 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         UsIngestionObservation.Result? ingestionResult = null, string evidence = "", string? notificationFact = null,
         InteractionOpportunity? interaction = null, ActionPlan[]? candidates = null)
     {
+        if (released) return;
         if (eventKey != null)
         {
             string fact = EventFactFor(eventKey, notificationFact, ingestionResult != null);
@@ -311,7 +311,7 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
                 && candidates.Length == 0) return;
         }
         long now = Find.TickManager.TicksGame;
-        if (!state.PhaseInput.HasValue && SqueakerRuntime.PhaseInputFor(pawn) is StatePhaseInput phase)
+        if (!state.PhaseInput.HasValue && SqueakerRuntime.PhaseInputFor(pawn.thingIDNumber) is StatePhaseInput phase)
             state.BindPhaseInput(phase);
         if (eventKey == null && now < owner.State.NextStateTick) return;
         try
@@ -331,12 +331,14 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         var view = new RuntimeView(catalog, configuration, SqueakerRuntime.Audio);
         decisionAudioSnapshot = SqueakerRuntime.AudioSnapshot;
         var frame = Capture(configuration, eventKey, activeCommand, registeredAction, ingestionResult, notificationFact, interaction);
+        if (released) return; // An author callback can synchronously remove the subject.
         observedInteraction = interaction; observedEventFact = frame.EventFact; requestedAction = registeredAction ?? eventKey ?? "";
         observedRole = frame.SubjectRole; observedRace = frame.Domain.Target; observedChild = frame.Domain.Child;
         draws.Clear(); preparedSound = null; lastRequest = null;
         ObserveSlot();
         long previousSchedule = state.ScheduleRevision;
         LastOutcome = owner.Respond(view, frame, candidate, this, this, candidates);
+        if (released) return; // Do not publish a late result into a respawned subject's recording.
         lastObservation = now;
         HasEvaluation = true;
         ObservationSequence++;
@@ -374,6 +376,7 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
 
     public void Maintain(bool force = false)
     {
+        if (released) return;
         // Preserve the original unavailable-subject exit: it does not require settings adoption.
         if (!pawn.Spawned || pawn.Destroyed || pawn.MapHeld != Find.CurrentMap)
         { EndSustained("SubjectOrServiceUnavailable"); return; }
@@ -389,8 +392,10 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         bool reviewed = false;
         if (owner.ActiveAction != "" && (force || changed || owner.ReviewDue(Find.TickManager.TicksGame)))
         {
-            maintenanceResult = owner.Review(new RuntimeView(catalog, configuration, audio),
-                Capture(configuration, null, captureEvidence: false), candidate, force || changed);
+            var frame = Capture(configuration, null, captureEvidence: false);
+            if (released) return;
+            maintenanceResult = owner.Review(new RuntimeView(catalog, configuration, audio), frame, candidate, force || changed);
+            if (released) return;
             reviewedConfiguration = configuration;
             reviewedAudio = audio;
             reviewTick = Find.TickManager.TicksGame; reviewConfigurationId = configuration.Id; reviewAudioSnapshot = audioSnapshot;
@@ -409,6 +414,11 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         }
     }
     public void Stop() => EndSustained("SessionReleased");
+    internal void Release()
+    {
+        released = true;
+        Stop();
+    }
     private void EndSustained(string reason, BehaviorConfiguration? adopted = null)
     {
         bool changed = ObserveSlot();
@@ -500,7 +510,7 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
                 rejection = "MainThreadRequired";
                 return false;
             }
-            if (request.Subject != owner.Subject || request.Domain != pawn.def.defName
+            if (released || request.Subject != owner.Subject || request.Domain != pawn.def.defName
                 || request.Family != SubjectFamily.PawnRace || request.TargetNamespace != ""
                 || request.Audio.Domain != request.Domain || request.Audio.SourceDomain.IsNonPawn
                 || request.Audio.SourceDomain.Race.DefName != pawn.def.defName
@@ -576,6 +586,8 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
             {
                 var result = owner.StartPrepared(request, sound!.sustain, () =>
                 {
+                    // Ending a replaced slot can itself trigger despawn before the new call.
+                    if (released) return new SustainedStart(new PlaybackReceipt(PlaybackResult.Rejected, "SessionReleased"));
                     if (!sound.sustain)
                     {
                         sound!.PlayOneShot(info);
@@ -588,6 +600,8 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
                     }
                     return new SustainedStart(new PlaybackReceipt(PlaybackResult.Dispatched, "NativeSustainerEstablished"), new NativeSustainedHandle(native));
                 });
+                // A native start can re-enter release before returning the new handle to Core.
+                if (released && owner.ActiveAction != "") owner.Stop();
                 ReportEndFault();
                 return result;
             }
@@ -630,7 +644,11 @@ public static class SqueakerRuntime
     private static readonly Dictionary<int, PawnResponseAdapter> sessions = new();
     private static PendingLifecycleOp? pendingLifecycle;
     private static int pendingMainThreadDrainScheduled;
+#if US_SPLIT_KERNEL
+    internal static string SubjectKey(Pawn pawn) => SqueakerNotifications.SubjectKey(pawn);
+#else
     internal static string SubjectKey(Pawn pawn) => "Pawn/" + pawn.thingIDNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
+#endif
     internal static double CurrentSystemVolume => RuntimeSettingsOwner.Settings.CaptureBehaviorConfiguration().SystemVolume;
     private static DefinitionCatalog catalog = new(720, 216, fullDevCandidate: true);
     private static AudioInputBuilder audioInputs = new(catalog);
@@ -641,45 +659,42 @@ public static class SqueakerRuntime
     private static UsResponsePolicy? ordinaryPolicy;
     internal static UsResponsePolicy? CurrentPolicy => selectedPolicy?.RuntimePolicy ?? ordinaryPolicy;
     private static System.WeakReference<Game>? sessionGame;
-    private static Game? SessionGame => sessionGame != null && sessionGame.TryGetTarget(out var game) ? game : null;
+    private static bool InCurrentGame => sessionGame == null ? Current.Game == null
+        : sessionGame.TryGetTarget(out var game) && ReferenceEquals(Current.Game, game);
     private static bool worldReady;
-    internal static StatePhaseInput? PhaseInputFor(Pawn pawn)
-        => worldReady && ReferenceEquals(Current.Game, SessionGame) && pawn.thingIDNumber > 0 && Find.World?.info != null
-            ? new StatePhaseInput(Find.World.info.persistentRandomValue, pawn.thingIDNumber) : null;
-    internal static void WorldReady(Game game)
+    private static bool resetting;
+    private static Map? releasingMap;
+    internal static StatePhaseInput? PhaseInputFor(int stableId)
+        => worldReady && InCurrentGame && stableId > 0 && Find.World?.info != null
+            ? new StatePhaseInput(Find.World.info.persistentRandomValue, stableId) : null;
+
+    private static ResponseSession StartSession(string subject, int stableId, UsResponsePolicy policy)
+        => new(subject, Find.TickManager.TicksGame, policy.State, policy.InitialSpread, stableId,
+            PhaseInputFor(stableId), policy.UsesNativeRhythm ? Find.TickManager.TickRateMultiplier : 1);
+
+    internal static void WorldReady(Game game) => RequestLifecycle(game);
+    public static void ResetSession() => RequestLifecycle(null);
+
+    private static void RequestLifecycle(Game? readyGame)
     {
         // F-06: coalesce worker-thread WorldReady with ResetSession into one atomic immutable pending op
         // consumed once by whichever main-thread entry runs first (SessionFor or ExecuteWhenFinished).
         if (!UnityData.IsInMainThread)
         {
-            System.Threading.Interlocked.Exchange(ref pendingLifecycle, new PendingLifecycleOp(game));
-            SchedulePendingMainThreadLifecycle();
+            System.Threading.Interlocked.Exchange(ref pendingLifecycle, new PendingLifecycleOp(readyGame));
+            if (System.Threading.Interlocked.Exchange(ref pendingMainThreadDrainScheduled, 1) == 0)
+                LongEventHandler.ExecuteWhenFinished(ApplyPendingMainThreadLifecycle);
             return;
         }
         System.Threading.Interlocked.Exchange(ref pendingLifecycle, null);
-        ResetSessionOnMainThread();
-        sessionGame = new System.WeakReference<Game>(game);
-        worldReady = true;
-    }
-    private static void SchedulePendingMainThreadLifecycle()
-    {
-        if (System.Threading.Interlocked.Exchange(ref pendingMainThreadDrainScheduled, 1) == 0)
-        {
-            LongEventHandler.ExecuteWhenFinished(ApplyPendingMainThreadLifecycle);
-        }
+        ResetSessionOnMainThread(readyGame, readyGame != null);
     }
     private static void ApplyPendingMainThreadLifecycle()
     {
         if (!UnityData.IsInMainThread) return;
         System.Threading.Interlocked.Exchange(ref pendingMainThreadDrainScheduled, 0);
         var pending = System.Threading.Interlocked.Exchange(ref pendingLifecycle, null);
-        if (pending == null) return;
-        ResetSessionOnMainThread();
-        if (pending.ReadyGame != null)
-        {
-            sessionGame = new System.WeakReference<Game>(pending.ReadyGame);
-            worldReady = true;
-        }
+        if (pending != null) ResetSessionOnMainThread(pending.ReadyGame, pending.ReadyGame != null);
     }
     internal static bool DevelopmentActive => selectedPolicy != null;
     internal static bool AttackObservationActive => DevelopmentActive || ordinaryPolicy != null;
@@ -732,33 +747,27 @@ public static class SqueakerRuntime
         ordinaryPolicy = policy;
     }
 
-    private static PawnResponseAdapter? SessionFor(Pawn pawn)
+    private static PawnResponseAdapter? SessionFor(Pawn pawn) => FindSession(pawn, create: true);
+
+    // Read-only callers never drain lifecycle work or allocate an owner. The numeric key locates
+    // a slot, but an old native callback must not read, drive or release a different occupant.
+    private static PawnResponseAdapter? FindSession(Pawn pawn, bool create = false)
     {
-        ApplyPendingMainThreadLifecycle();
-        var runtimePolicy = CurrentPolicy;
-        if (!ReferenceEquals(Current.Game, SessionGame))
+        if (!UnityData.IsInMainThread || resetting) return null;
+        if (create) ApplyPendingMainThreadLifecycle();
+        if (!InCurrentGame)
         {
-            ResetSession();
-            var game = Current.Game;
-            sessionGame = game == null ? null : new System.WeakReference<Game>(game);
+            if (!create) return null;
+            ResetSessionOnMainThread(Current.Game, ready: false);
         }
-        if (runtimePolicy == null)
-        {
-            return null;
-        }
-        if (sessions.TryGetValue(pawn.thingIDNumber, out var session))
-        {
-            return session;
-        }
-        if (CompSqueaker.For(pawn) == null || !pawn.Spawned || pawn.Destroyed)
-        {
-            return null;
-        }
-        if (session == null)
-        {
-            session = new PawnResponseAdapter(pawn, catalog, runtimePolicy);
-            sessions.Add(pawn.thingIDNumber, session);
-        }
+        int id = pawn.thingIDNumber;
+        if (sessions.TryGetValue(id, out var session)) return session.Owns(pawn) ? session : null;
+        if (!create || CurrentPolicy is not { } policy || !pawn.Spawned || pawn.Destroyed
+            || releasingMap != null && ReferenceEquals(releasingMap, pawn.MapHeld)
+            || CompSqueaker.For(pawn) == null) return null;
+        var owner = StartSession(SubjectKey(pawn), id, policy);
+        session = new PawnResponseAdapter(pawn, catalog, policy, owner);
+        sessions.Add(id, session);
         return session;
     }
     // F-03/GAME-02: admission comes from fully validated pack declarations, not playable entries, so a
@@ -785,12 +794,11 @@ public static class SqueakerRuntime
         return !effective.Paused && invalid != "" ? new EffectiveBehavior(effective.Read(), true, invalid,
             effective.Origins.ToDictionary(x => x.Key, x => x.Value, StringComparer.Ordinal), effective.Dependencies) : effective;
     }
-    internal static string DiagnosticText(Pawn pawn) => sessions.TryGetValue(pawn.thingIDNumber, out var session)
-        ? session.DiagnosticText : PolicyStatus;
-    internal static SessionObservation? Observe(Pawn pawn) => sessions.TryGetValue(pawn.thingIDNumber, out var session) ? session.Observation : null;
+    internal static string DiagnosticText(Pawn pawn) => FindSession(pawn)?.DiagnosticText ?? PolicyStatus;
+    internal static SessionObservation? Observe(Pawn pawn) => FindSession(pawn)?.Observation;
     internal static SqueakResponseEvidence DiagnosticEvidence(Pawn pawn)
     {
-        if (sessions.TryGetValue(pawn.thingIDNumber, out var session)) return session.CaptureDiagnosticEvidence();
+        if (FindSession(pawn) is { } session) return session.CaptureDiagnosticEvidence();
         var evidence = new SqueakResponseEvidence("NoOwner");
         evidence.Add("subject", SubjectKey(pawn)); evidence.Add("policy", PolicyStatus);
         return evidence;
@@ -921,7 +929,7 @@ public static class SqueakerRuntime
 
     internal static SqueakDiagnosticLogResult LogResponse(Pawn pawn, bool exhausted, long suppressed = 0, double until = 0)
     {
-        if (sessions.TryGetValue(pawn.thingIDNumber, out var session))
+        if (FindSession(pawn) is { } session)
             return SqueakLog.TryKernelResponse(() => {
                 var data = session.CaptureResponseLog();
                 data.RateSuppressed = suppressed; data.RateWindowUntil = until;
@@ -948,24 +956,29 @@ public static class SqueakerRuntime
 
     internal static void ReleasePawn(Pawn pawn)
     {
-        if (!sessions.TryGetValue(pawn.thingIDNumber, out var session) || !session.Owns(pawn)) return;
+        if (FindSession(pawn) is not { } session) return;
         // Detach before Stop: a callback can re-enter this owner or respawn the same pawn.
         sessions.Remove(pawn.thingIDNumber);
-        session.Stop();
+        session.Release();
     }
     internal static void ReleaseMap(Map map)
     {
-        foreach (var pair in sessions.Where(x => x.Value.OnMap(map)).ToArray())
-        {
-            pair.Value.Stop();
-            sessions.Remove(pair.Key);
-        }
+        if (UnityData.IsInMainThread) ReleaseMapOnMainThread(map);
+        else LongEventHandler.ExecuteWhenFinished(() => ReleaseMapOnMainThread(map));
     }
-    public static bool IsControlled(Pawn pawn) => sessions.ContainsKey(pawn.thingIDNumber);
-    internal static void IngestionChanged(Pawn pawn)
+
+    private static void ReleaseMapOnMainThread(Map map)
     {
-        if (sessions.TryGetValue(pawn.thingIDNumber, out var session)) session.Maintain(true);
+        if (!UnityData.IsInMainThread) return;
+        var exiting = sessions.Where(x => x.Value.OnMap(map)).ToArray();
+        foreach (var pair in exiting) sessions.Remove(pair.Key);
+        var previous = releasingMap;
+        releasingMap = map;
+        try { foreach (var pair in exiting) pair.Value.Release(); }
+        finally { releasingMap = previous; }
     }
+    public static bool IsControlled(Pawn pawn) => FindSession(pawn) != null;
+    internal static void IngestionChanged(Pawn pawn) => FindSession(pawn)?.Maintain(true);
     internal static void IngestionResult(UsIngestionObservation.Result result)
     {
         // No consumer means no decision, owner allocation, random draw or settlement.
@@ -983,8 +996,7 @@ public static class SqueakerRuntime
 
         if (!pawn.Spawned || pawn.Destroyed)
         {
-            session.Stop();
-            sessions.Remove(pawn.thingIDNumber);
+            ReleasePawn(pawn);
             return true;
         }
 
@@ -1022,31 +1034,19 @@ public static class SqueakerRuntime
         return true;
     }
 
-    public static void ResetSession()
-    {
-        // F-06: never touch non-thread-safe dictionaries or Unity handles from a LongEvent worker thread;
-        // coalesce into one atomic immutable pending op consumed once on the main thread.
-        if (!UnityData.IsInMainThread)
-        {
-            System.Threading.Interlocked.Exchange(ref pendingLifecycle, new PendingLifecycleOp(null));
-            SchedulePendingMainThreadLifecycle();
-            return;
-        }
-        System.Threading.Interlocked.Exchange(ref pendingLifecycle, null);
-        ResetSessionOnMainThread();
-    }
-    private static void ResetSessionOnMainThread()
+    private static void ResetSessionOnMainThread(Game? game, bool ready)
     {
         var existing = sessions.Count == 0 ? Array.Empty<PawnResponseAdapter>() : sessions.Values.ToArray();
         sessions.Clear();
-        sessionGame = null;
-        worldReady = false;
+        sessionGame = game == null ? null : new System.WeakReference<Game>(game);
+        worldReady = ready;
         UsIngestionObservation.Reset();
         SqueakLog.ResetSession();
-        foreach (var session in existing)
-        {
-            session.Stop();
-        }
+        // Do not admit callbacks from the outgoing game to the incoming game during End.
+        if (existing.Length == 0) return;
+        resetting = true;
+        try { foreach (var session in existing) session.Release(); }
+        finally { resetting = false; }
     }
 }
 

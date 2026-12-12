@@ -164,6 +164,17 @@ public partial class CompSqueaker : ThingComp
         if (registeredMap != null && !ReferenceEquals(registeredMap, map))
             SqueakPeriodicPopulation.Unregister(this, registeredMap);
         registeredMap = null;
+        if (!UnityData.IsInMainThread)
+        {
+            LongEventHandler.ExecuteWhenFinished(ReleaseIfUnavailable);
+            return;
+        }
+        ReleaseIfUnavailable();
+    }
+
+    private void ReleaseIfUnavailable()
+    {
+        if (!UnityData.IsInMainThread || Pawn.Spawned && !Pawn.Destroyed) return;
         SqueakerRuntime.ReleasePawn(Pawn);
 #if !US_SPLIT_KERNEL
         SqueakDiagnosticsOverlay.NotifyTargetUnavailable(Pawn);
