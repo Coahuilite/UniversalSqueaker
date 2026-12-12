@@ -131,8 +131,7 @@ internal static class UsIngestionObservation
     internal static string Describe(Pawn recipient)
         => string.Join(";", processes.Values.Where(x => x.Recipient == recipient && x.Active)
             .Select(x => "actor=" + x.Driver.pawn.ThingID + ",ingester=" + recipient.ThingID + ",item=" + x.Item?.ThingID + ",phaseGeneration=" + x.Generation));
-    // F-06: detach stale feeder/recipient entries atomically in DeSpawn Prefix (zero side effects),
-    // and run recipient maintenance refresh only in Postfix after vanilla Pawn.DeSpawn succeeds.
+    // Confirmed departure only. Refresh remaining recipients, never a respawn of the exiting pawn.
     internal static List<Pawn>? DetachPawnExiting(Pawn? pawn)
     {
         if (pawn == null || processes.Count == 0) return null;
@@ -153,7 +152,7 @@ internal static class UsIngestionObservation
             if (processes.TryGetValue(entry.Key, out var current) && ReferenceEquals(current, entry.Value))
             {
                 processes.Remove(entry.Key);
-                recipients.Add(entry.Value.Recipient);
+                if (!ReferenceEquals(entry.Value.Recipient, pawn)) recipients.Add(entry.Value.Recipient);
             }
         }
         return recipients.Count == 0 ? null : recipients.ToList();

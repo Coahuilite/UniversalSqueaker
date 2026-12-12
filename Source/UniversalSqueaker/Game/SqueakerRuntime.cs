@@ -138,6 +138,7 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
     public DecisionOutcome LastOutcome { get; private set; }
     public DecisionState State => state;
     internal SessionObservation Observation => owner.Observe();
+    internal bool Owns(Pawn subject) => ReferenceEquals(pawn, subject);
     internal bool OnMap(Map map) => pawn.MapHeld == map;
 
     internal SqueakResponseEvidence CaptureDiagnosticEvidence()
@@ -947,11 +948,10 @@ public static class SqueakerRuntime
 
     internal static void ReleasePawn(Pawn pawn)
     {
-        if (sessions.TryGetValue(pawn.thingIDNumber, out var session))
-        {
-            session.Stop();
-        }
+        if (!sessions.TryGetValue(pawn.thingIDNumber, out var session) || !session.Owns(pawn)) return;
+        // Detach before Stop: a callback can re-enter this owner or respawn the same pawn.
         sessions.Remove(pawn.thingIDNumber);
+        session.Stop();
     }
     internal static void ReleaseMap(Map map)
     {

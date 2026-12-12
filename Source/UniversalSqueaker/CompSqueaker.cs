@@ -108,8 +108,7 @@ public partial class CompSqueaker : ThingComp
         base.PostSpawnSetup(respawningAfterLoad);
 #endif
         // Avoid resolver or population rebuild work here: batch spawning remains O(N).
-        registeredMap = Pawn.Spawned ? Pawn.MapHeld : null;
-        SqueakPeriodicPopulation.Register(this, registeredMap);
+        RegisterOnMap(Pawn.Spawned ? Pawn.MapHeld : null);
     }
 
 #if !US_SPLIT_KERNEL
@@ -149,28 +148,26 @@ public partial class CompSqueaker : ThingComp
     public override void PostDestroy(DestroyMode mode, Map previousMap)
 #endif
     {
-
-        SqueakerRuntime.ReleasePawn(Pawn);
-#if !US_SPLIT_KERNEL
-        SqueakDiagnosticsOverlay.NotifyTargetUnavailable(Pawn);
-#endif
-        SqueakPeriodicPopulation.Unregister(this, previousMap);
-        registeredMap = null;
 #if US_SPLIT_KERNEL
         runtimes.Remove(comp);
-#else
+#endif
+        NotifyPeriodicDespawn(previousMap);
+#if !US_SPLIT_KERNEL
         base.PostDestroy(mode, previousMap);
 #endif
     }
 
-    internal void NotifyPeriodicDespawn(Map map)
+    internal void NotifyPeriodicDespawn(Map? map)
     {
+        // End can synchronously spawn the same pawn. Never undo the new registration on return.
+        SqueakPeriodicPopulation.Unregister(this, map);
+        if (registeredMap != null && !ReferenceEquals(registeredMap, map))
+            SqueakPeriodicPopulation.Unregister(this, registeredMap);
+        registeredMap = null;
         SqueakerRuntime.ReleasePawn(Pawn);
 #if !US_SPLIT_KERNEL
         SqueakDiagnosticsOverlay.NotifyTargetUnavailable(Pawn);
 #endif
-        SqueakPeriodicPopulation.Unregister(this, map);
-        if (ReferenceEquals(registeredMap, map)) registeredMap = null;
     }
     /// <summary>主动命令保持玩家控制权来源门；选择事实与官方Pawn回应资格在各自明确合同处处理。</summary>
     private bool IdentityGateAllows(SqueakTriggerInvocation invocation)
@@ -179,8 +176,13 @@ public partial class CompSqueaker : ThingComp
     private void SynchronizePeriodicMembership()
     {
         Map? map = Pawn.Spawned ? Pawn.MapHeld : null;
-        if (ReferenceEquals(map, registeredMap)) return;
-        SqueakPeriodicPopulation.Unregister(this, registeredMap);
+        if (!ReferenceEquals(map, registeredMap)) RegisterOnMap(map);
+    }
+
+    private void RegisterOnMap(Map? map)
+    {
+        if (registeredMap != null && !ReferenceEquals(registeredMap, map))
+            SqueakPeriodicPopulation.Unregister(this, registeredMap);
         registeredMap = map;
         SqueakPeriodicPopulation.Register(this, registeredMap);
     }
