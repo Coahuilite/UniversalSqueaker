@@ -1,6 +1,28 @@
 # 继续开发 US 内核，从哪一版开始？
 
-修现行行为，从 `0.6.x` 的[生产调用链](implementation.md#kernel-与-core)开始。做[服务对象与嵌入版](../../openspec/changes/us06-unified-subject-and-embedded/design.md)，优先用拆分候选里已有的选举器。**眼下缺的是让没有独立版的模组也能启动服务，并让选举结果真正约束作者注册。**
+排查一次通知为什么没响，看[实际调用链](implementation.md#kernel-与-core)。接入[新的服务对象](../../openspec/changes/us06-unified-subject-and-embedded/design.md)，先分清实例和设置归属。做嵌入版，优先复用拆分候选已有的选举器。**眼下缺的是让没有独立版的模组也能启动服务，并让选举结果真正约束作者注册。**
+
+## 这次改了什么 · `e1ce3bb`
+
+**先保住正在接受服务的对象。** 另一个模组取消离图时，这只 Pawn 仍在场，US 就不该提前清掉它的冷却和持续音。[离图补丁](open-issues.md#despawn-被取消时的会话寿命)现在等游戏确认后再清理。同一局内，编号用来找会话，原生对象用来确认归属。作者看到的 `Pawn/<id>` 没变。
+
+**把重复工作从每次响应里拿掉。**
+
+- 定义发布时，按事实列出明确订阅它的动作。发生受伤事件时，直接找这些动作，不扫整张动作表。正在持续播放的动作也可以直接按键查。
+- [原生采样](../../../Source/UniversalSqueaker/Game/UsPawnFacts.cs)仍然现查能力和事实。固定的是名字：原循环每次为 14 个动作各拼接至少两次事实键，现在只在初始化时生成。每次采样少了至少 28 次字符串拼接，这是从代码数出的操作，不是耗时测量。
+- [响应会话](../../../Source/UniversalSqueaker/Core/Responses/ResponseSession.cs)读已发布的配置，不再为一个动作复制整份作者绑定。每个候选仍可解释，只有选到声音才组合调制参数。首次选音和持续复核共用目标域，实际供音来源另记。
+
+**这一步没有实现代码减半。** 对照 `9fe20e6`，Kernel 从 7,400 降到 7,368 行，Core 从 4,821 增到 4,898 行，合计从 12,221 增到 12,266 行。两次都按 RW1.6 Release 的 Core 与 Kernel 编译清单和条件符号，用 Roslyn 统计含有效语法的行，排除 UI、测试、生成文件、空行和纯注释。事件索引和保留旧调用的适配代码抵消了删减。下一步优先处理直接构造 `DecisionInput` 与会话采样之间重复表达的字段，别给每个字段再加一层转发。
+
+**两种接入还差哪一步？** 通用决策不再把已经校验过的配置域拆成 Pawn 和 NonPawn 再拼回去。但旧设置、作者通知和游戏输出仍各有原来的限制。下一位接入者要让一台具体的机器从报告完工走到发声和释放；不能只给它造一个合法的域键。WorldObject 也要有自己的原生事实和输出位置。
+
+### 本地验证到哪里
+
+| 入口 | 本次本地 Release 结果 | 边界 |
+| --- | --- | --- |
+| 纯 Core | Gate 1 冻结语料与重复生成均零差异；17、32 分别通过 932、134 项。net472 与 net10.0 的程序集只引用基础类库。 | 不证明新的 Thing 或 WorldObject 宿主已接入。 |
+| 游戏适配层 | Gate 33 通过 9 项。选择、摄入结果路由、原生事件、缺失目标、动态输出和 Gate 34 通知链均通过。 | 使用平台替身。离图补丁、游戏内播放和帧耗仍待实机核验。 |
+| [RW1.6 拆分包](../../build-and-debug.md#compile-against-the-dll-the-author-receives) | 用实际包内的 `01_UniversalSqueaker.Contracts.V06.dll` 编译外部作者。作者 DLL 只引用 `mscorlib`、`Assembly-CSharp` 和 `UniversalSqueaker.Contracts.V06`。Kernel 的引用表没有 FL。 | 本次未验证配套 FL 的旧单体、1.7 原生 Kernel 或多份 US 的实际绑定。 |
 
 ## 三个版本，三种证据
 
@@ -12,7 +34,7 @@
 
 **为什么不直接照搬早期方案？** 统一服务对象 v2.1 和嵌入模式 v3.1 确定了实例、配置和选举的分工。2026-12-04 批准的拆分方案保留既有作者入口，把 FL 依赖限于可选的完整界面，首版只信任指定的官方配对。这个决定解释了候选为什么这样改；[现行版](../../specification.md)的依赖和旧调用条件仍按原规格执行。
 
-下文文件名指 `9fe20e6`。`Core/` 和 `Game/` 在 `Source/UniversalSqueaker/` 下，各拆分项目在 `Source/` 下。本地有该版本时，可用 `git show 9fe20e6:Source/UniversalSqueaker.Bootstrap/UsLocatorEntry.cs` 对照，不用切换分支。
+下面沿 `9fe20e6` 的拆分结构定位。`Core/` 和 `Game/` 在 `Source/UniversalSqueaker/` 下，各拆分项目在 `Source/` 下。可用 `git show 9fe20e6:Source/UniversalSqueaker.Bootstrap/UsLocatorEntry.cs` 对照旧版，不用切换分支。
 
 ## 看一个对象，不要只看它的配置键
 
@@ -43,7 +65,7 @@
 
 ### 手头的证据，和下一次该看哪里
 
-本地对 `9fe20e6` 的 Release 产物核过引用表：net472 和 net10.0 的 Core 只引用基础类库；1.6 Kernel 不引用 FL；1.6 作者示例直接引用 `Contracts.V06` 可以编译，不引用 Core 或 Kernel。本次未编译 1.7 原生 Kernel。这些结果不覆盖游戏内的实际加载。
+在 `9fe20e6` 上，作者示例已经能直接引用编译目录里的 Contracts。上面这轮改用实际包内文件，核对作者最后引用的是哪个程序集。
 
 **先选对作者示例。** 在 `9fe20e6` 里，Gate 37 把单体交给了只认拆分契约的项目。反过来，把 `bb2b9f0` 的设置示例交给只有 Contracts 的作者项目，编译器找不到 `SqueakerMod` 和 `GameSettings`（`CS0246`）。[现在的入口](../../build-and-debug.md#compile-against-the-dll-the-author-receives)按指定 DLL 的程序集身份选择设置示例：两个完整验证脚本的 Gate 37 仍验证单体，拆分版另用包内 Contracts 直接编译。两条路径共用同一个通知示例。
 
