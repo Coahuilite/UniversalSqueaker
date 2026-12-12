@@ -13,12 +13,13 @@ US `bb2b9f0` 的[四个现有入口](../../build-and-debug.md#select-the-checks-
 
 ## DeSpawn 被取消时的会话寿命
 
-**优先处理：主体仍在场，却可能失去原会话。** 在 `bb2b9f0` 上，如果 US 的前置补丁已运行，而另一补丁随后取消 `Pawn.DeSpawn`，US 已经做了不可逆的清理。以下是源码推断；尚无该补丁顺序下的原生复现。
+**拆分候选已把清理推迟到确认离图之后，仍需实机对照。** 设想另一模组在 US 的前置补丁之后取消了 `Pawn.DeSpawn`。在 `bb2b9f0` 和 `9fe20e6`，摄食记录会保留，会话却已提前释放。下一次更新可以把这只 Pawn 重新计入人口，补不回原有的冷却、已经消费的交互或仍在播放的声音。这是源码判断。
 
-- [Prefix](../../../Source/UniversalSqueaker/Patches/Patch_Pawn_DeSpawn_PeriodicPopulation.cs#L10) 立即调用 [NotifyPeriodicDespawn](../../../Source/UniversalSqueaker/CompSqueaker.cs#L134)。它经 [ReleasePawn](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs#L913) 停持续音、移除会话，同时通知诊断目标失效并注销人口成员。
-- 同文件的 Postfix 检查 `__runOriginal` 与 `Spawned`，保护的是**摄食过程**。`CompTick` 可以重新登记仍在场的 Pawn，但 [SessionFor](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs#L720) 新建的会话没有旧动作截止、已消费的交互 root 或原持续槽。只检查人口恢复会漏掉这个差别。
+现在的顺序是：
 
-**建议修在原生生命周期适配层。** 前置只保留离图前的 Map 和组件引用；确认原调用执行且 Pawn 已离图，才在后置执行原清理。保留销毁、地图卸载和切换 Game 的独立释放入口。不要给 Core 增加会话重建、冷却补偿或第二套成员表。
+1. [离图补丁](../../../Source/UniversalSqueaker/Patches/Patch_Pawn_DeSpawn_PeriodicPopulation.cs)先记住 Game、原地图和组件。后置确认原方法执行、对象已不在场、仍是同一局游戏。喂食者即使没有组件，也要解除摄食关系。
+2. [NotifyPeriodicDespawn](../../../Source/UniversalSqueaker/CompSqueaker.cs)注销原地图成员。若必须等主线程再释放，先复查这只 Pawn 是否已经回来。
+3. [ReleasePawn](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs)核对当前游戏、编号和对象本身，先从会话表移除，再结束声音。结束回调即使让这只 Pawn 重新进场，也不会把新登记当作旧会话清掉。
 
 **为什么现有检查发现不了：** MSBuild 的 `Compile` 清单显示 [Gate 34](../../../tools/UniversalSqueakerAudioBindingTests/UniversalSqueakerAudioBindingTests.csproj) 包含 `SqueakerRuntime` 和 `CompSqueaker.EntryPoints`，却没有编译这份离图补丁或生产 `CompSqueaker.cs`。[替身](../../../tools/UniversalSqueakerAudioBindingTests/RuntimeDoubles.cs#L78) 的成员同步只增加计数，记录结果只保存请求。
 
