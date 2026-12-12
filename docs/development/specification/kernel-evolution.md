@@ -45,6 +45,6 @@
 
 本地对 `9fe20e6` 的 Release 产物核过引用表：net472 和 net10.0 的 Core 只引用基础类库；1.6 Kernel 不引用 FL；1.6 作者示例直接引用 `Contracts.V06` 可以编译，不引用 Core 或 Kernel。本次未编译 1.7 原生 Kernel。这些结果不覆盖游戏内的实际加载。
 
-**先纠正验证入口。** 该候选的外部作者项目已经要 `UniversalSqueaker.Contracts.V06.dll`，但 `scripts/verify-local.mjs:300` 与 `scripts/verify-local.ps1:459` 的 Gate 37 仍传旧单体。拆分版应使用同目标包里的 `01_UniversalSqueaker.Contracts.V06.dll`，保留现行版原入口。直接指定文件编译成功不能算 Gate 37 通过。
+**先选对作者示例。** 在 `9fe20e6` 里，Gate 37 把单体交给了只认拆分契约的项目。反过来，把 `bb2b9f0` 的设置示例交给只有 Contracts 的作者项目，编译器找不到 `SqueakerMod` 和 `GameSettings`（`CS0246`）。[现在的入口](../../build-and-debug.md#compile-against-the-dll-the-author-receives)按指定 DLL 的程序集身份选择设置示例：两个完整验证脚本的 Gate 37 仍验证单体，拆分版另用包内 Contracts 直接编译。两条路径共用同一个通知示例。
 
 **再让真实模组使用它。** 先看一个合作模组在没有独立版时能否找到服务，再引入第二个，交换加载顺序。分别核对 1.6 和 1.7 的实际程序集、作者回调、派发次数和设置归属。依赖独立版的旧声音包不能证明嵌入启动成功。完整的判据见[怎样确认真的只有一份 US](../../openspec/changes/us06-unified-subject-and-embedded/election.md#怎样确认真的只有一份-us)。

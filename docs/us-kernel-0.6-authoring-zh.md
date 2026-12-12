@@ -30,7 +30,7 @@ RimWorld 1.6 与 1.7 共用声音包声明、来源、准入和模式语义，�
 | 引用另一音频模组的普通SoundDef | 同一声明，[ReferencedAudio](examples/0.6/ReferencedAudio.xml)；保依赖与真实来源 |
 | 继承已有固定条件或增加独立根 | `UsActionDef`，[IdentitySelect](examples/0.6/IdentitySelect.xml)／[EatExtensions](examples/0.6/EatExtensions.xml) |
 | 一个明确自定义事件 | [一次C#声明](examples/0.6/DeclaredNotification.cs) 或 [UsNotificationDef](examples/0.6/DeclaredNotification.xml) |
-| 明确提交玩家稀疏行 | [CommittedOverride.cs](examples/0.6/CommittedOverride.cs)及[提交与处理语义](specification.md) |
+| 明确提交玩家稀疏行 | [现行单体](examples/0.6/monolith/CommittedOverride.cs) · [拆分候选](examples/0.6/CommittedOverride.cs) · [提交与处理语义](specification.md) |
 | 提供新事实／响应实现 | `IUsDefinitionProvider.Collect`，批次中的 `IUsFactSource`／`IUsResponseRule` |
 | 为准确域提供作者行为贡献 | `UsBehaviorSourceDef`，[BehaviorSource](examples/0.6/BehaviorSource.xml)，须显式绑定来源 |
 | 玩家手动导入稀疏调音值 | `UsBehaviorPresetDef`，[PlayerTemplate](examples/0.6/PlayerTemplate.xml)，不自动绑定作者来源 |
@@ -51,7 +51,11 @@ Pawn 包声明准确 Race；可选 `child` 是该 Race 下真实 canonical Xenot
 
 ## 编译与验证作者调用
 
-按游戏目标引用对应的 `UniversalSqueaker.dll` 和游戏编译引用，不链接 US 源码或测试替身。仓内[外部作者编译入口](../tools/UniversalSqueakerExternalAuthorTests/UniversalSqueakerExternalAuthorTests.csproj)使用 1.6.4871 引用，只覆盖 1.6。将示例中的 `Register()` 放在本模组定义初始化阶段，只调用一次；工作成功后用实际 worker 通知。
+先看你使用的包。**现行单体**引用同目标的 `UniversalSqueaker.dll`。**拆分候选**引用包里 `Assemblies/01_UniversalSqueaker.Contracts.V06.dll`，不用引用 Core 或 Kernel。两者都要加游戏编译引用，不链接 US 源码或测试替身。仓内[编译示例](build-and-debug.md#compile-against-the-dll-the-author-receives)使用 1.6.4871 引用，只覆盖 1.6。
+
+如果你的代码接收 `SqueakerMod` 或 `GameSettings`，单换引用会编译失败。拆分候选用 `SqueakerBehaviorOverrides`：普通修改看 `Queued`，要求当场写完看 `Committed`。内核不可用和请求被拒绝都不表示已经保存。这里能修改一行动作设置；单体的 `TryCommitBehaviorSource` 负责切换行为来源，拆分候选还没有对应的公开入口。
+
+将通知示例中的 `Register()` 放在本模组定义初始化阶段，只调用一次；工作成功后用实际 worker 通知。拆分候选的声明入口目前需要内核已绑定，实际通知还要等它就绪。
 
 `TryProcess(pawn, contract)` 传注册时的同一个对象；按 XML 声明通知时，用 `TryProcess(pawn, "example.worker/XmlFinished")` 传[声明中的完整 ID](examples/0.6/DeclaredNotification.xml)。同名新对象不能代替原对象，声音名也不能代替动作 ID。
 

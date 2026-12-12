@@ -20,11 +20,28 @@ references nor Harmony or FL are bundled. The [preflight guide](development/boot
 explains the difference between an offline observation, a packaged trusted pair and real binding.
 An unsealed direct build of Bootstrap cannot authorize a payload.
 
-The split DLL-only author build uses the staged `1.6/Assemblies/01_UniversalSqueaker.Contracts.V06.dll`
-as `UniversalSqueakerArtifactPath`. Native cold-start, output, window and storage acceptance
-remain separate from compilation or staging. Complete UiKit integration and mixed-carrier
-acceptance are not part of this candidate; the explicit FL arguments below retain the historical
-monolith engineering/release routes until their corresponding migration.
+### Compile against the DLL the author receives
+
+For the split RW1.6 package, use a fresh output directory and the **staged** contract, not Kernel or Core:
+
+```powershell
+node scripts/pack-dev.mjs --output-root dist/author-16
+$dll = (Resolve-Path 'dist/author-16/UniversalSqueaker/1.6/Assemblies/01_UniversalSqueaker.Contracts.V06.dll').Path
+dotnet build tools/UniversalSqueakerExternalAuthorTests -c Release "-p:UniversalSqueakerArtifactPath=$dll" -p:UsExpectedAuthorAssembly=UniversalSqueaker.Contracts.V06
+```
+
+The [author project](../tools/UniversalSqueakerExternalAuthorTests/UniversalSqueakerExternalAuthorTests.csproj)
+reads the supplied assembly's identity, not its filename. Pinning the expected name rejects a misrouted
+artifact. Both builds compile the [notification](examples/0.6/DeclaredNotification.cs); only the override caller differs.
+
+| Route | Assembly | Override example |
+| --- | --- | --- |
+| Split package, direct build above | `UniversalSqueaker.Contracts.V06` | [Queue or commit through the elected service](examples/0.6/CommittedOverride.cs) |
+| Monolith, Gate 37 of both full verifiers | `UniversalSqueaker` from Gate 8 | [Use the original Mod and settings objects](examples/0.6/monolith/CommittedOverride.cs) |
+
+These are two RW1.6 source builds, not a compatibility test for an already compiled author DLL.
+Native cold-start, output and persistence require the actual host. Use the FL inputs below only for
+the monolith route.
 
 ## Current0.6.x: separate native1.6 and1.7 inputs, one shared source
 
@@ -400,23 +417,30 @@ The list is an entry point, not proof that a candidate passed it. Reuse evidence
 
 ### Select the checks affected by a local change
 
-Start at the [Kernel/Core caller map](development/specification/implementation.md#kernel-与-core). From the repository root, choose the command that reaches the disputed result. These four entries all compile the full production `Core/**/*.cs` without a FerriteLib carrier. Only the first two run without platform doubles.
+Start at the [Kernel/Core caller map](development/specification/implementation.md#kernel-与-core).
+For a response change, start with **17 and 32**. Add 1 when routing changes, 33 for identity and
+34 for game wiring. All compile production `Core/**/*.cs` without FL; only 33 and 34 use platform doubles.
 
 | Gate in [verify-local](../scripts/verify-local.mjs) | Use it for | Where the evidence stops |
 | --- | --- | --- |
 | [1 · KernelTests](../tools/UniversalSqueakerKernelTests/Program.cs) · net472 | Selector behavior, byte-for-byte replay of the frozen routing corpus and determinism. Leave the corpus untouched. | Historical input keys do not define today's official action set. No game or session integration. |
+| [17 · OneShotTests](../tools/UniversalSqueakerOneShotTests/Program.cs) · net472 | Action eligibility, clock deadlines, author declarations, audio selection and output receipts. | An independent domain in the selector does not demonstrate native admission. |
 | [32 · RefactorCoreTests](../tools/UniversalSqueakerRefactorCoreTests/Program.cs) · net8.0 | Neutral decisions, synchronous re-entry, four receipts, domain changes, save owner and author examples. | The output is supplied by the caller. A neutral decision does not establish a native host. |
 | [33 · DomainAdapterTests](../tools/UniversalSqueakerDomainAdapterTests/Program.cs) · net8.0 | Actual `GameRuntimeView.ResolveContext` with supplied canonical identities, DLC state and exact Race/Xenotype inputs. | The fixture supplies the snapshot; it does not collect loaded Defs. |
 | [34 · AudioBindingTests](../tools/UniversalSqueakerAudioBindingTests/RefactorThroughTests.cs) · net472 | `--refactor-through`: ordinary Select, Eat and Attack, declared notifications, retained owner and sustained authorization after a config change. Check the mode banner. | Harmony runs against doubles. This path does not include the despawn patch, a VF1 disk-to-selector transaction or real audio. |
 
 ```powershell
 dotnet run --project tools/UniversalSqueakerKernelTests -c Release
+dotnet run --project tools/UniversalSqueakerOneShotTests -c Release
 dotnet run --project tools/UniversalSqueakerRefactorCoreTests -c Release
 dotnet run --project tools/UniversalSqueakerDomainAdapterTests -c Release
 dotnet run --project tools/UniversalSqueakerAudioBindingTests -c Release -- --refactor-through
 ```
 
-For a persistence change, [Gate 35](../tools/UniversalSqueakerSettingsMigrationTests/ModSaveCallerTests.cs) follows the Mod's commit, write failure and publication repair with Scribe doubles; the temporary-fixture permission below applies. For public signatures, [Gate 37](../tools/UniversalSqueakerExternalAuthorTests/UniversalSqueakerExternalAuthorTests.csproj) compiles external examples against a selected US DLL and RW1.6 references. Neither covers RW1.7 runtime binding.
+For a commit-only change, [Gate 35](../tools/UniversalSqueakerSettingsMigrationTests/ModSaveCallerTests.cs)
+already exercises the original Mod generation, write failure and publication repair. Choose 3 as well
+if settings migration or configuration folding changed. The temporary-fixture permission below applies.
+For public signatures, [match the external caller to the assembly](#compile-against-the-dll-the-author-receives).
 
 For a changed adapter, carrier or package, also exercise its affected existing path; keep the complete `verify-local.mjs` entry for CI and release. A documentation-only edit does not by itself invalidate unchanged code evidence.
 

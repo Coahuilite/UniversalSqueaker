@@ -1,11 +1,9 @@
 # 纯托管 Core 构建入口（RA-CORE）
 
 本入口把选举用的生产 Core 编成一枚独立纯托管程序集：`net472` 与 `net10.0` 各出一份 `0.6.0.0` Release，编译输入
-只有 BCL，不引用任何其它产物，也不进入默认游戏包。发行用同目标字节尚未冻结。
+只有 BCL，不引用任何其它产物。现行单体不单独装载它；拆分候选将它与 Kernel 配对放入包内。发行字节尚未冻结。
 
-面向作者的私用无头身份不属于本树，也没有可交付程序集；本文件只列选举 Core 一枚入口。今天可运行的作者路径是主 US
-产物加[随库示例](../examples/0.6/DeclaredNotification.cs)（`tools/UniversalSqueakerExternalAuthorTests`），以及
-直接编译 Core 全集的中立 harness。
+模组作者按[包的类型选择编译入口](../build-and-debug.md#compile-against-the-dll-the-author-receives)。下面的 Core 项目供内核开发者使用，不是给每个模组分发一份的私用 SDK。
 
 ## 入口
 
@@ -48,11 +46,10 @@ PDB 只作工程符号：`*.pdb` 被忽略、`dist/` 不被跟踪、封包入口
 
 ## 一枚产物的三条界
 
-`UniversalSqueaker.Core.dll` 由选举出的内核拥有，将来住在 `<target>/UsKernel/`：
+`UniversalSqueaker.Core.dll` 由选举出的内核拥有。拆分包将它放在 `<target>/UsKernel/`：
 
 1. **不得落进任何 `<load-folder>/Assemblies/`。** 游戏只自动装载该目录并据此建立类型宇宙；`UsKernel/` 留在其外，
-   才能既被显式加载又不进入 `GenTypes` 的重名歧义面。本入口的输出槽本身不在包路径内，`IsPackable` 为 false，封包
-   入口不认识这枚产物。
+   才能显式加载，避免 `GenTypes` 解析到同名类型。[打包脚本](../../scripts/pack-dev.mjs)从工程输出复制并校验实际交付文件。
 2. **不得与已绑定的同名产物抢身份。** RW1.7 的 CoreCLR 绑定器对已绑定的同名程序集比较 MVID，同名异 MVID 的第二枚
    以 `FileLoadException` 出局。任何要进同一进程的第二枚纯托管件都必须自带不同的 CLR 名——这是独立作者产物的前置
    事实，不是风格偏好。
@@ -73,6 +70,4 @@ PDB 只作工程符号：`*.pdb` 被忽略、`dist/` 不被跟踪、封包入口
 
 ## 接入游戏前
 
-Core 的输出与 [Bootstrap](bootstrap-preflight.md) 一致使用独立的 `dist/build/<slot>/Release/[RimWorld17/]`。现行
-主包仍是旧单体；不会从这些开发槽自动复制 DLL。按目标冻结、包内允许的程序集依赖和原生首次绑定应在接入正式封包时
-验收。
+Core 与 [Bootstrap](bootstrap-preflight.md) 各有独立的 `dist/build/<slot>/Release/[RimWorld17/]`。直接构建只生成开发文件；要核对包内身份，请走拆分打包入口。按目标冻结和原生首次绑定另行验收。

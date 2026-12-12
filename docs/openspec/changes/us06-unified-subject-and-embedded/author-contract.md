@@ -16,6 +16,12 @@
 
 `Truth`、`ResponseStage`、`ResponseContribution`、`ResponseContext`（含 `UniversalSqueaker.IngestionResultFact`）和 `ProviderBatch` 的具体类型身份会随作者侧公开程序集一起迁移。独立版今天的三个实际消费点是 `DefinitionCatalog.AddProvider`、同一目录的事实采集和 `ResponseModulation.Compose`。迁移当次由 Kernel 接收正式 Contracts 类型、适配到纯算法的值并从实例回调取回结果；Core 和 Contracts 不相互引用。不要仅因两个类型同名、来自同一个源文件就跨程序集强转。拟议的私用 Headless SDK 也不跨此边界传递对象。本分支没有该 SDK 的可交付程序集；独立的作者门面须以真实查询调用方验收。
 
-七个原生 Def、Comp/GameComponent 外壳、声明 DTO（含年龄和行为源解析）以及第三方通知/触发入口都属于**完整**发现期闭包。只有这些壳与实际作者示例在两游戏目标满足原生发现与真实调用，才按目标冻结 `00_Bootstrap` 和 `01_Contracts.V06`。不发行只有三个接口的中途合同。公开入口按[既有作者示例](../../../examples/0.6/DeclaredNotification.cs)工作：注册声明，触发时仍传实际 Pawn，而非配置域。
+游戏启动时还要能发现七个原生 Def、组件、声明类型和通知入口。等 1.6、1.7 分别完成原生发现和作者实际调用，再为各自目标冻结引导与契约程序集。通知沿用[原示例](../../../examples/0.6/DeclaredNotification.cs)：注册声明，触发时传实际 Pawn，而非配置域。
+
+## 设置调用要看引用的程序集
+
+上面的三个回调保留源级签名，不表示所有作者只要换 DLL 就能重编。[旧配置调用](../../../examples/0.6/monolith/CommittedOverride.cs)接收独立版的 Mod 和 GameSettings。[拆分示例](../../../examples/0.6/CommittedOverride.cs)则请求内核排队或提交一行动作设置。两者的[编译入口](../../../build-and-debug.md#compile-against-the-dll-the-author-receives)按实际程序集选示例。
+
+单体还能通过 `TryCommitBehaviorSource` 切换行为来源。拆分版有内部保存实现，还缺对等的作者入口。覆盖一行动作设置不能替代切换来源。
 
 原始实现：[提供器与事实采集](../../../../Source/UniversalSqueaker/Core/Definitions/DefinitionCatalog.cs) · [响应上下文与调用](../../../../Source/UniversalSqueaker/Core/Responses/ResponseModulation.cs) · [游戏实例键](../../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs)。
