@@ -32,7 +32,7 @@ public sealed class ResponseFrame
     public double TalkingChance = 1;
     public double StateWaitFactor = 1;
     public double TargetSpeedFactor = 1;
-    public FactSnapshot Facts = new(Array.Empty<KeyValuePair<string, Truth>>());
+    public FactSnapshot Facts = FactSnapshot.Empty;
     public IReadOnlyDictionary<string, double> NumericFacts = new Dictionary<string, double>();
     public ISet<string> AvailableFacts = new HashSet<string>(StringComparer.Ordinal);
     public AgeBucket Age = AgeBucket.Adult;

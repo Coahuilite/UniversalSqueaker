@@ -147,9 +147,9 @@ public sealed class AudioInputBuilder
                     throw new ArgumentException("Invalid entry participation identity");
                 }
                 batch.Add(new AudioCandidate(key + "/" + entry.Key, sounds.FirstOrDefault() ?? "", entry.Action, target.Target,
-                    entry.Weight, entry.Volume ?? 1, target.Family == "Pawn" ? SubjectFamily.PawnRace : SubjectFamily.NonPawn, target.Namespace, pitch: entry.Pitch, participation: participation,
+                    entry.Weight, entry.Volume ?? 1, target.Identity.ResponseFamily, target.Namespace, pitch: entry.Pitch, participation: participation,
                     packKey: resolvedSelectionKey, packWeight: declaration.Weight, childDomain: target.Child,
-                    sounds: sounds, age: entry.Age, egg: entry.Egg));
+                    sourceDomain: target.Identity, sounds: sounds, age: entry.Age, egg: entry.Egg));
             }
             foreach (var fallback in declaration.Fallbacks)
             {
@@ -157,7 +157,7 @@ public sealed class AudioInputBuilder
                 string? bound = bindSound(fallback.Value);
                 if (bound == null) { AddIssue(key + ":Unbound fallback " + fallback.Value, diagnosticOwner, "UnboundFallback", key, fallback.Value, definitions.KnownAction(fallback.Key)); continue; }
                 batch.Add(new AudioCandidate(key + "/fallback/" + fallback.Key, bound, fallback.Key, target.Target, 1,
-                    family: target.Family == "Pawn" ? SubjectFamily.PawnRace : SubjectFamily.NonPawn, targetNamespace: target.Namespace,
+                    family: target.Identity.ResponseFamily, targetNamespace: target.Namespace, sourceDomain: target.Identity,
                     packKey: resolvedSelectionKey, packWeight: declaration.Weight, childDomain: target.Child, fallback: true));
             }
 

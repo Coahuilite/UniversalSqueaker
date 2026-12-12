@@ -137,11 +137,20 @@ public sealed class BehaviorConfiguration
     public EffectiveBehavior Resolve(BehaviorDomain domain, string action, BehaviorValues defaults, BehaviorSourceDirectory directory,
         Func<string, bool> implementationAvailable, IEnumerable<string>? fixedFacts = null)
         => ResolveCore(domain, domain.Family, domain.Namespace, action, defaults, directory, implementationAvailable, fixedFacts);
+
+    // The policy creates a fresh set of defaults for this fold only. Public callers instead
+    // retain ownership of their defaults and can still edit them after resolution.
+    internal EffectiveBehavior ResolveAction(BehaviorDomain domain, Responses.ActionPlan action, UsResponsePolicy policy,
+        BehaviorSourceDirectory directory, Func<string, bool> implementationAvailable)
+        => ResolveCore(domain, domain.Family, domain.Namespace, action.Key, policy.Defaults(action, domain.Family),
+            directory, implementationAvailable, action.RequiredFacts, ownsDefaults: true);
+
     public EffectiveBehavior ResolveProfile(string family, string targetNamespace, string action, BehaviorValues defaults, BehaviorSourceDirectory directory,
         Func<string, bool> implementationAvailable, IEnumerable<string>? fixedFacts = null)
         => ResolveCore(null, family, targetNamespace, action, defaults, directory, implementationAvailable, fixedFacts);
     private EffectiveBehavior ResolveCore(BehaviorDomain? domain, string family, string targetNamespace, string action,
-        BehaviorValues defaults, BehaviorSourceDirectory directory, Func<string, bool> implementationAvailable, IEnumerable<string>? fixedFacts)
+        BehaviorValues defaults, BehaviorSourceDirectory directory, Func<string, bool> implementationAvailable, IEnumerable<string>? fixedFacts,
+        bool ownsDefaults = false)
     {
         var origins = new Dictionary<string, string>(StringComparer.Ordinal);
         var dependencies = new HashSet<string>(StringComparer.Ordinal);
@@ -170,10 +179,10 @@ public sealed class BehaviorConfiguration
                         origins[key] = layers[int.Parse(origins[key].Substring(7), System.Globalization.CultureInfo.InvariantCulture)].Origin;
             }
             // Fill absent fields only after every sparse contribution has been folded.
-            var completed = defaults.Copy();
+            var completed = ownsDefaults ? defaults : defaults.Copy();
+            foreach (string key in defaults.PresentKeys()) if (!origins.ContainsKey(key)) origins[key] = "package:" + action;
             if (result != null) completed.Overlay(result);
             result = completed;
-            foreach (string key in defaults.PresentKeys()) if (!origins.ContainsKey(key)) origins[key] = "package:" + action;
             if (result.UnsupportedTiming != "") throw new ArgumentException(result.UnsupportedTiming);
             if (!result.Valid || !result.ApplicableTo(family)) throw new ArgumentException("InvalidEffectiveBehavior");
             if (result.Phase == EatPhase.Execution) dependencies.Add(EatPolicy.Execution);

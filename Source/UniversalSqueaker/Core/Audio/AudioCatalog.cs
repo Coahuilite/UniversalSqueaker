@@ -53,10 +53,9 @@ public sealed class AudioCatalog
         if (chosen.IsNone) return null;
         var entry = chosen.SelectedVariant?.Entry;
         return new AudioCandidate(entry?.EntryKey ?? chosen.SelectedEntryKey!, chosen.SoundKey!, context.ActionKey,
-            context.Domain.IsNonPawn ? context.Domain.ObjectTarget! : context.Domain.Race.DefName,
+            context.Domain.ResponseTarget,
             entry?.Weight ?? chosen.SelectedVariant?.Weight ?? 1, entry?.Volume ?? 1,
-            context.Domain.IsNonPawn ? SubjectFamily.NonPawn : SubjectFamily.PawnRace,
-            context.Domain.IsNonPawn ? context.Domain.ObjectNamespace! : "", entry?.Pitch ?? 1,
+            context.Domain.ResponseFamily, context.Domain.ObjectNamespace ?? "", entry?.Pitch ?? 1,
             entry?.Participation, entry?.PackKey ?? chosen.PoolStableKey ?? "", entry?.PackWeight ?? 1,
             context.Domain.Xenotype?.DefName ?? "", chosen.SelectedContext!.Value.Domain, chosen.Tier);
     }

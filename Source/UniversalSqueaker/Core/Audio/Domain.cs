@@ -116,6 +116,17 @@ public readonly struct AudioDomain : IEquatable<AudioDomain>
 
     public bool IsRaceOnly => Family == AudioDomainFamily.Pawn && Xenotype == null;
 
+#if !US_DISCOVERY_CONTRACT
+    // Compatibility projection for request fields and the historical tier labels. A supplied
+    // sound's SourceDomain is independent of the exact subject these fields describe.
+    internal Responses.SubjectFamily ResponseFamily => IsNonPawn ? Responses.SubjectFamily.NonPawn : Responses.SubjectFamily.PawnRace;
+    internal ChainTier RootPackTier => IsNonPawn ? ChainTier.ObjectPack : ChainTier.RacePack;
+    internal string ResponseTarget => ObjectTarget ?? Race.DefName;
+    internal bool MatchesResponse(Responses.SubjectFamily family, string targetNamespace, string target, string child)
+        => ResponseFamily == family && (ObjectNamespace ?? "") == targetNamespace && ResponseTarget == target
+            && (Xenotype?.DefName ?? "") == child;
+#endif
+
     public bool Equals(AudioDomain other)
         => Family == other.Family && Race.Equals(other.Race) && Xenotype.Equals(other.Xenotype)
             && ObjectNamespace == other.ObjectNamespace && ObjectTarget == other.ObjectTarget;

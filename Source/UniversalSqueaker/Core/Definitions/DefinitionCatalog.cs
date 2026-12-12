@@ -355,6 +355,10 @@ public sealed class DefinitionCatalog
         ["us.core/Mood"] = new MoodResponse()
     };
     public IUsResponseRule[] Responses => responses.Values.ToArray();
+    // Published keys and stages are captured at registration. An editable catalog still needs
+    // one detached snapshot before any random, sound-gate or dispatch callback can re-enter.
+    internal IReadOnlyDictionary<string, IUsResponseRule> CaptureResponses() => published
+        ? responses : new Dictionary<string, IUsResponseRule>(responses, StringComparer.Ordinal);
     public readonly List<string> Issues = new();
     internal readonly List<AuthoringIssue> IssueRecords = new();
     internal void AddIssue(string message, string target, string reason, string? source = null, string? detail = null, string? action = null, string? claim = null)
@@ -592,7 +596,7 @@ public sealed class DefinitionCatalog
             }
         }
 
-        return new FactSnapshot(snapshot, diagnostics, ingestion);
+        return new FactSnapshot(ingestion, snapshot, diagnostics.Count == 0 ? null : diagnostics);
     }
 
     private sealed class RegisteredFact

@@ -82,15 +82,21 @@ public readonly struct FactDiagnostic
 
 public sealed class FactSnapshot
 {
+    internal static readonly FactSnapshot Empty = new(Array.Empty<KeyValuePair<string, Truth>>());
     public readonly IngestionResultFact? Ingestion;
     private readonly Dictionary<string, Truth> facts;
-    private readonly Dictionary<string, FactDiagnostic> diagnostics;
+    private readonly Dictionary<string, FactDiagnostic>? diagnostics;
     public FactSnapshot(IEnumerable<KeyValuePair<string, Truth>> values, IEnumerable<FactDiagnostic>? diagnostics = null, IngestionResultFact? ingestion = null)
+        : this(ingestion, values.ToDictionary(x => x.Key, x => x.Value, StringComparer.Ordinal), diagnostics) { }
+
+    // Capture has already detached built-ins before sampling providers. Take that private copy.
+    internal FactSnapshot(IngestionResultFact? ingestion, Dictionary<string, Truth> ownedFacts, IEnumerable<FactDiagnostic>? diagnostics)
     {
         Ingestion = ingestion;
-        facts = values.ToDictionary(x => x.Key, x => x.Value, StringComparer.Ordinal);
+        facts = ownedFacts;
+        if (diagnostics == null) return;
         // Multiple missing seams can explain the same fact, even when some seams remain available.
-        this.diagnostics = (diagnostics ?? Array.Empty<FactDiagnostic>())
+        this.diagnostics = diagnostics
             .GroupBy(x => x.Key, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Count() == 1
                 ? group.First()
@@ -102,7 +108,7 @@ public sealed class FactSnapshot
     public Truth Read(string key) => facts.TryGetValue(key, out var value) ? value : Truth.Unknown;
     public FactDiagnostic ExplainUnknown(string key)
     {
-        if (diagnostics.TryGetValue(key, out var diagnostic))
+        if (diagnostics != null && diagnostics.TryGetValue(key, out var diagnostic))
         {
             return diagnostic;
         }
@@ -227,6 +233,22 @@ public sealed class ActionPlan
     public readonly bool Sustained;
     public readonly string? SubjectRole;
     public readonly BehaviorScope Scope;
+    // Runtime-only fold. A source rejection still allows the next candidate to compete;
+    // a selected but blocked action consumes this opportunity.
+    internal readonly string? BlockReason, SourceRejection;
+    internal readonly BehaviorValues? ResponseValues;
+    internal ActionPlan(ActionPlan action, BehaviorValues behavior, UsResponsePolicy policy, bool stateOpportunity,
+        string? blockReason, string? sourceRejection)
+        : this(action.Key, action.Priority, BehaviorContract.EffectiveCondition(action, behavior),
+            behavior.SimulationIntervalTicks ?? action.Interval, policy.ChecksShared(action), action.WriteShared,
+            stateOpportunity ? action.Chance : action.Chance * policy.EventProbability, action.BaseAction,
+            behavior.TalkingEnabled != true, behavior.Volume ?? 1, behavior.Pitch ?? 1, action.Sustained,
+            action.RequiresVocal, action.SubjectRole, action.Scope, blockReason == null ? behavior.InteractionIntervalSeconds ?? 0 : 0)
+    {
+        BlockReason = blockReason;
+        SourceRejection = sourceRejection;
+        ResponseValues = behavior;
+    }
     public ActionPlan(string key, int priority, Condition condition, long interval, bool checkShared = true, bool writeShared = true, double chance = 1, string? baseAction = null,
         bool skipTalking = true, double volume = 1, double pitch = 1, bool sustained = false, bool requiresVocal = false, string? subjectRole = null,
         BehaviorScope scope = BehaviorScope.AnyOccurrence, double interactionIntervalSeconds = 0)
@@ -478,10 +500,9 @@ public sealed class DecisionInput
     public bool Eligible = true;
     public ISet<string> BlockedActions = new HashSet<string>(StringComparer.Ordinal);
     public IDictionary<string, string> BlockedActionReasons = new Dictionary<string, string>(StringComparer.Ordinal);
-    internal IReadOnlyDictionary<string, string>? CandidateSourceRejections;
     public bool HasVocalOrgans = true;
     public double TalkingChance = 1;
-    public FactSnapshot Facts = new(Array.Empty<KeyValuePair<string, Truth>>());
+    public FactSnapshot Facts = FactSnapshot.Empty;
     public ActionPlan[] Actions = Array.Empty<ActionPlan>();
     public Kernel.AudioCatalog AudioCatalog = Kernel.AudioCatalog.Empty;
     public Func<Kernel.AudioDomain, string, bool>? SelectedPacks;
@@ -491,9 +512,59 @@ public sealed class DecisionInput
     public double Activity = 1;
     public double StateWaitFactor = 1;
     public double TargetSpeedFactor = 1;
-    public ModulationPlan Modulation = new();
+    public ModulationPlan Modulation;
     public IReadOnlyDictionary<string, ModulationPlan> ActionModulation = new Dictionary<string, ModulationPlan>();
     public string ActiveSustainedKey = "";
+
+    public DecisionInput() => Modulation = new();
+
+    private readonly BehaviorDomain? capturedDomain;
+    internal readonly IReadOnlyDictionary<string, IUsResponseRule>? RegisteredResponses;
+
+    internal DecisionInput(string subject, BehaviorDomain domain, FactSnapshot facts, Authoring.DefinitionCatalog catalog,
+        IReadOnlyDictionary<string, double> numericFacts, ActionPlan[] plans)
+    {
+        capturedDomain = domain;
+        Subject = subject;
+        var identity = domain.Subject;
+        Domain = identity.Target;
+        ChildDomain = identity.SubTarget ?? "";
+        Facts = facts;
+        Actions = plans;
+        if (plans.Length != 0) RegisteredResponses = catalog.CaptureResponses();
+        // Enumerate external data before any reservation, random or output. Only the winner
+        // needs a combined response context, and callbacks cannot change its sampled values.
+        var context = new ResponseContext(subject, null, plans.Length == 0
+            ? Array.Empty<KeyValuePair<string, double>>() : numericFacts, facts.Ingestion);
+        Modulation = new ModulationPlan(context, Array.Empty<IUsResponseRule>(), new Dictionary<string, bool>());
+    }
+
+    internal IEnumerable<ActionPlan> Candidates() => capturedDomain != null ? Actions
+        : Actions.OrderByDescending(x => x.Priority).ThenBy(x => x.Key, StringComparer.Ordinal)
+            .Where(x => StateOpportunity || x.RequiresFact(EventFact));
+
+    // Only a direct caller supplies loose identity axes. Invalid input and a valid identity
+    // without a representable audio key have distinct outcomes and consume different gates.
+    internal bool ValidDomain()
+    {
+        if (capturedDomain != null) return true;
+        if (string.IsNullOrWhiteSpace(Domain)) return false;
+        if (AudioContext.HasValue)
+            return AudioContext.Value.Domain.MatchesResponse(Family, TargetNamespace, Domain, ChildDomain);
+        return Family == SubjectFamily.PawnRace && TargetNamespace == ""
+            || Family == SubjectFamily.NonPawn && !string.IsNullOrWhiteSpace(TargetNamespace) && ChildDomain == "";
+    }
+
+    internal bool TryAudioDomain(out Kernel.AudioDomain domain)
+    {
+        if (capturedDomain != null) { domain = capturedDomain.Identity; return true; }
+        switch (Family)
+        {
+            case SubjectFamily.NonPawn: return Kernel.AudioDomains.TryFromObjectForm(TargetNamespace, Domain, out domain);
+            case SubjectFamily.PawnRace: return Kernel.AudioDomains.TryFromRaceKeys(Domain, ChildDomain, out domain);
+            default: domain = default; return false;
+        }
+    }
 }
 
 public readonly struct DecisionOutcome
@@ -515,10 +586,6 @@ public readonly struct DecisionOutcome
 public sealed class ResponseDecision
 {
     public DecisionOutcome Run(DecisionState state, StatePolicy policy, DecisionInput input, IResponseRandom random, IResponseOutput backend)
-        => Run(state, policy, input, random, backend, catalogCandidates: false);
-
-    internal DecisionOutcome Run(DecisionState state, StatePolicy policy, DecisionInput input, IResponseRandom random, IResponseOutput backend,
-        bool catalogCandidates)
     {
         state.LastGate = "";
         if (input.StateOpportunity && input.Tick < state.NextStateTick)
@@ -527,12 +594,8 @@ public sealed class ResponseDecision
         }
 
         if (string.IsNullOrWhiteSpace(input.Subject)
-            || string.IsNullOrWhiteSpace(input.Domain)
-            || !Enum.IsDefined(typeof(SubjectFamily), input.Family)
             || string.IsNullOrWhiteSpace(input.SubjectRole)
-            || (input.Family == SubjectFamily.PawnRace && input.TargetNamespace != "")
-            || (input.Family == SubjectFamily.NonPawn && (string.IsNullOrWhiteSpace(input.TargetNamespace) || input.ChildDomain != ""))
-            || (input.AudioContext.HasValue && !MatchesSubject(input, input.AudioContext.Value.Domain)))
+            || !input.ValidDomain())
         {
             return Stop(state, policy, input, "", "InvalidIdentity");
         }
@@ -564,15 +627,15 @@ public sealed class ResponseDecision
             return Stop(state, policy, input, "", "TickOccupied");
         }
 
-        ActionPlan? action = ChooseAction(input, catalogCandidates, out string rejectedAction, out string selectionReason, out var diagnostics);
+        ActionPlan? action = ChooseAction(input, out string rejectedAction, out string selectionReason, out var diagnostics);
         if (action == null)
         {
             return Stop(state, policy, input, rejectedAction, selectionReason, diagnostics);
         }
-        if (input.BlockedActions.Contains(action.Key))
+        if (action.BlockReason != null || input.BlockedActions.Contains(action.Key))
         {
             if (!interaction) state.AttemptTick = input.Tick;
-            string reason = input.BlockedActionReasons.TryGetValue(action.Key, out var detail) ? detail : "ActionOrScopeRejected";
+            string reason = action.BlockReason ?? (input.BlockedActionReasons.TryGetValue(action.Key, out var detail) ? detail : "ActionOrScopeRejected");
             return Stop(state, policy, input, action.Key, reason, diagnostics);
         }
         if (action.RequiresVocal && !input.HasVocalOrgans)
@@ -621,8 +684,11 @@ public sealed class ResponseDecision
                 return Stop(state, policy, input, action.Key, "NoBoundAudio", diagnostics);
             }
 
-            var modulation = input.ActionModulation.TryGetValue(action.Key, out var configured) ? configured : input.Modulation;
-            var local = ResponseModulation.Compose(audio.Pitch * action.Pitch, audio.Volume * action.Volume, modulation, audio.Participation, random);
+            var modulation = action.ResponseValues != null
+                ? ResponseModulation.Resolve(input.Subject, action.ResponseValues, input.Modulation.Context.Values, input.Modulation.Rules, input.Facts.Ingestion)
+                : input.ActionModulation.TryGetValue(action.Key, out var configured) ? configured : input.Modulation;
+            var local = ResponseModulation.ComposeCore(audio.Pitch * action.Pitch, audio.Volume * action.Volume, modulation,
+                audio.Participation, random, input.RegisteredResponses);
             if (!local.Valid)
                 return Stop(state, policy, input, action.Key, local.Reason, diagnostics);
             audio = new AudioCandidate(audio.EntryKey, audio.AudioId, audio.Action, audio.Domain, audio.Weight,
@@ -665,7 +731,7 @@ public sealed class ResponseDecision
             && !double.IsNaN(waitFactor) && !double.IsInfinity(waitFactor) && waitFactor > 0
             && (!state.PhaseActive(policy) || !double.IsNaN(targetSpeedFactor) && !double.IsInfinity(targetSpeedFactor));
 
-    private static ActionPlan? ChooseAction(DecisionInput input, bool catalogCandidates, out string rejectedAction, out string reason,
+    private static ActionPlan? ChooseAction(DecisionInput input, out string rejectedAction, out string reason,
         out IReadOnlyList<FactDiagnostic> diagnostics)
     {
         rejectedAction = "";
@@ -673,9 +739,8 @@ public sealed class ResponseDecision
         reason = "NoTrueAction";
         var failures = new List<FactDiagnostic>();
         diagnostics = failures.AsReadOnly();
-        foreach (var action in input.Actions.OrderByDescending(x => x.Priority).ThenBy(x => x.Key, StringComparer.Ordinal))
+        foreach (var action in input.Candidates())
         {
-            if (!catalogCandidates && !input.StateOpportunity && !action.RequiresFact(input.EventFact)) continue;
             Truth result;
             try
             {
@@ -690,7 +755,8 @@ public sealed class ResponseDecision
 
             if (result == Truth.True)
             {
-                if (input.CandidateSourceRejections == null || !input.CandidateSourceRejections.TryGetValue(action.Key, out var rejected))
+                var rejected = action.SourceRejection;
+                if (rejected == null)
                     return action;
                 if (sourceRejection == null)
                 {
@@ -723,41 +789,13 @@ public sealed class ResponseDecision
 
     private static AudioCandidate? Select(DecisionInput input, ActionPlan plan, IResponseRandom random)
     {
-        // This is a production call point that NEEDS the legacy AudioDomain: the context below and
-        // input.SelectedPacks (the Func<AudioDomain,string,bool> callback) speak the old key. It now
-        // takes the key through the non-throwing form, so a subject shape the old vocabulary cannot
-        // hold (blank or untrimmed object namespace/target, a missing race axis, or a subject family
-        // added later with no legacy form) leaves through the existing "NoBoundAudio" rejection
-        // instead of escaping the old constructor as an UnhandledDispatchFault settlement. Every
-        // representable domain keeps the identical key, tier order, roll consumption and callbacks.
-        if (!TryLegacyDomain(input, out Kernel.AudioDomain domain)) return null;
+        if (!input.TryAudioDomain(out var domain)) return null;
         var captured = input.AudioContext;
         var context = new Kernel.SelectionContext(domain, plan.Key,
             captured?.Age ?? Kernel.AgeBucket.Adult, captured?.Production ?? true, captured?.AllowEggs ?? false);
         return input.AudioCatalog.Select(context, input.SourceMode, input.SoundGate ?? new BoundAudioGate(),
             new SelectionRandom(random), input.SelectedPacks);
     }
-
-    /// <summary>ONE non-throwing legacy key for the axes this decision carries, built by the same
-    /// predicates as the historical constructor and the unified bridge probe
-    /// (<see cref="Kernel.SubjectDomain.TryToAudioDomain"/>). An unknown or later-added subject family is
-    /// declined, never folded into the race/xenotype pair.</summary>
-    private static bool TryLegacyDomain(DecisionInput input, out Kernel.AudioDomain domain)
-    {
-        switch (input.Family)
-        {
-            case SubjectFamily.NonPawn:
-                return Kernel.AudioDomains.TryFromObjectForm(input.TargetNamespace, input.Domain, out domain);
-            case SubjectFamily.PawnRace:
-                return Kernel.AudioDomains.TryFromRaceKeys(input.Domain, input.ChildDomain, out domain);
-            default:
-                domain = default;
-                return false;
-        }
-    }
-    private static bool MatchesSubject(DecisionInput input, Kernel.AudioDomain domain) => input.Family == SubjectFamily.NonPawn
-        ? domain.IsNonPawn && domain.ObjectNamespace == input.TargetNamespace && domain.ObjectTarget == input.Domain
-        : !domain.IsNonPawn && domain.Race.DefName == input.Domain && (domain.Xenotype?.DefName ?? "") == input.ChildDomain;
 
     private sealed class BoundAudioGate : Kernel.ISoundGate
     {

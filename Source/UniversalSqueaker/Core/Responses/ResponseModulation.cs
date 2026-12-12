@@ -34,6 +34,16 @@ public sealed class ResponseContext
         this.values = values.ToDictionary(x => x.Key, x => x.Value, StringComparer.Ordinal);
     }
     internal IEnumerable<KeyValuePair<string, double>> Values => values;
+#if !US_DISCOVERY_CONTRACT
+    internal ResponseContext(string subject, BehaviorValues? behavior, IEnumerable<KeyValuePair<string, double>> facts, IngestionResultFact? ingestion)
+    {
+        Subject = subject;
+        Ingestion = ingestion;
+        values = behavior == null ? new Dictionary<string, double>(StringComparer.Ordinal)
+            : new Dictionary<string, double>(behavior.ResponseParameters, StringComparer.Ordinal);
+        foreach (var fact in facts) values[fact.Key] = fact.Value;
+    }
+#endif
     public bool TryRead(string key, out double value) => values.TryGetValue(key, out value);
     public double Require(string key)
     {
@@ -89,12 +99,20 @@ public sealed class MoodResponse : IUsResponseRule
 
 public sealed class ModulationPlan
 {
-    public ResponseContext Context = new("", Array.Empty<KeyValuePair<string, double>>());
-    public IUsResponseRule[] Rules = { new NativeAgeResponse(), new MoodResponse() };
+    public ResponseContext Context;
+    public IUsResponseRule[] Rules;
     public string[] EnabledRules = Array.Empty<string>();
-    public IReadOnlyDictionary<string, bool> PlayerParticipation = new Dictionary<string, bool>();
+    public IReadOnlyDictionary<string, bool> PlayerParticipation;
     public double JitterMin = 1;
     public double JitterMax = 1;
+    public ModulationPlan() : this(new ResponseContext("", Array.Empty<KeyValuePair<string, double>>()),
+        new IUsResponseRule[] { new NativeAgeResponse(), new MoodResponse() }, new Dictionary<string, bool>()) { }
+    internal ModulationPlan(ResponseContext context, IUsResponseRule[] rules, IReadOnlyDictionary<string, bool> participation)
+    {
+        Context = context;
+        Rules = rules;
+        PlayerParticipation = participation;
+    }
 }
 
 public readonly struct LocalParameters
@@ -117,11 +135,7 @@ public static class ResponseModulation
     public static ModulationPlan Resolve(string subject, BehaviorValues values,
         IEnumerable<KeyValuePair<string, double>> facts, IUsResponseRule[] rules, IngestionResultFact? ingestion = null)
     {
-        var parameters = new Dictionary<string, double>(values.ResponseParameters, StringComparer.Ordinal);
-        foreach (var fact in facts)
-        {
-            parameters[fact.Key] = fact.Value;
-        }
+        var context = new ResponseContext(subject, values, facts, ingestion);
         var enabled = new Dictionary<string, bool>(values.ResponseEnabled, StringComparer.Ordinal);
         if (values.AgeEnabled.HasValue)
         {
@@ -131,23 +145,27 @@ public static class ResponseModulation
         {
             enabled["us.core/Mood"] = values.MoodEnabled.Value;
         }
-        return new ModulationPlan
+        return new ModulationPlan(context, rules, new Dictionary<string, bool>(values.Participation, StringComparer.Ordinal))
         {
-            Context = new ResponseContext(subject, parameters, ingestion),
-            Rules = rules,
             EnabledRules = enabled.Where(x => x.Value).Select(x => x.Key).ToArray(),
-            PlayerParticipation = new Dictionary<string, bool>(values.Participation, StringComparer.Ordinal),
-            JitterMin = parameters.TryGetValue("jitter.min", out double min) ? min : 1,
-            JitterMax = parameters.TryGetValue("jitter.max", out double max) ? max : 1
+            JitterMin = context.Optional("jitter.min", 1),
+            JitterMax = context.Optional("jitter.max", 1)
         };
     }
     public static LocalParameters Compose(double calibrationPitch, double calibrationVolume, ModulationPlan plan,
         IReadOnlyDictionary<string, bool> entryParticipation, IResponseRandom random)
+        => ComposeCore(calibrationPitch, calibrationVolume, plan, entryParticipation, random, null);
+
+    internal static LocalParameters ComposeCore(double calibrationPitch, double calibrationVolume, ModulationPlan plan,
+        IReadOnlyDictionary<string, bool> entryParticipation, IResponseRandom random, IReadOnlyDictionary<string, IUsResponseRule>? registered)
     {
         double pitch = calibrationPitch;
         double volume = calibrationVolume;
+        if (registered != null && plan.EnabledRules.Length == 0) return Finish(pitch, volume, plan, random);
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        var rules = plan.Rules.GroupBy(x => x.Key, StringComparer.Ordinal).ToDictionary(x => x.Key, x => x.ToArray(), StringComparer.Ordinal);
+        var rules = registered == null
+            ? plan.Rules.GroupBy(x => x.Key, StringComparer.Ordinal).ToDictionary(x => x.Key, x => x.ToArray(), StringComparer.Ordinal)
+            : null;
         var selected = new List<IUsResponseRule>();
         foreach (string key in plan.EnabledRules)
         {
@@ -161,11 +179,11 @@ public static class ResponseModulation
             {
                 continue;
             }
-            if (!rules.TryGetValue(key, out var implementations) || implementations.Length != 1)
-            {
+            if (registered != null && registered.TryGetValue(key, out var rule)) selected.Add(rule);
+            else if (rules != null && rules.TryGetValue(key, out var implementations) && implementations.Length == 1)
+                selected.Add(implementations[0]);
+            else
                 return new LocalParameters(false, 0, 0, "MissingOrDuplicateResponse:" + key);
-            }
-            selected.Add(implementations[0]);
         }
         foreach (var rule in selected.OrderBy(x => x.Stage).ThenBy(x => x.Key, StringComparer.Ordinal))
         {
@@ -184,6 +202,11 @@ public static class ResponseModulation
                 return new LocalParameters(false, 0, 0, "ResponseFault:" + rule.Key + ":" + error.Message);
             }
         }
+        return Finish(pitch, volume, plan, random);
+    }
+
+    private static LocalParameters Finish(double pitch, double volume, ModulationPlan plan, IResponseRandom random)
+    {
         if (double.IsNaN(plan.JitterMin) || double.IsNaN(plan.JitterMax)
             || double.IsInfinity(plan.JitterMin) || double.IsInfinity(plan.JitterMax)
             || plan.JitterMin <= 0 || plan.JitterMax < plan.JitterMin)

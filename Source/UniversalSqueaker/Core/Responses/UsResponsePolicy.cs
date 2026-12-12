@@ -88,7 +88,7 @@ public sealed class UsResponsePolicy
             values.SimulationIntervalTicks = null;
             values.InteractionIntervalSeconds = development == null ? action.Key == CoreActions.Select ? 0.3 : 0.6 : development.InteractionIntervalSeconds;
         }
-        if (family == "Pawn" && scopes.TryGetValue(action.Key, out var scope)) values.Scope = scope;
+        if (values.Scope.HasValue && scopes.TryGetValue(action.Key, out var scope)) values.Scope = scope;
         return values;
     }
 

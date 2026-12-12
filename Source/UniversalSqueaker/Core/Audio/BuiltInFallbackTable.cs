@@ -123,27 +123,30 @@ public sealed class BuiltInFallbackTable
 {
     public static readonly BuiltInFallbackTable Empty = new(Array.Empty<FallbackProfile>());
 
-    private readonly IReadOnlyDictionary<RaceKey, FallbackProfile> byRace;
+    private readonly IReadOnlyDictionary<AudioDomain, FallbackProfile> byRoot;
 
     public BuiltInFallbackTable(IReadOnlyList<FallbackProfile> profiles)
     {
-        Dictionary<RaceKey, FallbackProfile> map = new();
+        Dictionary<AudioDomain, FallbackProfile> map = new();
         foreach (FallbackProfile profile in profiles ?? Array.Empty<FallbackProfile>())
         {
             if (profile == null) continue;
-            map[profile.Race] = profile;
+            map[new AudioDomain(profile.Race, null)] = profile;
         }
-        byRace = map;
+        byRoot = map;
     }
-    public IEnumerable<FallbackProfile> Profiles => byRace.Values;
+    public IEnumerable<FallbackProfile> Profiles => byRoot.Values;
 
-    public FallbackProfile? For(RaceKey race) => byRace.TryGetValue(race, out FallbackProfile? profile) ? profile : null;
+    public FallbackProfile? For(RaceKey race) => byRoot.TryGetValue(new AudioDomain(race, null), out var profile) ? profile : null;
 
     /// <summary>Select 内置 tier 查表：字符串 action key 经内置清单校验后映射到 profile SoundDef key。</summary>
     public bool TryGetSoundKey(RaceKey race, string actionKey, out string? soundKey)
+        => TryGetRootSound(new AudioDomain(race, null), actionKey, out soundKey);
+
+    // Only declared target roots carry final supply. An unrelated root never borrows a race key.
+    internal bool TryGetRootSound(AudioDomain root, string actionKey, out string? soundKey)
     {
         soundKey = null;
-        FallbackProfile? profile = For(race);
-        return profile != null && profile.TryGetSoundKey(actionKey, out soundKey);
+        return byRoot.TryGetValue(root, out var profile) && profile.TryGetSoundKey(actionKey, out soundKey);
     }
 }

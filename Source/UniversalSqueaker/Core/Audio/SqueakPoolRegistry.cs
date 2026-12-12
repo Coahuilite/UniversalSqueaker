@@ -63,21 +63,21 @@ public sealed class SqueakPoolRegistry
         if (string.IsNullOrWhiteSpace(ctx.ActionKey)) return ChainResult.None;
         if (mode != SelectionMode.Off && mode != SelectionMode.Fallback && mode != SelectionMode.Remix)
             return ChainResult.None;
-        ChainResult vanilla = ctx.Domain.IsNonPawn ? ChainResult.None : SelectBuiltIn(ctx, gate);
+        AudioDomain exact = ctx.Domain;
+        AudioDomain targetRoot = exact.TargetRoot;
+        ChainResult vanilla = SelectBuiltIn(ctx, targetRoot, gate);
         if (mode == SelectionMode.Off) return vanilla;
 
         // 统一域供音链（UNIFIED §3.1）：事件入口做一次可复用 typed 域映射，是否另有精确常规层
         // 由 SubjectDomain 自身的 ExactDomain/TargetRoot 状态机判定（root != exact），不是旧分支改名。
         // exact == root（合法 race-only / 历史 NonPawn / 非法退化投影）时常规层只访问目标根池一次，
         // 同一池绝不重复计入 Fallback 短路序或 Remix 权重与随机序列。非法退化旧域走 None 分支不抛错；
-        // 旧公开池查询（PoolFor(AudioDomain)）与 "final/" 序列化字节不变，字典与每帧成本不变。
+        // 旧公开池查询（PoolFor(AudioDomain)）与 "final/" 序列化字节不变。
         bool hasSubTarget = ctx.Domain.HasSeparateTargetRoot;
-        AudioDomain exact = ctx.Domain;
-        AudioDomain targetRoot = exact.TargetRoot;
         ChainResult x = hasSubTarget
             ? SelectTier(PoolFor(exact), ChainTier.XenotypePack, ctx, gate, rolls, selectedPacks)
             : ChainResult.None;
-        ChainResult r = SelectTier(PoolFor(targetRoot), exact.IsNonPawn ? ChainTier.ObjectPack : ChainTier.RacePack, ctx, gate, rolls, selectedPacks);
+        ChainResult r = SelectTier(PoolFor(targetRoot), targetRoot.RootPackTier, ctx, gate, rolls, selectedPacks);
 
         if (mode == SelectionMode.Fallback)
         {
@@ -130,21 +130,18 @@ public sealed class SqueakPoolRegistry
         var targetRoot = exact.TargetRoot;
         // 与 Select 同一份 typed ExactDomain/TargetRoot 判定（事件入口一次映射，复核各分支复用）。
         bool hasSubTarget = exact.HasSeparateTargetRoot;
-        if (active.Action != ctx.ActionKey || active.Family != (exact.IsNonPawn ? Responses.SubjectFamily.NonPawn : Responses.SubjectFamily.PawnRace)
-            || active.Domain != (exact.IsNonPawn ? exact.ObjectTarget : exact.Race.DefName)
-            || active.TargetNamespace != (exact.IsNonPawn ? exact.ObjectNamespace : "")
-            || active.ChildDomain != (exact.Xenotype?.DefName ?? "")) return false;
+        if (active.Action != ctx.ActionKey || !exact.MatchesResponse(active.Family, active.TargetNamespace, active.Domain, active.ChildDomain))
+            return false;
 
         bool Tier(ChainTier tier) => !active.SourceTier.HasValue || active.SourceTier == tier;
-        if (!exact.IsNonPawn && Tier(ChainTier.BuiltInFallback) && active.SourceDomain == targetRoot
-            && active.PackKey == "" && active.EntryKey == "final/" + targetRoot + "/" + ctx.ActionKey
-            && builtIn.TryGetSoundKey(exact.Race, ctx.ActionKey, out string? final) && final == active.AudioId)
+        if (Tier(ChainTier.BuiltInFallback) && active.SourceDomain == targetRoot && active.PackKey == ""
+            && builtIn.TryGetRootSound(targetRoot, ctx.ActionKey, out string? final) && final == active.AudioId
+            && active.EntryKey == "final/" + targetRoot + "/" + ctx.ActionKey)
             return gate?.Playable(active.AudioId, ctx) ?? true;
         if (mode == SelectionMode.Off) return false;
 
         var source = active.SourceDomain;
-        var regularTier = exact.IsNonPawn ? ChainTier.ObjectPack
-            : source == exact && hasSubTarget ? ChainTier.XenotypePack : ChainTier.RacePack;
+        var regularTier = source == exact && hasSubTarget ? ChainTier.XenotypePack : targetRoot.RootPackTier;
         // 常规层授权域 = TargetRoot ∪（有子域时的）ExactDomain；无子域时二者相等，不重复计层。
         bool regular = Tier(regularTier) && (source == targetRoot || hasSubTarget && source == exact);
         bool fallback = Tier(ChainTier.PackFallback) && source == exact;
@@ -215,12 +212,13 @@ public sealed class SqueakPoolRegistry
     }
 
     /// <summary>内置表 tier：TryParseBuiltIn（内置键 ↔ 枚举名一致性由 validator 双向锁）+ profile 键 + gate。</summary>
-    private ChainResult SelectBuiltIn(SelectionContext ctx, ISoundGate gate)
+    private ChainResult SelectBuiltIn(SelectionContext ctx, AudioDomain targetRoot, ISoundGate gate)
     {
-        if (!builtIn.TryGetSoundKey(ctx.Domain.Race, ctx.ActionKey, out string? key) || key == null) return ChainResult.None;
+        if (!builtIn.TryGetRootSound(targetRoot, ctx.ActionKey, out string? key) || key == null)
+            return ChainResult.None;
         return gate.Playable(key, ctx) ? new ChainResult(key, ChainTier.BuiltInFallback, null, false,
-            new SelectionContext(ctx.Domain.TargetRoot, ctx.ActionKey, ctx.Age, ctx.Production, ctx.AllowEggs),
-            entryKey: "final/" + ctx.Domain.TargetRoot + "/" + ctx.ActionKey) : ChainResult.None;
+            new SelectionContext(targetRoot, ctx.ActionKey, ctx.Age, ctx.Production, ctx.AllowEggs),
+            entryKey: "final/" + targetRoot + "/" + ctx.ActionKey) : ChainResult.None;
     }
 
     private static ChainResult SelectTier(DomainPool? pool, ChainTier tier, SelectionContext ctx, ISoundGate gate, IRollSource rolls, Func<AudioDomain, string, bool>? selectedPacks)
