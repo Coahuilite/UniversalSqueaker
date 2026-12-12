@@ -21,6 +21,8 @@ public sealed class BehaviorPlayerOverride
         && (Target == "" || Target == domain.Target && (Child == "" || Child == domain.Child));
     public string Origin => "player:" + Family + ":" + Namespace + (Target == "" ? ":profile" : ":" + Target + ":" + Child);
     public BehaviorValues Read() => values.Copy();
+    // Only the configuration fold reads this detached row; never overlay onto it.
+    internal BehaviorValues Captured => values;
 
     // Exact detached row comparison for a known one-action publication. Keep sequence order:
     // origin selection and the technical display can distinguish otherwise equal dictionaries.
@@ -39,11 +41,17 @@ public sealed class EffectiveBehavior
     public readonly IReadOnlyDictionary<string, string> Origins;
     public readonly IReadOnlyList<string> Dependencies;
     public EffectiveBehavior(BehaviorValues values, bool paused, string failure, IDictionary<string, string> origins, IEnumerable<string> dependencies)
+        : this(paused, failure, values.Copy(), new Dictionary<string, string>(origins, StringComparer.Ordinal),
+            dependencies.Distinct(StringComparer.Ordinal)) { }
+
+    // The resolver transfers its private fold; public input and readback remain detached.
+    internal EffectiveBehavior(bool paused, string failure, BehaviorValues values, Dictionary<string, string> origins, IEnumerable<string> dependencies)
     {
-        this.values = values.Copy(); Paused = paused; Failure = failure;
-        Origins = new ReadOnlyDictionary<string, string>(new Dictionary<string, string>(origins, StringComparer.Ordinal));
-        Dependencies = Array.AsReadOnly(dependencies.Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToArray());
+        this.values = values; Paused = paused; Failure = failure;
+        Origins = new ReadOnlyDictionary<string, string>(origins);
+        Dependencies = Array.AsReadOnly(dependencies.OrderBy(x => x, StringComparer.Ordinal).ToArray());
     }
+    internal BehaviorValues Captured => values;
     public BehaviorValues Read() => values.Copy();
 }
 
@@ -58,7 +66,7 @@ public sealed class BehaviorConfiguration
     private readonly Dictionary<Kernel.AudioDomain, HashSet<string>>? selectedPacks;
     public bool IsPackSelected(Kernel.AudioDomain domain, string key) => selectedPacks == null
         || selectedPacks.TryGetValue(domain, out var keys) && keys.Contains(key);
-    private readonly BehaviorSourceState? sources;
+    private readonly Dictionary<BehaviorDomain, BehaviorBinding>? sources;
     private readonly string sourcesXml;
     private readonly BehaviorPlayerOverride[] players;
     private readonly ILookup<string, BehaviorPlayerOverride> playersByAction;
@@ -95,8 +103,8 @@ public sealed class BehaviorConfiguration
             // The parsed state is private to immutable configurations and Resolve never mutates it.
             // Exact XML reuse does not skip capturing any public settings field/player/selection.
             sources = previous?.sources != null && string.Equals(previous.sourcesXml, sourcesXml, StringComparison.Ordinal)
-                ? previous.sources : BehaviorSourceState.FromXml(sourcesXml);
-            foreach (var binding in sources.Bindings) configuredDomains.Add(binding.Domain.Identity);
+                ? previous.sources : BehaviorSourceState.FromXml(sourcesXml).Bindings.ToDictionary(x => x.Domain);
+            foreach (var domain in sources.Keys) configuredDomains.Add(domain.Identity);
             foreach (var row in this.players.Where(x => x.ValidScope && x.Target != ""))
                 configuredDomains.Add(new BehaviorDomain(row.Family, row.Namespace, row.Target, row.Child).Identity);
         }
@@ -140,7 +148,7 @@ public sealed class BehaviorConfiguration
         if (fixedFacts != null) foreach (string fact in fixedFacts) dependencies.Add(fact);
         string problem = failure;
         bool paused = failure != "";
-        var result = new BehaviorValues();
+        BehaviorValues? result = null;
         try
         {
             if (!paused)
@@ -149,12 +157,12 @@ public sealed class BehaviorConfiguration
                     : x.Target == "" && x.Family == family && x.Namespace == targetNamespace).ToArray();
                 if (layers.Any(x => !x.ValidScope)) throw new ArgumentException("InvalidPlayerScope");
                 if (domain != null)
-                    result = sources!.Resolve(domain, action, directory, layers.Select(x => x.Read()), implementationAvailable,
-                        out paused, reason => problem = reason, origins, dependencies);
+                    result = BehaviorSourceState.ResolveLayers(domain, action, directory, layers.Select(x => x.Captured), implementationAvailable,
+                        out paused, reason => problem = reason, origins, dependencies, FindBinding);
                 else
                     for (int i = 0; i < layers.Length; i++)
                     {
-                        var values = layers[i].Read(); result.Overlay(values);
+                        var values = layers[i].Captured; (result ??= new BehaviorValues()).Overlay(values);
                         foreach (string key in values.PresentKeys()) origins[key] = "player:" + i;
                     }
                 foreach (string key in origins.Keys.ToArray())
@@ -162,7 +170,9 @@ public sealed class BehaviorConfiguration
                         origins[key] = layers[int.Parse(origins[key].Substring(7), System.Globalization.CultureInfo.InvariantCulture)].Origin;
             }
             // Fill absent fields only after every sparse contribution has been folded.
-            var completed = defaults.Copy(); completed.Overlay(result); result = completed;
+            var completed = defaults.Copy();
+            if (result != null) completed.Overlay(result);
+            result = completed;
             foreach (string key in defaults.PresentKeys()) if (!origins.ContainsKey(key)) origins[key] = "package:" + action;
             if (result.UnsupportedTiming != "") throw new ArgumentException(result.UnsupportedTiming);
             if (!result.Valid || !result.ApplicableTo(family)) throw new ArgumentException("InvalidEffectiveBehavior");
@@ -176,6 +186,7 @@ public sealed class BehaviorConfiguration
                 if (!implementationAvailable(required)) { paused = true; problem = "MissingRequiredImplementation:" + required; }
         }
         catch (Exception error) { paused = true; problem = error.GetType().Name + ":" + error.Message; }
-        return new EffectiveBehavior(result, paused, problem, origins, dependencies);
+        return new EffectiveBehavior(paused, problem, result ?? new BehaviorValues(), origins, dependencies);
     }
+    private BehaviorBinding? FindBinding(BehaviorDomain domain) => sources!.TryGetValue(domain, out var binding) ? binding : null;
 }

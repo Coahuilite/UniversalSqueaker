@@ -309,6 +309,14 @@ public sealed class BehaviorSourceState
     public BehaviorValues Resolve(BehaviorDomain domain, string action, BehaviorSourceDirectory directory,
         IEnumerable<BehaviorValues> playerLayers, Func<string, bool> implementationAvailable, out bool paused,
         Action<string>? reportPause, IDictionary<string, string>? origins, ISet<string>? dependencies = null)
+        => ResolveLayers(domain, action, directory, playerLayers, implementationAvailable, out paused, reportPause, origins, dependencies, Read);
+
+    // A mutable authoring state still snapshots each layer before invoking callbacks. A published
+    // configuration can borrow the same frozen binding for all actions without copying its subtree.
+    internal static BehaviorValues ResolveLayers(BehaviorDomain domain, string action, BehaviorSourceDirectory directory,
+        IEnumerable<BehaviorValues> playerLayers, Func<string, bool> implementationAvailable, out bool paused,
+        Action<string>? reportPause, IDictionary<string, string>? origins, ISet<string>? dependencies,
+        Func<BehaviorDomain, BehaviorBinding?> find)
     {
         var result = new BehaviorValues();
         paused = false;
@@ -317,8 +325,8 @@ public sealed class BehaviorSourceState
         bool hasAuthorSubLayer = domain.Identity.HasSeparateTargetRoot;
         foreach (var layer in hasAuthorSubLayer ? new[] { domain.TargetRoot, domain } : new[] { domain })
         {
-            var binding = Read(layer);
-            if (binding.Intent != BehaviorSourceIntent.Bound)
+            var binding = find(layer);
+            if (binding == null || binding.Intent != BehaviorSourceIntent.Bound)
             {
                 continue;
             }

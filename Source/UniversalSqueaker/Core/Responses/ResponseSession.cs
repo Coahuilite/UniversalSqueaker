@@ -111,7 +111,7 @@ public sealed class ResponseSession
             var effective = view.Configuration.Resolve(domain, action.Key, BehaviorContract.Defaults(action, selectedPolicy, domain.Family),
                 view.Definitions.BehaviorSources, frame.AvailableFacts.Contains, action.RequiredFacts);
             effectiveActions.Add(action.Key, effective);
-            var behavior = effective.Read();
+            var behavior = effective.Captured;
             if (behavior.InteractionIntervalSeconds.HasValue) interactionIntervals[action.Key] = behavior.InteractionIntervalSeconds.Value;
             string invalid = BehaviorContract.InvalidParameters(action, behavior);
             if (!BehaviorContract.ConfigurationAllows(view.Configuration, effective, behavior) || invalid != "")
@@ -164,11 +164,11 @@ public sealed class ResponseSession
     public string Review(RuntimeView view, ResponseFrame frame, UsResponsePolicy selectedPolicy, bool force)
     {
         if (frame.Subject != Subject) throw new ArgumentException("SubjectOwnerMismatch", nameof(frame));
-        var action = view.Definitions.Actions.FirstOrDefault(x => x.Key == ActiveAction);
+        var action = view.Definitions.FindAction(ActiveAction);
         if (action == null) { Stop("CurrentContractUnavailable"); return LastEndReason; }
         var effective = view.Configuration.Resolve(frame.Domain, action.Key, BehaviorContract.Defaults(action, selectedPolicy, frame.Domain.Family),
             view.Definitions.BehaviorSources, frame.AvailableFacts.Contains, action.RequiredFacts);
-        var behavior = effective.Read();
+        var behavior = effective.Captured;
         var active = sustained.ActiveAudio;
         if (active != null && !view.Audio.Authorizes(active,
             new Kernel.SelectionContext(frame.Domain.Identity, action.Key, frame.Age, true, view.Configuration.AllowEggs),

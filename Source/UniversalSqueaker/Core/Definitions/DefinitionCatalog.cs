@@ -320,7 +320,19 @@ public sealed class DefinitionCatalog
 {
     private bool published;
     private BehaviorSourceDirectory? sourceDirectory;
-    public DefinitionCatalog Publish() { sourceDirectory = new BehaviorSourceDirectory(behaviorSources); published = true; return this; }
+    private ActionPlan[]? stateCandidates;
+    private Dictionary<string, ActionPlan[]>? eventCandidates;
+    public DefinitionCatalog Publish()
+    {
+        if (published) return this;
+        sourceDirectory = new BehaviorSourceDirectory(behaviorSources);
+        stateCandidates = actions.Values.ToArray();
+        eventCandidates = stateCandidates.SelectMany(action => action.RequiredFacts, (action, fact) => (action, fact))
+            .GroupBy(x => x.fact, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.action).ToArray(), StringComparer.Ordinal);
+        published = true;
+        return this;
+    }
     private void RequireBuilding() { if (published) throw new InvalidOperationException("DefinitionRevisionAlreadyPublished"); }
     public DefinitionCatalog NextRevision()
     {
@@ -374,9 +386,18 @@ public sealed class DefinitionCatalog
     }
 
     public ActionPlan[] Actions => actions.Values.ToArray();
+    internal ActionPlan? FindAction(string key) => actions.TryGetValue(key, out var action) ? action : null;
+
+    // Borrowed in declaration order. Only index declared facts, never an incoming event or filter.
     internal ActionPlan[] Candidates(bool stateOpportunity, string eventFact, string? actionFilter = null)
-        => actions.Values.Where(action => (actionFilter == null || action.Key == actionFilter)
-            && (stateOpportunity || action.RequiresFact(eventFact))).ToArray();
+    {
+        if (actionFilter != null)
+            return actions.TryGetValue(actionFilter, out var action) && (stateOpportunity || action.RequiresFact(eventFact))
+                ? new[] { action } : Array.Empty<ActionPlan>();
+        if (!published) return actions.Values.Where(x => stateOpportunity || x.RequiresFact(eventFact)).ToArray();
+        if (stateOpportunity) return stateCandidates!;
+        return eventFact != null && eventCandidates!.TryGetValue(eventFact, out var matches) ? matches : Array.Empty<ActionPlan>();
+    }
 
     public bool HasAction(string key) => actions.ContainsKey(key);
     public bool TryGetNotificationFact(string actionId, out string factId) => notifications.TryGetValue(actionId, out factId!);
