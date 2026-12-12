@@ -12,10 +12,12 @@ Only the authorized project owner changes the protocol or its map. Ordinary memo
 
 ## Work entry
 
-- Task and status: use the assigned task for current authorization; use [TODO](TODO.md) for relevant repository obligations and unaccepted work. This repository has no separate START entry.
+- US owns its work here. The assignment sets authority; [TODO](TODO.md) holds the next steps and outstanding acceptance. There is no separate START entry. A former cross-project assignment does not resume a paused branch.
 - Stable contracts: [specification](docs/specification.md) and the applicable rules below.
 - LESSONS: read relevant [repository lessons](LESSONS.md) and lessons supplied with the task.
 - Verification: [build and verification guidance](docs/build-and-debug.md) and the checks required by the assigned work; select by actual risk and permission.
+
+When another project supplies a decision or evidence, record the US consequence at the relevant entry above. Name the US revision, target, actual caller and limits. Keep joint evidence at its source, but make the US decision usable without a private checkout.
 
 Read applicable AGENTS first, then the responsibility entry and task evidence. The project owner controls
 path mappings; workers do not create competing STATUS/PROGRESS or relocate authority. Authorized moves update

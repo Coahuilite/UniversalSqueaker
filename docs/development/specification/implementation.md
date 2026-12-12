@@ -49,6 +49,19 @@
 
 从释放点反查：`ReleasePawn` 见 `NotifyPeriodicDespawn`／`PostDestroy`，`ReleaseMap` 见 [MapDeiniter.Deinit](../../../Source/UniversalSqueaker/Patches/Patch_Map_Deinit_PeriodicPopulation.cs)。换 Game 查 `ResetSession`／`WorldReady`：工作线程只交待办，主线程由 [ApplyPendingMainThreadLifecycle](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs#L656) 消费。离图请求可能被取消，见[会话提前释放的风险](open-issues.md#despawn-被取消时的会话寿命)。
 
+### 拆分时别丢掉的内核修复
+
+`bbce3ad` 随 #1 合入。这些修复保护的是原调用者能看到的结果。对照[拆分候选](kernel-evolution.md)时，从可能退回旧行为的地方查起：
+
+| 原问题 | 接手时看什么 |
+| --- | --- |
+| F-01 保存期间又有人改了设置 | [整行替换](../../../Source/UniversalSqueaker/Settings/GameSettings.BehaviorSources.cs#L167)只让序列化器读暂存行。失败不回滚玩家在回调期间的新编辑；成功按实际写出的行合并，不再读调用者手里的可变参数。 |
+| F-02 诊断出错，业务也跟着中断 | [通知入口](../../../Source/UniversalSqueaker/Runtime/CompSqueaker.Notifications.cs)隔离诊断开关和文本准备。只保护观察代码，不吞掉真实业务错误。 |
+| F-03 所有声音条目都关闭，合法声音包从目录消失 | 按上表分别看声明和声音条目。保留旧的单参数 `Refresh`，否则按方法名查找的调用者会遇到同名歧义。 |
+| F-04 还没调用播放就记成可能已播 | [输出准备](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs#L544)失败应释放标记，返回 `Rejected`，不消耗一次派发的冷却。 |
+| F-05、F-07 发布失败，重试却不生效 | 原子写入后只修发布；[彩蛋开关](../../../Source/UniversalSqueaker/Settings/GameSettings.cs#L306)先发布再排队，失败恢复原值，允许玩家用同一值重试。 |
+| F-06 在不合适的线程或时机释放 | 主线程处理会话切换。摄食记录要同时考虑喂食者和受喂者；摄食已防离图取消，不代表会话也受保护。 |
+
 ### 关联入口
 
 | 能力／连接 | 调用路径 | 寿命／证据边 |

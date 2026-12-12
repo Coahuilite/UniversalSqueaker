@@ -69,15 +69,14 @@ without authorization.
 
 ### Development CI is not the release acquisition path
 
-`ci.yml` pins public FL0.9 `6d7533212096dd7bfad3fe253330838149f4e210`, checks it out and runs its existing ordinary net472 Release
-build. Its product source/project/configuration exactly match local producer5d12091; the latter adds only adopted specification documents. CI and local binaries retain their own producer/receipt identities. The existing `verify-local.ps1` groups consume those bytes with clean matching source; receipts
-and logs identify the exact input. CI stages a1.6-only package. Proprietary native1.7 references are
-not provided to GitHub, so1.7 compiler/payload evidence is local, not a CI or native-game claim.
+Read `FL_CARRIER_COMMIT` in [ci.yml](../.github/workflows/ci.yml) for the exact public FL 0.9.x source.
+CI checks the clean checkout, builds ordinary net472 Release and verifies the assembly stamp against that commit.
+`verify-local.mjs` consumes this DLL and source. CI stages only RW1.6 and uploads the checked
+`ci-summary.json` and `verification.json`, not raw logs. Native 1.7 compiler and package evidence stays local.
 
-`release.yml`, `require-ferritelib-ci-input.ps1` and release-asset acquisition retain their original
-published-carrier/version/digest/source pairing gates. A development build does not authorize or
-satisfy formal publication. Branch push runs CI/privacy, cache and log-artifact steps; only `v*` tags
-trigger the separate Release workflow. Never add a tag/Release to obtain a development compiler input.
+[release.yml](../.github/workflows/release.yml) acquires the published carrier through
+`acquire-ferritelib-carrier.mjs`. Keep the release asset, version, digest and source paired.
+Never create a release tag to get a development compiler input.
 
 ### Current local engineering evidence (2026-11-14)
 
