@@ -218,7 +218,8 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         return evidence;
     }
 
-    private bool HasAvailableFact(string key) => SqueakerRuntime.ImplementationAvailable(key);
+    private bool OnCurrentMap => pawn.Spawned && !pawn.Destroyed && pawn.MapHeld == Find.CurrentMap;
+    private bool InView => OnCurrentMap && Find.CameraDriver.CurrentViewRect.ExpandedBy(10).Contains(pawn.Position);
 
     internal PawnResponseAdapter(Pawn pawn, DefinitionCatalog catalog, UsResponsePolicy candidate, ResponseSession owner)
     {
@@ -238,17 +239,15 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         reviewedConfiguration = null;
     }
 
-    private static string EventFactFor(string eventKey, string? notificationFact, bool hasIngestionResult)
-        => notificationFact ?? (hasIngestionResult ? EatPolicy.Result : BuiltInPawnContracts.FactKey(eventKey));
-
-    private ResponseFrame Capture(BehaviorConfiguration accepted, string? eventKey, bool activeCommand = false, string? registeredAction = null,
-        UsIngestionObservation.Result? result = null, string? notificationFact = null,
+    private ResponseFrame Capture(BehaviorConfiguration accepted, string? eventKey, string eventFact = "",
+        bool activeCommand = false, string? registeredAction = null,
+        UsIngestionObservation.Result? result = null, bool declaredNotification = false,
         InteractionOpportunity? interaction = null, bool captureEvidence = true)
     {
         var snapshot = GameRuntime.Current;
         var context = snapshot.ResolveContext(pawn, accepted);
         var values = UsPawnFacts.Capture(pawn, eventKey, out var diagnostics);
-        if (notificationFact != null) values[notificationFact] = Truth.True;
+        if (declaredNotification) values[eventFact] = Truth.True;
         var ingestion = result == null ? null : new IngestionResultFact(SqueakerRuntime.SubjectKey(result.Ingester), result.ItemId, result.ItemDef, result.Nutrition);
         values[EatPolicy.Result] = UsIngestionObservation.Ingested == null ? Truth.Unknown : ingestion == null ? Truth.False : Truth.True;
         // F-02/DIAG-03: only the diagnostic switch read and evidence formatting are fault-isolated;
@@ -275,40 +274,43 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         if (stage != null) { numbers["age.native"] = stage.voxPitch; numbers["age.nativeVolume"] = stage.voxVolume; }
         if (pawn.needs?.mood != null) numbers["mood.level"] = pawn.needs.mood.CurLevelPercentage;
         var vocal = CompSqueaker.For(pawn)!.ControlledOneShotVocal();
-        return new ResponseFrame
+        bool nativeRhythm = candidate.UsesNativeRhythm && eventKey == null;
+        var frame = new ResponseFrame
         {
             Subject = owner.Subject, Domain = new BehaviorDomain("Pawn", "", pawn.def.defName, context.Xenotype?.defName ?? ""),
             Tick = Find.TickManager.TicksGame, StateOpportunity = eventKey == null, ActionFilter = registeredAction,
-            EventFact = eventKey == null ? "" : EventFactFor(eventKey, notificationFact, result != null), Interaction = interaction,
+            EventFact = eventFact, Interaction = interaction,
             SubjectRole = eventKey == CoreActions.Select ? "SelectedSubject" : eventKey == CoreActions.Attack ? "Attacker"
                 : eventKey == CoreActions.Wounded ? "DamageRecipient" : result != null ? "ActualIngester" : "Subject",
             ActiveCommand = activeCommand || eventKey == null && values["us.core/ActiveCommand"] == Truth.True,
-            Eligible = pawn.Spawned && !pawn.Destroyed && pawn.MapHeld == Find.CurrentMap
-                && Find.CameraDriver.CurrentViewRect.ExpandedBy(10).Contains(pawn.Position)
-                && accepted.SystemEnabled,
+            Eligible = InView && accepted.SystemEnabled,
             HasVocalOrgans = vocal.VocalOrganEfficiency > SqueakVocalCapability.VocalSilenceThreshold,
             TalkingChance = accepted.TalkingScaling && vocal.TalkingChance < SqueakVocalCapability.TalkingCertainThreshold ? vocal.TalkingChance : 1,
-            StateWaitFactor = candidate.UsesNativeRhythm && eventKey == null ? CompSqueaker.StateRhythmFactor() : 1,
-            TargetSpeedFactor = candidate.UsesNativeRhythm && eventKey == null ? Find.TickManager.TickRateMultiplier : 1,
-            Facts = catalog.Capture(owner.Subject, values, diagnostics, ingestion), NumericFacts = numbers,
-            AvailableFacts = new HashSet<string>(catalog.FactKeys.Where(HasAvailableFact), StringComparer.Ordinal),
-            Age = SqueakLifeStageResolver.Resolve(pawn),
-            SoundGate = SqueakKernelAdapter.GateFor(pawn, pawn.MapHeld, null),
-
+            StateWaitFactor = nativeRhythm ? CompSqueaker.StateRhythmFactor() : 1,
+            TargetSpeedFactor = nativeRhythm ? Find.TickManager.TickRateMultiplier : 1,
+            Facts = catalog.Capture(owner.Subject, values, diagnostics, ingestion), NumericFacts = numbers
         };
+        foreach (string key in catalog.FactKeys)
+            if (SqueakerRuntime.ImplementationAvailable(key)) frame.AvailableFacts.Add(key);
+        frame.Age = SqueakLifeStageResolver.Resolve(pawn);
+        frame.SoundGate = SqueakKernelAdapter.GateFor(pawn, pawn.MapHeld, null);
+        return frame;
     }
 
     internal void Tick(string? eventKey = null, bool activeCommand = false, string? registeredAction = null,
-        UsIngestionObservation.Result? ingestionResult = null, string evidence = "", string? notificationFact = null,
-        InteractionOpportunity? interaction = null, ActionPlan[]? candidates = null)
+        UsIngestionObservation.Result? ingestionResult = null, string evidence = "", bool declaredNotification = false,
+        InteractionOpportunity? interaction = null, (string Fact, ActionPlan[] Plans)? eventInput = null)
     {
         if (released) return;
-        if (eventKey != null)
+        // Native callers already resolved consumers before opening a session. Direct filtered
+        // calls still need to resolve their own candidates and reject malformed opportunities.
+        string eventFact = eventInput?.Fact ?? "";
+        var candidates = eventInput?.Plans;
+        if (eventKey != null && candidates == null)
         {
-            string fact = EventFactFor(eventKey, notificationFact, ingestionResult != null);
-            candidates ??= catalog.Candidates(false, fact, registeredAction);
-            if (ResponseDecision.OpportunityRejection(false, fact, interaction) == null
-                && candidates.Length == 0) return;
+            eventFact = ingestionResult != null ? EatPolicy.Result : BuiltInPawnContracts.FactKey(eventKey);
+            candidates = catalog.Candidates(false, eventFact, registeredAction);
+            if (candidates.Length == 0 && ResponseDecision.OpportunityRejection(false, eventFact, interaction) == null) return;
         }
         long now = Find.TickManager.TicksGame;
         if (!state.PhaseInput.HasValue && SqueakerRuntime.PhaseInputFor(pawn.thingIDNumber) is StatePhaseInput phase)
@@ -330,7 +332,8 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         configuration = RuntimeSettingsOwner.Settings.CaptureBehaviorConfiguration();
         var view = new RuntimeView(catalog, configuration, SqueakerRuntime.Audio);
         decisionAudioSnapshot = SqueakerRuntime.AudioSnapshot;
-        var frame = Capture(configuration, eventKey, activeCommand, registeredAction, ingestionResult, notificationFact, interaction);
+        var frame = Capture(configuration, eventKey, eventFact, activeCommand, registeredAction,
+            ingestionResult, declaredNotification, interaction);
         if (released) return; // An author callback can synchronously remove the subject.
         observedInteraction = interaction; observedEventFact = frame.EventFact; requestedAction = registeredAction ?? eventKey ?? "";
         observedRole = frame.SubjectRole; observedRace = frame.Domain.Target; observedChild = frame.Domain.Child;
@@ -378,7 +381,7 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
     {
         if (released) return;
         // Preserve the original unavailable-subject exit: it does not require settings adoption.
-        if (!pawn.Spawned || pawn.Destroyed || pawn.MapHeld != Find.CurrentMap)
+        if (!OnCurrentMap)
         { EndSustained("SubjectOrServiceUnavailable"); return; }
         var configuration = RuntimeSettingsOwner.Settings.CaptureBehaviorConfiguration();
         if (!configuration.SystemEnabled)
@@ -502,134 +505,84 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         lastRequest = request;
         SoundDef? sound = null;
         SoundInfo info = default;
+        int token = 0;
         string rejection = "DynamicPreflightRejected";
+        bool Reject(string reason)
+        {
+            rejection = reason;
+            return false;
+        }
         bool Preflight()
         {
-            if (!UnityData.IsInMainThread)
-            {
-                rejection = "MainThreadRequired";
-                return false;
-            }
+            if (!UnityData.IsInMainThread) return Reject("MainThreadRequired");
             if (released || request.Subject != owner.Subject || request.Domain != pawn.def.defName
                 || request.Family != SubjectFamily.PawnRace || request.TargetNamespace != ""
                 || request.Audio.Domain != request.Domain || request.Audio.SourceDomain.IsNonPawn
                 || request.Audio.SourceDomain.Race.DefName != pawn.def.defName
                 || request.Audio.SourceDomain.Xenotype.HasValue && request.Audio.SourceDomain.Xenotype.Value.DefName != request.ChildDomain
                 || request.ChildDomain != (GameRuntime.Current.ResolveContext(pawn, configuration ?? RuntimeSettingsOwner.Settings.CaptureBehaviorConfiguration()).Xenotype?.defName ?? ""))
-            {
-                rejection = "SubjectIdentityChanged";
-                return false;
-            }
-            if (!pawn.Spawned || pawn.Destroyed || pawn.MapHeld != Find.CurrentMap
-                || !Find.CameraDriver.CurrentViewRect.ExpandedBy(10).Contains(pawn.Position))
-            {
-                rejection = "SubjectOrLocationUnavailable";
-                return false;
-            }
+                return Reject("SubjectIdentityChanged");
+            if (!InView) return Reject("SubjectOrLocationUnavailable");
+
             sound = UsAudioBindings.Resolve(request.Audio.AudioId);
-            if (sound == null)
-            {
-                rejection = "MissingFinalBinding";
-                return false;
-            }
-            if (sound.sustain && !request.Sustained)
-            {
-                rejection = "OneShotShapeRequired";
-                return false;
-            }
+            if (sound == null) return Reject("MissingFinalBinding");
+            if (sound.sustain && !request.Sustained) return Reject("OneShotShapeRequired");
             if (!SqueakSoundAvailabilityCache.TryCreateProductionInfo(sound, pawn, out info, out var playability))
-            {
-                rejection = "DynamicPlayability:" + playability;
-                return false;
-            }
-            double localVolume = request.Audio.Volume;
-            double localPitch = request.Pitch;
-            double globalVolume = SqueakerRuntime.CurrentSystemVolume;
-            if (!OneShotOutput.TryPrepare(localVolume, localPitch, globalVolume, out float volume, out float pitch))
-            {
-                rejection = "InvalidFinalParameters";
-                return false;
-            }
-            if (!UsInstanceOutput.CanDispatch(request.Sustained && sound.sustain, out rejection))
-            {
-                return false;
-            }
-            if (request.Sustained && sound.sustain)
-            {
-                info = SoundInfo.InMap(new TargetInfo(pawn), MaintenanceType.PerTick);
-            }
+                return Reject("DynamicPlayability:" + playability);
+            if (!OneShotOutput.TryPrepare(request.Audio.Volume, request.Pitch, SqueakerRuntime.CurrentSystemVolume, out _, out float pitch))
+                return Reject("InvalidFinalParameters");
+
+            bool sustainedMaterial = request.Sustained && sound.sustain;
+            if (!UsInstanceOutput.CanDispatch(sustainedMaterial, out rejection)) return false;
+            if (sustainedMaterial) info = SoundInfo.InMap(new TargetInfo(pawn), MaintenanceType.PerTick);
             info.volumeFactor = 1;
             info.pitchFactor = pitch;
             preparedSound = sound;
+            // F-04/OUT-04: a failed Mark is a preparation rejection, not an entered native call.
+            token = UsInstanceOutput.Mark(ref info, new UsOutputContribution(request.Audio.Volume));
             return true;
         }
 
-        if (request.Sustained)
+        try
         {
-            // F-04/OUT-04: Mark() belongs to pre-call preparation, so its failure settles as
-            // Rejected ("Preparation:…"), never Indeterminate; release stays guaranteed by finally.
-            int token = 0;
+            if (!request.Sustained)
+            {
+                var receipt = OneShotDispatch.Execute(Preflight, () => sound!.PlayOneShot(info));
+                return receipt.Result == PlaybackResult.Rejected && receipt.Reason == "PreflightRejected"
+                    ? new PlaybackReceipt(PlaybackResult.Rejected, rejection)
+                    : receipt;
+            }
+
             try
             {
-                if (!Preflight())
-                {
-                    return new PlaybackReceipt(PlaybackResult.Rejected, rejection);
-                }
-                token = UsInstanceOutput.Mark(ref info, new UsOutputContribution(request.Audio.Volume));
+                if (!Preflight()) return new PlaybackReceipt(PlaybackResult.Rejected, rejection);
             }
             catch (Exception error)
             {
-                if (token != 0) UsInstanceOutput.ReleaseRequest(token);
                 return new PlaybackReceipt(PlaybackResult.Rejected, "Preparation:" + error.GetType().Name);
             }
-            try
+            var result = owner.StartPrepared(request, sound!.sustain, () =>
             {
-                var result = owner.StartPrepared(request, sound!.sustain, () =>
+                // Ending a replaced slot can itself trigger despawn before the new call.
+                if (released) return new SustainedStart(new PlaybackReceipt(PlaybackResult.Rejected, "SessionReleased"));
+                if (!sound.sustain)
                 {
-                    // Ending a replaced slot can itself trigger despawn before the new call.
-                    if (released) return new SustainedStart(new PlaybackReceipt(PlaybackResult.Rejected, "SessionReleased"));
-                    if (!sound.sustain)
-                    {
-                        sound!.PlayOneShot(info);
-                        return new SustainedStart(new PlaybackReceipt(PlaybackResult.Dispatched, "NonSustainOneShotFallback"));
-                    }
-                    Sustainer? native = sound!.TrySpawnSustainer(info);
-                    if (native == null || native.Ended)
-                    {
-                        return new SustainedStart(new PlaybackReceipt(PlaybackResult.Indeterminate, "NoEffectiveSustainerAfterCall"));
-                    }
-                    return new SustainedStart(new PlaybackReceipt(PlaybackResult.Dispatched, "NativeSustainerEstablished"), new NativeSustainedHandle(native));
-                });
-                // A native start can re-enter release before returning the new handle to Core.
-                if (released && owner.ActiveAction != "") owner.Stop();
-                ReportEndFault();
-                return result;
-            }
-            finally
-            {
-                UsInstanceOutput.ReleaseRequest(token);
-            }
-        }
-        int oneShotToken = 0;
-        try
-        {
-            // F-04/OUT-04: Mark() runs at the end of preflight so a Mark failure is Rejected, never Indeterminate.
-            var receipt = OneShotDispatch.Execute(
-                () =>
-                {
-                    if (!Preflight()) return false;
-                    oneShotToken = UsInstanceOutput.Mark(ref info, new UsOutputContribution(request.Audio.Volume));
-                    return true;
-                },
-                () => sound!.PlayOneShot(info),
-                null);
-            return receipt.Result == PlaybackResult.Rejected && receipt.Reason == "PreflightRejected"
-                ? new PlaybackReceipt(PlaybackResult.Rejected, rejection)
-                : receipt;
+                    sound.PlayOneShot(info);
+                    return new SustainedStart(new PlaybackReceipt(PlaybackResult.Dispatched, "NonSustainOneShotFallback"));
+                }
+                Sustainer? native = sound.TrySpawnSustainer(info);
+                if (native == null || native.Ended)
+                    return new SustainedStart(new PlaybackReceipt(PlaybackResult.Indeterminate, "NoEffectiveSustainerAfterCall"));
+                return new SustainedStart(new PlaybackReceipt(PlaybackResult.Dispatched, "NativeSustainerEstablished"), new NativeSustainedHandle(native));
+            });
+            // A native start can re-enter release before returning the new handle to Core.
+            if (released && owner.ActiveAction != "") owner.Stop();
+            ReportEndFault();
+            return result;
         }
         finally
         {
-            if (oneShotToken != 0) UsInstanceOutput.ReleaseRequest(oneShotToken);
+            if (token != 0) UsInstanceOutput.ReleaseRequest(token);
         }
     }
 }
@@ -716,7 +669,7 @@ public static class SqueakerRuntime
         if (candidates.Length == 0) return false;
         var session = SessionFor(pawn);
         if (session == null) return false;
-        session.Tick(actionId, notificationFact: fact, evidence: "DeclaredNotification:" + actionId, candidates: candidates);
+        session.Tick(actionId, evidence: "DeclaredNotification:" + actionId, declaredNotification: true, eventInput: (fact, candidates));
         return true;
     }
 
@@ -785,13 +738,14 @@ public static class SqueakerRuntime
         && UsPawnEventObservation.Available(key) && UsIngestionObservation.Available(key);
     internal static EffectiveBehavior Explain(BehaviorConfiguration configuration, string actionId, string race, string child)
     {
-        var action = catalog.Actions.First(x => x.Key == actionId);
+        if (actionId == null || catalog.FindAction(actionId) is not { } action)
+            throw new InvalidOperationException("Sequence contains no matching element");
         var policy = CurrentPolicy;
         var defaults = policy == null ? BehaviorContract.DeclaredDefaults(action) : BehaviorContract.Defaults(action, policy);
         var effective = race == "" ? configuration.ResolveProfile("Pawn", "", actionId, defaults, catalog.BehaviorSources, ImplementationAvailable, action.RequiredFacts)
             : configuration.Resolve(new BehaviorDomain("Pawn", "", race, child), actionId, defaults, catalog.BehaviorSources, ImplementationAvailable, action.RequiredFacts);
-        string invalid = BehaviorContract.InvalidParameters(action, effective.Read());
-        return !effective.Paused && invalid != "" ? new EffectiveBehavior(effective.Read(), true, invalid,
+        string invalid = BehaviorContract.InvalidParameters(action, effective.Captured);
+        return !effective.Paused && invalid != "" ? new EffectiveBehavior(effective.Captured, true, invalid,
             effective.Origins.ToDictionary(x => x.Key, x => x.Value, StringComparer.Ordinal), effective.Dependencies) : effective;
     }
     internal static string DiagnosticText(Pawn pawn) => FindSession(pawn)?.DiagnosticText ?? PolicyStatus;
@@ -984,7 +938,7 @@ public static class SqueakerRuntime
         // No consumer means no decision, owner allocation, random draw or settlement.
         var candidates = catalog.Candidates(false, EatPolicy.Result);
         if (candidates.Length == 0) return;
-        SessionFor(result.Ingester)?.Tick(EatPolicy.Result, ingestionResult: result, candidates: candidates);
+        SessionFor(result.Ingester)?.Tick(EatPolicy.Result, ingestionResult: result, eventInput: (EatPolicy.Result, candidates));
     }
     public static bool TryTick(Pawn pawn)
     {
@@ -1015,7 +969,7 @@ public static class SqueakerRuntime
         if (!Kernel.BuiltInActionKeys.Contains(key) || !BuiltInPawnContracts.IsEvent(key) || !catalog.HasAction(key)) return false;
         string fact = BuiltInPawnContracts.FactKey(key);
         var candidates = catalog.Candidates(false, fact);
-        if (ResponseDecision.OpportunityRejection(false, fact, interaction) == null && candidates.Length == 0) return true;
+        if (candidates.Length == 0 && ResponseDecision.OpportunityRejection(false, fact, interaction) == null) return true;
         synchronizeMembership();
         var session = SessionFor(pawn);
         if (session == null)
@@ -1027,7 +981,7 @@ public static class SqueakerRuntime
         if (RuntimeSettingsOwner.Settings.CaptureBehaviorConfiguration().SystemEnabled && CompSqueaker.For(pawn)!.ControlledInvocationAllowed(invocation))
         {
             // Explicit fact consumers, including independent roots/children, share this owner.
-            session.Tick(key, invocation.IsActiveCommand, evidence: evidence, interaction: interaction, candidates: candidates);
+            session.Tick(key, invocation.IsActiveCommand, evidence: evidence, interaction: interaction, eventInput: (fact, candidates));
         }
 
         // Only declared contracts reach the owner. Unknown strings never synthesize a default plan.
