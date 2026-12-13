@@ -4,96 +4,45 @@
 
 **English** | [中文](./README.zh-CN.md)
 
-Universal Squeaker (US) lets RimWorld pawns speak with voices from third-party voice packs, routed by **exact race and xenotype**.
-It is a voice-pack routing kernel: it ships no audio of its own and decides who speaks, when, which sound from which pack, and how.
-Derived from Squeaky Ratkin under MPL-2.0. The tree includes one Ratkin final-fallback mapping that references vanilla Core audio.
+Universal Squeaker (US) gives RimWorld objects a sound when something happens to them. Assign greetings to pawns, a metallic tap to a stack of steel, or a bell to settlements on the world map. Objects can share a pack without sharing a cooldown.
 
 ## Status
 
-| Item | Status |
-| --- | --- |
-| Version | 0.7.0, unpublished |
-| Targets | RimWorld 1.6 (net472) and 1.7 (net10.0), built separately |
-| Split package | Harmony required. The basic settings window and audio kernel build without FerriteLib. |
-
-See [what changed](docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md) and [open issues](docs/development/specification/open-issues.md). Native acceptance is separate for each target.
+**0.7.0 is an unpublished development candidate for RimWorld 1.7 (net10.0).** It keeps the 0.6 response algorithms in separate assemblies and introduces a new [target declaration](docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md). See [verification and open work](TODO.md) for the scope of each build.
 
 ## For players
 
-### Install and update
+### Assign a voice pack
 
-1. Load **[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)** (`brrainz.harmony`) before the split package for your game version.
-2. Install a voice pack written for 0.7. US ships no recorded voices.
-3. To update, quit the game completely, move the old US folder out of Mods, then put the new complete folder in its place.
-   Do not overwrite only the DLL. **Keep the same folder name** to keep your settings; there is no need to clear Config or saves.
+1. Load **[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → US → a 0.7 voice pack**. Enable the pack's dependencies, such as its race mod. US ships no recordings. The included Ratkin fallback table uses sounds from the base game.
+2. Open US from the main menu, **US Voices** in Options, or Mod Settings. In the basic window, choose a target and tick its packs. The volume slider is below the list.
+3. To try a pawn's selection voice, click an awake, player-controlled pawn that isn't downed. The default 0.3-second cooldown applies to that pawn. You can select another one immediately.
 
-### Open the settings
+For the full page, load a matching **Icespar UI** (`projectcalcite.core`) before a US package that includes the UI adapter. Settings opens on **Voice packs**. Browse by target or pack, or search for a name, Def, author or source. Click **Assign** to enable a pack or **Assigned** to remove it. In the assigned-only view the row stays until you change the filter, so you can undo a click.
 
-Open US from the startup menu, **US Voices** in Options or Mod Settings. In the split build, choose a race or xenotype, enable a pack and set the volume.
+### Fine-tune a response
 
-The **separate full UI build** requires matching FerriteLib 0.9.x. Its additional controls include:
+- **Actions** on a pack row opens that target's controls. Change one field without copying inherited values into the others. Clear the override to inherit again. Pawn conditions such as drafting or eating don't apply to items.
+- **Output** at the top shows the mode and volume. Click it to change either, or expand the advanced controls to adjust distance.
+- **Tuning → Fallback or Presets** lets you set a race's fallback sounds or import action parameters. Fallback tables save separately.
+- **System → Diagnostics** shows the last event for a name or instance ID, separately from any later state check. A selection click is distinct from a US voice dispatch.
 
-- Choose which voice packs are active for each race or xenotype. Humanoid races and legal xenotypes are listed by default; animals
-  are opt-in. Filter by category, keyword and Def source.
-- Tune each action: fifteen official actions such as select, draft, attack and eat, each with its own scope and parameters.
-- Edit final-fallback tables: what a race uses when no suitable pack exists.
-- Switch appearance: Original dark, Royalty, or Black & gold.
-- Check prerequisites and record diagnostic feedback.
+If Icespar is missing, mismatched or fails to open, the native window still lets you assign packs and save. If the window opens without showing content, close it and **hold Shift while opening US** to use the native page for this visit. If your previous mode was Disabled or Vanilla, use the button above the list to resume using assigned packs.
 
-### Reporting a voice problem in the full UI
+After a save failure, retry or discard this window's unsaved changes. Discard never undoes a completed write.
 
-In a map, open **Settings & tools → Diagnostics & dependencies → Open response diagnostics**, close settings normally, **Expand**
-the diagnostic bar, select or lock the pawn, then **Start new recording → reproduce normally → Stop → Copy feedback**. Paste the
-copied text with a description of the problem. No developer mode or detailed logs are needed. The latest 64 results are kept;
-leaving or reloading the game clears them.
+To update, quit the game, move the old US directory out of Mods, then put the complete new directory in its place. **Keep the same folder name** to keep your settings. There is no need to clear Config or saves.
 
 ## How it works
 
-In one sentence: **a game event → one response owner per pawn decides whether to speak → a sound is selected from the packs of
-that pawn's exact domain → modulated → played natively.** The decision core (`Core/`) has no game references: it takes facts and
-returns decisions. All code that touches the game lives in the adapter layer.
-
-```text
-Vanilla events (Harmony patches, observers)   Voice-pack and action Defs (XML)    Player settings
-          │                                          │                               │
-          ▼                                          ▼                               ▼
- SqueakerRuntime (1.6 adapter)                 DefinitionCatalog         GameSettings → configuration snapshot
-          │ facts                                    │ declarations                  │
-          └──────────────► ResponseSession (one per pawn, serial) ◄──────────────────┘
-                                 │  ResponseDecision: opportunity, conditions, cooldown, settlement
-                                 ▼
-                           AudioCatalog: select by exact race + xenotype domain and selection mode
-                                 ▼
-                           local modulation: volume, pitch and related parameters
-                                 ▼
-                 UsNativeAudioPool / UsInstanceOutput → native game sound
-```
-
-| Concept | Meaning |
+| Question | What decides it? |
 | --- | --- |
-| Domain | an exact race + xenotype combination. A pack applies only to the domains it declares; nothing is guessed by name |
-| Action | the fifteen official actions plus author-defined ones, each with its own conditions and parameters |
-| Opportunity | one legal moment to speak. Player actions (select, draft) use real seconds; simulated events use game ticks |
-| Response owner | one `ResponseSession` per pawn that serially decides, cools down and settles, so one pawn never double-speaks |
-| Final fallback | the mapping used when a domain has no usable pack |
+| Which pack applies? | A pack names a Def. US resolves it against the actual loaded definitions. Pawns can also have a xenotype. |
+| Who is cooling down? | Each object has a `ResponseSession`. A carried item keeps its own cooldown. |
+| What triggers a response? | Map and world selectors report actual selections. Specialized adapters supply available facts. A mod that knows about a new event can report it. |
+| Where does the sound originate? | Map objects use their position or their holder's. A world selection uses camera feedback, never a borrowed colony map cell. |
 
-**The full settings UI** is built on FerriteLib.UiKit: `UI/Layout.Schema2.xml` defines page structure → `UsKernelSettingsHost`
-registers widgets and builds bindings → `IUsKernelSettingsSource` is the single boundary between UI and business logic.
-The UI only sends requests; the business side decides whether and when anything is saved or takes effect.
-
-### Source map (`Source/UniversalSqueaker/`)
-
-| Folder | Contents |
-| --- | --- |
-| `Core/` | engine-free decision core: `Definitions`, `Configuration` (behavior settings), `Responses` (opportunities and settlement), `Audio` (catalog, selection, modulation) |
-| `Game/` | 1.6 adapter: runtime, bootstrap, vanilla event observers, settings persistence |
-| `Runtime/` | the Comp, the kernel seam, native audio pool and output |
-| `Patches/` | Harmony patches for event and settings entries |
-| `Catalog/` | race, xenotype and Def identity collection |
-| `Settings/` | player settings read/write, migration, reset, preset import |
-| `Logging/`, `Diagnostics/` | log sink, diagnostic recording and feedback |
-| `UI/` | the settings window: page definition, Host, widgets and view models |
-| `tools/` (repository root) | tests and fixtures |
+[Core](Source/UniversalSqueaker/Core/) decides eligibility, cooldowns, selection and modulation. [Kernel](Source/UniversalSqueaker.Kernel/) owns sessions, settings and game output. The [native](Source/UniversalSqueaker.Standalone/) and [Icespar](Source/UniversalSqueaker.UI.Icespar/) views share one settings session. See the [implementation map](docs/development/specification/implementation.md).
 
 ## For voice-pack authors
 
@@ -121,5 +70,5 @@ Start with the [affected checks](docs/build-and-debug.md#select-the-checks-affec
 
 - packageId: `coahuilite.universalsqueaker`
 - Namespace / Def prefix / diagnostic prefix: `UniversalSqueaker` / `US_` / `usdiag`
-- The monolith checks the FerriteLib API range `[0.9.0, 0.10.0)`. US ships neither FerriteLib nor `0Harmony.dll`.
+- Derived from Squeaky Ratkin. US ships independently, without Icespar, FerriteLib or `0Harmony.dll`.
 - License: [MPL-2.0](LICENSE)

@@ -63,10 +63,10 @@ internal sealed class GameSettingsPersistence
     {
         if (!settings.TryReplaceBehaviorOverride(family, targetNamespace, target, child, action, values,
             () => true, out diagnostic)) return false;
-        var previous = session;
-        session = null;
-        try { Queue(); }
-        finally { session = previous; }
+        Owner.Edited(RealtimeSeconds);
+        journal.Observe(settings, null, Owner.Generation,
+            new SettingsJournal.ActionAddress(family, targetNamespace, family == "Pawn" ? "" : target,
+                family == "Pawn" ? target : "", child, action));
         Owner.PublishQueued(PublishConfiguration, out diagnostic);
         return true;
     }

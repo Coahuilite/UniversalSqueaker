@@ -4,11 +4,21 @@
 
 ## 0.7 的声音包
 
-声音包写 [`subject`](../../voice-packs-zh.md#给人类角色加一声选中回应)。[加载器](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs)先从游戏的最终定义确定对象，再检查能否提供服务。叫 “human” 的建筑不会冒充人类。已接入的仍是 Pawn；让建筑真正发声需要它自己的事件和位置，不能借一只 Pawn 的会话。
+声音包写 [`subject`](../../voice-packs-zh.md#给人类角色加一声选中回应)。[加载器](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs)先从游戏的最终定义确定对象，再检查能否提供服务。叫 “human” 的建筑不会冒充人类。Pawn、普通 Thing 和 WorldObject 都交给原有的 `ResponseSession`。给建筑加选中音可以只配包；完工等新事件要由知道实际实例的模组报告。
 
 一个包有几条声音，其中一条缺失，其他声音照用，缺失原因留在定义诊断里。出现引用失败且没有一条声音能绑定时才报告 `PackAudioUnavailable`。作者主动把条目全部关掉不属于这种失败。
 
 **现在用 1.7。** [拆分版构建](../../build-and-debug.md#split-standalone-release-candidate-without-ferritelib)使用 net10.0，Kernel 直接引用 [Waylith](implementation.md#17-的时钟和发声由谁负责)。两份本地包分别以 `Ratkin`、`Kiiro_Race` 为目标。包内 V07 能读出各自的 15 个动作；外部作者的两个示例只需引用游戏和 V07。
+
+### 1.7 对象与设置候选
+
+独立版把[实例、声音位置和配置](implementation.md#从选中到声音位置)分开。物品和建筑用定义名选包；世界对象走另一张定义表和选中入口。两份独立内容包分别给 `Steel` 配地图音，给 `Settlement` 配世界镜头音，只引用 Core 的素材。包放在 US 之外，不随主模组发放。核对时要在同一次选中里匹配对象编号、定义、包和实际请求的声音；只看到世界格或原版点击声不够。
+
+[包管理与分配](implementation.md#设置从哪打开由谁保存)是完整界面的首屏。配套的 Icespar UI 0.1.0 整包独立加载，US 只带适配器。基础设置不依赖它。按住 Shift 从原入口打开可直接用基础页；这也能绕开界面库已经挂窗却没有成功绘制内容的情况。不能从“已排队”判断绘制成功，也不能靠几帧没有展示回执就判断绘制失败。
+
+### Pawn 实机基线 · `6734440`
+
+以下记录属于加入普通对象和新设置界面**之前**的候选。
 
 **实机启动。** RwHarness 在 1.7.5028 rev893 关闭开发者模式，只加载 Harmony、Core 和 US `6734440`。Bootstrap 已挂接，Kernel 启动完成；实载 Core 和 Kernel 的模块标识与交付包分别一致。仅看 `0.7.0.0` 无法区分它和 `ff88293`。
 
@@ -31,7 +41,7 @@
 
 **同种两只会不会互相挡住？** 前一局逐次点击太慢。后续在同一版 US 上用两只可控 Ratkin，暂停后先逐只选中，再让游戏原生 Selector 跨帧复选。按 US 单调时钟，A → B → A 用了 0.1987763 秒。A 和 B 分别播放 `select_01`、`select_02`。第三步选回 A 时，原版 `ColonistSelected` 仍在播放，US 则因 `InteractionDeadline` 未请求播放，也没有延长 A 的截止时间。距首次选择 0.7472452 秒时再选 A，`select_01` 恢复播放。
 
-**录到了什么？** 三次派发都对应到各自的 Waylith 声音实例，播放帧前进，各取到 120 毫秒非零信号。源端使用线性衰减，最小和最大距离分别为 15、50，空间混合为 1。游戏保持静音，正常退出后在本机回放了第一段。取样点不能证明[最终空间混音和游戏内听感](../../../TODO.md#now-pawn-responses-in-the-07-kernel)。Kiiro 已确认选中派发，本轮到时后不再为它另开一局取样。
+**录到了什么？** 三次派发都对应到各自的 Waylith 声音实例，播放帧前进，各取到 120 毫秒非零信号。源端使用线性衰减，最小和最大距离分别为 15、50，空间混合为 1。游戏保持静音，正常退出后在本机回放了第一段。取样点不能证明[最终空间混音和游戏内听感](../../../TODO.md#pawn-baseline-before-the-host-change)。Kiiro 已确认选中派发，本轮到时后不再为它另开一局取样。
 
 **此前的声明迁移。** 原解析器在读取新版示例时报告 `Unknown/duplicate field subject`。迁移后，现有声明与决策检查通过 932 项，完整 Core 通过 134 项，域适配通过 9 项，游戏替身通知链通过 67 项，玩家模板通过 5 项。1.6 工程包中，外部作者引用的是 V07；旧 V06 实物被同一编译入口拒绝。[跨库同名与告警](../../../TODO.md#open-work-and-acceptance)仍需在游戏中确认。
 
@@ -99,12 +109,12 @@ Kernel 把两条播放路径的准备、标记和释放合在了一起。Core �
 
 ## 看一个对象，不要只看它的配置键
 
-- **实例。** `Game/SqueakerRuntime.cs` 的 `SessionFor` 仍按当前 Game 内的 `thingIDNumber` 查 Pawn 会话。换 Game 要释放旧会话，即使新世界复用了这个数字。不要把种族、包 ID 或播放位置传给作者当作实例。
-- **作者。** `IUsDefinitionProvider.Collect(ProviderBatch)` 收集事实和规则。一次采样的 `IUsFactSource.Capture(string subject)` 与 `IUsResponseRule.Evaluate(ResponseContext)` 都应看到同一 `Pawn/<thingIDNumber>`。拆分后由 `UniversalSqueaker.Kernel/ContractAdapter.cs` 转换契约类型。不能把同名的 Core 类型直接当作 Contracts 类型，也不能给[旧通知入口](../../voice-packs-zh.md)增加宿主注册前提。
+- **实例。** [FindNativeSession](../../../Source/UniversalSqueaker.Kernel/NativeSubjects.cs) 在本局按 Thing 编号或世界对象编号找槽，再核实对象引用。换 Game 要释放旧会话，即使新世界复用了这个数字。不要把种族、包 ID 或播放位置传给作者当作实例。
+- **作者。** `IUsDefinitionProvider.Collect(ProviderBatch)` 收集事实和规则。一次采样的 `IUsFactSource.Capture(string subject)` 与 `IUsResponseRule.Evaluate(ResponseContext)` 都应看到同一个[实例键](../../openspec/changes/us06-unified-subject-and-embedded/author-contract.md)。拆分后由 `UniversalSqueaker.Kernel/ContractAdapter.cs` 转换契约类型。不能把同名的 Core 类型直接当作 Contracts 类型，也不能给[旧通知入口](../../voice-packs-zh.md)增加宿主注册前提。
 - **设置。** `Core/Audio/SubjectDomain.cs` 中的 `Host / Target / SubTarget` 表示类别。`ConfigAncestor` 能表达配置继承。要确认一项设置是否生效，还得查 `BehaviorConfiguration.Resolve` 和 `BehaviorSources.cs` 实际合并了哪些层。合法旧键逐项保留，旧 NonPawn 的命名空间不会变成 Pawn 的种族。
 - **声音。** `SqueakPoolRegistry.Select` 与 `Authorizes` 共同区分精确域和目标根。旧的音频接口遇到 `TryToAudioDomain` 返回 false，要跳过该路径，不能造一个 Race。能表示 WorldObject 的配置键，不等于能让它在游戏里发声。
 
-接入新对象时，让组件报告事实、位置和实际退出，由原会话决定和结算。没有落地或 `TickerType.Never` 的物品，不能假定它会定期更新，也不为它更改游戏的更新频率。统计当前可服务对象时，不创建会话、不抽取随机数。
+接入新对象时，让知道该事件的适配器报告事实、位置和实际退出，由原会话决定和结算。没有落地或 `TickerType.Never` 的物品，不能假定它会定期更新，也不为它更改游戏的更新频率。统计当前可服务对象时，不创建会话、不抽取随机数。
 
 若将来支持作者直接写在定义中的声音（`inlineSounds`），只在 Fallback 或 Remix 的原有各层均无候选时采用。不多占一次抽签，不绕过静音，也不因此自动挂组件。第一次播放和持续播放的复核都用同一条资格规则。
 
@@ -130,4 +140,4 @@ Kernel 把两条播放路径的准备、标记和释放合在了一起。Core �
 
 **先选对作者示例。** 在 `9fe20e6` 里，Gate 37 把单体交给了只认拆分契约的项目。反过来，把 `bb2b9f0` 的设置示例交给只有 Contracts 的作者项目，编译器找不到 `SqueakerMod` 和 `GameSettings`（`CS0246`）。[现在的入口](../../build-and-debug.md#compile-against-the-dll-the-author-receives)按指定 DLL 的程序集身份选择设置示例：两个完整验证脚本的 Gate 37 仍验证单体，拆分版另用包内 Contracts 直接编译。两条路径共用同一个通知示例。
 
-**再让真实模组使用它。** 先看一个合作模组在没有独立版时能否找到服务，再引入第二个，交换加载顺序。分别核对 1.6 和 1.7 的实际程序集、作者回调、派发次数和设置归属。依赖独立版的旧声音包不能证明嵌入启动成功。完整的判据见[怎样确认真的只有一份 US](../../openspec/changes/us06-unified-subject-and-embedded/election.md#怎样确认真的只有一份-us)。
+**再让真实模组使用它。** 先看一个合作模组在没有独立版时能否找到服务，再引入第二个，交换加载顺序。在 1.7 核对实际程序集、作者回调、派发次数和设置归属。依赖独立版的旧声音包不能证明嵌入启动成功。完整的判据见[怎样确认真的只有一份 US](../../openspec/changes/us06-unified-subject-and-embedded/election.md#怎样确认真的只有一份-us)。

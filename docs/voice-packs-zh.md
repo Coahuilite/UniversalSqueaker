@@ -29,7 +29,7 @@
 
 `label` 是玩家在设置里看到的包名。`US_MyHumanVoice` 是包的定义名，`hello` 是这条映射在包内的唯一键。加第二条时，复制整个 `<li>`，给它另一个键。即使两条都用 `MyHello`，它们仍是两条独立的映射。
 
-**只想给已有动作配音，写到这里就够了。** 不需要 C#、开发模式或另一份行为定义。新包不会自动选中。在设置里找到对应的种族或异种，勾选你的包。普通发行构建会自动启用[默认响应规则](openspec/specs/ordinary-policy/spec.md)。
+**只想给已有动作配音，写到这里就够了。** 不需要 C#、开发模式或另一份行为定义。新包不会自动选中。打开设置，在**包管理与分配**中搜索包名，点**分配**。使用原生基础页时，先选对象，再勾选包。普通发行构建会自动启用[默认响应规则](openspec/specs/ordinary-policy/spec.md)。
 
 ### 给选中回应加几条备选录音
 
@@ -65,7 +65,19 @@
 
 比如一栋建筑也叫 “human”，但它的定义名是 `MyMod_HumanBuilding`，就不会收到 `Human` 的声音。US 看游戏加载完的定义，不看显示名，也不另选一次覆盖顺序。只有 `ThingDef` 和 `WorldObjectDef` 两张表里**都**有同一个定义名时，才需要说明查哪张表：在 `subject` 上加 `kind="Thing"` 或 `kind="WorldObject"`。
 
-能找到建筑，不等于能听到它完工。当前游戏接入的是角色和动物。要让一台机器自己响，需要接入方报告是哪台机器、发生了什么、声音从哪里来。只改 XML 不会给机器装上角色的行为。
+### 给物品、建筑和世界对象配音
+
+仍然用开头的 XML。改包名、`subject` 和 `sound`，保留 `us.core/Select`。普通物品和世界对象都不写 `child`，也不添加角色组件。
+
+| 想让谁响 | `subject` 的内容 | 给它的 SoundDef |
+| --- | --- | --- |
+| 地图上的一堆钢材 | `Steel` | `context` 用 `MapOnly`，每个子声音的 `onCamera` 为 `false`。 |
+| 一栋建筑 | 该建筑的 ThingDef 定义名 | 同上。不要拿建造它的工人当声音位置。 |
+| 世界地图上的聚落 | `Settlement` | 用 `WorldOnly` 和 `onCamera=true`。也接受纯镜头的 `Any`。 |
+
+不需要为普通物品伪造清醒、征召、年龄等事实。给物品配音时，先用无年龄标签的条目。两堆钢材用同一份设置，选中冷却互不影响。物品被带在身上时，声音位置跟随持有者，实例身份不变。世界对象用镜头提示音，不会按殖民地地图上的某个格子播放。
+
+**让机器完工时发声**需要有人知道是哪台机器刚刚完工。声音包只负责为这件事配音；实际事件由接入机器的模组[声明并通知](#让工作者在完工时回应)。
 
 ### 勾选后没听见？
 
@@ -73,7 +85,7 @@
 
 - **包没出现**：检查 `subject` 的拼写和大小写、前置模组、包名和条目键。动作必须写完整 ID，不能把 `us.core/Select` 简写成 `Select`。
 - **响的是别的声音**：异种自己的常规音排在种族常规音之前。Fallback 取第一个有声音的层，Remix 在有声音的层间抽选。Vanilla 只读最终回退表，Disabled 不派发。
-- **动作成立却无声**：检查实际加载的 `SoundDef`、播放条件、音量和玩家开关。出现选择反馈不等于 US 已派发。详见[选中资格](openspec/specs/official-actions/spec.md)和[声音选择](openspec/specs/audio-selection/spec.md)。
+- **动作成立却无声**：检查实际加载的 `SoundDef`、播放条件、音量和玩家开关。使用 Icespar 界面时，在**系统 → 诊断**中查该实例的**最近事件**，核对原因、实际请求的声音和当时的剩余冷却。出现选择反馈不等于 US 已派发。详见[选中资格](openspec/specs/official-actions/spec.md)和[声音选择](openspec/specs/audio-selection/spec.md)。
 
 ## 在已有动作上做变化
 
@@ -98,6 +110,8 @@
 - **C# 声明**：[示例](examples/DeclaredNotification.cs)在定义初始化阶段调用一次 `Register()`。完工时把实际工作者传给 `TryProcessWorkFinished`。它使用注册时的同一个 `Contract`；同名新对象不能替代它。给这个示例配音时，动作 ID 用 `example.worker/Finished`。
 
 这里响应的是**完成工作的角色**。通知返回 `true` 表示已处理这次输入。角色还在冷却时也可以返回 `true`，但不会出声。只有要引入新事实或调制算法时，才需要[提供器接口](openspec/changes/us06-unified-subject-and-embedded/author-contract.md)：通过 `IUsDefinitionProvider.Collect` 提供 `IUsFactSource` 或 `IUsResponseRule`。缺少事实时 US 不会猜条件成立，也不会改播 Call。
+
+如果要响的是机器本身，把真实的 `Thing` 传给 `SqueakerNotifications.TryProcess(machine, actionId)`；聚落等世界对象用 `TryProcessWorldObject(settlement, actionId)`。这两个入口也接受注册过的同一个 `NotificationContract`。要有对应定义的声音包，地图物品须在当前游戏地图上或由地图上的对象持有，世界对象须还在世界中。不要把种族名或实例编号当成对象传入。
 
 自定义通知属于模拟事件，用游戏 tick。玩家交互用真实秒。两者的间隔不叠加。独立的 Crying、Giggling 等动作仍可声明；旧 `SqueakVoicePackDef`、旧组件动作计划和未声明的字符串不能代替动作定义。见[声明规则](openspec/specs/core-contracts/spec.md)和[响应时机](openspec/specs/response-opportunities/spec.md)。
 

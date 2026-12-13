@@ -10,6 +10,11 @@ namespace UniversalSqueaker;
 internal static class VoicePackDirectory
 {
     internal static IReadOnlyList<VoicePackInfo> Directory { get; private set; } = Array.Empty<VoicePackInfo>();
+#if US_SPLIT_KERNEL
+    internal static IEnumerable<VoicePackInfo> ForAssignments(SqueakXenotypeCatalogSnapshot catalog)
+        => catalog.PackByKey.Values.Concat(Directory.Where(p =>
+            p.scope is SqueakVoicePackScope.Thing or SqueakVoicePackScope.WorldObject));
+#endif
     internal static void Refresh(IReadOnlyList<AudioCandidate> inputs) => RefreshWithAdmissions(inputs, null);
     // F-03/GAME-02: distinct method name preserves reflection GetMethod("Refresh") without ambiguity;
     // with admitted declarations supplied, a valid pack keeps its directory entry even when all entries are disabled.

@@ -47,9 +47,11 @@ internal sealed partial class SettingsModel
     {
         var next = queries.Read();
         if (next == state) return;
+        bool statusOnly = next.Readable == state.Readable && next.Output == state.Output &&
+            ReferenceEquals(next.Domains, state.Domains);
         if (state.PublicationPending && !next.PublicationPending) receipt = "";
         state = next;
-        Rebuild();
+        Rebuild(statusOnly);
     }
 
     internal void HostFailure(string reason)
@@ -73,9 +75,10 @@ internal sealed partial class SettingsModel
         if (screen == Screen.Voices) assignments.Change(assignments.Current with { Query = query });
     }
 
-    private void Rebuild()
+    private void Rebuild(bool statusOnly = false)
     {
         revision++;
+        if (!statusOnly) commandRevision = revision;
         actions.Clear();
         flags.Clear();
         captions.Clear();
@@ -105,8 +108,8 @@ internal sealed partial class SettingsModel
         Button(Click.Voices, T("US.Panel.Packs"), () => Navigate(Screen.Voices));
         Button(Click.Tuning, Mark(!voices && !sys, T("US.B.Tuning")), () => Navigate(tuning));
         Button(Click.System, Mark(sys, T("US.B.System")), () => Navigate(system));
-        captions[Caption.Mode] = T("US.B.Routing") + " · " + FieldText.Value(state.Output.Mode)
-            + "    " + T("US.Basic.Volume") + " " + state.Output.Volume.ToString("P0");
+        Button(Click.Mode, T("US.UI.Nav.Output") + " · " + FieldText.Value(state.Output.Mode)
+            + "    " + state.Output.Volume.ToString("P0"), () => { Navigate(Screen.Output); Page = 0; });
 
         if (voices) Voices();
         else if (sys) SystemPage();
@@ -169,6 +172,7 @@ internal sealed partial class SettingsModel
             string label = f.ByPack ? p!.Label + "   →   " + d.Label : d.Label + "   →   " + (p?.Label ?? T("US.B.NoPack"));
             string detail = Kind(d.Target.Kind) + " · " + Id(d.Target) + (p == null ? "" : "   /   " + p.Key);
             if (p is { Available: false } || !d.Editable) detail = d.Status + "   ·   " + detail;
+            else if (p is { BoundActions: 0 }) detail = T("US.Panel.NoBoundEntries") + "   ·   " + detail;
             else if (p?.Author.Length > 0) detail += "   ·   " + p.Author;
             bool canEdit = p is { Available: true } && state.Readable && d.Editable;
             if (!canEdit && p != null) label += "   ·   " + On(p.Selected);

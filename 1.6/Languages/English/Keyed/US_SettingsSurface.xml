@@ -75,4 +75,6 @@
   <US.Panel.Reason.Ineligible>The target was ineligible.</US.Panel.Reason.Ineligible>
   <US.Panel.Reason.Scope>The action was disabled or out of scope.</US.Panel.Reason.Scope>
   <US.Panel.Reason.Chance>The chance roll skipped this response.</US.Panel.Reason.Chance>
+  <US.Panel.NoBoundEntries>No bound sounds</US.Panel.NoBoundEntries>
+  <US.Panel.UsePacks>Use assigned packs (switch to Fallback)</US.Panel.UsePacks>
 </LanguageData>

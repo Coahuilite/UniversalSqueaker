@@ -3,7 +3,7 @@
     <Button key="voices" w="158px" h="fill" text="{Voices}" onClick="GoVoices" tone="Accent" />
     <Button key="tuning" w="132px" h="fill" text="{Tuning}" onClick="GoTuning" />
     <Button key="system" w="132px" h="fill" text="{System}" onClick="GoSystem" />
-    <Text key="mode" w="fill" h="fill" p="8" tone="Muted" text="{Mode}" />
+    <Button key="mode" w="fill" h="fill" text="{Mode}" onClick="GoMode" />
   </Box>
   <Box key="tools" layout="row" w="fill" h="36px" gap="8" visible="{Browsing}">
     <Button key="first" w="23%" h="fill" text="{First}" onClick="GoFirst" />

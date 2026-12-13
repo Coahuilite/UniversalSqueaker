@@ -2,9 +2,16 @@
 
 [0.7 development](docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md) uses the split Kernel and Contracts.V07. Start with the [affected checks](docs/build-and-debug.md#select-the-checks-affected-by-a-local-change). The [0.6 baseline](docs/specification.md) and its FL release evidence stay on their original line.
 
-## Now: Pawn responses in the 0.7 Kernel
+## Now: native objects and pack assignment
 
-Target native **RimWorld 1.7.5028 rev893 / net10.0**. RW1.6 is no longer an acceptance target for this 0.7 delivery. A Pawn is a Thing. Use the [shared response session](docs/development/specification/implementation.md#kernel-与-core) for decisions and playback; keep facts such as drafting and ingestion with the game adapter.
+Target native **RimWorld 1.7.5028 rev893 / net10.0**. RW1.6 is no longer an acceptance target for this 0.7 delivery.
+
+- [x] **Use the same instance session for all targets.** Pawn specializes Thing. [Other Things and WorldObjects](docs/development/specification/implementation.md#从选中到声音位置) accept selection and declared notifications. The real instance owns the cooldown, even when a holder supplies the map location. Two separate local packs target Steel and Settlement.
+- [x] **Put assignments first.** The [native and Icespar pages](docs/development/specification/implementation.md#设置从哪打开由谁保存) edit one session. Package the optional adapter outside Assemblies. Keep the basic page available without a matching provider and via Shift on open.
+- [ ] **Check the actual windows.** Validate the staged layout and active provider pair. In RwHarness Watch, verify first-page assignment, filtering, action inheritance, close and reopen, and the native route. Preserve unrelated edits on failed save and discard. The existing Scribe doubles do not exercise the new window journal.
+- [ ] **Follow both new packs to their native receipts.** Use a single authorized Quick Test. Read the selected Steel stack and Settlement IDs, then match each operation, domain, pack, sound and receipt. A tile selection is not a settlement. Test holder changes, actual departure and sustained release separately.
+
+## Pawn baseline before the host change
 
 - [x] **Prepare the native candidate and two independent packs.** The [RW1.7 package](docs/development/specification/kernel-evolution.md#07-的声音包) parsed both [declarations](docs/voice-packs-zh.md#给人类角色加一声选中回应), targeting `Ratkin` and `Kiiro_Race`. Each covers the [fifteen official actions](docs/examples/OfficialFifteen.xml) with its own SoundDefs and clips. Keep both packs outside Git and the US distribution.
 - [x] **Use the 1.7 engine.** The split [Waylith adapter](docs/development/specification/implementation.md#17-的时钟和发声由谁负责) reads the engine clock, loaded sounds and live voices. Keep the game's OneShot and Sustainer owners.
@@ -15,13 +22,11 @@ Target native **RimWorld 1.7.5028 rev893 / net10.0**. RW1.6 is no longer an acce
 - [x] **Distinguish the Ratkin voice from the selection click.** [Isolated Waylith output](docs/development/specification/kernel-evolution.md#07-的声音包) yielded three nonzero Select samples and one local replay. The blocked step still had the game's selection sound. Kiiro dispatch was verified separately; no additional capture run is required for Kiiro.
 - [ ] **Check the final game mix.** A muted voice tap does not establish in-game audibility or the spatial mix at the listener. Keep sustained playback and [confirmed departure](#open-work-and-acceptance) separate from this OneShot check.
 
-## Next: other service objects and embedded US
+## Next: embedded US
 
-These [extensions](docs/openspec/changes/us06-unified-subject-and-embedded/design.md) do not block standalone Pawn delivery.
-
-- [ ] **Serve another Thing or WorldObject.** Start with an actual consumer that can report the instance, event and sound location. Carry that instance through selection, playback review and release. Keep legacy settings scoped to their original targets.
+The [cooperating-host design](docs/openspec/changes/us06-unified-subject-and-embedded/design.md) is a separate delivery from the standalone settings surface.
 - [ ] **Start without standalone US.** [Compile the author against the intended DLL](docs/build-and-debug.md#compile-against-the-dll-the-author-receives). The Kernel owner needs a cooperating mod to start the service without constructing the standalone Mod or borrowing its settings file. Follow a notification through to the selected service.
-- [ ] **Elect once and enforce the result.** With two cooperating hosts, reverse their load order and follow the [winner](docs/openspec/changes/us06-unified-subject-and-embedded/election.md) through registration, actual output and settings ownership. Keep compatible clients even when their own copy loses. Establish the result separately on each supported game target before freezing author binaries.
+- [ ] **Elect once and enforce the result.** With two cooperating hosts, reverse their load order and follow the [winner](docs/openspec/changes/us06-unified-subject-and-embedded/election.md) through registration, actual output and settings ownership. Keep compatible clients even when their own copy loses. Verify the 1.7 runtime pair before freezing author binaries.
 
 ## Open work and acceptance
 

@@ -38,36 +38,36 @@ public static class SqueakAudioPoolNotificationService
     {
         if (shownThisProcess) return;
         List<string> missing = new();
-        foreach (VoicePackInfo pack in catalog.PackByKey.Values)
+#if US_SPLIT_KERNEL
+        var packs = VoicePackDirectory.ForAssignments(catalog);
+#else
+        var packs = catalog.PackByKey.Values;
+#endif
+        // This notice describes an unassigned target, not each unchecked alternative.
+        foreach (var group in packs.GroupBy(p => (p.scope, p.raceDefName, p.targetDefName)))
         {
-            if (pack == null || !pack.TryGetPackKey(out string key)) continue;
-            if (pack.scope == SqueakVoicePackScope.Race)
+            var (scope, race, target) = group.Key;
+            if (scope == SqueakVoicePackScope.Xenotype && !ModsConfig.BiotechActive) continue;
+            if (!group.Any(p => p.Entries.Count != 0)) continue;
+            var row = settings.voicePackSelections?.LastOrDefault(x =>
+                scope is SqueakVoicePackScope.Thing or SqueakVoicePackScope.WorldObject
+                    ? x.scope == scope && x.objectDefName == target && x.raceDefName == "" && x.xenotypeDefName == ""
+                    : VoicePackSelectionRecord.SameDomain(x, scope, race, target));
+            if (row != null && group.Any(p => p.TryGetPackKey(out var key)
+                    && row.enabledPackKeys.Contains(key, StringComparer.Ordinal))) continue;
+            if (scope == SqueakVoicePackScope.Race)
+                missing.Add("US.Notice.RaceDomain".Translate() + " " + race);
+            else if (scope == SqueakVoicePackScope.Xenotype)
             {
-                if (!HasEnabledKnownPack(settings, pack.scope, pack.raceDefName, "", key))
-                    missing.Add("US.Notice.RaceDomain".Translate() + " " + pack.raceDefName);
+                string label = catalog.XenotypeByDefName.TryGetValue(target, out var child)
+                    ? child.LabelCap + " (" + target + ")"
+                    : target + " (" + "US.Notice.TargetUnavailable".Translate() + ")";
+                missing.Add(race + " / " + label);
             }
-            else if (pack.scope == SqueakVoicePackScope.Xenotype && ModsConfig.BiotechActive)
-            {
-                if (!HasEnabledKnownPack(settings, pack.scope, pack.raceDefName, pack.targetDefName, key))
-                {
-                    string label = catalog.XenotypeByDefName.TryGetValue(pack.targetDefName, out XenotypeDef? xenotype) && xenotype != null
-                        ? xenotype.LabelCap + " (" + pack.targetDefName + ")"
-                        : pack.targetDefName + " (" + "US.Notice.TargetUnavailable".Translate() + ")";
-                    missing.Add(label);
-                }
-            }
+            else missing.Add(("US.Panel.Kind." + scope).Translate() + " · " + target);
         }
         if (missing.Count == 0) return;
         Messages.Message("US.Notice.AudioPool.Body".Translate() + "\n• " + string.Join("\n• ", missing), MessageTypeDefOf.SilentInput, false);
         shownThisProcess = true;
-    }
-
-    private static bool HasEnabledKnownPack(GameSettings settings, SqueakVoicePackScope scope, string raceDefName, string targetDefName, string packKey)
-    {
-        VoicePackSelectionRecord? record = (settings.voicePackSelections ?? new List<VoicePackSelectionRecord>())
-            .LastOrDefault(x => VoicePackSelectionRecord.SameDomain(x, scope, raceDefName, targetDefName));
-        if (record == null) return false;
-        HashSet<string> enabledKeys = new(record.enabledPackKeys ?? new List<string>(), StringComparer.Ordinal);
-        return enabledKeys.Contains(packKey);
     }
 }

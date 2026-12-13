@@ -56,6 +56,7 @@
           { "name": "GoVoices", "dependencies": [] },
           { "name": "GoTuning", "dependencies": [] },
           { "name": "GoSystem", "dependencies": [] },
+          { "name": "GoMode", "dependencies": [] },
           { "name": "GoFirst", "dependencies": [] },
           { "name": "GoSecond", "dependencies": [] },
           { "name": "GoThird", "dependencies": [] },

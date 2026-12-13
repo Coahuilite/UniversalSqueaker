@@ -41,7 +41,10 @@ internal sealed class SettingsWindowOwner(string root)
             }
             return true;
         }
-        if (closeFailure == null && Session is { } editor && OptionalSettingsPage.Resolve(root) is { } type)
+        // A provider can attach a window and later fail to draw it without reporting a close.
+        // Let the player bypass it from every original launcher, without changing preferences.
+        if (closeFailure == null && !Selector.ShiftIsHeld
+            && Session is { } editor && OptionalSettingsPage.Resolve(root) is { } type)
         {
             try
             {

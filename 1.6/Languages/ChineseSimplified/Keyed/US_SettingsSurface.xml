@@ -75,4 +75,6 @@
   <US.Panel.Reason.Ineligible>对象当前不符合响应条件。</US.Panel.Reason.Ineligible>
   <US.Panel.Reason.Scope>动作已禁用或不在响应范围内。</US.Panel.Reason.Scope>
   <US.Panel.Reason.Chance>这次没有通过概率判定。</US.Panel.Reason.Chance>
+  <US.Panel.NoBoundEntries>没有已绑定的声音条目</US.Panel.NoBoundEntries>
+  <US.Panel.UsePacks>启用已分配的声音包（切到回退模式）</US.Panel.UsePacks>
 </LanguageData>

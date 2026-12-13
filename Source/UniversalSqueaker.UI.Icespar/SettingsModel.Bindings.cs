@@ -12,7 +12,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         Previous, Position, Next, Search, Query, Clear, Prompt, Description, Value, Cancel, Accept, Status, Retry, Close
     }
     private enum Flag { Browsing, HasFourth, HasBack, HasPrevious, Paged, HasNext, Searchable, Editing, HasInput, CanAccept, CanRetry }
-    private enum Click { Voices, Tuning, System, First, Second, Third, Fourth, Back, Previous, Next, Clear, Cancel, Accept, Retry, Close }
+    private enum Click { Voices, Tuning, System, Mode, First, Second, Third, Fourth, Back, Previous, Next, Clear, Cancel, Accept, Retry, Close }
     private enum Write { SetQuery, SetValue }
     private static readonly BindingSourceId RootId = new("coahuilite.universalsqueaker:settings");
 
@@ -39,7 +39,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
     private readonly List<Item> items = new();
     private Dictionary<string, Row> rows = new(StringComparer.Ordinal);
     private BindingListSnapshot list;
-    private long revision;
+    private long revision, commandRevision;
     private UiEventId? queryOperation, valueOperation;
     private bool stopped;
     internal string? Fault { get; private set; }
@@ -88,7 +88,10 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
 
     public BindingProviderOutcome Request(in BindingInvocation invocation)
     {
-        if (stopped || invocation.ReadView?.Stamp != CurrentStamp ||
+        // A save receipt can repaint the footer between presentation and the click.
+        // A different source, navigation, draft or content revision cannot reuse that click.
+        if (stopped || invocation.ReadView?.Stamp is not { } seen || seen.Source != RootId ||
+            seen.Revision < commandRevision || seen.Revision > revision ||
             !actions.TryGetValue((Click)invocation.Action.Index, out var action))
             return BindingProviderOutcome.Rejected;
         return Run(action);

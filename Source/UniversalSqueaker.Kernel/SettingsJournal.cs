@@ -85,8 +85,9 @@ internal sealed class SettingsJournal
     };
     private static (SqueakVoicePackScope, string, string, string) Key(VoicePackSelectionRecord row)
         => (row.scope, row.raceDefName, row.xenotypeDefName, row.objectDefName);
-    private static (string, string, string, string, string, string) ActionKey(ActionTuningRecord row)
-        => (row.serviceFamily, row.targetNamespace, row.objectTarget, row.raceDefName, row.xenotypeDefName, row.actionKey);
+    internal readonly record struct ActionAddress(string Family, string Namespace, string Object, string Race, string Child, string Action);
+    private static ActionAddress ActionKey(ActionTuningRecord row)
+        => new(row.serviceFamily, row.targetNamespace, row.objectTarget, row.raceDefName, row.xenotypeDefName, row.actionKey);
     private static bool SameActions(IReadOnlyList<ActionTuningRecord> a, IReadOnlyList<ActionTuningRecord> b)
     {
         if (a.Count != b.Count) return false;
@@ -96,7 +97,7 @@ internal sealed class SettingsJournal
     private static bool Same(VoicePackSelectionRecord[] first, VoicePackSelectionRecord[] second)
         => first.Length == second.Length && first.Zip(second, (a, b) => a.enabledPackKeys.SequenceEqual(b.enabledPackKeys, StringComparer.Ordinal)).All(x => x);
 
-    internal void Observe(GameSettings settings, Guid? token, long generation)
+    internal void Observe(GameSettings settings, Guid? token, long generation, ActionAddress? replacement = null)
     {
         var next = new Snapshot(settings, observed);
         int count = pending.Count;
@@ -113,14 +114,16 @@ internal sealed class SettingsJournal
         var options = next.Options;
         if (!oldOptions.Equals(options))
             pending.Add(new Change { Session = token, Generation = generation, Advanced = s => options.Restore(s, oldOptions) });
-        if (!ReferenceEquals(observed.Actions, next.Actions))
+        if (replacement.HasValue || !ReferenceEquals(observed.Actions, next.Actions))
         {
             var oldRows = observed.Actions.ToLookup(ActionKey);
             var newRows = next.Actions.ToLookup(ActionKey);
             foreach (var key in oldRows.Select(x => x.Key).Union(newRows.Select(x => x.Key)))
             {
                 var rows = newRows[key].ToArray();
-                if (SameActions(oldRows[key].ToArray(), rows)) continue;
+                // QueueOverride accepts a complete row, even if its value is identical to an
+                // unsaved window edit. Discard must replay the caller's independent replacement.
+                if (key != replacement && SameActions(oldRows[key].ToArray(), rows)) continue;
                 pending.Add(new Change { Session = token, Generation = generation, Advanced = s =>
                 {
                     s.actionTuning.RemoveAll(x => ActionKey(x) == key);

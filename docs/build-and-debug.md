@@ -33,33 +33,41 @@ Keep evidence for unchanged inputs. Only the monolith uses the [full FL workflow
 
 ## Split standalone release candidate without FerriteLib
 
-**0.7 Pawn development targets RW1.7 / net10.0.** For a quick compile, point `$rw17` at one game's
+**The split 0.7 development package targets RimWorld 1.7 / net10.0 only.** For a quick compile, point `$rw17` at one game's
 `Assembly-CSharp.dll`, `RimWorld.dll`, `UnityStubs.dll` and `Waylith.dll`. Build the split Kernel directly:
 
 ```powershell
 dotnet build Source/UniversalSqueaker.Kernel -c Release -p:UsRimWorldTarget=RimWorld17 "-p:RimWorld17Dir=$rw17"
 ```
 
-For a loadable candidate, use the packer below with a fresh output root. It seals the actual Core,
-Kernel and V07 identities into Bootstrap. Supply `--harmony17-artifact-path` for an explicit matching
-Harmony reference. The existing packer stages **both** versions with `--rimworld17-dir`; omitting it
-builds only the historical RW1.6 target. For local 1.7-only use, copy `1.7/`, `LICENSE` and `version.txt`
-to a separate Mod root and use [pruneModXmlForVersions](../scripts/engine/mod-pack.mjs) with
-`['1.7']` for its About and LoadFolders XML. Keep the sealed DLLs and manifest together.
+For a loadable candidate, choose a fresh directory under `dist`. Set `$icespar` to the matching
+**ProjectCalcite Mod root**, the directory with `About/` and `1.7/Assemblies/`. To build a basic-only
+package, omit the last argument pair. Use either entry point, not both for the same directory.
 
 ```powershell
 $out = "dist/split-$(Get-Date -Format yyyyMMdd-HHmmss)"
-node scripts/pack-dev.mjs --output-root $out --rimworld17-dir $rw17
-# Alternatively, use the pwsh 7 entry instead of the Node command:
-# pwsh -NoProfile -File scripts/pack-dev.ps1 -OutputRoot $out -RimWorld17Dir $rw17
+node scripts/pack-dev.mjs --output-root $out --rimworld17-dir $rw17 --icespar-root $icespar
+# Alternative, PowerShell 7:
+# ./scripts/pack-dev.ps1 -OutputRoot $out -RimWorld17Dir $rw17 -IcesparRoot $icespar
 ```
 
-Without FL arguments the Node packer builds Release, not the historical monolith Dev configuration.
-The staged `UniversalSqueaker` directory contains three startup DLLs per selected target in
-`Assemblies/` and the authenticated Core/Kernel pair and manifest in `UsKernel/`. Neither native
-references nor Harmony or FL are bundled. The [preflight guide](development/bootstrap-preflight.md)
-explains the difference between an offline observation, a packaged trusted pair and real binding.
-An unsealed direct build of Bootstrap cannot authorize a payload.
+The packer builds Release. Use `--harmony17-artifact-path` or `-Harmony17ArtifactPath` to pin the
+Harmony compiler reference. Keep the whole `$out/UniversalSqueaker` directory together:
+
+- `1.7/Assemblies` contains Bootstrap, Contracts.V07 and Standalone. Bootstrap authenticates the
+  actual Core and Kernel in `1.7/UsKernel`. A direct, unsealed Bootstrap build cannot start them.
+- With `--icespar-root`, the package adds `1.7/UsUI/UniversalSqueaker.UI.Icespar.dll`,
+  [the settings layout](../1.7/Layouts/US_Settings.xml) and [its SDK declaration](../Calcite.Validation.json).
+  Only this adapter references the two ProjectCalcite DLLs. Standalone records the adapter identity
+  and the provider module IDs. To use the full UI, load that same ProjectCalcite Mod before US.
+  Keep the adapter out of `Assemblies`: a missing provider must not break game discovery.
+- The packer routes shared source content from `1.6/Defs` and `1.6/Languages` into the 1.7 payload.
+  It does not ship an older assembly, a second target, Harmony, Icespar or FerriteLib.
+
+For a UI change, check the actual staged layout and schema with the provider's offline validator,
+then open the settings via a game entry. Assign and unassign a pack on the first page, reopen and
+verify the same target, then follow a real selection through its receipt. Verify the native window
+without the provider separately. See [what a packaged pair proves](development/bootstrap-preflight.md).
 
 ### Compile against the DLL the author receives
 
@@ -69,28 +77,11 @@ game assemblies and the **staged** `1.7/Assemblies/01_UniversalSqueaker.Contract
 Kernel or the old monolith. The resulting author assembly should reference V07 and the 1.7 game.
 The [Waylith adapter](development/specification/implementation.md#17-的时钟和发声由谁负责) belongs to the Kernel.
 
-For the historical split RW1.6 package, use a fresh output directory and the **staged** contract:
-
-```powershell
-$out = "dist/author-$(Get-Date -Format yyyyMMdd-HHmmss)"
-node scripts/pack-dev.mjs --output-root $out
-if ($LASTEXITCODE) { throw 'Split packaging failed' }
-$dll = (Resolve-Path "$out/UniversalSqueaker/1.6/Assemblies/01_UniversalSqueaker.Contracts.V07.dll").Path
-dotnet build tools/UniversalSqueakerExternalAuthorTests -c Release "-p:UniversalSqueakerArtifactPath=$dll" -p:UsExpectedAuthorAssembly=UniversalSqueaker.Contracts.V07
-```
-
-The [author project](../tools/UniversalSqueakerExternalAuthorTests/UniversalSqueakerExternalAuthorTests.csproj)
-reads the supplied assembly's identity, not its filename. Pinning the expected name rejects a misrouted
-artifact. Both builds compile the [notification](examples/DeclaredNotification.cs); only the override caller differs.
-
-| Route | Assembly | Override example |
-| --- | --- | --- |
-| Split package, direct build above | `UniversalSqueaker.Contracts.V07` | [Queue or commit through the elected service](examples/CommittedOverride.cs) |
-| Monolith, Gate 37 of both full verifiers | `UniversalSqueaker` from Gate 8 | [Use the original Mod and settings objects](examples/monolith/CommittedOverride.cs) |
-
-These are two RW1.6 source builds, not a compatibility test for an already compiled author DLL.
-Native cold-start, output and persistence require the actual host. Use the FL inputs below only for
-the monolith route.
+The [historical author project](../tools/UniversalSqueakerExternalAuthorTests/UniversalSqueakerExternalAuthorTests.csproj)
+uses net472 and checks the supplied assembly's identity. Its monolith Gate 37 compiles
+[the old override caller](examples/monolith/CommittedOverride.cs) against `UniversalSqueaker.dll`.
+It cannot validate the 1.7 split package. Compiling a source caller does not verify game discovery,
+binary compatibility, output or persistence.
 
 ## Monolith with FerriteLib: separate 1.6 and 1.7 inputs
 

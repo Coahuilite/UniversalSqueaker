@@ -56,6 +56,15 @@ internal sealed class NativeSettingsPage(bool failed = false)
         Widgets.Label(new Rect(0f, y, width, statusHeight), domain.Status);
         y += statusHeight + 12f;
 
+        // A saved disabled/fallback-only policy survives removal of the optional UI.
+        // Never change it implicitly just because the player edited an assignment.
+        if (state.Readable && state.Output.Mode is SettingsMode.Disabled or SettingsMode.Vanilla)
+        {
+            if (Widgets.ButtonText(new Rect(0f, y, width, 36f), "US.Panel.UsePacks".Translate()))
+                edit = new SetMode(SettingsMode.Fallback);
+            y += 44f;
+        }
+
         var view = new Rect(0f, y, width, Math.Max(1f, packBottom - y));
         if (domain.Packs.Count == 0)
         {
@@ -87,7 +96,8 @@ internal sealed class NativeSettingsPage(bool failed = false)
     }
 
     private static string Name(SettingsPack pack)
-        => pack.Label + (pack.Available ? "" : "  (" + "US.Basic.Missing".Translate() + ")");
+        => pack.Label + (!pack.Available ? "  (" + "US.Basic.Missing".Translate() + ")"
+            : pack.BoundActions == 0 ? "  (" + "US.Panel.NoBoundEntries".Translate() + ")" : "");
 
     private static string TargetName(SettingsDomain item)
     {

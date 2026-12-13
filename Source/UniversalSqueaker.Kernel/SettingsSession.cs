@@ -133,8 +133,7 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
         var key = (VoicePackDirectory.Directory, catalog, SqueakFallbackProfileStore.Current,
             LanguageDatabase.activeLanguage, persistence.Owner.Generation, ModsConfig.BiotechActive);
         if (projected == key) return domains;
-        var packs = catalog.PackByKey.Values.Concat(VoicePackDirectory.Directory.Where(p =>
-            p.scope is SqueakVoicePackScope.Thing or SqueakVoicePackScope.WorldObject)).ToLookup(Target);
+        var packs = VoicePackDirectory.ForAssignments(catalog).ToLookup(Target);
         var selections = new Dictionary<A.SettingsTarget, List<string>>();
         foreach (var row in settings.voicePackSelections)
             if (row.TryDomain(out var id)) selections[Target(id)] = row.enabledPackKeys;
@@ -179,11 +178,13 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
             if (!pack.TryGetPackKey(out var id)) continue;
             var source = pack.modContentPack;
             packs.Add(new(id, string.IsNullOrWhiteSpace(pack.LabelCap) ? pack.defName : pack.LabelCap,
-                missing.Remove(id), available, source?.ModMetaData?.AuthorsString ?? "", source?.Name ?? ""));
+                missing.Remove(id), available, source?.ModMetaData?.AuthorsString ?? "", source?.Name ?? "",
+                pack.CountPlayableActions()));
         }
         foreach (string id in missing) packs.Add(new(id, id, true, false));
         string status = (dormant ? "US.B.Dormant" : !available ? "US.B.Unavailable"
-            : missing.Count != 0 ? "US.B.Orphan" : "US.Basic.Available").Translate().ToString();
+            : missing.Count != 0 ? "US.B.Orphan" : packs.Count > 0 && packs.All(p => p.BoundActions == 0)
+                ? "US.Panel.NoBoundEntries" : "US.Basic.Available").Translate().ToString();
         if (keys == null || keys.Count == 0) status += " · " + "US.Basic.NoSelection".Translate();
         status += " · " + ("US.Tuning.Mode." + settings.voicePackMode).Translate();
         return new(target, label, status, available && persistence.WindowWritable, packs.AsReadOnly());

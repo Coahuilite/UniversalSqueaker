@@ -73,8 +73,9 @@ public static class Patch_Selector_Select
             attempts.Peek().FeedbackSubject = subject;
     }
 
-    private static void Postfix(Selector __instance, Attempt? __state)
+    private static void Postfix(Selector __instance, bool __runOriginal, Attempt? __state)
     {
+        if (!__runOriginal) return;
         // The actual feedback call resolves proxies. Membership alone is not feedback evidence.
         if (__state?.FeedbackRequested == true && __state.FeedbackSubject is Pawn pawn && __instance.IsSelected(pawn))
             CompSqueaker.For(pawn)?.Notify_Select(UsInteractionObservation.Accepted(UsSelectObservation.FactKey, __state.Root));
@@ -97,5 +98,8 @@ public static class Patch_Selector_Feedback
 {
     private static bool Prepare() => UsSelectObservation.Prepare();
     private static MethodBase TargetMethod() => UsSelectObservation.Feedback!;
-    private static void Postfix(Selector __instance, object __0) => Patch_Selector_Select.ObserveFeedback(__instance, __0);
+    private static void Postfix(Selector __instance, object __0, bool __runOriginal)
+    {
+        if (__runOriginal) Patch_Selector_Select.ObserveFeedback(__instance, __0);
+    }
 }
