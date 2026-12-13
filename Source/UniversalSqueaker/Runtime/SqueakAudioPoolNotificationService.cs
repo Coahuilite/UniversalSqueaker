@@ -48,7 +48,7 @@ public static class SqueakAudioPoolNotificationService
         {
             var (scope, race, target) = group.Key;
             if (scope == SqueakVoicePackScope.Xenotype && !ModsConfig.BiotechActive) continue;
-            if (!group.Any(p => p.Entries.Count != 0)) continue;
+            if (!group.Any(p => p.HasBoundSounds)) continue;
             var row = settings.voicePackSelections?.LastOrDefault(x =>
                 scope is SqueakVoicePackScope.Thing or SqueakVoicePackScope.WorldObject
                     ? x.scope == scope && x.objectDefName == target && x.raceDefName == "" && x.xenotypeDefName == ""

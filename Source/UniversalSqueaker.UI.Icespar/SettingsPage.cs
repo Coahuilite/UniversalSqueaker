@@ -35,19 +35,25 @@ internal sealed class SettingsPage : IUsSettingsPage
     }
 
     public void Focus() => focusRequested = true;
+    public void RequestClose()
+    {
+        closeRequested = true;
+        model.Stop();
+    }
 
     private void Frame(HostFrame tick)
     {
         if (finished == null || client == null || closing) return;
         if (window == null)
         {
+            if (closeRequested) { Finish(null); return; }
             try { Mount(tick.Context.Scope); }
             catch (Exception error) when (finished != null) { Finish("Mount:" + error.GetBaseException().GetType().Name); }
             return;
         }
         if (closeRequested || model.Fault != null)
         {
-            RequestClose();
+            CloseAtHostFrame();
             return;
         }
         try
@@ -66,11 +72,11 @@ internal sealed class SettingsPage : IUsSettingsPage
         catch (Exception error) when (finished != null)
         {
             failure = "Frame:" + error.GetBaseException().GetType().Name;
-            RequestClose();
+            CloseAtHostFrame();
         }
     }
 
-    private void RequestClose()
+    private void CloseAtHostFrame()
     {
         // Queue a single close, then wait for Closed or invalidation, not merely Queued.
         // If Execute itself fails, the owner's Dispose releases the client and its window.

@@ -172,7 +172,7 @@ internal sealed partial class SettingsModel
             string label = f.ByPack ? p!.Label + "   →   " + d.Label : d.Label + "   →   " + (p?.Label ?? T("US.B.NoPack"));
             string detail = Kind(d.Target.Kind) + " · " + Id(d.Target) + (p == null ? "" : "   /   " + p.Key);
             if (p is { Available: false } || !d.Editable) detail = d.Status + "   ·   " + detail;
-            else if (p is { BoundActions: 0 }) detail = T("US.Panel.NoBoundEntries") + "   ·   " + detail;
+            else if (p is { HasBoundSounds: false }) detail = T("US.Panel.NoBoundEntries") + "   ·   " + detail;
             else if (p?.Author.Length > 0) detail += "   ·   " + p.Author;
             bool canEdit = p is { Available: true } && state.Readable && d.Editable;
             if (!canEdit && p != null) label += "   ·   " + On(p.Selected);

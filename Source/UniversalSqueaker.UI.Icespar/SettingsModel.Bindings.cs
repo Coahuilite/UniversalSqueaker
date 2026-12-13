@@ -72,7 +72,10 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
 
     public BindingProviderOutcome Request(in BindingTextWriteRequest request)
     {
-        if (stopped || request.ExpectedRevision != revision) return BindingProviderOutcome.Rejected;
+        // A save-status repaint does not replace the draft or search field. Any actual
+        // command (including an accepted keystroke) advances the lower bound.
+        if (stopped || request.ExpectedRevision < commandRevision || request.ExpectedRevision > revision)
+            return BindingProviderOutcome.Rejected;
         string value = request.Value;
         switch ((Write)request.Port.Index)
         {

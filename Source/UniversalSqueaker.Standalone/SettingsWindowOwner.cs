@@ -14,6 +14,7 @@ internal sealed class SettingsWindowOwner(string root)
 {
     private SettingsWindow? current;
     private IUsSettingsPage? panel;
+    private WindowStack? transferTo;
     private IUsSettingsSession? session;
     private string? closeFailure;
     private static readonly FieldInfo? WindowList = AccessTools.Field(typeof(WindowStack), "windows");
@@ -21,7 +22,14 @@ internal sealed class SettingsWindowOwner(string root)
     internal bool IsOpen => panel != null || current != null && Find.WindowStack?.IsOpen(current) == true;
     internal IUsSettingsSession? Session => session ??= DiscoveryRuntime.Ready
         ? DiscoveryRuntime.Kernel?.OpenSettings(Guid.NewGuid()) : null;
-    internal string? CloseFailure => closeFailure;
+    internal string? ReadCloseFailure()
+    {
+        // Maintenance may have completed the write after Close was refused. Another
+        // caller's pending edit is not a reason to offer to discard this window's data.
+        if (closeFailure != null && session?.HasPendingEdits != true) closeFailure = null;
+        return closeFailure;
+    }
+
     internal bool TryOpen()
     {
         var stack = Find.WindowStack;
@@ -30,7 +38,13 @@ internal sealed class SettingsWindowOwner(string root)
         {
             try
             {
-                if (panel != null) panel.Focus();
+                if (panel != null && Selector.ShiftIsHeld)
+                {
+                    // Keep the same editor. Don't put a second modal above a queued close.
+                    transferTo = stack;
+                    panel.RequestClose();
+                }
+                else if (panel != null) panel.Focus();
                 else ActivateExisting(stack, current!);
             }
             catch (Exception error)
@@ -82,11 +96,12 @@ internal sealed class SettingsWindowOwner(string root)
     private void Finished(IUsSettingsPage sender, string? fault)
     {
         if (!ReferenceEquals(panel, sender)) return;
+        bool useBasic = transferTo != null && ReferenceEquals(transferTo, Find.WindowStack);
         ReleasePanel();
-        if (fault != null)
+        if (fault != null || useBasic)
         {
-            UsLocatorEntry.Report(1, "SettingsPageFailed:" + fault);
-            OpenNative(true);
+            if (fault != null) UsLocatorEntry.Report(1, "SettingsPageFailed:" + fault);
+            OpenNative(fault != null);
         }
         // The SDK reports native title-bar closes after removal; there is no veto callback.
         // A failed save retains the session and re-enters the same explicit recovery controls.
@@ -97,6 +112,7 @@ internal sealed class SettingsWindowOwner(string root)
     {
         var previous = panel;
         panel = null;
+        transferTo = null;
         try { previous?.Dispose(); }
         catch (Exception error) { UsLocatorEntry.Report(1, "SettingsPageReleaseFailed:" + error.GetType().Name); }
     }

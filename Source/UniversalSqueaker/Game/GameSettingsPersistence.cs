@@ -27,6 +27,7 @@ internal sealed class GameSettingsPersistence
     private bool loadProofUnavailable;
     private bool carriedExternalChanges;
     internal bool WindowWritable => !settings.IsConfigurationUnreadable && !loadProofUnavailable;
+    internal bool HasPendingEdits(Guid token) => journal.HasSession(token);
 #endif
     private long notifiedFailure = -1, messagedFailure = -1;
     internal SettingsSaveOwner Owner { get; } = new();

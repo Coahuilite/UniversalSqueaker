@@ -65,9 +65,9 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 [Standalone](../../../Source/UniversalSqueaker.Standalone/SettingsWindowOwner.cs)只持有一个窗口会话。主菜单、选项和模组设置都走同一个入口。原生页先选对象再勾包；[Icespar 页](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.cs)初始直接列出对象和声音包，切换分组、搜索或筛选都不会改分配。点击一行上的动作才进入该对象的条件与覆盖。开启“只看已分配”后保留本次筛选的成员，选择状态仍来自最新读回。
 
-[可选适配器](../../../Source/UniversalSqueaker.Standalone/OptionalSettingsPage.cs)只在开窗时核对活动的 `projectcalcite.core` 和打包时的程序集标识，验证后加载 `UsUI` 下的界面。缺失、版本不符、挂载失败或 US 捕获页面故障时，原生页接续同一会话，不重放命令。SDK 不保证每次绘制故障都通知客户；按住 Shift 再打开时跳过可选适配器。Icespar 使用独立托管窗；标题栏关闭后才收到通知。此时若提交失败，回原生页处理重试或放弃。
+[可选适配器](../../../Source/UniversalSqueaker.Standalone/OptionalSettingsPage.cs)只在开窗时核对活动的 `projectcalcite.core` 和打包时的程序集标识，验证后加载 `UsUI` 下的界面。缺失、版本不符、挂载失败或 US 捕获页面故障时，原生页接续同一会话，不重放命令。SDK 不保证每次绘制故障都通知客户；按住 Shift 打开时跳过可选适配器。若已有托管窗，同一入口要求它先退出，在原窗口栈上把会话交给基础页。排队关闭不算退出。用标题栏关窗后若提交失败，回基础页处理重试或放弃。后台重试一旦写完本窗口的修改，不再显示过期的放弃按钮。
 
-[界面契约](../../../Source/UniversalSqueaker.Contracts/SettingsSurface.cs)是内部接口。两套界面向 [SettingsSession](../../../Source/UniversalSqueaker.Kernel/SettingsSession.cs)发命令、读不可变投影。设置代次决定勾选状态，未绑定任何声音的声明单独标识；实际响应使用已发布的配置。两者不一致时标明等待应用。[SettingsJournal](../../../Source/UniversalSqueaker.Kernel/SettingsJournal.cs)保留窗口与外部命令各自的未提交修改。普通音量和选包可窄写；带过外部修改的文件不能再用旧内存整份覆盖。行为来源先提交后采用；VF1 是独立事务。
+[界面契约](../../../Source/UniversalSqueaker.Contracts/SettingsSurface.cs)是内部接口。两套界面向 [SettingsSession](../../../Source/UniversalSqueaker.Kernel/SettingsSession.cs)发命令、读不可变投影。设置代次决定勾选状态。已准入的条目可以没有声音；两页都根据实际绑定的声音列表标注空包，启动时不提示玩家去分配只有空包的对象。实际响应使用已发布的配置。两者不一致时标明等待应用。[SettingsJournal](../../../Source/UniversalSqueaker.Kernel/SettingsJournal.cs)保留窗口与外部命令各自的未提交修改。普通音量和选包可窄写；带过外部修改的文件不能再用旧内存整份覆盖。行为来源先提交后采用；VF1 是独立事务。
 
 [响应诊断](../../../Source/UniversalSqueaker.Kernel/NativeDiagnostics.cs)保留每个在场会话最近的决定和事件，按最近评估排序，最多返回 100 个匹配实例。剩余冷却是该次判定后的值，声音字段是当次请求，不是混音结果。只读浏览不会选中对象、创建会话、抽音或占用机会。
 

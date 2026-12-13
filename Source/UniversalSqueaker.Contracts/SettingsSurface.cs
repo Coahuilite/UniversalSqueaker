@@ -16,6 +16,7 @@ namespace UniversalSqueaker
 
     internal interface IUsSettingsSession : IUsSettingsQueries
     {
+        bool HasPendingEdits { get; }
         SettingsResult Execute(SettingsCommand command);
         SettingsCloseResult Close(SettingsClose intent);
     }
@@ -24,7 +25,7 @@ namespace UniversalSqueaker
     internal enum SettingsKind { Pawn, Thing, WorldObject }
     internal readonly record struct SettingsTarget(SettingsKind Kind, string DefName, string Child = "");
     internal sealed record SettingsPack(string Key, string Label, bool Selected, bool Available,
-        string Author = "", string Source = "", int BoundActions = 0);
+        string Author = "", string Source = "", bool HasBoundSounds = false);
     internal sealed record SettingsDomain(SettingsTarget Target, string Label, string Status,
         bool Editable, IReadOnlyList<SettingsPack> Packs);
 

@@ -15,6 +15,8 @@ public sealed class VoicePackInfo
     public float weight = 1;
     public string LabelCap => label;
     public IReadOnlyList<AudioCandidate> Entries = Array.Empty<AudioCandidate>();
+    // An empty exact-age entry still participates in routing, but has no bound sound.
+    internal bool HasBoundSounds => Entries.Any(entry => entry.SoundIds.Count != 0);
     public int CountPlayableActions() => Entries.Select(x => x.Action).Distinct(StringComparer.Ordinal).Count();
     public bool TryGetPackKey(out string key)
     {

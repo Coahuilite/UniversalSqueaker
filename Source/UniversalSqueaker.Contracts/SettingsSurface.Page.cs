@@ -9,4 +9,5 @@ internal interface IUsSettingsPage : IDisposable
     void Open(string root, IUsSettingsQueries queries, Func<SettingsCommand, SettingsResult> submit,
         Action<string?> finished);
     void Focus();
+    void RequestClose();
 }

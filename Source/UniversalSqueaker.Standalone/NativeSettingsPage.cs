@@ -97,7 +97,7 @@ internal sealed class NativeSettingsPage(bool failed = false)
 
     private static string Name(SettingsPack pack)
         => pack.Label + (!pack.Available ? "  (" + "US.Basic.Missing".Translate() + ")"
-            : pack.BoundActions == 0 ? "  (" + "US.Panel.NoBoundEntries".Translate() + ")" : "");
+            : !pack.HasBoundSounds ? "  (" + "US.Panel.NoBoundEntries".Translate() + ")" : "");
 
     private static string TargetName(SettingsDomain item)
     {

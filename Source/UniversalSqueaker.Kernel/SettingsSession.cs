@@ -95,6 +95,8 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
         return Unchanged;
     }
 
+    public bool HasPendingEdits => !closed && persistence.HasPendingEdits(token);
+
     public A.SettingsCloseResult Close(A.SettingsClose intent)
     {
         if (closed) return new(true, persistence.Owner.PublicationPending);
@@ -179,11 +181,11 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
             var source = pack.modContentPack;
             packs.Add(new(id, string.IsNullOrWhiteSpace(pack.LabelCap) ? pack.defName : pack.LabelCap,
                 missing.Remove(id), available, source?.ModMetaData?.AuthorsString ?? "", source?.Name ?? "",
-                pack.CountPlayableActions()));
+                pack.HasBoundSounds));
         }
         foreach (string id in missing) packs.Add(new(id, id, true, false));
         string status = (dormant ? "US.B.Dormant" : !available ? "US.B.Unavailable"
-            : missing.Count != 0 ? "US.B.Orphan" : packs.Count > 0 && packs.All(p => p.BoundActions == 0)
+            : missing.Count != 0 ? "US.B.Orphan" : packs.Count > 0 && packs.All(p => !p.HasBoundSounds)
                 ? "US.Panel.NoBoundEntries" : "US.Basic.Available").Translate().ToString();
         if (keys == null || keys.Count == 0) status += " · " + "US.Basic.NoSelection".Translate();
         status += " · " + ("US.Tuning.Mode." + settings.voicePackMode).Translate();

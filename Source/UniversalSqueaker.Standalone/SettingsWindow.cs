@@ -68,7 +68,8 @@ internal sealed class SettingsWindow : Window
                 Widgets.Label(new Rect(0f, header, inRect.width, 42f), "US.Basic.ReadOnly".Translate());
                 header += 46f;
             }
-            float footer = owner.CloseFailure == null ? 54f : 154f;
+            var closeFailure = owner.ReadCloseFailure();
+            float footer = closeFailure == null ? 54f : 154f;
             var body = new Rect(0f, header, inRect.width, Math.Max(1f, inRect.height - header - footer));
             var edit = page.Draw(body, state);
             if (edit != null && state.Readable)
@@ -82,17 +83,17 @@ internal sealed class SettingsWindow : Window
                     _ => result.Detail
                 };
             }
-            DrawFooter(inRect, state);
+            DrawFooter(inRect, state, closeFailure);
         }
         finally { Text.Font = font; Text.Anchor = anchor; }
     }
 
-    private void DrawFooter(Rect rect, SettingsSnapshot? state)
+    private void DrawFooter(Rect rect, SettingsSnapshot? state, string? closeFailure = null)
     {
         float y = rect.height - 40f;
-        if (owner.CloseFailure != null)
+        if (closeFailure != null)
         {
-            string failure = "US.Basic.CloseFailed".Translate() + ": " + owner.CloseFailure;
+            string failure = "US.Basic.CloseFailed".Translate() + ": " + closeFailure;
             Widgets.Label(new Rect(0f, y - 108f, rect.width, 46f), failure);
             Widgets.Label(new Rect(0f, y - 58f, rect.width, 54f), "US.Basic.DiscardWarning".Translate());
             if (Widgets.ButtonText(new Rect(0f, y, 145f, 36f), "US.Basic.Retry".Translate()))
