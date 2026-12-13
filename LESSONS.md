@@ -1,5 +1,17 @@
 # Universal Squeaker engineering lessons
 
+## Split Kernel and author entry points
+
+- **Review owner:** US project manager, split candidate only.
+- **Reviewed at:** 2026-12-13T14:48:06+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `9fe20e6` to `1d65155`, including the combined `e1ce3bb` code, [offline results and staged 1.6 author build](docs/development/specification/kernel-evolution.md#本地验证到哪里), the unused input wrapper and the revised author guide. The [native departure check](docs/development/specification/open-issues.md#despawn-被取消时的会话寿命), runtime costs, 1.7 native Kernel and embedded-only startup remain open.
+
+**Start with the person who supplies the information.** For an existing action a voice pack can name a race, action and sound. Asking that author for the native root would duplicate what the adapter already knows. When two roles look alike, ask who can report that a particular worker or machine finished. The [pack author](docs/us-kernel-0.6-authoring-zh.md) can change the sound without implementing the event. **Seen:** 2026-12-13.
+
+**Count the code that replaces the work.** We removed repeated lookups but grew the [combined production code](docs/development/specification/kernel-evolution.md#为什么每次响应少做了事代码却多了). A further wrapper avoided empty maps by forwarding each input field and copying the frame. We left it out. Before adding another representation, identify the existing value it replaces and the caller that still needs it. Compare total size, work per call and measured runtime separately. **Seen:** 2026-12-13.
+
+## Matched FL and package review
+
 - **Review owner:** ProjectManager, matched FL input and local package acceptance scope.
 - **Reviewed at:** 2026-11-30T09:42:39+08:00 (Asia/Hong_Kong).
 - **Reviewed through:** Local US `efc952d` net472 and net10.0 builds and packages, independent readback of compiler inputs and archives, and the unmodified consumer in both the ordinary-directory and deferred-discovery cases on RimWorld 1.6.4871 rev591 and 1.7.5014 rev1195. The earlier native review retains its own evidence at `git show 537e930:TODO.md`. That package review did not cover hosted 1.6 CI, upgrade/migration, or native 1.7 sound and UI. The November 26 review also covers the isolated 1.7 Dev settings window, including its choice providers, selection, draft cancellation and reopen readback. This review adds the two-target stable kernel at `bbce3ad`, the independently paired modern r4 package, and the first Route A development slice. Both existing monolithic packages were rejected as split providers. No split provider has yet bound in either game.
@@ -13,6 +25,8 @@ Opening a menu is optional, but eligibility may change while it is closed. Reuse
 In the isolated 1.7 Dev window, the closed controls still made 72 eligibility reads per Layout and Repaint pair. Stable labels needed no projection. Choosing Off, restoring Auto, changing a scrolled field and reopening the real window preserved the displayed values. The English and Chinese preview states were sampled separately. **Seen:** 2026-11-26.
 
 ## Record what the compiler consumed and what the player gets
+
+For [external authors](docs/build-and-debug.md#compile-against-the-dll-the-author-receives), match the example to the assembly the author actually receives. The split settings example compiled while the monolithic caller still required `SqueakerMod` and `GameSettings`. Compile the original caller unchanged to claim source compatibility. Compiling a rewritten example shows how to migrate. **Seen:** 2026-12-13.
 
 The two targets consumed different target-matched ordinary FL Release DLLs. Read the evaluated compiler reference receipt and inspect each package: the correct version and folder name can label the wrong DLL. A candidate source commit, the FL producer commit, the archive identity, and the eventual runtime carrier answer different questions. The US archive must not acquire another FL DLL through an implicit copy or fallback.
 

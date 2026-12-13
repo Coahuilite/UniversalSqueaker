@@ -12,9 +12,27 @@
 - [原生采样](../../../Source/UniversalSqueaker/Game/UsPawnFacts.cs)仍然现查能力和事实。固定的是名字：原循环每次为 14 个动作各拼接至少两次事实键，现在只在初始化时生成。每次采样少了至少 28 次字符串拼接，这是从代码数出的操作，不是耗时测量。
 - [响应会话](../../../Source/UniversalSqueaker/Core/Responses/ResponseSession.cs)读已发布的配置，不再为一个动作复制整份作者绑定。每个候选仍可解释，只有选到声音才组合调制参数。首次选音和持续复核共用目标域，实际供音来源另记。
 
-**这一步没有实现代码减半。** 对照 `9fe20e6`，Kernel 从 7,400 降到 7,368 行，Core 从 4,821 增到 4,898 行，合计从 12,221 增到 12,266 行。两次都按 RW1.6 Release 的 Core 与 Kernel 编译清单和条件符号，用 Roslyn 统计含有效语法的行，排除 UI、测试、生成文件、空行和纯注释。事件索引和保留旧调用的适配代码抵消了删减。下一步优先处理直接构造 `DecisionInput` 与会话采样之间重复表达的字段，别给每个字段再加一层转发。
+### 为什么每次响应少做了事，代码却多了？
 
-**两种接入还差哪一步？** 通用决策不再把已经校验过的配置域拆成 Pawn 和 NonPawn 再拼回去。但旧设置、作者通知和游戏输出仍各有原来的限制。下一位接入者要让一台具体的机器从报告完工走到发声和释放；不能只给它造一个合法的域键。WorldObject 也要有自己的原生事实和输出位置。
+| RW1.6 Release | 拆分基线 `9fe20e6` | 本轮 `e1ce3bb` | 净变化 |
+| --- | ---: | ---: | ---: |
+| Kernel | 7,400 | 7,368 | −32 |
+| Core | 4,821 | 4,898 | +77 |
+| 合计 | 12,221 | 12,266 | +45 |
+
+目标是减半，按这套口径最多保留 6,110 行。两次都用项目实际编译的文件和条件符号，由 Roslyn 统计含有效语法的行，不计 UI、测试、生成文件、空行和纯注释。
+
+Kernel 把两条播放路径的准备、标记和释放合在了一起。Core 却要同时处理索引、已经采样的会话，以及直接传入可变参数的老调用。省掉一次查找或复制，并不会自动消除这几种输入之间的区别。
+
+**没有采用的方案。** 我们试过在 [ResponseFrame](../../../Source/UniversalSqueaker/Core/Responses/RuntimeView.cs) 和 [DecisionInput](../../../Source/UniversalSqueaker/Core/Responses/ResponseDecision.cs) 外再包一层。这样可以少建几张空表，但每读一个字段都要判断来自哪边，还得复制一份采样对象。离线行为检查通过，原生分配和耗时没有对照。下一步先找出哪些值被重复表达，避免再增加一套逐字段转发。
+
+看一次选择就能分清边界：由谁响应、这次发生了什么、当时有哪些事实，只需采一次。候选动作和有效配置则由会话结合定义和配置算出。旧调用允许直接提供决策输入，不能强迫它先造一只 Pawn，或改成由 US 重新推算。改造时要对照[两种入口](../../../Source/UniversalSqueaker/Core/Responses/ResponseSession.cs)，保住作者回调前的取值、交互秒与模拟 tick、选音顺序和四种派发回执。
+
+### Thing 和 WorldObject 已经能直接发声了吗？
+
+目前游戏里接通的是 Pawn。包作者写的 [`race`](../../us-kernel-0.6-authoring-zh.md#给人类角色加一声选中回应) 由声明读取器转换成配置目标。[游戏装包](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs)仍会对其他类别报告 `NonPawnHostUnavailable`；[拆分版通知](../../../Source/UniversalSqueaker.Contracts/NativeShells.cs)也仍接收 Pawn。两类原生接入是[设计分工](../../openspec/changes/us06-unified-subject-and-embedded/design.md#谁需要知道它是-thing)，不是包作者要先填写的字段。
+
+下一种接入要走完一条实际路径：报告哪台机器完工、选音、从机器所在位置播放、机器真正离开时释放。WorldObject 也需要自己的事实和位置来源。只构造出一个合法的配置键，不足以说明它能响应。
 
 ### 本地验证到哪里
 
