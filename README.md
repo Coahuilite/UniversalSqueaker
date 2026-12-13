@@ -16,21 +16,22 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 
 1. Load **[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → US → a 0.7 voice pack**. Enable the pack's dependencies, such as its race mod. US ships no recordings. The included Ratkin fallback table uses sounds from the base game.
 2. Open **US Voices** from the main menu or Options, or use Mod Settings. If you see **Packs to assign**, click it. **Installing a pack doesn't assign it.**
-3. In **Voice packs**, browse by target or pack, or search for a name, Def, author or source. Match the target and pack on the same row and click **Assign**. To undo, click **Unassign** in the native window or **Assigned** in Icespar. With **Assigned only** on, the row stays until you change the search or filters.
+3. Browse by target or pack, or search for a name, Def, author or source. Check the pair on the same row. Click **Assign** or **Unassign**. With **Assigned only** on, the row stays until you change your search or filters.
 4. To try a pawn's selection voice, click an awake, player-controlled pawn that isn't downed. The default 0.3-second cooldown applies to that pawn. You can select another one immediately.
 
 ### Nothing playing?
 
-- **Check the mode and volume.** Assigning a pack keeps your playback mode. In the native window check the volume at the top, then **Output** for the mode and response frequency. In Disabled or Vanilla mode the button above the list switches back to assigned packs.
-- **Check the last response.** Open **Why no sound?**, click **Find packs** on a recent entry and open **Actions** on the matching row. A pack may not cover every action. A dispatch means playback was requested.
-- **Restore one field.** Choose **Inherit** to clear just that override. If you silenced a race's final fallback sound, go to **Actions → Muted fallbacks** on the race row to restore inheritance. Confirming saves the fallback table immediately, separately from other settings.
+- **Check the mode and volume.** Assigning a pack doesn't switch modes. In **Output**, use **Fallback** to prefer assigned packs. Check the response frequency there, too. The volume control is at the top of the native window and in the sidebar in Icespar.
+- **Check the last response.** Open **Why no sound?** to review recent events. In the native window, click **Find packs** and open **Actions** on the matching row. A pack may not cover every action. A dispatch means playback was requested.
+- **Restore one field.** Choose **Inherit** to clear just one override. To restore a silenced fallback in the native window, open **Actions → Muted fallbacks** on the race row. Confirming saves the fallback table immediately, separately from other settings.
 
 ### Fine-tune a response
 
 One US package includes the native window and an optional adapter. For the advanced tools below, load a matching **Icespar UI** (`projectcalcite.core`) separately, before US. Both windows use the same settings.
 
-- **Actions** on a pack row opens that target's controls. Change one field without copying inherited values into the others. Clear the override to inherit again. Pawn conditions such as drafting or eating don't apply to items.
-- **Output** at the top shows the mode and volume. Click it to change either, or expand the advanced controls to adjust distance.
+- Open **Info** for the source and author. Use **Show IDs** to check the exact target and pack, or **Filters** to narrow the list by type or assignment.
+- **Tuning** on a pack row opens that target's actions. Choose **Edit** to change a field. Inheriting again removes only that override. Pawn conditions such as drafting and eating don't apply to items.
+- Use **−** or **+** in the sidebar, or click the percentage to enter an exact volume. Expand **Advanced** under **Output** to adjust distance.
 - **Tuning → Fallback or Presets** lets you set a race's fallback sounds or import action parameters. Fallback tables save separately.
 - **System → Diagnostics** shows the last event for a name or instance ID, separately from any later state check. A selection click is distinct from a US voice dispatch.
 

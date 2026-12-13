@@ -60,8 +60,8 @@ Harmony compiler reference. Keep the whole `$out/UniversalSqueaker` directory to
   actual Core and Kernel in `1.7/UsKernel`. A direct, unsealed Bootstrap build cannot start them.
 - With `--icespar-root`, the package adds `1.7/UsUI/UniversalSqueaker.UI.Icespar.dll`,
   [the settings layout](../1.7/Layouts/US_Settings.xml), [its optional styles](../1.7/Defs/US_SettingsStyles.xml)
-  and [its SDK declaration](../Calcite.Validation.json). The style Defs require the active
-  `projectcalcite.core` package and apply only to controls that name them.
+  and [its SDK declaration](../Calcite.Validation.json). The `US_RadioTheme` and its named
+  styles require the active `projectcalcite.core` package. Only the US window selects this theme.
   Only this adapter references the two ProjectCalcite DLLs. Standalone records the adapter identity
   and the provider module IDs. To use the full UI, load that same ProjectCalcite Mod before US.
   Keep the adapter out of `Assemblies`: a missing provider must not break game discovery.

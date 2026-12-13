@@ -67,7 +67,9 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 [原版页](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.cs)和 [Icespar 页](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.cs)都从包管理开始。[列表投影](../../../Source/UniversalSqueaker.UI/Assignments.cs)由两个适配器各自编入，各窗口独立保存搜索、分组和滚动状态。切换视图不改分配。“只看已分配”固定本次筛选的行，分配状态仍来自最新读回。每次操作通过对象和包键定位，不用行号。列表来自声音包、保留的选择和回退表等，不是全部游戏定义。
 
-[原版分配行](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.Packs.cs)把对象和声音包分列。表头统计当前列表中已分配的配对数和配对总数，不含没有包的对象行。图标只帮助辨认对象，缺图不影响操作。声波表示配对关系，不是试听或派发记录。原版点“取消分配”和 Icespar 点“已分配”提交的是同一个 `SetPack` 命令。
+[原版分配行](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.Packs.cs)和 [Icespar 分配行](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Library.cs)把对象和声音包分列。“分配”和“取消分配”都提交 `SetPack`。计数只含当前筛选下的配对，没有包的对象不计入分母。未安装且只有随附回退表的目标平时隐藏，仍可按名称搜索。保留的选包记录不会因此隐藏。原版的声波和 Icespar 的连线表示配对关系，不代表试听或派发。
+
+Icespar 的[工作台](../../../1.7/Layouts/US_Settings.xml)把来源和标识展开在对应行下方。先分页再插入详情，展开不影响配对数和分页。[矢量图](../../../Source/UniversalSqueaker.UI.Icespar/RadioArt.cs)按窗口注册、释放；音量条读取设置值。[调音](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Editor.cs)把生效值与覆盖来源分开显示，只对已有覆盖的可写项提供“恢复继承”。这些呈现状态归适配器，不写入设置。
 
 原版页用同一组查询和命令调整输出、入口和常用动作。动作开关、音量与适用范围分别继承；恢复开关不会顺带清除静音或其他覆盖。只有主动查看种族的回退静音时才查询 VF1，确认后用 `SetFallback` 把单个显式空值改回继承，不重置整表。精细参数、预设和完整回退表编辑留在可选适配器中。两种呈现都不决定准入、选音、写入或何时生效。
 
