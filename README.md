@@ -16,7 +16,7 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 
 1. Load **[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → US → a 0.7 voice pack**. Enable the pack's dependencies, such as its race mod. US ships no recordings. The included Ratkin fallback table uses sounds from the base game.
 2. Open **US Voices** from the main menu or Options, or use Mod Settings. If you see **Packs to assign**, click it. **Installing a pack doesn't assign it.**
-3. In **Voice packs**, browse by target or pack, or search for a name, Def, author or source. Check the target and pack on the same row. Click **Assign** to use it or **Assigned** to remove it. In the assigned-only view the row stays until you change the filter, so you can undo a click.
+3. In **Voice packs**, browse by target or pack, or search for a name, Def, author or source. Match the target and pack on the same row and click **Assign**. To undo, click **Unassign** in the native window or **Assigned** in Icespar. With **Assigned only** on, the row stays until you change the search or filters.
 4. To try a pawn's selection voice, click an awake, player-controlled pawn that isn't downed. The default 0.3-second cooldown applies to that pawn. You can select another one immediately.
 
 ### Nothing playing?
