@@ -3,8 +3,10 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US project manager, split candidate only.
-- **Reviewed at:** 2026-12-13T15:52:02+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `b990778` and the [two local pack inputs](TODO.md#now-pawn-responses-in-the-07-kernel). Checked the 1.6 load folders, race definitions and clip inventories, not native loading or sound. The [0.7 review](docs/development/specification/kernel-evolution.md#07-的声音包) includes the 1.6 package, offline discovery and V07 caller. Independent readback confirmed the packaged epoch and assembly references.
+- **Reviewed at:** 2026-12-13T16:01:56+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `86208c3` and the [two assembled local packs](TODO.md#now-pawn-responses-in-the-07-kernel). The [0.7 candidate](docs/development/specification/kernel-evolution.md#07-的声音包) supplied the V07 parser. Reviewed the pack files, decoded audio and [split publication path](docs/development/specification/implementation.md#改了设置下一次读什么). Native binding, playback and per-Pawn timing remain open.
+
+**Check the codec, not just the extension.** One local pack mixed Vorbis and FLAC in files named `.ogg`, including variants of the same Select response. A complete file list missed the difference. Inspect each stream, convert only the copies that need it, and decode the [packaged clips](docs/voice-packs-zh.md#给选中回应加几条备选录音) to check their peaks before testing in game. **Seen:** 2026-12-13.
 
 **Start with the first sound a player should hear.** We put code reduction and tooling ahead of a working Pawn pack. [Gate 34](tools/UniversalSqueakerAudioBindingTests/RefactorThroughTests.cs) already supplies the selected pack and component, so it can pass even if game startup never connects either one. Follow a real pack from its loaded Def to the correct Pawn's voice before expanding the host model. **Seen:** 2026-12-13.
 

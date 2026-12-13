@@ -31,6 +31,32 @@
 
 **只想给已有动作配音，写到这里就够了。** 不需要 C#、开发模式或另一份行为定义。新包不会自动选中。在设置里找到对应的种族或异种，勾选你的包。普通发行构建会自动启用[默认响应规则](openspec/specs/ordinary-policy/spec.md)。
 
+### 给选中回应加几条备选录音
+
+把 `hello_01.ogg` 和 `hello_02.ogg` 放在模组的 `1.6/Sounds/MyVoice/Select/` 下，确认 `LoadFolders.xml` 的 `v1.6` 加载了 `1.6`。在 `1.6/Defs/` 下定义上例的 `MyHello`。两条录音放进同一个 `subSounds` 条目，游戏每次从中挑一条。路径相对 `Sounds/`，不写扩展名。
+
+```xml
+<Defs>
+  <SoundDef>
+    <defName>MyHello</defName>
+    <context>MapOnly</context>
+    <subSounds>
+      <li>
+        <grains>
+          <li Class="AudioGrain_Clip"><clipPath>MyVoice/Select/hello_01</clipPath></li>
+          <li Class="AudioGrain_Clip"><clipPath>MyVoice/Select/hello_02</clipPath></li>
+        </grains>
+        <volumeRange>50~50</volumeRange>
+        <pitchRange>1~1</pitchRange>
+        <distRange>15~70</distRange>
+      </li>
+    </subSounds>
+  </SoundDef>
+</Defs>
+```
+
+用自己的前缀替换文件夹和定义名，以免两个包撞名。选用 Ogg Vorbis 时，检查成品的实际编码和解码峰值：同一批 `.ogg` 里也可能混有 Ogg FLAC。保留原件，只转换需要处理的副本。听到别的声音时，先和包内录音比对，尤其是已有最终回退音的种族。
+
 ### 从 0.6 换过来
 
 在 `UsVoicePackDef` 的 `declaration` 里，用上面的 `subject` 替换 `race`，或者整组 `family`、`namespace`、`target`。**只写新字段。** 保持包的 `defName`、条目键和准确的异种不变。不要批量替换行为来源、玩家模板或设置文件里的字段。

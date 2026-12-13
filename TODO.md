@@ -6,9 +6,9 @@
 
 Use the standalone RW1.6 split package first. A Pawn is a Thing. Use the [shared response session](docs/development/specification/implementation.md#kernel-与-core) for decisions and playback; keep facts such as drafting and ingestion with the game adapter.
 
-- [ ] **Make two independent local voice packs.** Use the [0.7 XML format](docs/voice-packs-zh.md#给人类角色加一声选中回应) with `Ratkin` and `Kiiro_Race`, the exact ThingDef names in the respective 1.6 load folders. Both clip sets cover the [fifteen official actions](docs/examples/OfficialFifteen.xml). Give each pack its own SoundDefs and clips. Keep both outside Git and the US distribution.
-- [ ] **Hear the right voice.** On an authorized game target, confirm the Kernel binds and admits both packs. Enable each for its own race. With Dev mode off, select an eligible Pawn of each race and listen for the matching voice. A dispatch receipt alone cannot establish playback.
-- [ ] **Keep each Pawn independent.** Select two eligible Pawns of the same race within the first one's cooldown. The second can respond; selecting the first again inside its interval cannot replay the sound. Check continued playback and release on [confirmed departure](#open-work-and-acceptance).
+- [x] **Prepare independent local packs.** The RW1.6 V07 assembly from `458c1d2` parsed both [declarations](docs/voice-packs-zh.md#给人类角色加一声选中回应), targeting `Ratkin` and `Kiiro_Race`. Each covers the [fifteen official actions](docs/examples/OfficialFifteen.xml) with its own SoundDefs. All clip paths resolved within the respective pack and the files decoded offline. Keep both packs outside Git and the US distribution.
+- [ ] **Hear the right voice.** On an authorized RW1.6 game target, confirm the split Kernel is ready and both packs appear. Enable each for its own race in Fallback mode. With Dev mode off, select an eligible Pawn of each race and compare the sound with that pack's Select recordings. A vanilla click, a Ratkin final fallback or a dispatch receipt cannot establish pack playback.
+- [ ] **Keep each Pawn independent.** First confirm A and B can respond separately. With two eligible Pawns of the same race, switch A → B → A within the [default 0.3 real seconds](docs/openspec/specs/ordinary-policy/spec.md). Only the first two selections should play a voice. After the deadline, reselect A and listen again. Check sustained playback and [confirmed departure](#open-work-and-acceptance) separately.
 
 ## Next: other service objects and embedded US
 
