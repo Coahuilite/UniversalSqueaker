@@ -17,7 +17,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
     {
         Browsing, OnVoices, OnTuning, OnMode, OnSystem, CanAdjust, FirstActive, SecondActive, ThirdActive,
         HasThird, FiltersOpen, HasNotice, HasBack, HasPrevious, Paged, HasNext, Searchable, HasQuery, Library, Records,
-        Empty, CanReset, Editing, HasInput, CanAccept, CanRetry
+        Empty, CanReset, Message, HasInput, CanAccept, CanRetry
     }
     private enum Click
     {

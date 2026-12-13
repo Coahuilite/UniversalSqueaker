@@ -185,17 +185,33 @@
     </Box>
   </Box>
 
-  <Box key="sheet" layout="row" w="fill" h="fill" visible="{Editing}">
+  <Box key="inputSheet" layout="row" w="fill" h="fill" visible="{HasInput}">
+    <Box key="inputLeft" w="10%" h="fill" />
+    <Box key="form" w="fill" h="fill">
+      <Box key="inputTop" w="fill" h="fill" />
+      <Panel key="numeric" style="US_Rail" w="fill" h="302px" p="20" gap="12">
+        <Box key="headline" layout="row" w="fill" h="46px" gap="12">
+          <Image key="editArt" w="38px" h="38px" value="{FadersArt}" />
+          <Text key="numberTitle" style="US_Title" w="fill" h="fill" p="3" text="{Prompt}" />
+        </Box>
+        <Text key="instructions" w="fill" h="fill" text="{Description}" />
+        <Input key="value" style="US_Field" w="fill" h="42px" p="9" role="Card" bind="{Value}" mode="live" onChange="SetValue" />
+        <Box key="editTools" layout="row" w="fill" h="40px" gap="10">
+          <Button key="dismiss" style="US_Control" w="136px" h="fill" text="{Cancel}" onClick="GoCancel" />
+          <Button key="apply" style="US_Assign" w="190px" h="fill" text="{Accept}" onClick="GoAccept" />
+        </Box>
+      </Panel>
+      <Box key="inputBottom" w="fill" h="fill" />
+    </Box>
+    <Box key="inputRight" w="10%" h="fill" />
+  </Box>
+  <Box key="sheet" layout="row" w="fill" h="fill" visible="{Message}">
     <Box key="leftMargin" w="10%" h="fill" visible="{CanAccept}" />
     <Box key="page" w="fill" h="fill">
       <Box key="topMargin" w="fill" h="16%" visible="{CanAccept}" />
       <Panel key="editor" style="US_Rail" w="fill" h="fill" p="20" gap="12">
-        <Box key="headline" layout="row" w="fill" h="46px" gap="12">
-          <Image key="editArt" w="38px" h="38px" value="{FadersArt}" visible="{HasInput}" />
-          <Text key="prompt" style="US_Title" w="fill" h="fill" p="3" text="{Prompt}" />
-        </Box>
+        <Text key="prompt" style="US_Title" w="fill" h="46px" p="3" text="{Prompt}" />
         <Text key="description" w="fill" h="fill" text="{Description}" />
-        <Input key="value" style="US_Field" w="fill" h="42px" p="9" role="Card" bind="{Value}" mode="live" onChange="SetValue" visible="{HasInput}" />
         <Box key="decision" layout="row" w="fill" h="40px" gap="10">
           <Button key="cancel" style="US_Control" w="136px" h="fill" text="{Cancel}" onClick="GoCancel" />
           <Button key="confirm" style="US_Assign" w="190px" h="fill" text="{Accept}" onClick="GoAccept" visible="{CanAccept}" />

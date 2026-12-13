@@ -124,4 +124,8 @@
   <US.Ice.Inherited>继承</US.Ice.Inherited>
   <US.Ice.Override>已覆盖</US.Ice.Override>
   <US.Ice.ModSettings>模组设置</US.Ice.ModSettings>
+  <US.Ice.Input.Volume>填 1 保持原音量，填 0 只让这个动作静音。留空继承。</US.Ice.Input.Volume>
+  <US.Ice.Input.Pitch>输入大于 0 的倍数。1 保持原音调，留空继承。</US.Ice.Input.Pitch>
+  <US.Ice.Input.InteractionIntervalSeconds>输入两次交互之间的最短秒数，不受游戏速度影响。填 0 取消这项间隔，留空继承。</US.Ice.Input.InteractionIntervalSeconds>
+  <US.Ice.Input.SimulationIntervalTicks>用整数填写最短间隔，单位为游戏 tick。填 0 取消这项间隔，留空继承。</US.Ice.Input.SimulationIntervalTicks>
 </LanguageData>

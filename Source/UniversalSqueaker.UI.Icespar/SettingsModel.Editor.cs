@@ -96,24 +96,36 @@ internal sealed partial class SettingsModel
         if (field.Own is { } own && !Nullable.Equals(field.Own, field.Effective))
             detail += "  " + FieldText.Value(own);
         if (field.Source.Length > 0) detail += "   ·   " + FieldText.Source(field.Source);
-        string reading = field.Effective is { } current ? FieldText.Value(current) : "—";
         bool canInherit = enabled && field.Own.HasValue;
         items.Add(new(Address(t) + "/" + action.Id + "/" + field.Key,
             label, detail, T("US.Panel.Edit"), enabled ? edit : null,
             T(canInherit ? "US.Tuning.RestoreInherit" : "US.Panel.Effective"),
             canInherit ? () => Send(new SetAction<TValue>(t, action.Id, field.Key, null)) : null,
-            Dial: new(icon, reading)));
+            Dial: new(icon, Reading(field))));
+    }
+
+    private static string Reading<TValue>(ActionField<TValue> field) where TValue : struct
+    {
+        if (field.Effective is not { } value) return "—";
+        string number = FieldText.Value(value);
+        return field.Key switch
+        {
+            SettingsField.Volume or SettingsField.Pitch => number + "×",
+            SettingsField.InteractionIntervalSeconds => number + " s",
+            _ => number
+        };
     }
 
     private static string Detail<TValue>(ActionField<TValue> field) where TValue : struct =>
-        T("US.Panel.Effective") + "  " + (field.Effective.HasValue ? FieldText.Value(field.Effective.Value) : "—")
+        T("US.Panel.Effective") + "  " + Reading(field)
         + (field.Source.Length == 0 ? "" : "   ·   " + FieldText.Source(field.Source));
 
-    private void AddField(SettingsTarget t, SettingsAction action, ActionField field)
+    private void AddField(SettingsTarget t, SettingsAction action, ActionField field, string context)
     {
         string label = FieldText.Label(field.Key);
         string title = action.Label + "   ·   " + label;
-        string help = T("US.UI.SparseNote");
+        string Instructions(string effective) =>
+            context + "\n" + effective + "\n\n" + T("US.Ice.Input." + field.Key);
         switch (field)
         {
             case ActionField<bool> flag:
@@ -134,20 +146,20 @@ internal sealed partial class SettingsModel
             case ActionField<long> ticks:
                 string tickValue = ticks.Own?.ToString(CultureInfo.InvariantCulture) ?? "";
                 AddField(t, action, ticks, label, () =>
-                    Edit(title, Detail(ticks) + "\n\n" + help, tickValue, s => s.Length == 0
+                    Edit(title, Instructions(Detail(ticks)), tickValue, s => s.Length == 0
                         ? new SetAction<long>(t, action.Id, ticks.Key, null)
                         : long.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out long n)
-                            ? new SetAction<long>(t, action.Id, ticks.Key, n) : null));
+                            ? new SetAction<long>(t, action.Id, ticks.Key, n) : null, "US.Ice.Input." + field.Key));
                 break;
             case ActionField<double> number:
                 string value = number.Own?.ToString("R", CultureInfo.InvariantCulture) ?? "";
                 AddField(t, action, number, label, () =>
-                    Edit(title, Detail(number) + "\n\n" + help, value, s =>
+                    Edit(title, Instructions(Detail(number)), value, s =>
                     {
                         if (s.Length == 0) return new SetAction<double>(t, action.Id, number.Key, null);
                         if (!Number(s, out double n) || n < 0 || number.Key == SettingsField.Pitch && n == 0) return null;
                         return new SetAction<double>(t, action.Id, number.Key, n);
-                    }));
+                    }, "US.Ice.Input." + field.Key));
                 break;
         }
     }

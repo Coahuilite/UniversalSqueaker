@@ -71,7 +71,7 @@
           { "name": "Records", "type": "Boolean" },
           { "name": "Empty", "type": "Boolean" },
           { "name": "CanReset", "type": "Boolean" },
-          { "name": "Editing", "type": "Boolean" },
+          { "name": "Message", "type": "Boolean" },
           { "name": "HasInput", "type": "Boolean" },
           { "name": "CanAccept", "type": "Boolean" },
           { "name": "CanRetry", "type": "Boolean" },

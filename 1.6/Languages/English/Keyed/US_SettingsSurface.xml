@@ -124,4 +124,8 @@
   <US.Ice.Inherited>Inherited</US.Ice.Inherited>
   <US.Ice.Override>Override</US.Ice.Override>
   <US.Ice.ModSettings>Mod settings</US.Ice.ModSettings>
+  <US.Ice.Input.Volume>Enter 1 for the original volume or 0 to mute just this action. Leave blank to inherit.</US.Ice.Input.Volume>
+  <US.Ice.Input.Pitch>Enter a multiplier greater than 0. Use 1 for the original pitch or leave blank to inherit.</US.Ice.Input.Pitch>
+  <US.Ice.Input.InteractionIntervalSeconds>Enter the minimum time between interactions in real seconds. Use 0 for no interval or leave blank to inherit.</US.Ice.Input.InteractionIntervalSeconds>
+  <US.Ice.Input.SimulationIntervalTicks>Enter the minimum interval in whole game ticks. Use 0 for no interval or leave blank to inherit.</US.Ice.Input.SimulationIntervalTicks>
 </LanguageData>

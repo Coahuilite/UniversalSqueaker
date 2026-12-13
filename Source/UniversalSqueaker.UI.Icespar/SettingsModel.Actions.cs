@@ -102,12 +102,12 @@ internal sealed partial class SettingsModel
         {
             Heading(action.Label + "  ·  " + FieldText.Label(selectedField) + "   /   " + title, () => Navigate(Screen.Fields));
             var choice = action.Fields.FirstOrDefault(f => f.Key == selectedField);
-            if (choice != null) AddField(t, action, choice);
+            if (choice != null) AddField(t, action, choice, title);
             return;
         }
         static bool Extra(ActionField f) => f.Key is SettingsField.MoodEnabled or SettingsField.AgeEnabled
             or SettingsField.TalkingEnabled;
-        foreach (var field in action.Fields.Where(f => Extra(f) == advanced)) AddField(t, action, field);
+        foreach (var field in action.Fields.Where(f => Extra(f) == advanced)) AddField(t, action, field, title);
         if (action.Fields.Any(Extra))
         {
             items.Add(new("more", T("US.Panel.Modulation"), "", T(advanced ? "US.Panel.Less" : "US.Panel.More"),
