@@ -3,8 +3,10 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US project manager, split candidate only.
-- **Reviewed at:** 2026-12-13T16:01:56+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `86208c3` and the [two assembled local packs](TODO.md#now-pawn-responses-in-the-07-kernel). The [0.7 candidate](docs/development/specification/kernel-evolution.md#07-的声音包) supplied the V07 parser. Reviewed the pack files, decoded audio and [split publication path](docs/development/specification/implementation.md#改了设置下一次读什么). Native binding, playback and per-Pawn timing remain open.
+- **Reviewed at:** 2026-12-13T17:08:05+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `6734440` on RW1.7.5028 rev893. Reviewed the [Waylith boundary](docs/development/specification/implementation.md#17-的时钟和发声由谁负责), packaged references, V07 author builds and both local declarations. Existing adapter checks passed with doubles; SettingsMigration was compiled only. Reviewed [native startup and nine-mod loading](docs/development/specification/kernel-evolution.md#07-的声音包). Pack selection, audible output and per-Pawn timing remain open.
+
+**Verify the engine calls and the loaded module separately.** Both `ff88293` and `6734440` target net10.0 and identify as 0.7.0.0. The first Kernel still called the old clock and distance setters. Check the packaged member references for the intended Waylith calls, then match the module identities to the running game. A third-party folder name alone does not establish which assembly loaded or whether it stopped the requested action. **Seen:** 2026-12-13.
 
 **Check the codec, not just the extension.** One local pack mixed Vorbis and FLAC in files named `.ogg`, including variants of the same Select response. A complete file list missed the difference. Inspect each stream, convert only the copies that need it, and decode the [packaged clips](docs/voice-packs-zh.md#给选中回应加几条备选录音) to check their peaks before testing in game. **Seen:** 2026-12-13.
 

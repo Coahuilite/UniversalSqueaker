@@ -8,7 +8,11 @@
 
 一个包有几条声音，其中一条缺失，其他声音照用，缺失原因留在定义诊断里。出现引用失败且没有一条声音能绑定时才报告 `PackAudioUnavailable`。作者主动把条目全部关掉不属于这种失败。
 
-**现在用 1.7。** [拆分版构建](../../build-and-debug.md#split-standalone-release-candidate-without-ferritelib)使用 net10.0，Kernel 直接引用 [Waylith](implementation.md#17-的时钟和发声由谁负责)。两份本地包分别以 `Ratkin`、`Kiiro_Race` 为目标。包内 V07 能读出各自的 15 个动作；外部作者的两个示例只需引用游戏和 V07。离线发现候选不等于游戏已绑定。[选包、实听及同种两只的冷却](../../../TODO.md#now-pawn-responses-in-the-07-kernel)要在同一轮原生环境核对。
+**现在用 1.7。** [拆分版构建](../../build-and-debug.md#split-standalone-release-candidate-without-ferritelib)使用 net10.0，Kernel 直接引用 [Waylith](implementation.md#17-的时钟和发声由谁负责)。两份本地包分别以 `Ratkin`、`Kiiro_Race` 为目标。包内 V07 能读出各自的 15 个动作；外部作者的两个示例只需引用游戏和 V07。
+
+**实机启动。** RwHarness 在 1.7.5028 rev893 关闭开发者模式，只加载 Harmony、Core 和 US `6734440`。Bootstrap 已挂接，Kernel 启动完成；实载 Core 和 Kernel 的模块标识与交付包分别一致。仅看 `0.7.0.0` 无法区分它和 `ff88293`。
+
+**双包加载。** 另一轮用原样的九项选单进入主菜单。`Ratkin` 和 `Kiiro_Race` 都挂上了 US 组件，两份声音包及 `US_LocalRatkinVoice_Select`、`US_LocalKiiroVoice_Select` 均已载入。NewRatkinPlus 的三条商人库存补丁错误没有阻止这些定义加载。旁观模式静音，仍需在地图内核对[选包、实听及同种两只的冷却](../../../TODO.md#now-pawn-responses-in-the-07-kernel)。
 
 **此前的声明迁移。** 原解析器在读取新版示例时报告 `Unknown/duplicate field subject`。迁移后，现有声明与决策检查通过 932 项，完整 Core 通过 134 项，域适配通过 9 项，游戏替身通知链通过 67 项，玩家模板通过 5 项。1.6 工程包中，外部作者引用的是 V07；旧 V06 实物被同一编译入口拒绝。[跨库同名与告警](../../../TODO.md#open-work-and-acceptance)仍需在游戏中确认。
 

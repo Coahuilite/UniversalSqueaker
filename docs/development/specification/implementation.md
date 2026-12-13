@@ -35,6 +35,8 @@
 
 **同一次操作只看一条时间线。** 拆分 Kernel 在[接受交互](../../../Source/UniversalSqueaker/Game/UsInteractionObservation.cs)、维护和观察结束时都读 `Waylith.Time.RealtimeSinceStartupAsDouble`。所以暂停时切换选择也能跨过 0.3 秒；是否已到期仍由每个实例的原会话判断。模拟事件和状态仍按游戏 tick。设置合并保存用同一个双精度时钟，`FrameCount` 只防止一帧重复维护。
 
+**核对 A → B → A。** 在游戏主线程，每次选中反馈完成后就读 [SqueakerRuntime.DiagnosticEvidence(pawn)](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs)。它只看已有会话的最新决定，下一次状态评估会覆盖它。用 `subject` 区分两只 Pawn，拿第三次的 `monotonic_seconds` 和第一次 A 的 `decision_interaction_until_seconds` 比较。用 `reason`、`receipt` 区分冷却和派发失败；用 `tier`、`pack`、`audio` 区分选中包与回退。录屏帧时间和鼠标命令耗时都不能替代交互时刻。
+
 **区分资源、设备和发声实例。** [1.7 适配层](../../../Source/UniversalSqueaker.Kernel/WaylithAudio.cs)从 Verse 最终解析的候选池借用 `IAudioSound`，检查帧数、声道和采样率，不重开文件。[派发前](../../../Source/UniversalSqueaker/Runtime/UsInstanceOutput.cs)再看 `AudioBackend.Current.IsInitialized`。设备不可用返回 `WaylithAudioUnavailable`，不把暂时没有设备写进声音目录。
 
 Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音和回收。US 只改带请求标记的实例：第一次 `Sample.Update` 早于播放，先给该实例写入距离；播放中直接调用当前 `IAudioVoice.SetSpatial`。音量从本次原生值乘算，不从上次结果叠乘。不要再调用一遍 `AudioBackend.Play`，也不要保存池化的声源或句柄。
