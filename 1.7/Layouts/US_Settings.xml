@@ -1,51 +1,51 @@
 <Window id="settings" layout="col" w="fill" h="fill" p="14" gap="10">
   <Box key="navigation" layout="row" w="fill" h="40px" gap="8" visible="{Browsing}">
-    <Button key="voices" w="158px" h="fill" text="{Voices}" onClick="GoVoices" tone="Accent" />
-    <Button key="tuning" w="132px" h="fill" text="{Tuning}" onClick="GoTuning" />
-    <Button key="system" w="132px" h="fill" text="{System}" onClick="GoSystem" />
-    <Button key="mode" w="fill" h="fill" text="{Mode}" onClick="GoMode" />
+    <Button key="voices" style="US_SettingsControl" w="158px" h="fill" text="{Voices}" onClick="GoVoices" />
+    <Button key="tuning" style="US_SettingsControl" w="132px" h="fill" text="{Tuning}" onClick="GoTuning" />
+    <Button key="system" style="US_SettingsControl" w="132px" h="fill" text="{System}" onClick="GoSystem" />
+    <Button key="mode" style="US_SettingsControl" w="fill" h="fill" text="{Mode}" onClick="GoMode" />
   </Box>
   <Box key="tools" layout="row" w="fill" h="36px" gap="8" visible="{Browsing}">
-    <Button key="first" w="23%" h="fill" text="{First}" onClick="GoFirst" />
-    <Button key="second" w="23%" h="fill" text="{Second}" onClick="GoSecond" />
-    <Button key="third" w="23%" h="fill" text="{Third}" onClick="GoThird" />
-    <Button key="fourth" w="fill" h="fill" visible="{HasFourth}" text="{Fourth}" onClick="GoFourth" />
+    <Button key="first" style="US_SettingsControl" w="23%" h="fill" text="{First}" onClick="GoFirst" />
+    <Button key="second" style="US_SettingsControl" w="23%" h="fill" text="{Second}" onClick="GoSecond" />
+    <Button key="third" style="US_SettingsControl" w="23%" h="fill" text="{Third}" onClick="GoThird" />
+    <Button key="fourth" style="US_SettingsControl" w="fill" h="fill" visible="{HasFourth}" text="{Fourth}" onClick="GoFourth" />
   </Box>
   <Box key="context" layout="row" w="fill" h="34px" gap="8" visible="{Browsing}">
-    <Button key="back" w="112px" h="fill" text="{Back}" visible="{HasBack}" onClick="GoBack" />
+    <Button key="back" style="US_SettingsControl" w="112px" h="fill" text="{Back}" visible="{HasBack}" onClick="GoBack" />
     <Text key="heading" w="fill" h="fill" p="4" text="{Heading}" />
-    <Button key="previous" w="100px" h="fill" text="{Previous}" visible="{HasPrevious}" onClick="GoPrevious" />
+    <Button key="previous" style="US_SettingsControl" w="100px" h="fill" text="{Previous}" visible="{HasPrevious}" onClick="GoPrevious" />
     <Text key="position" w="70px" h="fill" p="6" visible="{Paged}" text="{Position}" />
-    <Button key="next" w="100px" h="fill" text="{Next}" visible="{HasNext}" onClick="GoNext" />
+    <Button key="next" style="US_SettingsControl" w="100px" h="fill" text="{Next}" visible="{HasNext}" onClick="GoNext" />
   </Box>
   <Box key="search" layout="row" w="fill" h="36px" gap="8" visible="{Searchable}">
     <Text key="searchLabel" w="100px" h="fill" p="6" text="{Search}" />
-    <Input key="searchBar" w="fill" h="fill" bind="{Query}" mode="live" onChange="SetQuery" role="Panel" p="6" />
-    <Button key="clear" w="114px" h="fill" text="{Clear}" onClick="GoClear" />
+    <Input key="searchBar" style="US_SettingsInput" w="fill" h="fill" bind="{Query}" mode="live" onChange="SetQuery" role="Panel" p="6" />
+    <Button key="clear" style="US_SettingsControl" w="114px" h="fill" text="{Clear}" onClick="GoClear" />
   </Box>
   <Scroll key="rows" bind="{Rows}" w="fill" h="fill" rowHeight="84" visible="{Browsing}">
-    <Box key="row" layout="row" w="fill" h="80px" role="Panel" gap="8" p="10">
-      <Box key="identity" layout="col" w="fill" h="fill" gap="4">
-        <Text key="label" w="fill" h="26px" text="{Label}" />
-        <Text key="detail" w="fill" h="fill" text="{Detail}" tone="Muted" />
+    <Box key="row" style="US_SettingsRow" layout="row" w="fill" h="80px" role="Panel" gap="8" p="10">
+      <Box key="identity" style="US_SettingsRow" layout="col" w="fill" h="fill" gap="4">
+        <Text key="label" style="US_SettingsLabel" w="fill" h="26px" text="{Label}" />
+        <Text key="detail" style="US_SettingsDetail" w="fill" h="fill" text="{Detail}" tone="Muted" />
       </Box>
-      <Button key="secondary" w="140px" h="fill" visible="{HasSecondary}" text="{Secondary}" onClick="Other" />
-      <Button key="primary" w="162px" h="fill" visible="{HasPrimary}" text="{Primary}" onClick="Choose" />
-      <Button key="selected" w="162px" h="fill" visible="{Selected}" text="{Primary}" onClick="Choose" tone="Positive" />
+      <Button key="secondary" style="US_SettingsControl" w="140px" h="fill" visible="{HasSecondary}" text="{Secondary}" onClick="Other" />
+      <Button key="primary" tone="Accent" w="162px" h="fill" visible="{HasPrimary}" text="{Primary}" onClick="Choose" />
+      <Button key="selected" style="US_SettingsSelected" w="162px" h="fill" visible="{Selected}" text="{Primary}" onClick="Choose" tone="Positive" />
     </Box>
   </Scroll>
   <Panel key="editor" layout="col" w="fill" h="fill" visible="{Editing}" p="18" gap="14">
     <Text key="prompt" w="fill" h="42px" text="{Prompt}" tone="Accent" />
     <Text key="description" w="fill" h="fill" text="{Description}" />
-    <Input key="value" w="fill" h="42px" p="8" role="Card" bind="{Value}" mode="live" onChange="SetValue" visible="{HasInput}" />
+    <Input key="value" style="US_SettingsInput" w="fill" h="42px" p="8" role="Card" bind="{Value}" mode="live" onChange="SetValue" visible="{HasInput}" />
     <Box key="decision" layout="row" w="fill" h="42px" gap="10">
-      <Button key="cancel" w="165px" h="fill" text="{Cancel}" onClick="GoCancel" />
+      <Button key="cancel" style="US_SettingsControl" w="165px" h="fill" text="{Cancel}" onClick="GoCancel" />
       <Button key="confirm" w="200px" h="fill" text="{Accept}" onClick="GoAccept" visible="{CanAccept}" tone="Accent" />
     </Box>
   </Panel>
   <Box key="footer" layout="row" w="fill" h="44px" gap="8">
     <Text key="receipt" w="fill" h="fill" text="{Status}" />
-    <Button key="retry" w="125px" h="fill" visible="{CanRetry}" text="{Retry}" onClick="GoRetry" tone="Warning" />
-    <Button key="close" w="132px" h="fill" text="{Close}" onClick="GoClose" />
+    <Button key="retry" style="US_SettingsControl" w="125px" h="fill" visible="{CanRetry}" text="{Retry}" onClick="GoRetry" tone="Warning" />
+    <Button key="close" style="US_SettingsControl" w="132px" h="fill" text="{Close}" onClick="GoClose" />
   </Box>
 </Window>

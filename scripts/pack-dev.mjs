@@ -186,7 +186,9 @@ async function packSplit(root, f) {
       if (required.some(name => !ui.refs.includes(name))) throw new Error('Incomplete UI contract references.');
       uiTrust.push('-p:UsTrustedUi=' + ui.hash, '-p:UsTrustedUiMvid=' + ui.mvid,
         '-p:UsIcesparCoreMvid=' + api.mvid, '-p:UsIcesparHostMvid=' + host.mvid);
-      for (const file of ['1.7/Layouts/US_Settings.xml', 'Calcite.Validation.json']) copy(path.join(root, file), path.join(stage, file));
+      for (const file of ['1.7/Layouts/US_Settings.xml', '1.7/Defs/US_SettingsStyles.xml', 'Calcite.Validation.json']) {
+        copy(path.join(root, file), path.join(stage, file));
+      }
     }
     await build('UniversalSqueaker.Standalone', [...properties, ...trust, ...uiTrust, '-p:BuildProjectReferences=false']);
     stagePayload('Bootstrap', 'UniversalSqueaker.Bootstrap', '1.0.0.0', [...bcl, ...native], a, '00_UniversalSqueaker.Bootstrap.dll');

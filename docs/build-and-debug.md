@@ -57,15 +57,19 @@ Harmony compiler reference. Keep the whole `$out/UniversalSqueaker` directory to
 - `1.7/Assemblies` contains Bootstrap, Contracts.V07 and Standalone. Bootstrap authenticates the
   actual Core and Kernel in `1.7/UsKernel`. A direct, unsealed Bootstrap build cannot start them.
 - With `--icespar-root`, the package adds `1.7/UsUI/UniversalSqueaker.UI.Icespar.dll`,
-  [the settings layout](../1.7/Layouts/US_Settings.xml) and [its SDK declaration](../Calcite.Validation.json).
+  [the settings layout](../1.7/Layouts/US_Settings.xml), [its optional styles](../1.7/Defs/US_SettingsStyles.xml)
+  and [its SDK declaration](../Calcite.Validation.json). The style Defs require the active
+  `projectcalcite.core` package and apply only to controls that name them.
   Only this adapter references the two ProjectCalcite DLLs. Standalone records the adapter identity
   and the provider module IDs. To use the full UI, load that same ProjectCalcite Mod before US.
   Keep the adapter out of `Assemblies`: a missing provider must not break game discovery.
 - The packer routes shared source content from `1.6/Defs` and `1.6/Languages` into the 1.7 payload.
   It does not ship an older assembly, a second target, Harmony, Icespar or FerriteLib.
 
-For a UI change, check the actual staged layout and schema with the provider's offline validator,
-then open the settings via a game entry. Assign and unassign a pack on the first page, reopen and
+For a UI change, use the provider's `Validate-Mod.ps1` from a writable copy of the SDK tools.
+The script copies game references into its own worker directory. Pass the staged Mod root and
+an ordered manifest of Harmony, the game's `Data/Core`, the paired ProjectCalcite Mod and US.
+Check for `effective / Valid` rather than a raw XML result. Open the settings via a game entry. Assign and unassign a pack on the first page, reopen and
 verify the same target, then follow a real selection through its receipt. Verify the native window
 without the provider separately. See [what a packaged pair proves](development/bootstrap-preflight.md).
 

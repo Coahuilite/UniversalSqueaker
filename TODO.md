@@ -8,8 +8,10 @@ Target native **RimWorld 1.7.5028 rev893 / net10.0**. RW1.6 is no longer an acce
 
 - [x] **Use the same instance session for all targets.** Pawn specializes Thing. [Other Things and WorldObjects](docs/development/specification/implementation.md#从选中到声音位置) accept selection and declared notifications. The real instance owns the cooldown, even when a holder supplies the map location. Two separate local packs target Steel and Settlement.
 - [x] **Put assignments first.** The [native and Icespar pages](docs/development/specification/implementation.md#设置从哪打开由谁保存) edit one session. Package the optional adapter outside Assemblies. Keep the basic page available without a matching provider and via Shift on open.
-- [ ] **Check the actual windows.** Validate the staged layout and active provider pair. In RwHarness Watch, verify first-page assignment, filtering, action inheritance, close and reopen, and the native route. Preserve unrelated edits on failed save and discard. The existing Scribe doubles do not exercise the new window journal.
-- [ ] **Follow both new packs to their native receipts.** Use a single authorized Quick Test. Read the selected Steel stack and Settlement IDs, then match each operation, domain, pack, sound and receipt. A tile selection is not a settlement. Test holder changes, actual departure and sustained release separately.
+- [x] **Use the complete page in game.** On [`06a3d08`](docs/development/specification/kernel-evolution.md#首屏分配和真实选中), both the main menu and in-game options reached the Icespar page. Verified assignment, the assigned-only filter, grouping, close and reopen, action inheritance, isolated file readback and diagnostic details.
+- [x] **Follow the assigned packs to the selector.** In that Quick Test the same Steel stack dispatched, made no request when unassigned, and dispatched again after reassignment. Two selected Settlements dispatched their own WorldObject pack. The run was muted.
+- [ ] **Check the revised controls and native route.** Verify assignment contrast and text search in the game. Check basic settings without a provider and the Shift handoff. Verify recovery from a failed physical save and discard alongside another caller's pending edits. The Scribe doubles do not exercise the window journal.
+- [ ] **Check other object lifetimes.** Follow a held item across carrier changes, then confirm departure and sustained release. Keep this separate from the selection and dispatch checks.
 
 ## Pawn baseline before the host change
 

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <!-- Explicit US styles, not new rules on the shared theme. The native page needs no provider. -->
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
+    <defName>US_SettingsControl</defName>
+    <values>
+      <fill>@color.chromeTitle</fill>
+      <border>@color.chromeBorder</border>
+      <borderWidth>@spacing.stroke</borderWidth>
+      <radius>5</radius>
+      <padding>@spacing.button</padding>
+    </values>
+    <states>
+      <li><state>Hovered</state><values><fill>@color.chromeTitleHover</fill><border>@color.accentBorder</border></values></li>
+      <li><state>Pressed</state><values><fill>@color.chromeTitleActive</fill></values></li>
+    </states>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
+    <defName>US_SettingsSelected</defName>
+    <values>
+      <fill>@color.surface</fill>
+      <textColor>@color.status</textColor>
+      <border>@color.accentBorder</border>
+      <borderWidth>@spacing.stroke</borderWidth>
+      <radius>@radius.button</radius>
+      <padding>@spacing.button</padding>
+    </values>
+    <states>
+      <li><state>Hovered</state><values><fill>@color.press</fill><textColor>@color.text</textColor></values></li>
+      <li><state>Pressed</state><values><fill>@color.action</fill><textColor>@color.text</textColor></values></li>
+    </states>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
+    <defName>US_SettingsInput</defName>
+    <values>
+      <fill>@color.surface</fill>
+      <border>@color.accentBorder</border>
+      <borderWidth>@spacing.stroke</borderWidth>
+      <radius>5</radius>
+    </values>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
+    <defName>US_SettingsRow</defName>
+    <values><fill>@color.chromeTitle</fill><radius>5</radius></values>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
+    <defName>US_SettingsLabel</defName>
+    <values><fill>@color.chromeTitle</fill><font><token>@font.title</token></font></values>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
+    <defName>US_SettingsDetail</defName>
+    <values><fill>@color.chromeTitle</fill><textColor>@color.muted</textColor></values>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+</Defs>

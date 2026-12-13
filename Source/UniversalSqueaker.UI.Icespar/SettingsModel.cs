@@ -105,7 +105,7 @@ internal sealed partial class SettingsModel
 
         bool voices = screen == Screen.Voices;
         bool sys = screen >= Screen.Entries;
-        Button(Click.Voices, T("US.Panel.Packs"), () => Navigate(Screen.Voices));
+        Button(Click.Voices, Mark(voices, T("US.Panel.Packs")), () => Navigate(Screen.Voices));
         Button(Click.Tuning, Mark(!voices && !sys, T("US.B.Tuning")), () => Navigate(tuning));
         Button(Click.System, Mark(sys, T("US.B.System")), () => Navigate(system));
         Button(Click.Mode, T("US.UI.Nav.Output") + " · " + FieldText.Value(state.Output.Mode)
