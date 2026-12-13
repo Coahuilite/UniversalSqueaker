@@ -2,22 +2,32 @@
 
 [0.7 development](docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md) uses the split Kernel and Contracts.V07. Start with the [affected checks](docs/build-and-debug.md#select-the-checks-affected-by-a-local-change). The [0.6 baseline](docs/specification.md) and its FL release evidence stay on their original line.
 
-## Next: service objects and embedded US
+## Now: Pawn responses in the 0.7 Kernel
 
-See [two Pawns and two copies of US](docs/openspec/changes/us06-unified-subject-and-embedded/design.md) and the [implementation map](docs/development/specification/kernel-evolution.md).
+Start with [a Human selection sound](docs/voice-packs-zh.md#给人类角色加一声选中回应) in the standalone split package. A Pawn is a Thing. Use the [shared response session](docs/development/specification/implementation.md#kernel-与-core) for decisions and playback; keep facts such as drafting and ingestion with the game adapter.
 
-- [ ] **Simplify the response inputs.** Trace the same selection through a sampled frame and a direct `DecisionInput`. Identify which values can have one owner without losing explicit caller overrides or changing the snapshot seen by callbacks. Check the [combined Core and Kernel size](docs/development/specification/kernel-evolution.md#为什么每次响应少做了事代码却多了) separately from work per response. Keep [audio-only packs](docs/voice-packs-zh.md#给人类角色加一声选中回应) independent of native registration.
-- [ ] **One session per object.** Carry the same instance through notification, selection, playback review and release. Take the next Thing or WorldObject adapter from a real consumer. Abilities come from what the object can report and do; a Pawn is already a Thing. Keep legacy settings scoped to their original targets.
+- [ ] **Hear the selected pack.** On an authorized game target, confirm the Kernel binds and admits the pack. Enable it, select an eligible Pawn with feedback and check the actual sound without Dev mode. A dispatch receipt alone cannot establish playback.
+- [ ] **Keep each Pawn independent.** Select two eligible Pawns of the same race within the first one's cooldown. The second can respond; selecting the first again inside its interval cannot replay the sound. Check continued playback and release on [confirmed departure](#open-work-and-acceptance).
+
+## Next: other service objects and embedded US
+
+These [extensions](docs/openspec/changes/us06-unified-subject-and-embedded/design.md) do not block standalone Pawn delivery.
+
+- [ ] **Serve another Thing or WorldObject.** Start with an actual consumer that can report the instance, event and sound location. Carry that instance through selection, playback review and release. Keep legacy settings scoped to their original targets.
 - [ ] **Start without standalone US.** [Compile the author against the intended DLL](docs/build-and-debug.md#compile-against-the-dll-the-author-receives). The Kernel owner needs a cooperating mod to start the service without constructing the standalone Mod or borrowing its settings file. Follow a notification through to the selected service.
 - [ ] **Elect once and enforce the result.** With two cooperating hosts, reverse their load order and follow the [winner](docs/openspec/changes/us06-unified-subject-and-embedded/election.md) through registration, actual output and settings ownership. Keep compatible clients even when their own copy loses. Establish the result separately on each supported game target before freezing author binaries.
 
 ## Open work and acceptance
 
 - [ ] **0.7 subject admission.** On each authorized game target, verify the final loaded Def, cross-database ambiguity, unsupported host, partially usable audio vs a completely unbound pack, and an already installed author comp. Check the player warning and the surviving pack's actual selection separately.
-- [ ] **Choose the split CI and release path.** Reuse the [split package and external caller](docs/build-and-debug.md#compile-against-the-dll-the-author-receives). The [script review](docs/development/specification/kernel-evolution.md#为什么全量验证不能替代拆分包检查) identifies which checks belong to the FL monolith and which restores run unnecessarily.
 - [ ] **Check despawn in each game target.** The split candidate now defers cleanup until departure is confirmed. With a later patch vetoing despawn, check the same session, deadlines, membership and sustained sound. Then allow departure and check that the sound ends once. See the [source finding and native acceptance conditions](docs/development/specification/open-issues.md#despawn-被取消时的会话寿命).
 - [ ] **Native acceptance** — the runtime owner verifies RW1.7 audio, rendering, UI interaction (including physical input, focus and IME), lifecycle and any performance claim on the exact 1.7 pair. Keep the outstanding RW1.6 native configuration, rendering/input, audio and diagnostic checks at their [retained scope](docs/development/ui-attack-20261110.md). Build, stub and prior native results retain their original scopes.
-- [ ] **Neutral model coverage** — the neutral model and independent author entry points remain supported. High-level `Respond` and `Review` still have an [evidence gap](docs/development/specification/open-issues.md#内核检查覆盖). A complete native host belongs to the next change above.
+- [ ] **Neutral model coverage** — the neutral model and independent author entry points remain supported. High-level `Respond` and `Review` for non-Pawn subjects still have an [evidence gap](docs/development/specification/open-issues.md#内核检查覆盖).
+
+## Paused: optimization and tooling
+
+- [ ] **Simplify the response inputs.** Trace the same selection through a sampled frame and a direct `DecisionInput`. Identify which values can have one owner without losing explicit caller overrides or changing the snapshot seen by callbacks. Check the [combined Core and Kernel size](docs/development/specification/kernel-evolution.md#为什么每次响应少做了事代码却多了) separately from work per response.
+- [ ] **Choose the split CI and release path.** Reuse the [split package and external caller](docs/build-and-debug.md#compile-against-the-dll-the-author-receives). The [script review](docs/development/specification/kernel-evolution.md#为什么全量验证不能替代拆分包检查) identifies which checks belong to the FL monolith and which restores run unnecessarily.
 
 ## Retained monolith and release evidence
 

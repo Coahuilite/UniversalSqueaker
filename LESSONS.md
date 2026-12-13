@@ -3,8 +3,8 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US project manager, split candidate only.
-- **Reviewed at:** 2026-12-13T15:30:59+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `3c1b91b` on the split line and the subsequent PowerShell entry repair. The [0.7 review](docs/development/specification/kernel-evolution.md#07-的声音包) covers the author grammar, 1.6 package, offline discovery, actual V07 caller and script audit. Independent readback confirmed the packaged epoch and assembly references. [Native limits and retained work](TODO.md#open-work-and-acceptance) remain open.
+- **Reviewed at:** 2026-12-13T15:43:00+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `458c1d2` and the [Pawn delivery priority](TODO.md#now-pawn-responses-in-the-07-kernel). The [0.7 review](docs/development/specification/kernel-evolution.md#07-的声音包) covers the author grammar, 1.6 package, offline discovery, actual V07 caller and script audit. Independent readback confirmed the packaged epoch and assembly references. [Gate 34](tools/UniversalSqueakerAudioBindingTests/RefactorThroughTests.cs) supplies an enabled pack and component before selecting a Pawn. Its dispatch receipt does not cover the split package loading those inputs or playing audible sound in the game.
 
 **Start with the person who supplies the information.** For an existing action a voice pack can name a Def, action and sound. Asking the author for a race or building classification duplicates what the game already knows. Look up the loaded Def before checking host support; otherwise a supported candidate can mask a genuine cross-database ambiguity. When two roles look alike, ask who can report that a particular worker or machine finished. The [pack author](docs/voice-packs-zh.md) can change the sound without implementing the event. **Seen:** 2026-12-13.
 

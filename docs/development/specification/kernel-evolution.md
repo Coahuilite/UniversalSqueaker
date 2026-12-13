@@ -1,6 +1,6 @@
 # 继续开发 US 内核，从哪一版开始？
 
-排查一次通知为什么没响，看[实际调用链](implementation.md#kernel-与-core)。接入[新的服务对象](../../openspec/changes/us06-unified-subject-and-embedded/design.md)，先分清实例和设置归属。做嵌入版，优先复用拆分候选已有的选举器。**眼下缺的是让没有独立版的模组也能启动服务，并让选举结果真正约束作者注册。**
+排查一只 Pawn 为什么没响，先看[实际调用链](implementation.md#kernel-与-core)。接入[新的服务对象](../../openspec/changes/us06-unified-subject-and-embedded/design.md)，先分清实例和设置归属。当前交付顺序见 [TODO](../../../TODO.md)。
 
 ## 0.7 的声音包
 
@@ -16,7 +16,7 @@
 
 **日常开发按改动走。** 改 XML 先跑读取全部示例的检查；动解析、选音或原生接入，再加[对应的现有检查](../../build-and-debug.md#select-the-checks-affected-by-a-local-change)。改公开接口，直接[打包并编译作者](../../build-and-debug.md#compile-against-the-dll-the-author-receives)。这几条命令不用先准备 FL，也不用等界面测试。
 
-**不要为拆分版再抄一套脚本。** `pack-dev.ps1` 已经转交 Node，产品版本和作者代际现在从 [Directory.Build.props](../../../Directory.Build.props) 进入工程与打包。下一步优先让拆分 CI 复用这条路径。两个全量验证器还各自维护还原和分组；合并前先保住纯 PowerShell 调用条件、临时目录隔离及历史检查，别再复制一份分组表。
+**拆分打包已有入口。** `pack-dev.ps1` 已经转交 Node，产品版本和作者代际现在从 [Directory.Build.props](../../../Directory.Build.props) 进入工程与打包。两个全量验证器还各自维护还原和分组；合并前先保住纯 PowerShell 调用条件、临时目录隔离及历史检查，别再复制一份分组表。
 
 **可以先省掉什么？** 两个全量入口都按目录还原了 13 个工具项目，却不调度其中的 Reset 和 DefinitionDirectory。下次改验证器，让实际选中的任务决定还原哪些项目，单独运行的工具自己还原。不要为此砍掉它们的检查。日常任务用 [TODO](../../../TODO.md) 指向一份结果即可，不再把同样的进度分别抄进规格、记忆和提交说明。
 
@@ -38,11 +38,11 @@
 | Core | 4,821 | 4,898 | +77 |
 | 合计 | 12,221 | 12,266 | +45 |
 
-目标是减半，按这套口径最多保留 6,110 行。两次都用项目实际编译的文件和条件符号，由 Roslyn 统计含有效语法的行，不计 UI、测试、生成文件、空行和纯注释。
+当时的减半目标按这套口径是最多保留 6,110 行。两次都用项目实际编译的文件和条件符号，由 Roslyn 统计含有效语法的行，不计 UI、测试、生成文件、空行和纯注释。
 
 Kernel 把两条播放路径的准备、标记和释放合在了一起。Core 却要同时处理索引、已经采样的会话，以及直接传入可变参数的老调用。省掉一次查找或复制，并不会自动消除这几种输入之间的区别。
 
-**没有采用的方案。** 我们试过在 [ResponseFrame](../../../Source/UniversalSqueaker/Core/Responses/RuntimeView.cs) 和 [DecisionInput](../../../Source/UniversalSqueaker/Core/Responses/ResponseDecision.cs) 外再包一层。这样可以少建几张空表，但每读一个字段都要判断来自哪边，还得复制一份采样对象。离线行为检查通过，原生分配和耗时没有对照。下一步先找出哪些值被重复表达，避免再增加一套逐字段转发。
+**没有采用的方案。** 我们试过在 [ResponseFrame](../../../Source/UniversalSqueaker/Core/Responses/RuntimeView.cs) 和 [DecisionInput](../../../Source/UniversalSqueaker/Core/Responses/ResponseDecision.cs) 外再包一层。这样可以少建几张空表，但每读一个字段都要判断来自哪边，还得复制一份采样对象。离线行为检查通过，原生分配和耗时没有对照。
 
 看一次选择就能分清边界：由谁响应、这次发生了什么、当时有哪些事实，只需采一次。候选动作和有效配置则由会话结合定义和配置算出。旧调用允许直接提供决策输入，不能强迫它先造一只 Pawn，或改成由 US 重新推算。改造时要对照[两种入口](../../../Source/UniversalSqueaker/Core/Responses/ResponseSession.cs)，保住作者回调前的取值、交互秒与模拟 tick、选音顺序和四种派发回执。
 
