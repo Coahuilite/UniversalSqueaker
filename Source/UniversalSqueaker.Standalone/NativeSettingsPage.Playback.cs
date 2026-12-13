@@ -16,18 +16,22 @@ internal sealed partial class NativeSettingsPage
     private static SettingsCommand? Volume(Rect rect, SettingsSnapshot state)
     {
         float volume = state.Output.Volume;
-        string label = T("US.Basic.Volume") + "  " + volume.ToString("P0");
-        // Verse identifies a drag by the slider rectangle. Keep it fixed across 9%, 10% and 100%.
-        float w = Text.CalcSize(T("US.Basic.Volume") + "  100 %").x + 16f;
-        CenterLabel(new Rect(rect.x, rect.y, w, rect.height), label);
+        string label = T("US.Basic.Volume");
+        float w = Text.CalcSize(label).x + 14f;
+        CenterLabel(new Rect(rect.x, rect.y, w, rect.height), label, Muted);
+        // Verse identifies a drag by the slider rectangle. Reserve the full percentage width.
+        float readout = Text.CalcSize("100 %").x + 12f;
+        var value = new Rect(rect.xMax - readout, rect.y, readout, rect.height);
+        using (new TextBlock(TextAnchor.MiddleRight, volume == 0f ? ColoredText.ThreatColor : Gold))
+            Widgets.Label(value, volume.ToString("P0"));
         if (!state.Readable) return null;
         // The Verse slider changes only on a drag. Keep a click path for small adjustments.
         float percent = MathF.Round(volume * 100f);
-        if (Widgets.ButtonText(new Rect(rect.x + w, rect.y + 4f, 30f, 28f), "−") && volume > 0f)
+        if (Option(new Rect(rect.x + w, rect.center.y - 14f, 28f, 28f), "−") && volume > 0f)
             return new SetVolume(Math.Max(0f, percent - 10f) / 100f);
-        if (Widgets.ButtonText(new Rect(rect.xMax - 30f, rect.y + 4f, 30f, 28f), "+") && volume < 1f)
+        if (Option(new Rect(value.x - 28f, rect.center.y - 14f, 28f, 28f), "+") && volume < 1f)
             return new SetVolume(Math.Min(100f, percent + 10f) / 100f);
-        var slider = new Rect(rect.x + w + 38f, rect.center.y - 6f, rect.width - w - 76f, 20f);
+        var slider = new Rect(rect.x + w + 36f, rect.center.y - 6f, rect.width - readout - w - 72f, 20f);
         float next = Widgets.HorizontalSlider(slider, volume, 0f, 1f);
         return next.Equals(volume) ? null : new SetVolume(next);
     }
@@ -37,61 +41,63 @@ internal sealed partial class NativeSettingsPage
         var output = state.Output;
         SettingsCommand? edit = null;
         using var list = details.Begin(area);
-        list.Label(T("US.UI.Output"));
+        list.Section(T("US.UI.Output"));
         foreach (var mode in modes)
         {
             bool active = output.Mode == mode;
             string help = T("US.Panel.Route." + mode);
             var row = list.Take(Math.Max(40f, Text.CalcHeight(help, list.Width - 174f) + 10f));
-            if (active) Widgets.DrawHighlightSelected(row);
-            CenterLabel(new Rect(166f, row.y, row.width - 174f, row.height), help);
-            if (!Widgets.RadioButtonLabeled(new Rect(8f, row.y, 140f, row.height),
-                    FieldText.Value(mode), active, !state.Readable) || !state.Readable || active) continue;
+            if (active) Widgets.DrawBoxSolid(row, Chosen);
+            var radio = new Rect(8f, row.y, 140f, row.height);
+            if (!active && state.Readable) Widgets.DrawHighlightIfMouseover(radio);
+            CenterLabel(new Rect(166f, row.y, row.width - 174f, row.height), help, active ? Color.white : Muted);
+            if (!Widgets.RadioButtonLabeled(radio, FieldText.Value(mode), active, !state.Readable)
+                || !state.Readable || active) continue;
             if (mode == SettingsMode.Remix)
                 confirmation = new(T("US.Remix.Confirm.Title"), T("US.Panel.ReviewRemix"),
                     T("US.Remix.Confirm.Continue"), new SetMode(mode), Review: true);
             else edit = new SetMode(mode);
         }
 
-        list.Take(14f);
-        var activity = list.Take(42f);
+        list.Take(12f);
+        var activity = list.Take(40f);
         CenterLabel(new Rect(0f, activity.y, activity.width - 252f, activity.height),
-            T("US.Native.Frequency") + "  ·  " + FieldText.Value(output.Activity) + "×");
+            T("US.Native.Frequency") + "  ·  " + FieldText.Value(output.Activity) + "×", Gold);
         for (int i = 0; i < activityChoices.Length && state.Readable; i++)
         {
             double value = activityChoices[i];
-            var rect = new Rect(activity.xMax - 248f + i * 82f, activity.y + 6f, 74f, 30f);
-            if (Tab(rect, FieldText.Value(value) + "×", value == output.Activity)) edit = new SetActivity(value);
+            var rect = new Rect(activity.xMax - 246f + i * 82f, activity.y + 4f, 82f, 32f);
+            if (Option(rect, FieldText.Value(value) + "×", value == output.Activity)) edit = new SetActivity(value);
         }
-        list.Label(T("US.Native.FrequencyNote"));
+        list.Label(T("US.Native.FrequencyNote"), Muted);
 
         list.Take(10f);
-        list.Label(T("US.Panel.Entries"));
-        void Shortcut(SettingsSwitch key, string label, bool current)
+        list.Section(T("US.Panel.Entries"));
+        float half = (list.Width - 12f) / 2f;
+        var shortcuts = list.Take(36f);
+        void Shortcut(float x, SettingsSwitch key, string label, bool current)
         {
-            bool value = current;
-            Widgets.CheckboxLabeled(list.Take(34f), T(label), ref value, disabled: !state.Readable);
+            bool value = Check(new Rect(x, shortcuts.y, half, shortcuts.height), T(label), current, state.Readable);
             if (value != current) edit = new SetSwitch(key, value);
         }
-        Shortcut(SettingsSwitch.MainMenu, "US.UI.MainMenuEntry", output.MainMenu);
-        Shortcut(SettingsSwitch.Options, "US.UI.OptionsEntry", output.Options);
-        list.Label(T("US.Panel.EntryNote"));
+        Shortcut(0f, SettingsSwitch.MainMenu, "US.UI.MainMenuEntry", output.MainMenu);
+        Shortcut(half + 12f, SettingsSwitch.Options, "US.UI.OptionsEntry", output.Options);
+        list.Label(T("US.Panel.EntryNote"), Muted);
 
         if (state.Readable)
         {
-            list.Take(12f);
-            list.Label(T("US.UI.Nav.Restore"));
-            Restore(SettingsReset.Distance);
-            Restore(SettingsReset.Basics);
+            list.Take(10f);
+            list.Section(T("US.UI.Nav.Restore"));
+            var row = list.Take(40f);
+            Restore(new Rect(0f, row.y + 3f, half, 34f), SettingsReset.Distance);
+            Restore(new Rect(half + 12f, row.y + 3f, half, 34f), SettingsReset.Basics);
         }
         return edit;
 
-        void Restore(SettingsReset area)
+        void Restore(Rect rect, SettingsReset area)
         {
-            var row = list.Take(42f);
             string title = T("US.Panel.Reset." + area);
-            CenterLabel(new Rect(0f, row.y, row.width - 140f, row.height), title);
-            if (Widgets.ButtonText(new Rect(row.xMax - 128f, row.y + 4f, 128f, 34f), T("US.Reset.Confirm")))
+            if (Option(rect, title))
                 confirmation = new(title, T("US.Reset.Area." + area + ".Confirm"),
                     T("US.Reset.Confirm"), new ResetSettings(area));
         }
@@ -102,12 +108,20 @@ internal sealed partial class NativeSettingsPage
     private SettingsCommand? Confirm(Rect area, bool writable)
     {
         var prompt = confirmation!;
-        Note(ref area, prompt.Title);
-        Note(ref area, prompt.Text);
-        area.yMin += 16f;
-        if (Widgets.ButtonText(new Rect(0f, area.y, 140f, 38f), T("US.Common.Cancel")))
+        float width = Math.Min(570f, area.width - 48f);
+        float titleHeight;
+        using (new TextBlock(GameFont.Medium)) titleHeight = Text.CalcHeight(prompt.Title, width);
+        float height = titleHeight + Text.CalcHeight(prompt.Text, width) + 76f;
+        float x = area.center.x - width / 2f;
+        float y = Math.Max(area.y + 24f, area.center.y - height / 2f);
+        Widgets.DrawMenuSection(new Rect(x - 24f, y - 24f, width + 48f, height + 48f));
+        using (new TextBlock(GameFont.Medium, TextAnchor.MiddleLeft, Gold))
+            Widgets.Label(new Rect(x, y, width, titleHeight), prompt.Title);
+        Widgets.Label(new Rect(x, y + titleHeight + 14f, width, height - titleHeight - 76f), prompt.Text);
+        var buttons = new Rect(x, y + height - 38f, width, 38f);
+        if (Option(new Rect(x, buttons.y, 140f, buttons.height), T("US.Common.Cancel")))
             confirmation = null;
-        else if (writable && Widgets.ButtonText(new Rect(area.width - 250f, area.y, 250f, 38f), prompt.Accept))
+        else if (writable && Widgets.ButtonText(new Rect(buttons.xMax - 220f, buttons.y, 220f, buttons.height), prompt.Accept))
         {
             if (prompt.Review)
                 confirmation = new(prompt.Title, T("US.Remix.Confirm2.Body"), T("US.Remix.Confirm.Enable"), prompt.Command);

@@ -1,0 +1,228 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UniversalSqueaker.UI;
+using UnityEngine;
+using Verse;
+
+namespace UniversalSqueaker;
+
+internal sealed partial class NativeSettingsPage
+{
+    private void Filter(Assignments.Filter next)
+    {
+        assignments.Change(next);
+        roster.Reset();
+    }
+
+    private SettingsCommand? Packs(Rect area, SettingsSnapshot state)
+    {
+        var f = assignments.Current;
+        float x = area.width - 386f;
+        var field = new Rect(0f, area.y + 2f, x - 16f, 30f);
+        search.OnGUI(field);
+        if (!search.filter.Active && !search.CurrentlyFocused())
+        {
+            using var hint = new TextBlock(TextAnchor.MiddleLeft, Muted);
+            Widgets.LabelEllipses(new Rect(field.x + 34f, field.y, field.width - 42f, field.height), T("US.Native.SearchHint"));
+        }
+        TooltipHandler.TipRegion(field, T("US.Panel.Assignments"));
+        f = f with { Query = search.filter.Text };
+        if (Option(new Rect(x, area.y + 1f, 100f, 32f), T("US.B.ByObject"), !f.ByPack))
+            f = f with { ByPack = false };
+        if (Option(new Rect(x + 100f, area.y + 1f, 126f, 32f), T("US.B.ByPack"), f.ByPack))
+            f = f with { ByPack = true };
+        var only = new Rect(x + 244f, area.y, 142f, 34f);
+        f = f with { SelectedOnly = Check(only, T("US.Panel.SelectedOnly"), f.SelectedOnly) };
+        if (f != assignments.Current) Filter(f);
+        assignments.Update(state.Domains);
+        var columns = new Columns(area.width - ScrollList.Gutter, f.ByPack);
+        PrepareRows(columns, state.Readable);
+        search.noResultsMatched = lines.Count == 0;
+        area.yMin += 48f;
+
+        if (state.Output.Mode is SettingsMode.Disabled or SettingsMode.Vanilla)
+        {
+            string note = T("US.Panel.Route." + state.Output.Mode);
+            float w = state.Readable ? Math.Min(300f, area.width * .45f) : 0f;
+            float h = Math.Max(38f, Text.CalcHeight(note, area.width - w - 12f));
+            CenterLabel(new Rect(0f, area.y, area.width - w - 12f, h), note, Gold);
+            if (state.Readable && Widgets.ButtonText(new Rect(area.width - w, area.y, w, h), T("US.Panel.UsePacks")))
+                return new SetMode(SettingsMode.Fallback);
+            area.yMin += h + 8f;
+        }
+        if (state.Output.Volume == 0f) Note(ref area, T("US.Native.Muted"), Gold);
+
+        if (lines.Count == 0)
+        {
+            bool filtered = state.Domains.Count != 0 && (search.filter.Active || f.SelectedOnly || f.ByPack);
+            string title = !filtered || (f.ByPack && !f.SelectedOnly && !search.filter.Active)
+                ? T("US.B.NoPack") : T(f.SelectedOnly ? "US.Panel.NoAssignments" : "US.Panel.NoMatches");
+            string help = filtered ? "" : T("US.Native.NoPacks");
+            if (Empty(area, title, help, filtered ? TexButton.Search : Microphone.Value, filtered ? T("US.Panel.ClearFilters") : null))
+            {
+                search.Reset();
+                Filter(new Assignments.Filter(""));
+            }
+            return null;
+        }
+        if (f.SelectedOnly) Note(ref area, T("US.Panel.Retained"));
+        else if (pairCount == 0 && !search.filter.Active) Note(ref area, T("US.Native.NoPacks"));
+
+        var header = new Rect(0f, area.y, columns.Width, 34f);
+        Widgets.DrawBoxSolid(header, Recess);
+        CenterLabel(columns.Target(header), T("US.Native.Target"), Muted);
+        CenterLabel(columns.Pack(header), T("US.Native.Pack"), Muted);
+        if (pairCount != 0)
+        {
+            using var align = new TextBlock(TextAnchor.MiddleRight, assignedCount > 0 ? Gold : Muted);
+            Widgets.Label(new Rect(header.xMax - 220f, header.y, 208f, header.height),
+                "US.Native.AssignedCount".Translate(assignedCount, pairCount));
+        }
+        area.yMin = header.yMax;
+        using var list = roster.Begin(area);
+        SettingsCommand? change = null;
+        foreach (var row in lines)
+        {
+            var rect = list.Take(row.Height);
+            if (!list.Visible(rect)) continue;
+            var (domain, pack) = row.Item;
+            bool assigned = pack?.Selected == true;
+            if (assigned)
+            {
+                Widgets.DrawBoxSolid(rect, new Color(0.4f, 0.82f, 0.66f, .08f));
+                Widgets.DrawBoxSolid(new Rect(0f, rect.y, 3f, rect.height), ColoredText.ExpectationsColor);
+            }
+            else if (row.Shaded) Widgets.DrawLightHighlight(rect);
+            Widgets.DrawHighlightIfMouseover(rect);
+            Widgets.DrawLineHorizontal(0f, rect.yMax - 1f, rect.width, Rule);
+
+            var targetCell = columns.Target(rect);
+            var icon = domain.Target.Kind switch
+            {
+                SettingsKind.Pawn => TexButton.ShowColonistBar,
+                SettingsKind.WorldObject => TexButton.ShowOtherFactionBases,
+                _ => TexButton.CategorizedResourceReadout
+            };
+            Widgets.DrawTextureFitted(new Rect(targetCell.x, rect.center.y - 16f, 32f, 32f), icon, 1f);
+            targetCell.xMin += Columns.IconSpace;
+            row.Target.Draw(targetCell);
+            row.Pack.Draw(columns.Pack(rect));
+            if (pack != null) Link(columns.LinkX, rect.center.y, assigned);
+            TooltipHandler.TipRegion(new Rect(0f, rect.y, rect.width - Columns.Controls, rect.height), row.Tip);
+
+            if (pack != null)
+            {
+                var toggle = new Rect(rect.xMax - 222f, rect.center.y - 17f, 118f, 34f);
+                if (Assignment(toggle, assigned, state.Readable && domain.Editable && pack.Available))
+                    change = new SetPack(domain.Target, pack.Key, !assigned);
+            }
+            if (domain.Editable && Option(new Rect(rect.xMax - 96f, rect.center.y - 17f, 86f, 34f), T("US.Panel.Actions")))
+                Navigate(Page.Packs, domain.Target);
+        }
+        return change;
+    }
+
+    private static bool Assignment(Rect rect, bool assigned, bool editable)
+    {
+        if (!editable)
+        {
+            using var align = new TextBlock(TextAnchor.MiddleCenter, Muted);
+            Widgets.Label(rect, T(assigned ? "US.Panel.Assigned" : "US.Basic.Missing"));
+            return false;
+        }
+        if (!assigned) return Widgets.ButtonText(rect, T("US.Panel.Assign"));
+        bool hover = Mouse.IsOver(rect);
+        Widgets.DrawBoxSolidWithOutline(rect, Recess, hover ? Gold : Rule);
+        if (hover)
+        {
+            using var align = new TextBlock(TextAnchor.MiddleCenter, Gold);
+            Widgets.Label(rect, T("US.Native.Unassign"));
+        }
+        else
+        {
+            Widgets.CheckboxDraw(rect.x + 10f, rect.center.y - 9f, true, false, 18f);
+            CenterLabel(new Rect(rect.x + 36f, rect.y, rect.width - 36f, rect.height),
+                T("US.Panel.Assigned"), ColoredText.ExpectationsColor);
+        }
+        return Widgets.ButtonInvisible(rect);
+    }
+
+    // A static link indicates only the current choice, never a sample, meter or playback.
+    private static readonly int[] bars = [4, 10, 18, 8, 24, 14, 6];
+    private static void Link(float x, float y, bool assigned)
+    {
+        if (Event.current.type != EventType.Repaint) return;
+        Color ink = assigned ? ColoredText.ExpectationsColor : new Color32(113, 129, 136, 255);
+        Widgets.DrawLineHorizontal(x - 30f, y, 12f, ink);
+        Widgets.DrawLineHorizontal(x + 18f, y, 12f, ink);
+        for (int i = 0; i < bars.Length; i++)
+            Widgets.DrawBoxSolid(new Rect(x - 13f + 4f * i, y - bars[i] / 2f, 2f, bars[i]), ink);
+    }
+
+    // Headers, wrapping and hit regions all use the same two columns in either order.
+    private readonly record struct Columns(float Width, bool ByPack)
+    {
+        internal const float IconSpace = 44f, Controls = 234f;
+        private const float Gap = 84f, Inset = 14f;
+        internal float TargetWidth => MathF.Round((Width - Inset - Controls - Gap) * .46f);
+        internal float PackWidth => Width - Inset - Controls - Gap - TargetWidth;
+        internal float LinkX => Inset + (ByPack ? PackWidth : TargetWidth) + Gap / 2f;
+        internal Rect Target(Rect row) => new(ByPack ? LinkX + Gap / 2f : Inset, row.y, TargetWidth, row.height);
+        internal Rect Pack(Rect row) => new(ByPack ? Inset : LinkX + Gap / 2f, row.y, PackWidth, row.height);
+    }
+
+    private sealed class Cell(string title, string detail, float width)
+    {
+        private readonly float titleHeight = Text.CalcHeight(title, width);
+        private readonly float detailHeight = Text.CalcHeight(detail, width);
+        internal float Height => titleHeight + 2f + detailHeight;
+        internal void Draw(Rect rect)
+        {
+            float y = rect.center.y - Height / 2f;
+            Widgets.Label(new Rect(rect.x, y, rect.width, titleHeight), title);
+            Secondary(new Rect(rect.x, y + titleHeight + 2f, rect.width, detailHeight), detail);
+        }
+    }
+
+    private sealed record Line(Assignments.Row Item, Cell Target, Cell Pack, string Tip, bool Shaded)
+    {
+        internal float Height => Math.Max(70f, Math.Max(Target.Height, Pack.Height) + 18f);
+    }
+    private readonly List<Line> lines = new();
+    private IReadOnlyList<Assignments.Row>? measured;
+    private Columns measuredColumns;
+    private int assignedCount, pairCount;
+
+    private void PrepareRows(Columns columns, bool readable)
+    {
+        if (ReferenceEquals(measured, assignments.Rows) && measuredColumns == columns) return;
+        lines.Clear();
+        assignedCount = pairCount = 0;
+        // Keep exact identities visible when a display-name pair is ambiguous.
+        var duplicates = assignments.Rows.GroupBy(r => (r.Domain.Label, r.Pack?.Label))
+            .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
+        foreach (var item in assignments.Rows)
+        {
+            var (d, p) = item;
+            // An uninstalled race can have a shipped table but no action or pack to manage.
+            // It remains searchable. Never hide a saved choice, including an orphan.
+            if (p == null && readable && !d.Editable && !search.filter.Active) continue;
+            if (p != null) pairCount++;
+            if (p?.Selected == true) assignedCount++;
+            bool duplicate = duplicates.Contains((d.Label, p?.Label));
+            string kind = T("US.Panel.Kind." + d.Target.Kind);
+            string identity = kind + " · " + FieldText.Id(d.Target);
+            string status = !d.Editable ? d.Status : p == null ? T("US.B.NoPackHelp")
+                : !p.Available ? T("US.Basic.Missing") : T(p.HasBoundSounds ? "US.Native.HasSounds" : "US.Panel.NoBoundEntries");
+            if (duplicate && p != null) status += " · " + p.Key;
+            var targetCell = new Cell(d.Label, duplicate ? identity : kind, columns.TargetWidth - Columns.IconSpace);
+            var packCell = new Cell(p?.Label ?? T("US.B.NoPack"), status, columns.PackWidth);
+            string tip = string.Join("\n", new[] { d.Label, identity, p?.Label, p?.Key, p?.Author, p?.Source, d.Status }
+                .Where(s => !string.IsNullOrWhiteSpace(s)));
+            lines.Add(new(item, targetCell, packCell, tip, lines.Count % 2 != 0));
+        }
+        measured = assignments.Rows;
+        measuredColumns = columns;
+    }
+}

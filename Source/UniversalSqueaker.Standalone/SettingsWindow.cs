@@ -50,49 +50,40 @@ internal sealed class SettingsWindow : Window
     public override void DoWindowContents(Rect inRect)
     {
         if (released) return;
-        var font = Text.Font;
-        var anchor = Text.Anchor;
-        try
+        using var style = TextBlock.Default();
+        NativeSettingsPage.Heading(new Rect(0f, 0f, inRect.width * .46f, 40f));
+        var session = owner.Session;
+        if (session == null)
         {
-            Text.Font = GameFont.Medium;
-            Text.Anchor = TextAnchor.MiddleLeft;
-            Widgets.Label(new Rect(0f, 0f, inRect.width * .46f, 36f), "US.SettingsCategory".Translate());
-            Text.Font = GameFont.Small;
-            Text.Anchor = TextAnchor.UpperLeft;
-            var session = owner.Session;
-            if (session == null)
-            {
-                Widgets.Label(new Rect(0f, 52f, inRect.width, 90f), "US.Basic.Unavailable".Translate() + ": " + DiscoveryRuntime.Failure);
-                DrawFooter(inRect, null);
-                return;
-            }
-
-            var state = session.Read();
-            float header = 52f;
-            if (!state.Readable)
-            {
-                Widgets.Label(new Rect(0f, header, inRect.width, 42f), "US.Basic.ReadOnly".Translate());
-                header += 46f;
-            }
-            var closeFailure = owner.ReadCloseFailure();
-            float footer = closeFailure == null ? 54f : 154f;
-            var body = new Rect(0f, header, inRect.width, Math.Max(1f, inRect.height - header - footer));
-            var mixer = new Rect(inRect.width * .46f, 0f, inRect.width * .54f - 32f, 36f);
-            var edit = page.Draw(body, mixer, state, session);
-            if (edit != null && state.Readable)
-            {
-                var result = session.Execute(edit);
-                state = session.Read();
-                notice = result.Outcome switch
-                {
-                    SettingsOutcome.Rejected => "US.Panel.Rejected".Translate() + " " + result.Detail,
-                    SettingsOutcome.CommittedPending => "US.Panel.CommittedPending".Translate() + " " + result.Detail,
-                    _ => result.Detail
-                };
-            }
-            DrawFooter(inRect, state, closeFailure);
+            Widgets.Label(new Rect(0f, 52f, inRect.width, 90f), "US.Basic.Unavailable".Translate() + ": " + DiscoveryRuntime.Failure);
+            DrawFooter(inRect, null);
+            return;
         }
-        finally { Text.Font = font; Text.Anchor = anchor; }
+
+        var state = session.Read();
+        float header = 52f;
+        if (!state.Readable)
+        {
+            Widgets.Label(new Rect(0f, header, inRect.width, 42f), "US.Basic.ReadOnly".Translate());
+            header += 46f;
+        }
+        var closeFailure = owner.ReadCloseFailure();
+        float footer = closeFailure == null ? 54f : 154f;
+        var body = new Rect(0f, header, inRect.width, Math.Max(1f, inRect.height - header - footer));
+        var mixer = new Rect(inRect.width * .46f, 0f, inRect.width * .54f - 32f, 40f);
+        var edit = page.Draw(body, mixer, state, session);
+        if (edit != null && state.Readable)
+        {
+            var result = session.Execute(edit);
+            state = session.Read();
+            notice = result.Outcome switch
+            {
+                SettingsOutcome.Rejected => "US.Panel.Rejected".Translate() + " " + result.Detail,
+                SettingsOutcome.CommittedPending => "US.Panel.CommittedPending".Translate() + " " + result.Detail,
+                _ => result.Detail
+            };
+        }
+        DrawFooter(inRect, state, closeFailure);
     }
 
     private void DrawFooter(Rect rect, SettingsSnapshot? state, string? closeFailure = null)
@@ -101,7 +92,8 @@ internal sealed class SettingsWindow : Window
         if (closeFailure != null)
         {
             string failure = "US.Basic.CloseFailed".Translate() + ": " + closeFailure;
-            Widgets.Label(new Rect(0f, y - 108f, rect.width, 46f), failure);
+            using (new TextBlock(ColoredText.ThreatColor))
+                Widgets.Label(new Rect(0f, y - 108f, rect.width, 46f), failure);
             Widgets.Label(new Rect(0f, y - 58f, rect.width, 54f), "US.Basic.DiscardWarning".Translate());
             if (Widgets.ButtonText(new Rect(0f, y, 145f, 36f), "US.Basic.Retry".Translate()))
             {
@@ -125,7 +117,11 @@ internal sealed class SettingsWindow : Window
             var label = new Rect(0f, y - 6f, rect.width - (failed ? 285f : 145f), 48f);
             string line = (status + "  " + detail).Trim();
             if (line.Length == 0 && state.Readable) line = "US.Panel.Basic".Translate();
-            Widgets.LabelEllipses(label, line);
+            var ink = failed ? ColoredText.ThreatColor : state.Save == SettingsSave.Saved && !state.PublicationPending
+                ? ColoredText.ExpectationsColor : state.Save == SettingsSave.Idle && notice == null
+                    ? ColoredText.SubtleGrayColor : Color.white;
+            using (new TextBlock(TextAnchor.MiddleLeft, ink))
+                Widgets.LabelEllipses(label, line);
             if (line.Length > 0) TooltipHandler.TipRegion(label, line);
             if (failed && state.Readable && Widgets.ButtonText(new Rect(rect.width - 280f, y, 132f, 36f), "US.UI.Retry".Translate()))
                 owner.Session!.Execute(new RetrySave());

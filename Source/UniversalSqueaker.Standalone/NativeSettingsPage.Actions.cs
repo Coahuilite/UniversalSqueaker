@@ -14,16 +14,20 @@ internal sealed partial class NativeSettingsPage
     private SettingsCommand? Actions(Rect area, SettingsSnapshot state, IUsSettingsQueries queries, SettingsTarget selected)
     {
         var domain = state.Domains.FirstOrDefault(x => x.Target == selected);
-        if (Widgets.ButtonText(new Rect(0f, area.y, 102f, 34f), T("US.UI.Back")))
+        if (Option(new Rect(0f, area.y + 5f, 102f, 34f), T("US.UI.Back")))
         {
             Navigate(Page.Packs);
             return null;
         }
-        string name = (domain?.Label ?? selected.DefName) + " · " + T("US.Panel.Kind." + selected.Kind)
-            + " · " + FieldText.Id(selected);
-        float height = Math.Max(34f, Text.CalcHeight(name, area.width - 118f));
-        CenterLabel(new Rect(118f, area.y, area.width - 118f, height), name);
-        area.yMin += height + 12f;
+        string name = domain?.Label ?? selected.DefName;
+        string id = FieldText.Id(selected);
+        string context = T("US.Panel.Kind." + selected.Kind) + (id == name ? "" : " · " + id);
+        float width = area.width - 118f;
+        float h = Text.CalcHeight(name, width);
+        float sub = Text.CalcHeight(context, width);
+        CenterLabel(new Rect(118f, area.y, width, h), name, Gold);
+        Secondary(new Rect(118f, area.y + h, width, sub), context);
+        area.yMin += Math.Max(44f, h + sub) + 10f;
         if (!state.Readable || domain?.Editable != true)
         {
             Note(ref area, domain?.Status ?? T("US.B.Unavailable"));
@@ -31,10 +35,10 @@ internal sealed partial class NativeSettingsPage
         }
 
         bool race = selected.Kind == SettingsKind.Pawn && selected.Child == "";
-        float width = race ? (area.width - 24f) / 3f : (area.width - 16f) / 2f;
+        float segment = area.width / (race ? 3f : 2f);
         void Choose(int index, Layer choice, string label)
         {
-            if (!Tab(new Rect(4f + index * (width + 8f), area.y, width, 30f), label, layer == choice)) return;
+            if (!Option(new Rect(index * segment, area.y, segment, 32f), label, layer == choice)) return;
             layer = choice;
             details.Reset();
         }
@@ -52,7 +56,7 @@ internal sealed partial class NativeSettingsPage
         var behavior = queries.Behavior(at);
         SettingsCommand? change = null;
         using var list = details.Begin(area);
-        list.Label(T(defaults ? "US.Native.DefaultsNote" : "US.Native.ActionsNote"));
+        list.Label(T(defaults ? "US.Native.DefaultsNote" : "US.Native.ActionsNote"), Muted);
         if (behavior.Status.Length != 0) list.Label(behavior.Status);
         foreach (var action in behavior.Actions)
         {
@@ -64,11 +68,11 @@ internal sealed partial class NativeSettingsPage
             }
 
             var row = Field(list, action.Label, enabled, action.Status);
-            if (Tab(Choice(row, 0), T("US.B.FieldInherit"), enabled.Own == null))
+            if (Option(Choice(row, 0), T("US.B.FieldInherit"), enabled.Own == null))
                 change = new SetAction<bool>(at, action.Id, enabled.Key, null);
-            if (Tab(Choice(row, 1), FieldText.Value(true), enabled.Own == true))
+            if (Option(Choice(row, 1), FieldText.Value(true), enabled.Own == true))
                 change = new SetAction<bool>(at, action.Id, enabled.Key, true);
-            if (Tab(Choice(row, 2), FieldText.Value(false), enabled.Own == false))
+            if (Option(Choice(row, 2), FieldText.Value(false), enabled.Own == false))
                 change = new SetAction<bool>(at, action.Id, enabled.Key, false);
 
             // A saved zero or disabled scope is independent of Enabled. Offer a one-field
@@ -77,21 +81,21 @@ internal sealed partial class NativeSettingsPage
             if (volume != null && (volume.Own.HasValue || volume.Effective == 0))
             {
                 row = Field(list, FieldText.Label(volume.Key), volume);
-                if (Tab(Choice(row, 0), T("US.B.FieldInherit"), volume.Own == null))
+                if (Option(Choice(row, 0), T("US.B.FieldInherit"), volume.Own == null))
                     change = new SetAction<double>(at, action.Id, volume.Key, null);
-                if (volume.Effective == 0 && Tab(Choice(row, 1), "1×", false))
+                if (volume.Effective == 0 && Option(Choice(row, 1), "1×", false))
                     change = new SetAction<double>(at, action.Id, volume.Key, 1d);
             }
             var scope = action.Fields.OfType<ActionField<BehaviorScope>>().FirstOrDefault(f => f.Key == SettingsField.Scope);
             if (scope != null && (scope.Own.HasValue || scope.Effective == BehaviorScope.Disabled))
             {
                 row = Field(list, FieldText.Label(scope.Key), scope);
-                if (Tab(Choice(row, 0), T("US.B.FieldInherit"), scope.Own == null))
+                if (Option(Choice(row, 0), T("US.B.FieldInherit"), scope.Own == null))
                     change = new SetAction<BehaviorScope>(at, action.Id, scope.Key, null);
                 int index = 1;
                 if (scope.Choices != null)
                     foreach (var option in scope.Choices)
-                        if (option != BehaviorScope.Disabled && Tab(Choice(row, index++), FieldText.Value(option), scope.Own == option))
+                        if (option != BehaviorScope.Disabled && Option(Choice(row, index++), FieldText.Value(option), scope.Own == option))
                             change = new SetAction<BehaviorScope>(at, action.Id, scope.Key, option);
             }
         }
@@ -123,7 +127,7 @@ internal sealed partial class NativeSettingsPage
         }
     }
 
-    private static Rect Choice(Rect row, int index) => new(row.xMax - 314f + index * 104f, row.center.y - 15f, 96f, 30f);
+    private static Rect Choice(Rect row, int index) => new(row.xMax - 314f + index * 102f, row.center.y - 16f, 102f, 32f);
 
     private static Rect Field<TValue>(ScrollList list, string label, ActionField<TValue> field,
         string status = "") where TValue : struct
@@ -132,12 +136,14 @@ internal sealed partial class NativeSettingsPage
         string text = T("US.Panel.Effective") + " · " + value;
         if (field.Source != "") text += "  ·  " + FieldText.Source(field.Source);
         if (status != "") text += "  ·  " + status;
-        float w = list.Width - 336f;
+        float inset = field.Key == SettingsField.Enabled ? 8f : 24f;
+        float w = list.Width - 328f - inset;
         float h = Text.CalcHeight(label, w);
-        var rect = list.Take(h + Text.CalcHeight(text, w) + 12f);
-        if (field.Key != SettingsField.Enabled) Widgets.DrawLightHighlight(rect);
-        Widgets.Label(new Rect(8f, rect.y + 6f, w, h), label);
-        Secondary(new Rect(8f, rect.y + 6f + h, w, rect.height - h - 12f), text);
+        var rect = list.Take(h + Text.CalcHeight(text, w) + 16f);
+        Widgets.DrawLineHorizontal(0f, rect.y, rect.width, Rule);
+        if (field.Key != SettingsField.Enabled) Widgets.DrawBoxSolid(rect, Recess);
+        Widgets.Label(new Rect(inset, rect.y + 8f, w, h), label);
+        Secondary(new Rect(inset, rect.y + 8f + h, w, rect.height - h - 16f), text);
         return rect;
     }
 }

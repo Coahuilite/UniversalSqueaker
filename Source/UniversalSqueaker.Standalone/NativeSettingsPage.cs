@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using RimWorld;
 using UniversalSqueaker.UI;
 using UnityEngine;
@@ -16,6 +15,12 @@ internal sealed partial class NativeSettingsPage
     private readonly Assignments assignments = new();
     private readonly QuickSearchWidget search = new() { maxSearchTextLength = 160 };
     private readonly ScrollList roster = new(), details = new();
+    private readonly List<TabRecord> tabs =
+    [
+        new(T("US.Panel.Packs"), null, true),
+        new("", null, false),
+        new(T("US.Native.Why"), null, false)
+    ];
     private Page page;
     private SettingsTarget? target;
 
@@ -45,180 +50,129 @@ internal sealed partial class NativeSettingsPage
     {
         if (confirmation != null) return Confirm(body, state.Readable);
         var volume = Volume(mixer, state);
-        float third = (body.width - 24f) / 3f;
-        if (Tab(new Rect(4f, body.y, third, 32f), T("US.Panel.Packs"), page == Page.Packs && target == null))
-            Navigate(Page.Packs);
-        if (Tab(new Rect(12f + third, body.y, third, 32f),
-            T("US.UI.Nav.Output") + " · " + FieldText.Value(state.Output.Mode), page == Page.Playback))
-            Navigate(Page.Playback);
-        if (Tab(new Rect(20f + third * 2f, body.y, third, 32f), T("US.Native.Why"), page == Page.Recent))
-            Navigate(Page.Recent);
-        body.yMin += 46f;
-        if (page == Page.Playback) return Playback(body, state) ?? volume;
-        if (page == Page.Recent) { Recent(body, state, queries); return volume; }
-        if (target is { } selected) return Actions(body, state, queries, selected) ?? volume;
-        return Packs(body, state) ?? volume;
+        body.yMin += TabDrawer.TabHeight;
+        Widgets.DrawMenuSection(body);
+        tabs[(int)Page.Playback].label = T("US.UI.Nav.Output") + " · " + FieldText.Value(state.Output.Mode);
+        for (int i = 0; i < tabs.Count; i++)
+        {
+            tabs[i].selected = i == (int)page;
+            tabs[i].labelColor = tabs[i].selected ? Gold : Color.white;
+        }
+        var tab = TabDrawer.DrawTabs(body, tabs, body.width);
+        if (tab != null && (!tab.Selected || target != null)) Navigate((Page)tabs.IndexOf(tab));
+
+        var content = body.ContractedBy(12f);
+        Widgets.BeginGroup(content);
+        try
+        {
+            var area = content.AtZero();
+            if (page == Page.Playback) return Playback(area, state) ?? volume;
+            if (page == Page.Recent) { Recent(area, state, queries); return volume; }
+            if (target is { } selected) return Actions(area, state, queries, selected) ?? volume;
+            return Packs(area, state) ?? volume;
+        }
+        finally { Widgets.EndGroup(); }
     }
 
-    private void Filter(Assignments.Filter next)
-    {
-        assignments.Change(next);
-        roster.Reset();
-    }
-
-    private SettingsCommand? Packs(Rect area, SettingsSnapshot state)
-    {
-        var f = assignments.Current;
-        float x = area.width - 400f;
-        search.OnGUI(new Rect(0f, area.y + 3f, x - 14f, 28f));
-        f = f with { Query = search.filter.Text };
-        if (Tab(new Rect(x, area.y + 2f, 101f, 30f), T("US.B.ByObject"), !f.ByPack))
-            f = f with { ByPack = false };
-        if (Tab(new Rect(x + 109f, area.y + 2f, 117f, 30f), T("US.B.ByPack"), f.ByPack))
-            f = f with { ByPack = true };
-        bool only = f.SelectedOnly;
-        Widgets.CheckboxLabeled(new Rect(x + 242f, area.y, 154f, 34f), T("US.Panel.SelectedOnly"), ref only);
-        f = f with { SelectedOnly = only };
-        if (f != assignments.Current) Filter(f);
-        assignments.Update(state.Domains);
-        search.noResultsMatched = assignments.Rows.Count == 0;
-        area.yMin += 42f;
-
-        if (state.Output.Mode is SettingsMode.Disabled or SettingsMode.Vanilla)
-        {
-            string note = T("US.Panel.Route." + state.Output.Mode);
-            float w = state.Readable ? Math.Min(320f, area.width * .48f) : 0f;
-            float h = Math.Max(46f, Text.CalcHeight(note, area.width - w - 12f));
-            CenterLabel(new Rect(0f, area.y, area.width - w - 12f, h), note);
-            if (state.Readable && Widgets.ButtonText(new Rect(area.width - w, area.y, w, h), T("US.Panel.UsePacks")))
-                return new SetMode(SettingsMode.Fallback);
-            area.yMin += h + 8f;
-        }
-        else if (state.Output.Volume == 0f) Note(ref area, T("US.Native.Muted"));
-        else if (f.SelectedOnly && assignments.Rows.Count != 0) Note(ref area, T("US.Panel.Retained"));
-        else if (assignments.Rows.Count != 0)
-            Note(ref area, T(search.filter.Active || assignments.Rows.Any(r => r.Pack != null)
-                ? "US.Panel.Assignments" : "US.Native.NoPacks"));
-
-        if (assignments.Rows.Count == 0)
-        {
-            bool filtered = f.SelectedOnly || search.filter.Active || f.ByPack;
-            Note(ref area, T(state.Domains.Count == 0 ? "US.Panel.NoTargets" : f.SelectedOnly
-                ? "US.Panel.NoAssignments" : f.ByPack && !search.filter.Active ? "US.Native.NoPacks" : "US.Panel.NoMatches"));
-            if (filtered && state.Domains.Count != 0 && Widgets.ButtonText(new Rect(0f, area.y, 220f, 34f), T("US.Panel.ClearFilters")))
-            {
-                search.Reset();
-                Filter(new Assignments.Filter(""));
-            }
-            return null;
-        }
-
-        using var list = roster.Begin(area);
-        PrepareRows(list.Width - 248f, state.Readable);
-        SettingsCommand? change = null;
-        foreach (var row in lines)
-        {
-            var rect = list.Take(row.Height);
-            if (!list.Visible(rect)) continue;
-            var (domain, pack) = row.Item;
-            if (pack?.Selected == true) Widgets.DrawHighlightSelected(rect);
-            else if (row.Shaded) Widgets.DrawLightHighlight(rect);
-            var info = new Rect(10f, rect.y + 6f, list.Width - 248f, row.TitleHeight);
-            Widgets.Label(info, row.Title);
-            Secondary(new Rect(info.x, info.yMax, info.width, rect.yMax - info.yMax - 6f), row.Detail);
-            TooltipHandler.TipRegion(new Rect(0f, rect.y, info.xMax, rect.height), row.Tip);
-
-            if (pack != null)
-            {
-                bool value = pack.Selected;
-                bool canChange = state.Readable && domain.Editable && pack.Available;
-                var toggle = new Rect(rect.xMax - 222f, rect.center.y - 18f, 115f, 36f);
-                if (canChange) Widgets.DrawHighlightIfMouseover(toggle);
-                Widgets.CheckboxLabeled(toggle, T(value ? "US.Panel.Assigned" : "US.Panel.Assign"),
-                    ref value, disabled: !canChange);
-                if (canChange && value != pack.Selected) change = new SetPack(domain.Target, pack.Key, value);
-            }
-            if (domain.Editable && Widgets.ButtonText(new Rect(rect.xMax - 92f, rect.center.y - 17f, 84f, 34f), T("US.Panel.Actions")))
-                Navigate(Page.Packs, domain.Target);
-        }
-        return change;
-    }
-
-    private sealed record Line(Assignments.Row Item, string Title, string Detail, string Tip,
-        float TitleHeight, float Height, bool Shaded);
-    private readonly List<Line> lines = new();
-    private IReadOnlyList<Assignments.Row>? measured;
-    private float measuredWidth;
-
-    private void PrepareRows(float width, bool readable)
-    {
-        if (ReferenceEquals(measured, assignments.Rows) && measuredWidth == width) return;
-        lines.Clear();
-        // Names are usually enough. Disambiguate collisions on the row itself and keep the
-        // exact target, source and key in the tooltip even when the search is by ID.
-        var duplicates = assignments.Rows.GroupBy(r => (r.Domain.Label, r.Pack?.Label))
-            .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
-        foreach (var item in assignments.Rows)
-        {
-            var (d, p) = item;
-            // An uninstalled race can have a shipped table but no action or pack to manage.
-            // It remains searchable. Never hide a saved choice, including an orphan.
-            if (p == null && readable && !d.Editable && !search.filter.Active) continue;
-            string title = assignments.Current.ByPack ? p!.Label + "  →  " + d.Label
-                : d.Label + "  →  " + (p?.Label ?? T("US.B.NoPack"));
-            string kind = T("US.Panel.Kind." + d.Target.Kind);
-            string identity = kind + " · " + FieldText.Id(d.Target);
-            string status = !d.Editable ? d.Status : p == null ? T("US.B.NoPackHelp")
-                : !p.Available ? T("US.Basic.Missing") : T(p.HasBoundSounds ? "US.Native.HasSounds" : "US.Panel.NoBoundEntries");
-            string detail = status + "   ·   " + (duplicates.Contains((d.Label, p?.Label))
-                ? identity + (p == null ? "" : "   /   " + p.Key) : kind);
-            string tip = string.Join("\n", new[] { title, identity, p?.Key, p?.Author, p?.Source, d.Status }
-                .Where(s => !string.IsNullOrWhiteSpace(s)));
-            float h = Text.CalcHeight(title, width);
-            lines.Add(new(item, title, detail, tip, h, h + Text.CalcHeight(detail, width) + 12f, lines.Count % 2 != 0));
-        }
-        measured = assignments.Rows;
-        measuredWidth = width;
-    }
+    private static readonly Color Gold = new Color32(242, 208, 145, 255);
+    private static readonly Color Muted = new Color32(179, 190, 195, 255);
+    private static readonly Color Rule = new Color32(139, 159, 172, 72);
+    private static readonly Color Recess = new Color32(7, 10, 12, 92);
+    private static readonly Color Chosen = new Color32(206, 156, 80, 38);
+    private static readonly Lazy<Texture2D> Microphone = new(() => ContentFinder<Texture2D>.Get("UI/Icons/USMicrophone", false));
 
     private static string T(string key) => key.Translate();
 
-    private static bool Tab(Rect rect, string label, bool active)
+    internal static void Heading(Rect rect)
     {
-        Widgets.DrawOptionBackground(rect, active);
-        return Widgets.ButtonText(rect, label, drawBackground: false, overrideTextAnchor: TextAnchor.MiddleCenter) && !active;
+        if (Microphone.Value is { } icon)
+        {
+            using var tint = new TextBlock(Gold);
+            Widgets.DrawTextureFitted(new Rect(-7f, rect.center.y - 25f, 50f, 50f), icon, 1f);
+            rect.xMin += 44f;
+        }
+        using var heading = new TextBlock(GameFont.Medium, TextAnchor.MiddleLeft);
+        Widgets.Label(rect, T("US.SettingsCategory"));
     }
 
-    private static void CenterLabel(Rect rect, string label)
+    private static bool Option(Rect rect, string label, bool active = false)
     {
-        using var align = new TextBlock(TextAnchor.MiddleLeft);
+        bool hover = Mouse.IsOver(rect);
+        Widgets.DrawBoxSolidWithOutline(rect, active ? Chosen : Recess, active || hover ? Gold : Rule);
+        if (hover) Widgets.DrawHighlight(rect);
+        return Widgets.ButtonText(rect, label, drawBackground: false, doMouseoverSound: !active,
+            textColor: active ? Gold : Color.white, overrideTextAnchor: TextAnchor.MiddleCenter) && !active;
+    }
+
+    // An empty box is a neutral choice, not an error. Keep Verse's click and sound handling.
+    private static bool Check(Rect rect, string label, bool value, bool enabled = true)
+    {
+        if (enabled) Widgets.DrawHighlightIfMouseover(rect);
+        float y = rect.center.y - 10f;
+        if (value) Widgets.CheckboxDraw(rect.x + 6f, y, true, !enabled, 20f);
+        else Widgets.DrawBoxSolidWithOutline(new Rect(rect.x + 8f, y + 2f, 16f, 16f), Recess, Muted);
+        CenterLabel(new Rect(rect.x + 34f, rect.y, rect.width - 34f, rect.height), label,
+            !enabled ? Muted : value ? Gold : Color.white);
+        if (enabled) Widgets.ToggleInvisibleDraggable(rect, ref value, doMouseoverSound: true);
+        return value;
+    }
+
+    private static void CenterLabel(Rect rect, string label, Color? color = null)
+    {
+        using var align = new TextBlock(TextAnchor.MiddleLeft, color ?? Color.white);
         Widgets.Label(rect, label);
     }
 
     private static void Secondary(Rect rect, string text)
     {
-        using var color = new TextBlock(ColoredText.SubtleGrayColor);
+        using var color = new TextBlock(Muted);
         Widgets.Label(rect, text);
     }
 
-    private static void Note(ref Rect area, string text)
+    private static void Note(ref Rect area, string text, Color? color = null)
     {
         float h = Text.CalcHeight(text, area.width);
+        using var tint = new TextBlock(color ?? Muted);
         Widgets.Label(new Rect(0f, area.y, area.width, h), text);
         area.yMin += h + 8f;
+    }
+
+    private static bool Empty(Rect area, string title, string help, Texture2D? icon, string? action = null)
+    {
+        float titleHeight;
+        using (new TextBlock(GameFont.Medium)) titleHeight = Text.CalcHeight(title, area.width);
+        float helpHeight = help.Length == 0 ? 0f : Text.CalcHeight(help, area.width) + 6f;
+        float height = titleHeight + helpHeight + (action == null ? 0f : 52f);
+        float y = area.y + Math.Max(0f, (area.height - height) / 2f);
+        if (icon != null && y - area.y >= 72f)
+        {
+            using var tint = new TextBlock(Gold);
+            Widgets.DrawTextureFitted(new Rect(area.center.x - 32f, y - 70f, 64f, 64f), icon, action == null ? 1f : .5f);
+        }
+        using (new TextBlock(GameFont.Medium, TextAnchor.MiddleCenter))
+            Widgets.Label(new Rect(0f, y, area.width, titleHeight), title);
+        y += titleHeight;
+        if (helpHeight > 0f)
+        {
+            using var hint = new TextBlock(TextAnchor.MiddleCenter, Muted);
+            Widgets.Label(new Rect(0f, y + 6f, area.width, helpHeight - 6f), help);
+            y += helpHeight;
+        }
+        return action != null && Widgets.ButtonText(new Rect(area.center.x - 105f, y + 16f, 210f, 36f), action);
     }
 
     // Each page keeps its own viewport. Measure wrapped text at the actual content width;
     // the next GUI pass uses the completed list height for the native scrollbar.
     private sealed class ScrollList : IDisposable
     {
+        internal const float Gutter = 20f;
         private Vector2 offset;
         private float height, viewport, y;
         internal float Width { get; private set; }
         internal void Reset() { offset = default; height = 0f; }
         internal ScrollList Begin(Rect view)
         {
-            Width = view.width - 20f;
+            Width = view.width - Gutter;
             viewport = Math.Max(1f, view.height);
             y = 0f;
             Widgets.BeginScrollView(view, ref offset, new Rect(0f, 0f, Width, Math.Max(viewport - 1f, height)));
@@ -231,8 +185,16 @@ internal sealed partial class NativeSettingsPage
             return row;
         }
         internal bool Visible(Rect rect) => rect.yMax >= offset.y && rect.y <= offset.y + viewport;
-        internal void Label(string text)
+        internal void Section(string title)
         {
+            var row = Take(32f);
+            CenterLabel(row, title, Gold);
+            float start = Text.CalcSize(title).x + 12f;
+            if (start < Width) Widgets.DrawLineHorizontal(start, row.center.y, Width - start, Rule);
+        }
+        internal void Label(string text, Color? color = null)
+        {
+            using var tint = new TextBlock(color ?? Color.white);
             var row = Take(Text.CalcHeight(text, Width));
             if (Visible(row)) Widgets.Label(row, text);
             y += 6f;
