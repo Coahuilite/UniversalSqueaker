@@ -113,6 +113,11 @@
   <US.Ice.AssignTitle>Assign voice packs</US.Ice.AssignTitle>
   <US.Ice.Filters>Filters</US.Ice.Filters>
   <US.Ice.Info>Info</US.Ice.Info>
+  <US.Ice.Hide>Hide</US.Ice.Hide>
+  <US.Ice.Credits>Source</US.Ice.Credits>
+  <US.Ice.Ids>Show IDs</US.Ice.Ids>
+  <US.Ice.Target>Target settings</US.Ice.Target>
+  <US.Ice.TargetNote>Applies to every instance of this target. Other targets keep their settings.</US.Ice.TargetNote>
   <US.Ice.Author>Author</US.Ice.Author>
   <US.Ice.Source>Source</US.Ice.Source>
   <US.Ice.Muted>US volume is zero. Use + or enter a volume to hear responses.</US.Ice.Muted>

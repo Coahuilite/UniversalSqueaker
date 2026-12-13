@@ -5,6 +5,34 @@ namespace UniversalSqueaker.UI.Icespar;
 internal sealed partial class SettingsModel
 {
     private bool filtersOpen;
+    private string? expanded;
+    private bool identifiers;
+
+    private void Inspect(string key)
+    {
+        expanded = expanded == key ? null : key;
+        identifiers = false;
+    }
+
+    // Insert after paging: opening the last item never moves it to another page.
+    // The extra line is read from the same pair and has no assignment action.
+    private IEnumerable<Item> WithInfo(IEnumerable<Item> visible)
+    {
+        foreach (var item in visible)
+        {
+            yield return item;
+            if (item.Patch is not { Expanded: true } patch) continue;
+            var d = patch.Domain;
+            var p = patch.Pack;
+            bool credits = p != null && (p.Source.Length > 0 || p.Author.Length > 0);
+            bool ids = identifiers || !credits;
+            string label = ids ? Kind(d.Target.Kind) + "  ·  " + Id(d.Target) + (p == null ? "" : "    /    " + d.Status)
+                : T("US.Ice.Source") + "    " + (p!.Source == "" ? "—" : p.Source);
+            string note = ids ? p?.Key ?? d.Status : T("US.Ice.Author") + "    " + (p!.Author == "" ? "—" : p.Author);
+            yield return new Item("info:" + item.Key, label, note, T(ids ? "US.Ice.Credits" : "US.Ice.Ids"),
+                credits ? () => identifiers = !identifiers : null);
+        }
+    }
 
     private void Voices()
     {
@@ -13,6 +41,7 @@ internal sealed partial class SettingsModel
         bool searched = !string.IsNullOrWhiteSpace(f.Query);
         void Filter(Assignments.Filter next)
         {
+            expanded = null;
             assignments.Change(next);
             Page = 0;
         }
@@ -94,13 +123,7 @@ internal sealed partial class SettingsModel
             if (p != null) pack += "  ·  " + p.Key;
         }
 
-        string info = Name(d) + "\n" + d.Status;
-        if (p != null)
-        {
-            info += "\n\n" + p.Label + "\n" + status + "\n" + p.Key;
-            if (p.Author != "") info += "\n" + T("US.Ice.Author") + "    " + p.Author;
-            if (p.Source != "") info += "\n" + T("US.Ice.Source") + "    " + p.Source;
-        }
+        string key = "pack:" + Address(target) + ":" + p?.Key;
         var glyph = target.Kind switch
         {
             SettingsKind.Pawn => RadioArt.Icon.Pawn,
@@ -108,8 +131,8 @@ internal sealed partial class SettingsModel
             _ => RadioArt.Icon.Thing
         };
         var channel = new Channel(byPack ? RadioArt.Icon.Packs : glyph, byPack ? name : pack,
-            byPack ? kind : status, T("US.Panel.Details"), info);
-        items.Add(new("pack:" + Address(target) + ":" + p?.Key, byPack ? pack : name, byPack ? status : kind,
+            byPack ? kind : status, d, p, expanded == key);
+        items.Add(new(key, byPack ? pack : name, byPack ? status : kind,
             T(assigned ? "US.Native.Unassign" : "US.Panel.Assign"),
             editable ? () => Send(new SetPack(target, p!.Key, !assigned)) : null,
             T("US.B.Tuning"), () => SelectTarget(target), assigned, channel));

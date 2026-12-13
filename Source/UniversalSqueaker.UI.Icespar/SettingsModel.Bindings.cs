@@ -43,8 +43,12 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 new("Label", BindingValueType.String), new("Detail", BindingValueType.String),
                 new("Primary", BindingValueType.String), new("Secondary", BindingValueType.String),
                 new("Partner", BindingValueType.String), new("PartnerNote", BindingValueType.String),
-                new("Info", BindingValueType.String), new("HasPrimary", BindingValueType.Boolean),
+                new("Info", BindingValueType.String), new("Reading", BindingValueType.String),
+                new("HasPrimary", BindingValueType.Boolean),
                 new("HasSecondary", BindingValueType.Boolean), new("Selected", BindingValueType.Boolean),
+                new("Pair", BindingValueType.Boolean), new("Provenance", BindingValueType.Boolean),
+                new("Parameter", BindingValueType.Boolean), new("CanInherit", BindingValueType.Boolean),
+                new("Effective", BindingValueType.Boolean),
                 new("Glyph", BindingValueType.Image), new("Connection", BindingValueType.Image)],
                 [new("Choose", []), new("Other", []), new("Inspect", [])])
         };
@@ -145,11 +149,14 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         }
     }
 
-    private sealed record Channel(RadioArt.Icon Glyph, string Partner, string Note, string Title, string Details);
+    private sealed record Channel(RadioArt.Icon Glyph, string Partner, string Note, SettingsDomain Domain,
+        SettingsPack? Pack, bool Expanded);
+
+    private sealed record Parameter(RadioArt.Icon Glyph, string Value);
 
     private sealed record Item(string Key, string Label, string Detail = "", string Primary = "",
         Action? Choose = null, string Secondary = "", Action? Other = null, bool Selected = false,
-        Channel? Patch = null);
+        Channel? Patch = null, Parameter? Dial = null);
 
     private sealed class Row(SettingsModel model, Item item) : IBindingSource, IValueReader<UiImageSource>
     {
@@ -160,7 +167,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         internal void Update(Item next)
         {
             if (value.Label != next.Label || value.Detail != next.Detail || value.Primary != next.Primary ||
-                value.Secondary != next.Secondary || value.Selected != next.Selected || value.Patch != next.Patch ||
+                value.Secondary != next.Secondary || value.Selected != next.Selected ||
+                value.Patch != next.Patch || value.Dial != next.Dial ||
                 (value.Choose == null) != (next.Choose == null) || (value.Other == null) != (next.Other == null))
                 stamp++;
             value = next;
@@ -171,18 +179,23 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
             BindingReadResult<string>.Success(slot.Index switch
             {
                 0 => value.Label, 1 => value.Detail, 2 => value.Primary, 3 => value.Secondary,
-                4 => value.Patch?.Partner ?? "", 5 => value.Patch?.Note ?? "", 6 => T("US.Ice.Info"), _ => ""
+                4 => value.Patch?.Partner ?? "", 5 => value.Patch?.Note ?? "",
+                6 => T(value.Patch?.Expanded == true ? "US.Ice.Hide" : "US.Ice.Info"),
+                7 => value.Dial?.Value ?? "", _ => ""
             });
         public BindingReadResult<bool> Read(BindingSlot<bool> slot) =>
             BindingReadResult<bool>.Success(slot.Index switch
             {
-                0 => value.Choose != null && !value.Selected, 1 => value.Other != null,
-                2 => value.Choose != null && value.Selected, _ => false
+                0 => value.Choose != null && !value.Selected, 1 => value.Other != null && value.Dial == null,
+                2 => value.Choose != null && value.Selected, 3 => value.Patch != null,
+                4 => value.Patch == null, 5 => value.Dial != null,
+                6 => value.Dial != null && value.Other != null, 7 => value.Dial != null && value.Other == null,
+                _ => false
             });
 
         public BindingReadResult<UiImageSource> Read(BindingSlot<UiImageSource> slot) =>
             BindingReadResult<UiImageSource>.Success(model.art[slot.Index == 0
-                ? value.Patch?.Glyph ?? RadioArt.Icon.Packs
+                ? value.Patch?.Glyph ?? value.Dial?.Glyph ?? RadioArt.Icon.Packs
                 : value.Selected ? RadioArt.Icon.Linked : RadioArt.Icon.Open]);
 
         public BindingProviderOutcome Request(in BindingInvocation invocation)
@@ -190,8 +203,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
             if (model.stopped || invocation.ReadView?.Stamp != CurrentStamp || model.dialog != null ||
                 !ReferenceEquals(model.rows.GetValueOrDefault(value.Key), this))
                 return BindingProviderOutcome.Rejected;
-            if (invocation.Action.Index == 2 && value.Patch is { } patch)
-                return model.Run(() => model.dialog = new(patch.Title, patch.Details));
+            if (invocation.Action.Index == 2 && value.Patch != null)
+                return model.Run(() => model.Inspect(value.Key));
             var action = invocation.Action.Index switch { 0 => value.Choose, 1 => value.Other, _ => null };
             return action == null ? BindingProviderOutcome.Rejected : model.Run(action);
         }

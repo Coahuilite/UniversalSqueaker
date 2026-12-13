@@ -30,7 +30,12 @@ internal sealed partial class SettingsModel
     private static string Kind(SettingsKind kind) => T("US.Panel.Kind." + kind);
     private static string Id(SettingsTarget t) => FieldText.Id(t);
     private static string Address(SettingsTarget t) => t.Kind + ":" + t.DefName + ":" + t.Child;
-    private static string Name(SettingsDomain d) => d.Label + "  ·  " + Kind(d.Target.Kind) + "  ·  " + Id(d.Target);
+    private static string Name(SettingsDomain d)
+    {
+        string id = Id(d.Target);
+        return d.Label + "  ·  " + Kind(d.Target.Kind) +
+            (d.Label == id ? "" : "  ·  " + id);
+    }
     private SettingsDomain? Domain => state.Domains.FirstOrDefault(d => d.Target == target);
     private bool Matches(params string[] texts) =>
         Query.Length == 0 || texts.Any(t => t.Contains(Query.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -74,7 +79,11 @@ internal sealed partial class SettingsModel
     {
         searches[screen] = query;
         Page = 0;
-        if (screen == Screen.Voices) assignments.Change(assignments.Current with { Query = query });
+        if (screen == Screen.Voices)
+        {
+            expanded = null;
+            assignments.Change(assignments.Current with { Query = query });
+        }
     }
 
     private void Rebuild(bool statusOnly = false)
@@ -110,10 +119,9 @@ internal sealed partial class SettingsModel
         flags[Flag.OnMode] = screen == Screen.Output;
         flags[Flag.OnTuning] = !voices && !sys && screen != Screen.Output;
         flags[Flag.OnSystem] = sys;
-        Button(Click.Voices, T("US.Native.Pack"), () => Navigate(Screen.Voices));
+        Button(Click.Voices, T("US.Panel.Packs"), () => Navigate(Screen.Voices));
         Button(Click.Tuning, T("US.B.Tuning"), () => Navigate(tuning));
-        Button(Click.Mode, T("US.UI.Nav.Output") + "  ·  " + FieldText.Value(state.Output.Mode),
-            () => { Navigate(Screen.Output); Page = 0; });
+        Button(Click.Mode, T("US.UI.Nav.Output"), () => { Navigate(Screen.Output); Page = 0; });
         Button(Click.System, T("US.B.System"), () => Navigate(system));
         VolumeControls();
 
@@ -133,7 +141,8 @@ internal sealed partial class SettingsModel
         if (Page > 0) Button(Click.Previous, T("US.UI.Previous"), () => Page--);
         if (Page + 1 < count) Button(Click.Next, T("US.UI.Next"), () => Page++);
         captions[Caption.Position] = $"{Page + 1}/{count}";
-        PublishRows(items.Skip(Page * PageSize).Take(PageSize));
+        var visible = items.Skip(Page * PageSize).Take(PageSize);
+        PublishRows(voices && expanded != null ? WithInfo(visible) : visible);
     }
 
     private void Button(Click key, string caption, Action clicked)

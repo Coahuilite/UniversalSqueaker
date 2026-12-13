@@ -40,6 +40,7 @@ internal sealed partial class SettingsModel
             : preset ? Screen.Presets : Screen.Actions), search: true);
         foreach (var d in state.Domains)
         {
+            if (d.Packs.Count == 0 && !d.Editable && state.Readable && string.IsNullOrWhiteSpace(Query)) continue;
             if (!Matches(Name(d))) continue;
             items.Add(new(Address(d.Target), Name(d), d.Status, T("US.Panel.Choose"),
                 () => SelectTarget(d.Target, preset ? Screen.Presets : Screen.Actions)));
@@ -61,8 +62,8 @@ internal sealed partial class SettingsModel
     private void Actions(SettingsTarget t, string title, SettingsBehavior behavior)
     {
         Heading(title, () => Navigate(Screen.Voices), search: behavior.Actions.Count > 5 || Query.Length > 0);
-        items.Add(new("target", T(profile ? "US.Panel.ClassDefaults" : "US.Panel.ThisTarget"),
-            T(profile ? "US.Native.DefaultsNote" : "US.Native.ActionsNote"),
+        items.Add(new("target", T(profile ? "US.Panel.ClassDefaults" : "US.Ice.Target"),
+            T(profile ? "US.Native.DefaultsNote" : "US.Ice.TargetNote"),
             T("US.Panel.Change"), () => Navigate(Screen.Targets),
             T(profile ? "US.Panel.ThisTarget" : "US.Panel.ClassDefaults"), () =>
             {
@@ -75,7 +76,10 @@ internal sealed partial class SettingsModel
             if (!Matches(action.Label, action.Id)) continue;
             var enabled = action.Fields.OfType<ActionField<bool>>().FirstOrDefault(f => f.Key == SettingsField.Enabled);
             string detail = action.Status.Length == 0 ? action.Id : action.Status;
-            if (enabled?.Effective != null) detail = On(enabled.Effective.Value) + "   ·   " + detail;
+            if (enabled?.Effective != null && enabled.Source.Length > 0 && action.Status.Length == 0 && Query.Length == 0)
+                detail = FieldText.Source(enabled.Source);
+            if (enabled?.Effective != null)
+                detail = On(enabled.Effective.Value) + (detail.Length > 0 ? "   ·   " + detail : "");
             items.Add(new(Address(t) + "/" + action.Id, action.Label, detail, T("US.Panel.Edit"), () =>
             {
                 actionId = action.Id;
@@ -96,7 +100,7 @@ internal sealed partial class SettingsModel
         if (action == null) return;
         if (screen == Screen.FieldChoices)
         {
-            Heading(action.Label + "  ·  " + FieldText.Label(selectedField), () => Navigate(Screen.Fields));
+            Heading(action.Label + "  ·  " + FieldText.Label(selectedField) + "   /   " + title, () => Navigate(Screen.Fields));
             var choice = action.Fields.FirstOrDefault(f => f.Key == selectedField);
             if (choice != null) AddField(t, action, choice);
             return;

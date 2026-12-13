@@ -14,8 +14,9 @@ internal sealed partial class SettingsModel
     private void VolumeControls()
     {
         float volume = state.Output.Volume;
-        captions[Caption.Volume] = T("US.Basic.Volume") + (state.Readable ? "" : "  " + volume.ToString("P0"));
         captions[Caption.Level] = volume.ToString("P0");
+        captions[Caption.Volume] = (state.Readable ? T("US.Basic.Volume") : captions[Caption.Level])
+            + " · " + FieldText.Value(state.Output.Mode);
         flags[Flag.CanAdjust] = state.Readable;
         if (!state.Readable) return;
 

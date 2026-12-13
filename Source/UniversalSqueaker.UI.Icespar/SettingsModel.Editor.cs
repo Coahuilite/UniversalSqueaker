@@ -58,7 +58,7 @@ internal sealed partial class SettingsModel
         var own = field.Own;
         if (screen != Screen.FieldChoices)
         {
-            AddField(t, action, field, label, detail, () =>
+            AddField(t, action, field, label, () =>
             {
                 selectedField = field.Key;
                 Navigate(Screen.FieldChoices);
@@ -68,7 +68,8 @@ internal sealed partial class SettingsModel
         void Choice(TValue? next)
         {
             bool active = Nullable.Equals(own, next);
-            string name = next.HasValue ? FieldText.Value(next.Value) : T("US.Tuning.RestoreInherit");
+            string name = next.HasValue ? FieldText.Value(next.Value)
+                : T(active ? "US.Ice.Inherited" : "US.Tuning.RestoreInherit");
             items.Add(new("choice:" + field.Key + ":" + next, Mark(active, name), active ? detail : "",
                 T(active ? "US.B.Selected" : "US.Panel.Choose"), Writable(() =>
                 {
@@ -80,14 +81,28 @@ internal sealed partial class SettingsModel
     }
 
     private void AddField<TValue>(SettingsTarget t, SettingsAction action, ActionField<TValue> field, string label,
-        string detail, Action edit) where TValue : struct
+        Action edit) where TValue : struct
     {
         bool enabled = state.Readable && (t.DefName == "" || Domain?.Editable == true);
-        string layer = field.Own is { } own ? T("US.Ice.Override") + "  " + FieldText.Value(own) : T("US.Ice.Inherited");
+        var icon = field.Key switch
+        {
+            SettingsField.Enabled => RadioArt.Icon.Power,
+            SettingsField.Volume => RadioArt.Icon.Speaker,
+            SettingsField.Pitch => RadioArt.Icon.Pitch,
+            SettingsField.InteractionIntervalSeconds or SettingsField.SimulationIntervalTicks => RadioArt.Icon.Clock,
+            _ => RadioArt.Icon.Faders
+        };
+        string detail = T(field.Own.HasValue ? "US.Ice.Override" : "US.Ice.Inherited");
+        if (field.Own is { } own && !Nullable.Equals(field.Own, field.Effective))
+            detail += "  " + FieldText.Value(own);
+        if (field.Source.Length > 0) detail += "   ·   " + FieldText.Source(field.Source);
+        string reading = field.Effective is { } current ? FieldText.Value(current) : "—";
+        bool canInherit = enabled && field.Own.HasValue;
         items.Add(new(Address(t) + "/" + action.Id + "/" + field.Key,
-            label, detail + "   ·   " + layer,
-            T("US.Panel.Edit"), enabled ? edit : null, T("US.Tuning.RestoreInherit"), enabled && field.Own.HasValue
-                ? () => Send(new SetAction<TValue>(t, action.Id, field.Key, null)) : null));
+            label, detail, T("US.Panel.Edit"), enabled ? edit : null,
+            T(canInherit ? "US.Tuning.RestoreInherit" : "US.Panel.Effective"),
+            canInherit ? () => Send(new SetAction<TValue>(t, action.Id, field.Key, null)) : null,
+            Dial: new(icon, reading)));
     }
 
     private static string Detail<TValue>(ActionField<TValue> field) where TValue : struct =>
@@ -118,7 +133,7 @@ internal sealed partial class SettingsModel
                 break;
             case ActionField<long> ticks:
                 string tickValue = ticks.Own?.ToString(CultureInfo.InvariantCulture) ?? "";
-                AddField(t, action, ticks, label, Detail(ticks), () =>
+                AddField(t, action, ticks, label, () =>
                     Edit(title, Detail(ticks) + "\n\n" + help, tickValue, s => s.Length == 0
                         ? new SetAction<long>(t, action.Id, ticks.Key, null)
                         : long.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out long n)
@@ -126,7 +141,7 @@ internal sealed partial class SettingsModel
                 break;
             case ActionField<double> number:
                 string value = number.Own?.ToString("R", CultureInfo.InvariantCulture) ?? "";
-                AddField(t, action, number, label, Detail(number), () =>
+                AddField(t, action, number, label, () =>
                     Edit(title, Detail(number) + "\n\n" + help, value, s =>
                     {
                         if (s.Length == 0) return new SetAction<double>(t, action.Id, number.Key, null);

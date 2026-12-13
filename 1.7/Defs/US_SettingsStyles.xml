@@ -70,6 +70,10 @@
     <values><font><token>@font.label</token></font></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
+    <defName>US_Reading</defName>
+    <values><font><token>@font.label</token></font><textColor>@color.mint</textColor></values>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
     <defName>US_Detail</defName>
     <values><textColor>@color.muted</textColor></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>

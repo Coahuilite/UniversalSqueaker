@@ -7,7 +7,11 @@ namespace UniversalSqueaker.UI.Icespar;
 // assignment, never a live waveform, a loaded game texture or a playback receipt.
 internal sealed class RadioArt : IDisposable
 {
-    internal enum Icon { Station, Packs, Faders, Speaker, Settings, Search, Pawn, Thing, World, Linked, Open }
+    internal enum Icon
+    {
+        Station, Packs, Faders, Speaker, Settings, Search, Pawn, Thing, World, Linked, Open,
+        Power, Pitch, Clock
+    }
 
     private const string Provider = "radio";
     private const long Revision = 1;
@@ -31,6 +35,9 @@ internal sealed class RadioArt : IDisposable
         Add(Icon.Speaker, LineArt("M4 12H10L17 6V26L10 20H4Z M21 11Q26 16 21 21 M25 7Q34 16 25 25"));
         Add(Icon.Settings, LineArt("M8 9L8 5L13 3L16 6L20 4L25 7V11L29 14V19L25 21V25L20 28L16 26L12 28L7 25V21L3 19V13Z M21 16C21 9 11 9 11 16C11 23 21 23 21 16Z"));
         Add(Icon.Search, LineArt("M22 13C22 1 4 1 4 13C4 25 22 25 22 13Z M20 20L28 28"));
+        Add(Icon.Power, LineArt("M16 3V15 M10 7C0 13 4 28 16 28C28 28 32 13 22 7"));
+        Add(Icon.Pitch, LineArt("M3 16H6C10 16 10 5 13 5C17 5 16 27 20 27C23 27 23 16 27 16H29"));
+        Add(Icon.Clock, LineArt("M28 16C28 0 4 0 4 16C4 32 28 32 28 16Z M16 9V17L21 20"));
 
         Add(Icon.Pawn, Tile("M24 10C15 10 15 22 20 24C15 26 13 32 13 36Q24 41 35 36C35 32 33 26 28 24C33 22 33 10 24 10Z",
             new(238, 192, 255, 255), new(62, 48, 82, 255)));

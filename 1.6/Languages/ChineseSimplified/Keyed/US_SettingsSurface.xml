@@ -49,7 +49,7 @@
   <US.Panel.AllTargets>所有对象与动作</US.Panel.AllTargets>
   <US.Panel.AllTargetsNote>作者来源和最终回退表不会被重置。</US.Panel.AllTargetsNote>
   <US.Panel.Apply>应用</US.Panel.Apply>
-  <US.Panel.Packs>包管理与分配</US.Panel.Packs>
+  <US.Panel.Packs>声音包</US.Panel.Packs>
   <US.Panel.Search>搜索</US.Panel.Search>
   <US.Panel.Assign>分配</US.Panel.Assign>
   <US.Panel.Assigned>已分配</US.Panel.Assigned>
@@ -113,6 +113,11 @@
   <US.Ice.AssignTitle>分配声音包</US.Ice.AssignTitle>
   <US.Ice.Filters>筛选</US.Ice.Filters>
   <US.Ice.Info>详情</US.Ice.Info>
+  <US.Ice.Hide>收起</US.Ice.Hide>
+  <US.Ice.Credits>查看来源</US.Ice.Credits>
+  <US.Ice.Ids>查看标识</US.Ice.Ids>
+  <US.Ice.Target>对象设置</US.Ice.Target>
+  <US.Ice.TargetNote>适用于这个定义的所有实例，不影响其他对象。</US.Ice.TargetNote>
   <US.Ice.Author>作者</US.Ice.Author>
   <US.Ice.Source>来源</US.Ice.Source>
   <US.Ice.Muted>US 音量为零。点左下角的「+」或输入音量即可解除总静音。</US.Ice.Muted>
