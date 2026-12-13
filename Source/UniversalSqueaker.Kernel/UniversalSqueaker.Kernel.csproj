@@ -8,8 +8,6 @@
     <RootNamespace>UniversalSqueaker</RootNamespace>
     <UsNeedsHarmony>true</UsNeedsHarmony>
     <Version>$(UsVersion)</Version>
-    <AssemblyVersion>$(UsVersion).0</AssemblyVersion>
-    <FileVersion>$(UsVersion).0</FileVersion>
     <DefineConstants>$(DefineConstants);US_SPLIT_KERNEL</DefineConstants>
     <OutputPath>../../dist/build/kernel/$(Configuration)/$(UsRimWorldTarget)/</OutputPath>
   </PropertyGroup>

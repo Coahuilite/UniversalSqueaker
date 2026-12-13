@@ -16,7 +16,7 @@
   </UniversalSqueaker.UsActionDef>
   <UniversalSqueaker.UsVoicePackDef>
     <defName>US_ExampleDrugAudio</defName>
-    <declaration><race>Ratkin</race><entries>
+    <declaration><subject>Ratkin</subject><entries>
       <li><key>drug-chew</key><action>example/DrugChewing</action><sound>US_RatkinExp_Eat</sound></li>
     </entries></declaration>
   </UniversalSqueaker.UsVoicePackDef>

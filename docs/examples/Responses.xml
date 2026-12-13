@@ -24,7 +24,7 @@
   <UniversalSqueaker.UsVoicePackDef>
     <defName>US_ExampleResponseAudio</defName>
     <declaration>
-      <race>Ratkin</race>
+      <subject>Ratkin</subject>
       <participation><li key="us.core/Age">Skip</li></participation>
       <actionParticipation>
         <li action="example/SustainedWork"><li key="us.core/Age">Apply</li></li>

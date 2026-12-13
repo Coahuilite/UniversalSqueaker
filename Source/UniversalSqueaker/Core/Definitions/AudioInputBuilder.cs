@@ -14,11 +14,12 @@ public sealed class AudioInputBuilder
     private readonly HashSet<string> selectionKeys = new(StringComparer.Ordinal);
     public readonly List<string> Issues = new();
     internal readonly List<AuthoringIssue> IssueRecords = new();
-    private void AddIssue(string message, string target, string reason, string inputTarget, string? inputSource = null, string? action = null)
+    private void AddIssue(string message, string target, string reason, string inputTarget, string? inputSource = null,
+        string? action = null, bool detailOnly = false)
     {
         Issues.Add(message);
         IssueRecords.Add(new AuthoringIssue(message, target, reason, detail: message, action: action,
-            claim: AuthoringIssue.Inputs(inputTarget, inputSource, action)));
+            claim: AuthoringIssue.Inputs(inputTarget, inputSource, action), detailOnly: detailOnly));
     }
     public AudioCandidate[] Entries => audio.ToArray();
     // F-03/GAME-02: immutable admission record of a fully validated pack declaration, independent of
@@ -40,11 +41,13 @@ public sealed class AudioInputBuilder
     private readonly List<AdmittedVoicePack> admittedPacks = new();
     public AdmittedVoicePack[] Packs => admittedPacks.ToArray();
     public AudioInputBuilder(DefinitionCatalog definitions) { this.definitions = definitions; }
-    public bool AddPack(string packageId, string defName, VoicePackDeclaration declaration, Func<string, string?> bindSound,
-        string? selectionKey = null) => AddPack(packageId, defName, declaration, bindSound, selectionKey, null);
+    /// <summary>The caller supplies the exact resolved domain. A bare defName does not imply Pawn.</summary>
+    public bool AddPack(string packageId, string defName, VoicePackDeclaration declaration, BehaviorDomain domain,
+        Func<string, string?> bindSound, string? selectionKey = null)
+        => AddPack(packageId, defName, declaration, domain, bindSound, selectionKey, null);
     // The native adapter may name the loaded Def; public package/Def strings do not establish that fact.
-    internal bool AddPack(string packageId, string defName, VoicePackDeclaration declaration, Func<string, string?> bindSound,
-        string? selectionKey, string? diagnosticTarget)
+    internal bool AddPack(string packageId, string defName, VoicePackDeclaration declaration, BehaviorDomain domain,
+        Func<string, string?> bindSound, string? selectionKey, string? diagnosticTarget)
     {
         string diagnosticOwner = diagnosticTarget ?? "VoicePack";
         string key = packageId + "/" + defName;
@@ -75,11 +78,19 @@ public sealed class AudioInputBuilder
                 throw new ArgumentException("Invalid pack-local action participation identity");
             }
 
-            if (declaration.Race != "" && (declaration.Family != "Pawn" || declaration.Target != ""))
-                throw new ArgumentException("Use one exact target declaration");
-            var target = declaration.Domain;
+            declaration.ValidateSubject();
+            if (domain.Target != declaration.Subject || domain.Child != declaration.Child
+                || domain.Family == "Pawn" && declaration.SubjectKind == "WorldObject")
+                throw new ArgumentException("Resolved domain does not match the pack subject");
             var seen = new HashSet<string>(StringComparer.Ordinal);
             var batch = new List<AudioCandidate>();
+            string? firstFailure = null;
+            void MissingReference(string detail, string reason, string reference, string? action = null)
+            {
+                firstFailure ??= detail;
+                AddIssue(key + ":" + detail, diagnosticOwner, reason, key, reference, action, detailOnly: true);
+            }
+
             foreach (var entry in declaration.Entries)
             {
                 if (!AuthorXml.ExactKey(entry.Key) || !seen.Add(entry.Key))
@@ -118,7 +129,7 @@ public sealed class AudioInputBuilder
 
                 if (!definitions.HasAction(entry.Action))
                 {
-                    AddIssue(key + ":Missing action " + entry.Action, diagnosticOwner, "MissingAction", key, entry.Action);
+                    MissingReference("Missing action " + entry.Action, "MissingAction", entry.Action);
                     continue;
                 }
 
@@ -126,7 +137,7 @@ public sealed class AudioInputBuilder
                 foreach (string name in references.OrderBy(x => x, StringComparer.Ordinal))
                 {
                     string? bound = bindSound(name);
-                    if (bound == null) AddIssue(key + ":Unbound sound " + name, diagnosticOwner, "UnboundSound", key, name, definitions.KnownAction(entry.Action));
+                    if (bound == null) MissingReference("Unbound sound " + name, "UnboundSound", name, definitions.KnownAction(entry.Action));
                     else if (!sounds.Contains(bound)) sounds.Add(bound);
                 }
 
@@ -146,23 +157,34 @@ public sealed class AudioInputBuilder
                 {
                     throw new ArgumentException("Invalid entry participation identity");
                 }
-                batch.Add(new AudioCandidate(key + "/" + entry.Key, sounds.FirstOrDefault() ?? "", entry.Action, target.Target,
-                    entry.Weight, entry.Volume ?? 1, target.Identity.ResponseFamily, target.Namespace, pitch: entry.Pitch, participation: participation,
-                    packKey: resolvedSelectionKey, packWeight: declaration.Weight, childDomain: target.Child,
-                    sourceDomain: target.Identity, sounds: sounds, age: entry.Age, egg: entry.Egg));
+                batch.Add(new AudioCandidate(key + "/" + entry.Key, sounds.FirstOrDefault() ?? "", entry.Action, domain.Target,
+                    entry.Weight, entry.Volume ?? 1, domain.Identity.ResponseFamily, domain.Namespace, pitch: entry.Pitch, participation: participation,
+                    packKey: resolvedSelectionKey, packWeight: declaration.Weight, childDomain: domain.Child,
+                    sourceDomain: domain.Identity, sounds: sounds, age: entry.Age, egg: entry.Egg));
             }
             foreach (var fallback in declaration.Fallbacks)
             {
-                if (!definitions.HasAction(fallback.Key)) { AddIssue(key + ":Missing fallback action " + fallback.Key, diagnosticOwner, "MissingFallbackAction", key, fallback.Key); continue; }
+                if (!definitions.HasAction(fallback.Key))
+                {
+                    MissingReference("Missing fallback action " + fallback.Key, "MissingFallbackAction", fallback.Key);
+                    continue;
+                }
                 string? bound = bindSound(fallback.Value);
-                if (bound == null) { AddIssue(key + ":Unbound fallback " + fallback.Value, diagnosticOwner, "UnboundFallback", key, fallback.Value, definitions.KnownAction(fallback.Key)); continue; }
-                batch.Add(new AudioCandidate(key + "/fallback/" + fallback.Key, bound, fallback.Key, target.Target, 1,
-                    family: target.Identity.ResponseFamily, targetNamespace: target.Namespace, sourceDomain: target.Identity,
-                    packKey: resolvedSelectionKey, packWeight: declaration.Weight, childDomain: target.Child, fallback: true));
+                if (bound == null)
+                {
+                    MissingReference("Unbound fallback " + fallback.Value, "UnboundFallback", fallback.Value, definitions.KnownAction(fallback.Key));
+                    continue;
+                }
+                batch.Add(new AudioCandidate(key + "/fallback/" + fallback.Key, bound, fallback.Key, domain.Target, 1,
+                    family: domain.Identity.ResponseFamily, targetNamespace: domain.Namespace, sourceDomain: domain.Identity,
+                    packKey: resolvedSelectionKey, packWeight: declaration.Weight, childDomain: domain.Child, fallback: true));
             }
 
+            // An empty sound list still represents an exact-age entry. It does not prove any audio bound.
+            if (firstFailure != null && !batch.Any(entry => entry.SoundIds.Count > 0))
+                AddIssue(key + ":No usable audio; first failure: " + firstFailure, diagnosticOwner, "PackAudioUnavailable", key);
             audio.AddRange(batch);
-            admittedPacks.Add(new AdmittedVoicePack(key, resolvedSelectionKey, target, declaration.Weight));
+            admittedPacks.Add(new AdmittedVoicePack(key, resolvedSelectionKey, domain, declaration.Weight));
             return true;
         }
         catch (Exception error)

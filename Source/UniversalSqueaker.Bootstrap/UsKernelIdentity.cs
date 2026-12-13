@@ -286,7 +286,7 @@ public readonly struct UsApiEpoch : IEquatable<UsApiEpoch>, IComparable<UsApiEpo
         _minor = minor;
     }
 
-    /// <summary>The only epoch 0.6.x declares.</summary>
+    /// <summary>The earlier 0.6 client epoch, not a default for new requirements.</summary>
     public static UsApiEpoch V06 { get { return new UsApiEpoch(0, 6); } }
 
     public int Major { get { return _major; } }

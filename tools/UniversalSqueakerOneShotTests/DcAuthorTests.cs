@@ -19,7 +19,7 @@ internal static partial class Program
         var pack = new VoicePackDeclaration(); pack.LoadDataFromXmlCustom(document.SelectSingleNode("//declaration")!);
         Check(pack.Entries.Count == 15 && pack.Entries.Select(x => x.Action).OrderBy(x => x).SequenceEqual(catalog.Actions.Select(x => x.Key).OrderBy(x => x)),
             "DC public XML maps all and only fifteen official full ActionIds");
-        Check(audioInputs.AddPack("example", "US_ExampleFifteen", pack, name => name == "Click" ? "core/Click" : null), "DC public fifteen-pack XML passes production loader/catalog");
+        Check(audioInputs.AddPack("example", "US_ExampleFifteen", pack, new("Pawn", "", "Ratkin"), name => name == "Click" ? "core/Click" : null), "DC public fifteen-pack XML passes production loader/catalog");
         foreach (var action in catalog.Actions) {
             var driver = new Driver();
             var values = action.Condition.RequiredFacts().ToDictionary(x => x, _ => Truth.True);

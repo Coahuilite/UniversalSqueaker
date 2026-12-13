@@ -1,8 +1,8 @@
 # 贡献指南 · Contributing
 
-当前开发线为 0.6.x，分别面向 RimWorld 1.6（net472）与 1.7（net10.0）。制作扩展先读[当前作者指南](docs/us-kernel-0.6-authoring-zh.md)；维护业务内核先从[现行规格](docs/specification.md)进入 [Kernel 与 Core 调用链](docs/development/specification/implementation.md#kernel-与-core)。保留的 0.5 XML/API 仅用于旧版。
+**0.7 拆分版**：改声音包，先读[作者指南](docs/voice-packs-zh.md)。改内核，先找[实际调用方](docs/development/specification/implementation.md#kernel-与-core)，按[改动范围选检查](docs/build-and-debug.md#select-the-checks-affected-by-a-local-change)。[本版变更](docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md)列出与 [0.6 规格](docs/specification.md)的差别。
 
-US 0.6.x has separate RimWorld 1.6/net472 and 1.7/net10.0 targets. Start with the [author guide](docs/us-kernel-0.6-authoring-zh.md) or trace the [Kernel/Core caller](docs/development/specification/implementation.md#kernel-与-core) against the [current specification](docs/specification.md), not the retained 0.5 format.
+**0.7 split build:** start with the [pack guide](docs/voice-packs-zh.md) or the [Kernel/Core caller](docs/development/specification/implementation.md#kernel-与-core). The [0.7 changes](docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md) describe the differences from the [0.6 baseline](docs/specification.md).
 
 ## 代码与内容 / Code and content
 
@@ -15,8 +15,8 @@ US 0.6.x has separate RimWorld 1.6/net472 and 1.7/net10.0 targets. Start with th
 
 ## 验证与提交 / Verification and delivery
 
-按[变更指南](docs/development/specification/changes.md)区分修复与改变承诺。按[验证入口](docs/build-and-debug.md#select-the-checks-affected-by-a-local-change)选择受影响的检查。纯 Core 不需要 FL；构建主产品时显式选择与游戏目标匹配的固定 FL 0.9.x Release 载体。不要改 golden 或削弱行为期望来迎合实现，也不例行重跑未变矩阵。
+按[变更指南](docs/development/specification/changes.md)区分修复与改变承诺。纯 Core 和拆分包不需要 FL。改作者接口时，拿[包内 V07 编译真实调用方](docs/build-and-debug.md#compile-against-the-dll-the-author-receives)。仅单体工程需要明确指定与游戏目标匹配的 FL 0.9.x。不要改 golden 或削弱期望来迎合实现，也不例行重跑未变矩阵。
 
-Use the [affected checks](docs/build-and-debug.md#select-the-checks-affected-by-a-local-change) and counterexamples. Pure Core needs no FL; production builds require an explicit target-matched FL 0.9.x Release carrier. Distinguish native game checks from production code exercised with platform/Scribe doubles. A drawn Host or exit 0 alone does not prove the intended mode executed.
+Use the [affected checks](docs/build-and-debug.md#select-the-checks-affected-by-a-local-change). Neither Core nor the split package requires FL. For public APIs, [compile the caller against the staged V07 DLL](docs/build-and-debug.md#compile-against-the-dll-the-author-receives). Only the monolith requires an explicit, target-matched FL 0.9.x carrier. Distinguish native runs from platform doubles.
 
 提交前审完整diff及隐私门禁；使用GitHub noreply身份。普通本地提交可以进行；远端配置、push、PR、merge、tag、release及分支／worktree清理均按维护者明确授权，不自动开展。最终推送前须检查完整待推历史范围，见[隐私门禁](docs/push-privacy-gate.md)。

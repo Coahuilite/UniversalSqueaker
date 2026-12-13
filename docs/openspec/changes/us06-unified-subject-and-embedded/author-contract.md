@@ -1,8 +1,8 @@
 # 作者回调：保留实例，域只回答配置归属
 
-如果你只想给已有动作配音，直接看[声音包示例](../../../us-kernel-0.6-authoring-zh.md)。这里讨论的是提供事实、编写调制规则或调用设置接口的 C# 模组。
+如果你只想给已有动作配音，直接看[声音包示例](../../../voice-packs-zh.md)。这里讨论的是提供事实、编写调制规则或调用设置接口的 C# 模组。
 
-从 `bbce3ad` 的单体迁移到拆分版，下面三个 C# 入口保留命名空间、成员和参数含义。旧调用在切换前继续使用原入口，不增加宿主注册步骤。纯 Core 调用不依赖 FL；现行独立版运行时仍需要配套 FL。拆分版的 `Contracts.V06` 二进制尚未冻结。
+从 `bbce3ad` 的单体迁移到 0.7 拆分版，下面三个 C# 入口保留命名空间、成员和参数含义。按游戏目标引用 `Contracts.V07` 重新编译；这份作者程序集还没有冻结。单独的声音包不需要引用 DLL。
 
 | 作者接口 | 保留的调用方式 |
 |---|---|
@@ -18,11 +18,11 @@
 
 `Truth`、`ResponseStage`、`ResponseContribution`、`ResponseContext`（含 `UniversalSqueaker.IngestionResultFact`）和 `ProviderBatch` 的具体类型身份会随作者侧公开程序集一起迁移。独立版今天的三个实际消费点是 `DefinitionCatalog.AddProvider`、同一目录的事实采集和 `ResponseModulation.Compose`。迁移当次由 Kernel 接收正式 Contracts 类型、适配到纯算法的值并从实例回调取回结果；Core 和 Contracts 不相互引用。不要仅因两个类型同名、来自同一个源文件就跨程序集强转。拟议的私用 Headless SDK 也不跨此边界传递对象。本分支没有该 SDK 的可交付程序集；独立的作者门面须以真实查询调用方验收。
 
-游戏启动时还要能发现七个原生 Def、组件、声明类型和通知入口。等 1.6、1.7 分别完成原生发现和作者实际调用，再为各自目标冻结引导与契约程序集。通知沿用[原示例](../../../examples/0.6/DeclaredNotification.cs)：注册声明，触发时传实际 Pawn，而非配置域。
+游戏启动时还要能发现七个原生 Def、组件、声明类型和通知入口。等 1.6、1.7 分别完成原生发现和作者实际调用，再为各自目标冻结引导与契约程序集。通知沿用[原示例](../../../examples/DeclaredNotification.cs)：注册声明，触发时传实际 Pawn，而非配置域。
 
 ## 设置调用要看引用的程序集
 
-上面的三个回调保留源级签名，不表示所有作者只要换 DLL 就能重编。[旧配置调用](../../../examples/0.6/monolith/CommittedOverride.cs)接收独立版的 Mod 和 GameSettings。[拆分示例](../../../examples/0.6/CommittedOverride.cs)则请求内核排队或提交一行动作设置。两者的[编译入口](../../../build-and-debug.md#compile-against-the-dll-the-author-receives)按实际程序集选示例。
+上面的三个回调保留源级签名，不表示所有作者只要换 DLL 就能重编。[旧配置调用](../../../examples/monolith/CommittedOverride.cs)接收独立版的 Mod 和 GameSettings。[拆分示例](../../../examples/CommittedOverride.cs)则请求内核排队或提交一行动作设置。两者的[编译入口](../../../build-and-debug.md#compile-against-the-dll-the-author-receives)按实际程序集选示例。
 
 单体还能通过 `TryCommitBehaviorSource` 切换行为来源。拆分版有内部保存实现，还缺对等的作者入口。覆盖一行动作设置不能替代切换来源。
 

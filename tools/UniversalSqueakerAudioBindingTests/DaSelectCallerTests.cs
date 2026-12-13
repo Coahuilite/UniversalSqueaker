@@ -29,7 +29,7 @@ internal static partial class Program
         DefDatabase<UsActionDef>.AllDefsListForReading.Add(action);
         UsVoicePackDef Pack(string name, string race, string sound) {
             var pack = new UsVoicePackDef { defName = name, modContentPack = new ModContentPack { PackageId = "fixture.da" } };
-            pack.declaration.Race = race;
+            pack.declaration.Subject = race;
             pack.declaration.Entries.Add(new VoiceEntry { Key = "ordinary", Action = "us.core/Select", Sound = sound });
             pack.declaration.Entries.Add(new VoiceEntry { Key = "injured", Action = childId, Sound = sound });
             DefDatabase<UsVoicePackDef>.AllDefsListForReading.Add(pack);

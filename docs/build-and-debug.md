@@ -1,5 +1,36 @@
 # Build and debug
 
+For everyday Kernel work, run only the checks that exercise your change. For a **0.7 split package**, [build and compile the external author](#compile-against-the-dll-the-author-receives). Passing the monolith verifier alone says nothing about V07.
+
+## Select the checks affected by a local change
+
+Start at the [Kernel/Core caller map](development/specification/implementation.md#kernel-与-core).
+For a pack example, run **32**. Add **17** when declaration or decision code changes, 1 for selector changes, 33 for identity and
+34 for game wiring. All compile production `Core/**/*.cs` without FL; only 33 and 34 use platform doubles.
+
+| Gate in [verify-local](../scripts/verify-local.mjs) | Use it for | Where the evidence stops |
+| --- | --- | --- |
+| [1 · KernelTests](../tools/UniversalSqueakerKernelTests/Program.cs) · net472 | Selector behavior, byte-for-byte replay of the frozen routing corpus and determinism. Leave the corpus untouched. | Historical input keys do not define today's official action set. No game or session integration. |
+| [17 · OneShotTests](../tools/UniversalSqueakerOneShotTests/Program.cs) · net472 | Action eligibility, clock deadlines, author declarations, audio selection and output receipts. | An independent domain in the selector does not demonstrate native admission. |
+| [32 · RefactorCoreTests](../tools/UniversalSqueakerRefactorCoreTests/Program.cs) · net8.0 | Neutral decisions, synchronous re-entry, four receipts, domain changes, save owner and author examples. | The output is supplied by the caller. A neutral decision does not establish a native host. |
+| [33 · DomainAdapterTests](../tools/UniversalSqueakerDomainAdapterTests/Program.cs) · net8.0 | Actual `GameRuntimeView.ResolveContext` with supplied canonical identities, DLC state and exact Race/Xenotype inputs. | The fixture supplies the snapshot; it does not collect loaded Defs. |
+| [34 · AudioBindingTests](../tools/UniversalSqueakerAudioBindingTests/RefactorThroughTests.cs) · net472 | `--refactor-through`: ordinary Select, Eat and Attack, declared notifications, retained owner and sustained authorization after a config change. Check the mode banner. | Harmony runs against doubles. This path does not include the despawn patch, a VF1 disk-to-selector transaction or real audio. |
+
+```powershell
+dotnet run --project tools/UniversalSqueakerKernelTests -c Release
+dotnet run --project tools/UniversalSqueakerOneShotTests -c Release
+dotnet run --project tools/UniversalSqueakerRefactorCoreTests -c Release
+dotnet run --project tools/UniversalSqueakerDomainAdapterTests -c Release
+dotnet run --project tools/UniversalSqueakerAudioBindingTests -c Release -- --refactor-through
+```
+
+For a commit-only change, [Gate 35](../tools/UniversalSqueakerSettingsMigrationTests/ModSaveCallerTests.cs)
+already exercises the original Mod generation, write failure and publication repair. Choose 3 as well
+if settings migration or configuration folding changed. The temporary-fixture permission below applies.
+For public signatures, [match the external caller to the assembly](#compile-against-the-dll-the-author-receives).
+
+Keep evidence for unchanged inputs. Only the monolith uses the [full FL workflow](#node-script-workflow).
+
 ## Split standalone release candidate without FerriteLib
 
 The independent player slice builds and stages a native basic settings window and audio kernel
@@ -25,25 +56,27 @@ An unsealed direct build of Bootstrap cannot authorize a payload.
 For the split RW1.6 package, use a fresh output directory and the **staged** contract, not Kernel or Core:
 
 ```powershell
-node scripts/pack-dev.mjs --output-root dist/author-16
-$dll = (Resolve-Path 'dist/author-16/UniversalSqueaker/1.6/Assemblies/01_UniversalSqueaker.Contracts.V06.dll').Path
-dotnet build tools/UniversalSqueakerExternalAuthorTests -c Release "-p:UniversalSqueakerArtifactPath=$dll" -p:UsExpectedAuthorAssembly=UniversalSqueaker.Contracts.V06
+$out = "dist/author-$(Get-Date -Format yyyyMMdd-HHmmss)"
+node scripts/pack-dev.mjs --output-root $out
+if ($LASTEXITCODE) { throw 'Split packaging failed' }
+$dll = (Resolve-Path "$out/UniversalSqueaker/1.6/Assemblies/01_UniversalSqueaker.Contracts.V07.dll").Path
+dotnet build tools/UniversalSqueakerExternalAuthorTests -c Release "-p:UniversalSqueakerArtifactPath=$dll" -p:UsExpectedAuthorAssembly=UniversalSqueaker.Contracts.V07
 ```
 
 The [author project](../tools/UniversalSqueakerExternalAuthorTests/UniversalSqueakerExternalAuthorTests.csproj)
 reads the supplied assembly's identity, not its filename. Pinning the expected name rejects a misrouted
-artifact. Both builds compile the [notification](examples/0.6/DeclaredNotification.cs); only the override caller differs.
+artifact. Both builds compile the [notification](examples/DeclaredNotification.cs); only the override caller differs.
 
 | Route | Assembly | Override example |
 | --- | --- | --- |
-| Split package, direct build above | `UniversalSqueaker.Contracts.V06` | [Queue or commit through the elected service](examples/0.6/CommittedOverride.cs) |
-| Monolith, Gate 37 of both full verifiers | `UniversalSqueaker` from Gate 8 | [Use the original Mod and settings objects](examples/0.6/monolith/CommittedOverride.cs) |
+| Split package, direct build above | `UniversalSqueaker.Contracts.V07` | [Queue or commit through the elected service](examples/CommittedOverride.cs) |
+| Monolith, Gate 37 of both full verifiers | `UniversalSqueaker` from Gate 8 | [Use the original Mod and settings objects](examples/monolith/CommittedOverride.cs) |
 
 These are two RW1.6 source builds, not a compatibility test for an already compiled author DLL.
 Native cold-start, output and persistence require the actual host. Use the FL inputs below only for
 the monolith route.
 
-## Current0.6.x: separate native1.6 and1.7 inputs, one shared source
+## Monolith with FerriteLib: separate 1.6 and 1.7 inputs
 
 The adopted [dual-target scope](openspec/changes/us06-fl09-dual-target/proposal.md) uses FL API
 **[0.9.0,0.10.0)**. The original project entry remains RW1.6/net472/Krafs1.6.4871; explicitly select
@@ -405,7 +438,7 @@ pwsh -NoProfile -File scripts/stage-package.ps1 `
 
 `-RequireReleaseIdentity` additionally requires a Release carrier and publishable version identity. Compiling a Release US DLL against a fixed Dev carrier is a technical build, not a publishable paired release. No install or publication follows from staging.
 
-The [r2 contract](specification.md) and [author guide](us-kernel-0.6-authoring-zh.md) describe the breaking declaration/configuration boundary. `UniversalSqueakerRefactorCoreTests` compiles the **whole production Core** without a platform reference or game double. `UniversalSqueakerDomainAdapterTests` checks the production configuration/domain adapter separately. AudioBinding tests exercise production callers/output with explicit platform doubles; SettingsMigration and Reset exercise production settings/ExposeData/atomic files with **Scribe doubles**. None proves native Scribe or real game Config.
+For the 0.7 declaration change, see the [author guide](voice-packs-zh.md). For the earlier 0.6 configuration boundary, see the [adopted specification](specification.md). `UniversalSqueakerRefactorCoreTests` compiles the **whole production Core** without a platform reference or game double. `UniversalSqueakerDomainAdapterTests` checks the production configuration/domain adapter separately. AudioBinding tests exercise production callers/output with explicit platform doubles; SettingsMigration and Reset exercise production settings/ExposeData/atomic files with **Scribe doubles**. None proves native Scribe or real game Config.
 
 ## What verification covers
 
@@ -414,35 +447,6 @@ The [r2 contract](specification.md) and [author guide](us-kernel-0.6-authoring-z
 Gate15 scans the payload and Host against `tools/FerriteLib08.Stubs`. Host builds these through the Verse and InputLegacy roots: their ProjectReferences supply the same five doubles. No current csproj references `tools/FerriteLib.Stubs`; the separate definition-directory harness also references the0.8 sources. Historical gate16 is preserved in `scripts/verify-historical-inputs.ps1`, with its original recorded integrity expectations. It protects archived0.7 sources, not the current product. The producer and its package are never build targets. Standalone Reset/DefinitionDirectory projects remain separately callable; they are not silently counted in the current full-entry groups.
 
 The list is an entry point, not proof that a candidate passed it. Reuse evidence only for applicable inputs. Pure logic, runtime doubles and native game are different evidence; a live Host is not proof that a widget avoided recovery.
-
-### Select the checks affected by a local change
-
-Start at the [Kernel/Core caller map](development/specification/implementation.md#kernel-与-core).
-For a response change, start with **17 and 32**. Add 1 when routing changes, 33 for identity and
-34 for game wiring. All compile production `Core/**/*.cs` without FL; only 33 and 34 use platform doubles.
-
-| Gate in [verify-local](../scripts/verify-local.mjs) | Use it for | Where the evidence stops |
-| --- | --- | --- |
-| [1 · KernelTests](../tools/UniversalSqueakerKernelTests/Program.cs) · net472 | Selector behavior, byte-for-byte replay of the frozen routing corpus and determinism. Leave the corpus untouched. | Historical input keys do not define today's official action set. No game or session integration. |
-| [17 · OneShotTests](../tools/UniversalSqueakerOneShotTests/Program.cs) · net472 | Action eligibility, clock deadlines, author declarations, audio selection and output receipts. | An independent domain in the selector does not demonstrate native admission. |
-| [32 · RefactorCoreTests](../tools/UniversalSqueakerRefactorCoreTests/Program.cs) · net8.0 | Neutral decisions, synchronous re-entry, four receipts, domain changes, save owner and author examples. | The output is supplied by the caller. A neutral decision does not establish a native host. |
-| [33 · DomainAdapterTests](../tools/UniversalSqueakerDomainAdapterTests/Program.cs) · net8.0 | Actual `GameRuntimeView.ResolveContext` with supplied canonical identities, DLC state and exact Race/Xenotype inputs. | The fixture supplies the snapshot; it does not collect loaded Defs. |
-| [34 · AudioBindingTests](../tools/UniversalSqueakerAudioBindingTests/RefactorThroughTests.cs) · net472 | `--refactor-through`: ordinary Select, Eat and Attack, declared notifications, retained owner and sustained authorization after a config change. Check the mode banner. | Harmony runs against doubles. This path does not include the despawn patch, a VF1 disk-to-selector transaction or real audio. |
-
-```powershell
-dotnet run --project tools/UniversalSqueakerKernelTests -c Release
-dotnet run --project tools/UniversalSqueakerOneShotTests -c Release
-dotnet run --project tools/UniversalSqueakerRefactorCoreTests -c Release
-dotnet run --project tools/UniversalSqueakerDomainAdapterTests -c Release
-dotnet run --project tools/UniversalSqueakerAudioBindingTests -c Release -- --refactor-through
-```
-
-For a commit-only change, [Gate 35](../tools/UniversalSqueakerSettingsMigrationTests/ModSaveCallerTests.cs)
-already exercises the original Mod generation, write failure and publication repair. Choose 3 as well
-if settings migration or configuration folding changed. The temporary-fixture permission below applies.
-For public signatures, [match the external caller to the assembly](#compile-against-the-dll-the-author-receives).
-
-For a changed adapter, carrier or package, also exercise its affected existing path; keep the complete `verify-local.mjs` entry for CI and release. A documentation-only edit does not by itself invalidate unchanged code evidence.
 
 ### One restore owner, one build per identical tool input
 

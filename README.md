@@ -1,6 +1,6 @@
 # Universal Squeaker
 
-> **Current development (`0.6.x`):** FL0.9 with separate RW1.6/net472 and RW1.7/net10 builds. Use [the current build route](docs/build-and-debug.md); published0.8 packages and historical1.6 evidence below keep their original scope. Native1.7 game acceptance is pending.
+> **0.7 development build:** voice packs now use `<subject>Human</subject>`. [Migrate the pack](docs/voice-packs-zh.md#从-06-换过来) before loading it. C# authors need the matching **Contracts.V07**.
 
 **English** | [中文](./README.zh-CN.md)
 
@@ -12,33 +12,26 @@ Derived from Squeaky Ratkin under MPL-2.0. The tree includes one Ratkin final-fa
 
 | Item | Status |
 | --- | --- |
-| Version | 0.6.0 |
-| Release | v0.6.0-rc1 in preparation, not yet published |
-| RimWorld 1.6 | Primary target |
-| RimWorld 1.7 | Separate net10 development target with a matching FerriteLib carrier; native sound and UI acceptance are pending |
-| Prerequisites | Harmony, FerriteLib 0.9.x |
+| Version | 0.7.0, unpublished |
+| Targets | RimWorld 1.6 (net472) and 1.7 (net10.0), built separately |
+| Split package | Harmony required. The basic settings window and audio kernel build without FerriteLib. |
 
-See the [release notes](docs/releases/v0.6.0-rc1.md) for scope and upgrade notes, and
-[open issues](docs/development/specification/open-issues.md) for known deviations and evidence limits.
+See [what changed](docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md) and [open issues](docs/development/specification/open-issues.md). Native acceptance is separate for each target.
 
 ## For players
 
 ### Install and update
 
-This development line requires **FerriteLib 0.9.x**, which has no public player release package yet. Use these steps only if you already have the matching development carrier. The published 0.8 package cannot substitute for it.
-
-1. Install **[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)** (`brrainz.harmony`) and
-   **FerriteLib** (`coahuilite.ferritelib`, 0.9.x) and load both before US. Neither is included in the US archive.
-2. Install at least one voice-pack mod. US makes no sound on its own.
+1. Load **[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)** (`brrainz.harmony`) before the split package for your game version.
+2. Install a voice pack written for 0.7. US ships no recorded voices.
 3. To update, quit the game completely, move the old US folder out of Mods, then put the new complete folder in its place.
    Do not overwrite only the DLL. **Keep the same folder name** to keep your settings; there is no need to clear Config or saves.
 
 ### Open the settings
 
-Three entries open the same window: the startup menu, **US Voices** in the category column of the vanilla Options, and the vanilla
-Mod Settings. The two added entries can be hidden independently.
+Open US from the startup menu, **US Voices** in Options or Mod Settings. In the split build, choose a race or xenotype, enable a pack and set the volume.
 
-In the settings window you can:
+The **separate full UI build** requires matching FerriteLib 0.9.x. Its additional controls include:
 
 - Choose which voice packs are active for each race or xenotype. Humanoid races and legal xenotypes are listed by default; animals
   are opt-in. Filter by category, keyword and Def source.
@@ -47,7 +40,7 @@ In the settings window you can:
 - Switch appearance: Original dark, Royalty, or Black & gold.
 - Check prerequisites and record diagnostic feedback.
 
-### Reporting a voice problem
+### Reporting a voice problem in the full UI
 
 In a map, open **Settings & tools → Diagnostics & dependencies → Open response diagnostics**, close settings normally, **Expand**
 the diagnostic bar, select or lock the pawn, then **Start new recording → reproduce normally → Stop → Copy feedback**. Paste the
@@ -84,7 +77,7 @@ Vanilla events (Harmony patches, observers)   Voice-pack and action Defs (XML)  
 | Response owner | one `ResponseSession` per pawn that serially decides, cools down and settles, so one pawn never double-speaks |
 | Final fallback | the mapping used when a domain has no usable pack |
 
-**The settings UI** is built on FerriteLib.UiKit: `UI/Layout.Schema2.xml` defines page structure → `UsKernelSettingsHost`
+**The full settings UI** is built on FerriteLib.UiKit: `UI/Layout.Schema2.xml` defines page structure → `UsKernelSettingsHost`
 registers widgets and builds bindings → `IUsKernelSettingsSource` is the single boundary between UI and business logic.
 The UI only sends requests; the business side decides whether and when anything is saved or takes effect.
 
@@ -104,23 +97,18 @@ The UI only sends requests; the business side decides whether and when anything 
 
 ## For voice-pack authors
 
-- [Author guide](docs/us-kernel-0.6-authoring-zh.md) and [loadable examples](docs/examples/0.6/)
+- [Author guide](docs/voice-packs-zh.md) and [loadable examples](docs/examples/)
 - Specification: [audio selection](docs/openspec/specs/audio-selection/spec.md) and
   [the fifteen official actions](docs/openspec/specs/official-actions/spec.md)
 - Migrating from older versions: [0.6 upgrade notes](docs/upgrade-0.6-zh.md)
 
 ## For contributors
 
-Follow [Build and debug](docs/build-and-debug.md) for the fixed **RW1.6/net472** or **RW1.7/net10** references and matching FerriteLib 0.9.x carriers. Select the 1.7 target explicitly; swapping the carrier DLL alone does not build 1.7.
-
-CI and new development scripts use Node.js 20+ (Node 22 in CI). Start with the
-[local verify and pack commands](docs/build-and-debug.md#node-script-workflow).
-Existing PowerShell 7 commands remain available without Node; prebuilt readiness
-and staging still need no .NET SDK.
+Start with the [affected checks](docs/build-and-debug.md#select-the-checks-affected-by-a-local-change) or [build the split package](docs/build-and-debug.md). The full FL verifier builds the monolith, not the split Kernel. Packaging uses Node.js 20+ and PowerShell 7.
 
 | Document | Purpose |
 | --- | --- |
-| [docs/specification.md](docs/specification.md) | current specification entry, the single authority for behavior guarantees |
+| [docs/specification.md](docs/specification.md) | adopted 0.6 baseline; see the [0.7 delta](docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md) |
 | [docs/openspec/specs/](docs/openspec/specs/) | specification text, one folder per capability |
 | [docs/development/specification/open-issues.md](docs/development/specification/open-issues.md) | implementation deviations and evidence status |
 | [docs/build-and-debug.md](docs/build-and-debug.md) | building, gates and diagnostics |
@@ -133,5 +121,5 @@ and staging still need no .NET SDK.
 
 - packageId: `coahuilite.universalsqueaker`
 - Namespace / Def prefix / diagnostic prefix: `UniversalSqueaker` / `US_` / `usdiag`
-- The FerriteLib API range is checked at startup: `[0.9.0, 0.10.0)`. US ships neither FerriteLib nor `0Harmony.dll`.
+- The monolith checks the FerriteLib API range `[0.9.0, 0.10.0)`. US ships neither FerriteLib nor `0Harmony.dll`.
 - License: [MPL-2.0](LICENSE)

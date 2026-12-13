@@ -15,7 +15,7 @@
   </UniversalSqueaker.UsActionDef>
   <UniversalSqueaker.UsVoicePackDef>
     <defName>US_ExampleEatExtensions</defName>
-    <declaration><race>Ratkin</race><entries>
+    <declaration><subject>Ratkin</subject><entries>
       <li><key>injured</key><action>example/InjuredEat</action><sound>Click</sound></li>
       <li><key>after</key><action>example/AfterIngestion</action><sound>Click</sound></li>
     </entries></declaration>

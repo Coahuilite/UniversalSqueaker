@@ -2,7 +2,23 @@
 
 排查一次通知为什么没响，看[实际调用链](implementation.md#kernel-与-core)。接入[新的服务对象](../../openspec/changes/us06-unified-subject-and-embedded/design.md)，先分清实例和设置归属。做嵌入版，优先复用拆分候选已有的选举器。**眼下缺的是让没有独立版的模组也能启动服务，并让选举结果真正约束作者注册。**
 
-## 这次改了什么 · `e1ce3bb`
+## 0.7 的声音包
+
+声音包写 [`subject`](../../voice-packs-zh.md#给人类角色加一声选中回应)。[加载器](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs)先从游戏的最终定义确定对象，再检查能否提供服务。叫 “human” 的建筑不会冒充人类。已接入的仍是 Pawn；让建筑真正发声需要它自己的事件和位置，不能借一只 Pawn 的会话。
+
+一个包有几条声音，其中一条缺失，其他声音照用，缺失原因留在定义诊断里。出现引用失败且没有一条声音能绑定时才报告 `PackAudioUnavailable`。作者主动把条目全部关掉不属于这种失败。
+
+**本地证据。** 原解析器在读取新版示例时报告 `Unknown/duplicate field subject`。迁移后，现有声明与决策检查通过 932 项，完整 Core 通过 134 项，域适配通过 9 项，游戏替身通知链通过 67 项，玩家模板通过 5 项。1.6 工程包中，外部作者引用的是 V07；旧 V06 实物被同一编译入口拒绝。离线读取实际包得到一个 0.7 候选和一个兼容客户，未授予绑定权。1.7 只编译了纯 Core。[跨库同名、告警和实机边界](../../../TODO.md#open-work-and-acceptance)仍需在游戏中确认。
+
+### 为什么全量验证不能替代拆分包检查
+
+**最高优先级是验对交付物。** [CI](../../../.github/workflows/ci.yml) 监听 `main` 和 `0.6.x`，使用 FL 构建单体。[Node](../../../scripts/verify-local.mjs) 和 [PowerShell](../../../scripts/verify-local.ps1) 的第 37 组都把 `UniversalSqueaker.dll` 交给作者。即使全绿，也没编译包里的 V07。[发布检查](../../../scripts/check-pack-readiness.mjs)还要求 About 把 FL 列为必需前置，与拆分包只声明加载顺序的做法冲突。不要为了通过这个检查改回硬依赖。
+
+**日常开发按改动走。** 改 XML 先跑读取全部示例的检查；动解析、选音或原生接入，再加[对应的现有检查](../../build-and-debug.md#select-the-checks-affected-by-a-local-change)。改公开接口，直接[打包并编译作者](../../build-and-debug.md#compile-against-the-dll-the-author-receives)。这几条命令不用先准备 FL，也不用等界面测试。
+
+**不要为拆分版再抄一套脚本。** `pack-dev.ps1` 已经转交 Node，产品版本和作者代际现在从 [Directory.Build.props](../../../Directory.Build.props) 进入工程与打包。下一步优先让拆分 CI 复用这条路径。两个全量验证器还各自维护还原和分组；合并前先保住纯 PowerShell 调用条件、临时目录隔离及历史检查，别再复制一份分组表。
+
+## 0.6 拆分记录 · `e1ce3bb`
 
 **先保住正在接受服务的对象。** 另一个模组取消离图时，这只 Pawn 仍在场，US 就不该提前清掉它的冷却和持续音。[离图补丁](open-issues.md#despawn-被取消时的会话寿命)现在等游戏确认后再清理。同一局内，编号用来找会话，原生对象用来确认归属。作者看到的 `Pawn/<id>` 没变。
 
@@ -30,7 +46,7 @@ Kernel 把两条播放路径的准备、标记和释放合在了一起。Core �
 
 ### Thing 和 WorldObject 已经能直接发声了吗？
 
-目前游戏里接通的是 Pawn。包作者写的 [`race`](../../us-kernel-0.6-authoring-zh.md#给人类角色加一声选中回应) 由声明读取器转换成配置目标。[游戏装包](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs)仍会对其他类别报告 `NonPawnHostUnavailable`；[拆分版通知](../../../Source/UniversalSqueaker.Contracts/NativeShells.cs)也仍接收 Pawn。两类原生接入是[设计分工](../../openspec/changes/us06-unified-subject-and-embedded/design.md#谁需要知道它是-thing)，不是包作者要先填写的字段。
+在这次 0.6 拆分时，作者还要写 `race`，原生通知也只接收 Pawn。0.7 更换了作者写法，没有借此扩大原生通知的支持范围。两类原生接入是[设计分工](../../openspec/changes/us06-unified-subject-and-embedded/design.md#谁需要知道它是-thing)。
 
 下一种接入要走完一条实际路径：报告哪台机器完工、选音、从机器所在位置播放、机器真正离开时释放。WorldObject 也需要自己的事实和位置来源。只构造出一个合法的配置键，不足以说明它能响应。
 
@@ -57,7 +73,7 @@ Kernel 把两条播放路径的准备、标记和释放合在了一起。Core �
 ## 看一个对象，不要只看它的配置键
 
 - **实例。** `Game/SqueakerRuntime.cs` 的 `SessionFor` 仍按当前 Game 内的 `thingIDNumber` 查 Pawn 会话。换 Game 要释放旧会话，即使新世界复用了这个数字。不要把种族、包 ID 或播放位置传给作者当作实例。
-- **作者。** `IUsDefinitionProvider.Collect(ProviderBatch)` 收集事实和规则。一次采样的 `IUsFactSource.Capture(string subject)` 与 `IUsResponseRule.Evaluate(ResponseContext)` 都应看到同一 `Pawn/<thingIDNumber>`。拆分后由 `UniversalSqueaker.Kernel/ContractAdapter.cs` 转换契约类型。不能把同名的 Core 类型直接当作 Contracts 类型，也不能给[旧通知入口](../../us-kernel-0.6-authoring-zh.md)增加宿主注册前提。
+- **作者。** `IUsDefinitionProvider.Collect(ProviderBatch)` 收集事实和规则。一次采样的 `IUsFactSource.Capture(string subject)` 与 `IUsResponseRule.Evaluate(ResponseContext)` 都应看到同一 `Pawn/<thingIDNumber>`。拆分后由 `UniversalSqueaker.Kernel/ContractAdapter.cs` 转换契约类型。不能把同名的 Core 类型直接当作 Contracts 类型，也不能给[旧通知入口](../../voice-packs-zh.md)增加宿主注册前提。
 - **设置。** `Core/Audio/SubjectDomain.cs` 中的 `Host / Target / SubTarget` 表示类别。`ConfigAncestor` 能表达配置继承。要确认一项设置是否生效，还得查 `BehaviorConfiguration.Resolve` 和 `BehaviorSources.cs` 实际合并了哪些层。合法旧键逐项保留，旧 NonPawn 的命名空间不会变成 Pawn 的种族。
 - **声音。** `SqueakPoolRegistry.Select` 与 `Authorizes` 共同区分精确域和目标根。旧的音频接口遇到 `TryToAudioDomain` 返回 false，要跳过该路径，不能造一个 Race。能表示 WorldObject 的配置键，不等于能让它在游戏里发声。
 
@@ -77,7 +93,7 @@ Kernel 把两条播放路径的准备、标记和释放合在了一起。Core �
 
 ### 绑定之后还要看什么
 
-1. **真实文件。** `scripts/pack-dev.mjs` 生成分目标的 `Assemblies/` 与 `UsKernel/`。前者放引导、`Contracts.V06` 及独立版外壳；后者放配套的 Core、Kernel 和 `UsKernelManifest.xml`。作者 DLL 保持原生发现，不随包捆绑 Harmony 或 FL。
+1. **真实文件。** `scripts/pack-dev.mjs` 生成分目标的 `Assemblies/` 与 `UsKernel/`。前者放引导、作者契约（0.7 使用 `Contracts.V07`）及独立版外壳；后者放配套的 Core、Kernel 和 `UsKernelManifest.xml`。作者 DLL 保持原生发现，不随包捆绑 Harmony 或 FL。
 2. **真实服务。** `KernelComposition.Attach` 核对实际程序集并读取设置。等 `GameBootstrap` 准备好定义、音频和配置，`ReadyToServe` 才让通知通过。进程槽避免重复绑定；绑定完成不等于已经就绪。失败时核对补丁、委托和资源的实际退出。
 3. **真实写入。** `SqueakerBehaviorOverrides` 区分 `KernelUnavailable`、`Rejected`、`Queued`、`Committed`。保存过的设置要重启读回，再看下一次合法选音是否采用。扫描范围外的类型曾在设置读完后、读取 VF1 时再次解析失败。`9fe20e6` 将受限解析延长到内核寿命，只补本内核的匹配类型。仍需核对 VF1、存档和失败退出；若再出现，先查类型归属和整个加载周期。
 

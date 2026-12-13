@@ -51,21 +51,21 @@ internal static partial class Program
         action.LoadDataFromXmlCustom(xml.DocumentElement!);
         Check(catalog.AddAction(action) && catalog.Actions.Single(x => x.Key == action.Key).Sustained,
             "S5 normal action loader carries explicit sustained shape into the production plan");
-        xml.LoadXml("<declaration><race>Ratkin</race><participation><li key='example/Response'>Skip</li></participation>"
+        xml.LoadXml("<declaration><subject>Ratkin</subject><participation><li key='example/Response'>Skip</li></participation>"
             + "<actionParticipation><li action='example/Work'><li key='example/Response'>Apply</li></li></actionParticipation>"
             + "<entries><li><key>a</key><action>example/Work</action><sound>Work</sound><pitch>2</pitch></li>"
             + "<li><key>b</key><action>example/Work</action><sound>Work</sound>"
             + "<participation><li key='example/Response'>Skip</li></participation></li></entries></declaration>");
         var pack = new VoicePackDeclaration();
         pack.LoadDataFromXmlCustom(xml.DocumentElement!);
-        Check(audioInputs.AddPack("example", "Pack", pack, _ => "audio/Work")
+        Check(audioInputs.AddPack("example", "Pack", pack, new("Pawn", "", "Ratkin"), _ => "audio/Work")
             && audioInputs.Entries[0].Pitch == 2 && audioInputs.Entries[0].Participation["example/Response"]
             && !audioInputs.Entries[1].Participation["example/Response"],
             "S4 normal pack/action/entry defaults fold once; entry calibration pitch remains independent");
-        var otherPack = new VoicePackDeclaration { Race = "Ratkin" };
+        var otherPack = new VoicePackDeclaration { Subject = "Ratkin" };
         otherPack.Participation["example/Response"] = false;
         otherPack.Entries.Add(new VoiceEntry { Key = "other", Action = "example/Work", Sound = "Work" });
-        Check(audioInputs.AddPack("other", "Pack", otherPack, _ => "audio/Work")
+        Check(audioInputs.AddPack("other", "Pack", otherPack, new("Pawn", "", "Ratkin"), _ => "audio/Work")
             && !audioInputs.Entries[2].Participation["example/Response"],
             "S4 first pack's action participation cannot override a different pack referencing the same action");
         foreach (string malformed in new[]
@@ -77,7 +77,7 @@ internal static partial class Program
             "<actionParticipation><li action='us.core/Work'/><li action='us.core/Work'/></actionParticipation>"
         })
         {
-            xml.LoadXml("<declaration><race>Ratkin</race>" + malformed + "</declaration>");
+            xml.LoadXml("<declaration><subject>Ratkin</subject>" + malformed + "</declaration>");
             bool rejected = false;
             try
             {
@@ -150,7 +150,7 @@ internal static partial class Program
         var audioInputs = new AudioInputBuilder(catalog);
         foreach (string key in new[] { "A", "B" })
         {
-            var declaration = new VoicePackDeclaration { Race = "Ratkin" };
+            var declaration = new VoicePackDeclaration { Subject = "Ratkin" };
             for (int index = 0; index < (key == "A" ? 10 : 1); index++)
             {
                 declaration.Entries.Add(new VoiceEntry
@@ -159,7 +159,7 @@ internal static partial class Program
                     Pitch = key == "A" ? 2 : 3, Volume = key == "A" ? .4 : .6
                 });
             }
-            Check(audioInputs.AddPack("weights", key, declaration, sound => "audio/" + sound), "S4 weighted ordinary declaration accepted");
+            Check(audioInputs.AddPack("weights", key, declaration, new("Pawn", "", "Ratkin"), sound => "audio/" + sound), "S4 weighted ordinary declaration accepted");
         }
         foreach (var mode in new[] { UniversalSqueaker.Kernel.SelectionMode.Fallback, UniversalSqueaker.Kernel.SelectionMode.Remix })
         {
@@ -184,14 +184,14 @@ internal static partial class Program
             Check(selectedA == 10 && selectedB == 10, "S4 ten entries cannot multiply equal pack share to ten-to-one");
         }
         var xml = new XmlDocument();
-        xml.LoadXml("<declaration><race>Ratkin</race><weight>3</weight><entries><li><key>weighted</key>"
+        xml.LoadXml("<declaration><subject>Ratkin</subject><weight>3</weight><entries><li><key>weighted</key>"
             + "<action>us.core/Work</action><sound>W</sound><weight>7</weight></li></entries></declaration>");
         var weighted = new VoicePackDeclaration();
         weighted.LoadDataFromXmlCustom(xml.DocumentElement!);
-        Check(audioInputs.AddPack("weights", "C", weighted, _ => "audio/C")
+        Check(audioInputs.AddPack("weights", "C", weighted, new("Pawn", "", "Ratkin"), _ => "audio/C")
             && audioInputs.Entries.Last().PackWeight == 3 && audioInputs.Entries.Last().Weight == 7,
             "S4 ordinary XML keeps package weight separate from its entry variant weight");
-        Check(!audioInputs.AddPack("weights", "Invalid", new VoicePackDeclaration { Race = "Ratkin", Weight = double.NaN }, _ => "audio/W"),
+        Check(!audioInputs.AddPack("weights", "Invalid", new VoicePackDeclaration { Subject = "Ratkin", Weight = double.NaN }, new("Pawn", "", "Ratkin"), _ => "audio/W"),
             "S4 invalid package weight is rejected even when no enabled entries remain");
     }
 
@@ -207,7 +207,7 @@ internal static partial class Program
         behavior.LoadDataFromXmlCustom(file.SelectSingleNode("Defs/UniversalSqueaker.UsBehaviorSourceDef/declaration")!);
         var catalog = new DefinitionCatalog(120, 120, true);
         var audioInputs = new AudioInputBuilder(catalog);
-        Check(catalog.AddAction(action) && audioInputs.AddPack("example", "ResponseAudio", pack, name => "example/" + name),
+        Check(catalog.AddAction(action) && audioInputs.AddPack("example", "ResponseAudio", pack, new("Pawn", "", "Ratkin"), name => "example/" + name),
             "S4 real Responses.xml ordinary loaders assemble exact action, pack-local participation and calibrated entries");
         var input = Input();
         input.Actions = catalog.Actions;

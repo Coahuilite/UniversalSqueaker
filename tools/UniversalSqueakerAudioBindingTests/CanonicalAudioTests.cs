@@ -24,10 +24,10 @@ internal static partial class Program
         var domain = AudioDomains.RaceOnly("Ratkin");
         var definitions = new DefinitionCatalog(0, 0, true);
         var builder = new AudioInputBuilder(definitions);
-        var pack = new VoicePackDeclaration { Race = "Ratkin" };
+        var pack = new VoicePackDeclaration { Subject = "Ratkin" };
         pack.Entries.Add(new VoiceEntry { Key = "all", Action = CoreActions.Work, Sound = "Ratkin1" });
         pack.Entries.Add(new VoiceEntry { Key = "child", Action = CoreActions.Work, Sound = "Ratkin0", Age = AgeBucket.Child });
-        Check(builder.AddPack("entry.author", "Pack", pack, UsAudioBindings.KeyForName), "canonical caller validates author audio directly");
+        Check(builder.AddPack("entry.author", "Pack", pack, new("Pawn", "", "Ratkin"), UsAudioBindings.KeyForName), "canonical caller validates author audio directly");
         var audio = new AudioCatalog(builder.Entries);
         var context = new SelectionContext(domain, CoreActions.Work, AgeBucket.Adult, true);
         var chosen = audio.Select(context, SelectionMode.Fallback, SqueakKernelAdapter.GateFor(null, null, null), new NoRolls());
@@ -36,9 +36,9 @@ internal static partial class Program
         Check(chosen.EntryKey == "entry.author/Pack/all" && chosen.SourceDomain == domain, "canonical entry/context survive without metadata reverse mapping or reroll");
         Check(audio.Select(new SelectionContext(domain, CoreActions.Work, AgeBucket.Child, true), SelectionMode.Fallback,
             SqueakKernelAdapter.GateFor(null, null, null), new NoRolls()) == null, "rejected exact-age declaration never unlocks all-age");
-        var order = new VoicePackDeclaration { Race = "Ratkin" };
+        var order = new VoicePackDeclaration { Subject = "Ratkin" };
         order.Entries.Add(new VoiceEntry { Key = "order", Action = CoreActions.Call, Sounds = new List<string> { "Z_Audio", "A_Audio" } });
-        Check(builder.AddPack("order", "Pack", order, UsAudioBindings.KeyForName), "multi-sound declaration uses same canonical input");
+        Check(builder.AddPack("order", "Pack", order, new("Pawn", "", "Ratkin"), UsAudioBindings.KeyForName), "multi-sound declaration uses same canonical input");
         var expanded = new AudioCatalog(builder.Entries);
         Check(expanded.Packs.Single(x => x.PackKey == "order:Pack").Actions[CoreActions.Call][0].SoundKeys.SequenceEqual(new[] { "zzz.audio/A_Audio", "aaa.audio/Z_Audio" }), "full AudioId does not reorder declared sound-name normalization");
         int reads = SqueakSoundAvailabilityCache.ResolveCalls;

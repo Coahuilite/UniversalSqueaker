@@ -25,7 +25,7 @@
     <!-- Local offline environment: NU1900 must not be raised as an error without a network. -->
     <NuGetAudit>false</NuGetAudit>
 
-    <!-- Product identity from the single owner in Directory.Build.props: 0.6.0 / 0.6.0.0. -->
+    <!-- Product identity from Directory.Build.props. -->
     <Version>$(UsVersion)</Version>
     <VersionPrefix>$(UsVersion)</VersionPrefix>
     <VersionSuffix></VersionSuffix>

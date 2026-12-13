@@ -75,7 +75,7 @@ internal static class Program
 
     private static void AuthorExamples()
     {
-        string directory = System.IO.Path.Combine(Environment.CurrentDirectory,"docs","examples","0.6");
+        string directory = System.IO.Path.Combine(Environment.CurrentDirectory,"docs","examples");
         int declarations = 0;
         foreach (string file in System.IO.Directory.GetFiles(directory,"*.xml"))
         {

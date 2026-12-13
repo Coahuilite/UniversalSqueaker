@@ -170,7 +170,7 @@ internal static class UsAudioBindings
         published = true;
     }
 
-    internal static string? KeyFor(SoundDef? sound)
+    internal static string? KeyFor(SoundDef? sound, bool reportRejection = true)
     {
         if (sound == null)
         {
@@ -180,7 +180,7 @@ internal static class UsAudioBindings
         {
             return id.ToString();
         }
-        if (reported.Add(sound))
+        if (reportRejection && reported.Add(sound))
         {
             string reason = rejected.TryGetValue(sound, out var failure) ? failure : "MissingFinalBinding";
             SqueakLog.AudioBindingRejected(sound.defName, reason);

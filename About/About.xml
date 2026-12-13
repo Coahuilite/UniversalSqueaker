@@ -3,7 +3,7 @@
      to the release tag/asset name. The FL0.9 development line has distinct RimWorld1.6/net472 and1.7/net10 payloads. -->
 <ModMetaData>
   <packageId>coahuilite.universalsqueaker</packageId>
-  <modVersion>0.6.0</modVersion>
+  <modVersion>0.7.0</modVersion>
   <name>Universal Squeaker</name>
   <author>Coahuilite</author>
   <supportedVersions><li>1.6</li><li>1.7</li></supportedVersions>

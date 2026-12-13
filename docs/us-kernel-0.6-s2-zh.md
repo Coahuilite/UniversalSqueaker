@@ -4,7 +4,7 @@ S2已接入实际启动和正常播放选择路径。普通音频作者继续声
 
 ## 作者继续引用SoundDef，不冒认其提供者
 
-[ReferencedAudio.xml](examples/0.6/ReferencedAudio.xml)和[AudioOnly.xml](examples/0.6/AudioOnly.xml)使用同一当前声明文法；旧普通reader已退休。两者都要求对应Race和音频模组实际加载。引用者可以是独立模组：条目归因仍是引用包，`AudioId`由实际音频来源的规范packageId和最终defName组成。规范owner使用实际`asset.mod.PackageId`的小写加载身份；原版真实`_steam`等后缀保留，不以PlayerFacing显示文本合并资源。普通声音引用不再要求被引用资源也使用`US_`前缀；包自身命名规则保持。
+`ReferencedAudio.xml` 和 `AudioOnly.xml`（见 `488e14b` 的 `docs/examples/0.6/`）使用同一版声明文法；旧普通reader已退休。两者都要求对应Race和音频模组实际加载。引用者可以是独立模组：条目归因仍是引用包，`AudioId`由实际音频来源的规范packageId和最终defName组成。规范owner使用实际`asset.mod.PackageId`的小写加载身份；原版真实`_steam`等后缀保留，不以PlayerFacing显示文本合并资源。普通声音引用不再要求被引用资源也使用`US_`前缀；包自身命名规则保持。
 
 独立发行声音时，自己的SoundDef名和素材目录仍须全局唯一。只改About.packageId不能消除同名SoundDef冲突。Work的一个SoundDef包含三个OGG时，US仍只有一个资源候选，原版内部池负责选clip。
 

@@ -19,6 +19,7 @@ internal static class OfficialPair
     private static string Stamp(string name) => typeof(OfficialPair).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
         .SingleOrDefault(x => x.Key == name)?.Value ?? "";
     internal static readonly string Release = Stamp("US.TrustedRelease");
+    internal static readonly UsApiEpoch Epoch = UsApiEpoch.TryParse(Stamp("US.ApiEpoch"), out var epoch) ? epoch : default;
     internal static readonly string Core = Stamp("US.TrustedCore");
     internal static readonly string Kernel = Stamp("US.TrustedKernel");
     internal static readonly string CoreMvid = Stamp("US.TrustedCoreMvid");
@@ -34,7 +35,7 @@ internal static class OfficialPair
 
     internal static bool Accepts(UsKernelOffer offer, string coreFile, string kernelFile) =>
         Core.Length == 64 && Kernel.Length == 64 && offer.Target.Equals(Target)
-        && offer.ApiEpoch.Equals(UsApiEpoch.V06) && offer.KernelVersion.ToString() == Release
+        && offer.ApiEpoch.Equals(Epoch) && offer.KernelVersion.ToString() == Release
         && offer.LocatorProtocol == 1
         && coreFile == "UniversalSqueaker.Core.dll" && kernelFile == "UniversalSqueaker.Kernel.dll"
         && offer.ReadCoreSha256 == Core && offer.ReadKernelSha256 == Kernel;
@@ -76,7 +77,8 @@ internal static class UsLocatorEntry
             try
             {
                 var discovery = UsKernelDiscovery.Using(UsProbeOptions.ForTarget(OfficialPair.Target).WithSupportedLocatorProtocols(new[] { 1 }));
-                if (!UsKernelRequirement.TryCreate(content.PackageId, "0.6", "0.6.0", "0.7.0", out var requirement, out _))
+                var epoch = OfficialPair.Epoch;
+                if (!UsKernelRequirement.TryCreate(content.PackageId, epoch, epoch.Floor, epoch.Ceiling, out var requirement, out _))
                     throw new InvalidOperationException("StandaloneControllerIncompatible");
                 discovery.AddRequirement(requirement);
                 foreach (var mod in LoadedModManager.RunningMods)

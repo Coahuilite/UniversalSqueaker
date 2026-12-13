@@ -36,11 +36,11 @@ internal static partial class Program
             var sources = new AudioSourceIndex();
             sources.ObserveOriginal("US_RatkinExp_Work", "actual.audio");
             sources.ObserveFinal("US_RatkinExp_Work", "actual.audio");
-            var pack = new VoicePackDeclaration { Race = "Ratkin" };
+            var pack = new VoicePackDeclaration { Subject = "Ratkin" };
             pack.Entries.Add(new VoiceEntry { Key = "recorded", Action = "us.core/Work", Sound = "US_RatkinExp_Work" });
             var catalog = new DefinitionCatalog(120, 120);
         var audioInputs = new AudioInputBuilder(catalog);
-            audioInputs.AddPack("entry.author", "VoicePack", pack, name => sources.TryBind(name, true, out var id, out _) ? id.ToString() : null);
+            audioInputs.AddPack("entry.author", "VoicePack", pack, new("Pawn", "", "Ratkin"), name => sources.TryBind(name, true, out var id, out _) ? id.ToString() : null);
             var transcript = new StringBuilder();
             foreach (var result in new[] { PlaybackResult.Dispatched, PlaybackResult.Rejected, PlaybackResult.Indeterminate, PlaybackResult.AlreadyActive })
             {

@@ -26,7 +26,7 @@ internal static partial class Program
         var race = new ThingDef { defName = "WorkCoreRace", race = new object() };
         DefDatabase<ThingDef>.AllDefsListForReading.Add(race);
         var pack = new UsVoicePackDef { defName = "US_CoreWork", modContentPack = new ModContentPack { PackageId = "fixture.work" } };
-        pack.declaration.Race = race.defName;
+        pack.declaration.Subject = race.defName;
         const string maintainedWork = "fixture.work/MaintainedWork";
         DeclareMaintainedChild(pack, maintainedWork, CoreActions.Work);
         pack.declaration.Entries.Add(new VoiceEntry { Key = "Work", Action = "us.core/Work", Sound = "Ratkin1" });

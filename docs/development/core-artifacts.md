@@ -1,6 +1,6 @@
 # 纯托管 Core 构建入口（RA-CORE）
 
-本入口把选举用的生产 Core 编成一枚独立纯托管程序集：`net472` 与 `net10.0` 各出一份 `0.6.0.0` Release，编译输入
+本入口把选举用的生产 Core 编成一枚独立纯托管程序集：`net472` 与 `net10.0` 各出一份 对应产品版本的 Release，编译输入
 只有 BCL，不引用任何其它产物。现行单体不单独装载它；拆分候选将它与 Kernel 配对放入包内。发行字节尚未冻结。
 
 模组作者按[包的类型选择编译入口](../build-and-debug.md#compile-against-the-dll-the-author-receives)。下面的 Core 项目供内核开发者使用，不是给每个模组分发一份的私用 SDK。
@@ -18,7 +18,7 @@ dotnet build Source/UniversalSqueaker.Core/UniversalSqueaker.Core.csproj -c Rele
 
 一次一个明确目标，与主项目同一开关：不传属性时默认 `net472`（保持仓库原有默认形态），`RimWorld17` 走自己的
 `obj/RimWorld17/` 还原图与独立输出目录（`AppendTargetFrameworkToOutputPath=false`，靠目录分槽）。版本轴取自唯一
-owner `Directory.Build.props`（`UsVersion=0.6.0` → `AssemblyVersion`／`FileVersion=0.6.0.0`）；程序集名写死在
+`Directory.Build.props`（`UsVersion` → `AssemblyVersion`／`FileVersion`）；程序集名写死在
 csproj，不开放改名开关。项目不嵌资源、`IsPackable=false`、不注入 `AssemblyMetadata` 收据。
 
 ## 单一来源
@@ -35,7 +35,7 @@ Release 段在 `Source/UniversalSqueaker.Core/PureBclArtifact.props` 里设定 `
 源码路径不出现在任何产出物中——PDB 内的文档名、DLL 调试目录里的 CodeView PDB 路径、PDB 内的 SourceLink 条目都
 落在固定前缀 `/_/` 下。
 
-程序集身份不受影响：简单名、`0.6.0.0`、`AssemblyInformationalVersion` 与两目标的引用表（`mscorlib`／
+程序集身份不受影响：简单名、程序集版本、`AssemblyInformationalVersion` 与两目标的引用表（`mscorlib`／
 `System.Core`／`System`／`System.Xml` 与 `System.Runtime`／`System.Collections`／`System.Linq`／
 `System.Xml.ReaderWriter`／`System.Memory`）保持原样；DLL 多出 CodeView ＋ PDB 校验目录项，MVID 随编译输入变化，
 本入口仍不声称冻结字节或固定 MVID。
@@ -53,7 +53,7 @@ PDB 只作工程符号：`*.pdb` 被忽略、`dist/` 不被跟踪、封包入口
 2. **不得与已绑定的同名产物抢身份。** RW1.7 的 CoreCLR 绑定器对已绑定的同名程序集比较 MVID，同名异 MVID 的第二枚
    以 `FileLoadException` 出局。任何要进同一进程的第二枚纯托管件都必须自带不同的 CLR 名——这是独立作者产物的前置
    事实，不是风格偏好。
-3. **不跨模组边界递 Core 类型。** 跨模组词汇仍是 `Contracts.V06` 的中立 DTO。
+3. **不跨模组边界递 Core 类型。** 跨模组词汇仍是 `Contracts.V07` 的中立 DTO。
 
 ## 私用场景的语义归属
 

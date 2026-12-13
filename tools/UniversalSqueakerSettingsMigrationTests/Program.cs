@@ -33,7 +33,7 @@ internal static partial class Program
     private static GameSettings NewSettings() => new();
     private static void PublicTemplate()
     {
-        var doc=new System.Xml.XmlDocument();doc.Load(Path.Combine(Environment.CurrentDirectory,"docs","examples","0.6","PlayerTemplate.xml"));
+        var doc=new System.Xml.XmlDocument();doc.Load(Path.Combine(Environment.CurrentDirectory,"docs","examples","PlayerTemplate.xml"));
         var nodes=doc.SelectNodes("//actions/li")!;int count=0;
         foreach(System.Xml.XmlNode node in nodes)
         {

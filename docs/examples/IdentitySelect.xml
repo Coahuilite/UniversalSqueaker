@@ -8,7 +8,7 @@
   </UniversalSqueaker.UsActionDef>
   <UniversalSqueaker.UsVoicePackDef>
     <defName>US_ExampleIdentitySelectAudio</defName>
-    <declaration><race>Ratkin</race><entries>
+    <declaration><subject>Ratkin</subject><entries>
       <li><key>ordinary</key><action>us.core/Select</action><sound>US_RatkinExp_Select</sound></li>
       <li><key>injured</key><action>example/InjuredSelect</action><sound>US_RatkinExp_Select</sound></li>
     </entries></declaration>

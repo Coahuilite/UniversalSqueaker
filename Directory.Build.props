@@ -1,6 +1,9 @@
 <Project>
   <PropertyGroup>
-    <UsVersion>0.6.0</UsVersion>
+    <UsVersion>0.7.0</UsVersion>
+    <!-- The author ABI stays fixed across patch releases of an epoch. -->
+    <UsApiEpoch>0.7</UsApiEpoch>
+    <UsContractsAssembly>UniversalSqueaker.Contracts.V$([System.Version]::Parse('$(UsApiEpoch)').Minor.ToString('D2'))</UsContractsAssembly>
     <UsFerriteLibApiMinimum>0.9.0</UsFerriteLibApiMinimum>
     <UsFerriteLibApiExclusiveMaximum>0.10.0</UsFerriteLibApiExclusiveMaximum>
     <!-- The existing offline Preview providers still require the separate Legacy08 extension. -->

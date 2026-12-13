@@ -6,7 +6,7 @@
   <ItemGroup>
     <PackageReference Include="Krafs.Rimworld.Ref" Version="1.6.4871" />
     <!-- A real external compilation: no production source files or platform doubles are linked. -->
-    <Compile Include="../../docs/examples/0.6/DeclaredNotification.cs" Link="DeclaredNotification.cs" />
+    <Compile Include="../../docs/examples/DeclaredNotification.cs" Link="DeclaredNotification.cs" />
   </ItemGroup>
   <!-- Pick the caller from the explicitly selected assembly, not its staged filename.
        Gate 37 pins the monolith; direct builds also accept the split package's Contracts. -->
@@ -18,14 +18,14 @@
     <PropertyGroup>
       <_AuthorName>@(_AuthorAssembly->'%(Name)')</_AuthorName>
     </PropertyGroup>
-    <Error Condition="'$(_AuthorName)' != 'UniversalSqueaker' And '$(_AuthorName)' != 'UniversalSqueaker.Contracts.V06'"
-           Text="Expected the US monolith or Contracts.V06, got @(_AuthorAssembly)." />
+    <Error Condition="'$(_AuthorName)' != 'UniversalSqueaker' And '$(_AuthorName)' != '$(UsContractsAssembly)'"
+           Text="Expected the US monolith or $(UsContractsAssembly), got @(_AuthorAssembly)." />
     <Error Condition="'$(UsExpectedAuthorAssembly)' != '' And '$(UsExpectedAuthorAssembly)' != '$(_AuthorName)'"
            Text="Expected $(UsExpectedAuthorAssembly), got $(_AuthorName)." />
     <ItemGroup>
       <Reference Include="$(_AuthorName)" HintPath="$(UniversalSqueakerArtifactPath)" Private="false" />
-      <Compile Condition="'$(_AuthorName)' == 'UniversalSqueaker'" Include="../../docs/examples/0.6/monolith/CommittedOverride.cs" Link="CommittedOverride.cs" />
-      <Compile Condition="'$(_AuthorName)' == 'UniversalSqueaker.Contracts.V06'" Include="../../docs/examples/0.6/CommittedOverride.cs" Link="CommittedOverride.cs" />
+      <Compile Condition="'$(_AuthorName)' == 'UniversalSqueaker'" Include="../../docs/examples/monolith/CommittedOverride.cs" Link="CommittedOverride.cs" />
+      <Compile Condition="'$(_AuthorName)' == '$(UsContractsAssembly)'" Include="../../docs/examples/CommittedOverride.cs" Link="CommittedOverride.cs" />
     </ItemGroup>
   </Target>
 </Project>

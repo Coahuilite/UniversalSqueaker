@@ -27,16 +27,36 @@ public sealed class VoicePackDeclaration
 {
     public double Weight = 1;
     public int FormatVersion = 1;
-    public string Race = "";
-    public string Family = "Pawn", Namespace = "", Target = "", Child = "";
-    public BehaviorDomain Domain => new(Family, Namespace, Target == "" ? Race : Target, Child);
+    public string Subject = "";
+    public string? SubjectKind;
+    public string Child = "";
     public readonly List<VoiceEntry> Entries = new();
     public Dictionary<string, string> Fallbacks = new(StringComparer.Ordinal);
     public Dictionary<string, bool> Participation = new(StringComparer.Ordinal);
     public Dictionary<string, Dictionary<string, bool>> ActionParticipation = new(StringComparer.Ordinal);
+
+    internal void ValidateSubject()
+    {
+        if (!AuthorXml.ExactKey(Subject)) throw new ArgumentException("Expected an exact subject defName");
+        if (SubjectKind != null && SubjectKind != "Thing" && SubjectKind != "WorldObject")
+            throw new ArgumentException("Expected subject kind Thing or WorldObject");
+        if (Child != "" && (!AuthorXml.ExactKey(Child) || SubjectKind == "WorldObject"))
+            throw new ArgumentException("child must be an exact Pawn xenotype defName");
+    }
+
     public void LoadDataFromXmlCustom(XmlNode node)
     {
-        AuthorXml.Fields(node, "formatVersion", "race", "family", "namespace", "target", "child", "weight", "entries", "fallbacks", "participation", "actionParticipation");
+        // A failed custom load must not leave a partially parsed pack eligible for admission.
+        Subject = "";
+        AuthorXml.Fields(node, "formatVersion", "subject", "child", "weight", "entries", "fallbacks", "participation", "actionParticipation");
+        var subject = node.SelectSingleNode("subject") ?? throw new ArgumentException("Missing subject defName");
+        SubjectKind = subject.Attributes?["kind"]?.Value;
+        if (subject.Attributes?.Count != (SubjectKind == null ? 0 : 1) || subject.ChildNodes.OfType<XmlElement>().Any())
+            throw new ArgumentException("Expected subject text with only an optional kind attribute");
+        var child = node.SelectSingleNode("child");
+        if (child != null && (child.Attributes?.Count != 0 || child.ChildNodes.OfType<XmlElement>().Any()))
+            throw new ArgumentException("Expected child xenotype defName text");
+        Child = child == null ? "" : AuthorXml.Required(node, "child");
         Weight = double.Parse(node.SelectSingleNode("weight")?.InnerText ?? "1", CultureInfo.InvariantCulture);
         Participation = AuthorXml.Participation(node.SelectSingleNode("participation"));
         ActionParticipation.Clear();
@@ -54,13 +74,6 @@ public sealed class VoicePackDeclaration
             ActionParticipation.Add(key, AuthorXml.Participation(action, actionContainer: true));
         }
         FormatVersion = AuthorXml.Version(node);
-        Race = node.SelectSingleNode("race") == null ? "" : AuthorXml.Required(node, "race");
-        Family = node.SelectSingleNode("family")?.InnerText ?? "Pawn";
-        Namespace = node.SelectSingleNode("namespace")?.InnerText ?? "";
-        Target = node.SelectSingleNode("target")?.InnerText ?? "";
-        Child = node.SelectSingleNode("child")?.InnerText ?? "";
-        if (Race != "" && (Family != "Pawn" || Target != "")) throw new ArgumentException("Use one exact target declaration");
-        _ = Domain;
         Entries.Clear();
         Fallbacks.Clear();
         foreach (XmlNode fallback in AuthorXml.Elements(node.SelectSingleNode("fallbacks")))
@@ -97,6 +110,8 @@ public sealed class VoicePackDeclaration
                 Participation = AuthorXml.Participation(entry.SelectSingleNode("participation"))
             });
         }
+        Subject = subject.InnerText;
+        ValidateSubject();
     }
 }
 
@@ -308,8 +323,10 @@ internal readonly struct AuthoringIssue
 {
     internal readonly string Message, Target, Reason;
     internal readonly string? Source, Detail, Action, Claim;
-    internal AuthoringIssue(string message, string target, string reason, string? source = null, string? detail = null, string? action = null, string? claim = null)
-    { Message = message; Target = target; Reason = reason; Source = source; Detail = detail; Action = action; Claim = claim; }
+    internal readonly bool DetailOnly;
+    internal AuthoringIssue(string message, string target, string reason, string? source = null, string? detail = null,
+        string? action = null, string? claim = null, bool detailOnly = false)
+    { Message = message; Target = target; Reason = reason; Source = source; Detail = detail; Action = action; Claim = claim; DetailOnly = detailOnly; }
     // Original input facts distinguish once claims; this value is never a display field.
     internal static string Inputs(string? target, string? source = null, string? action = null)
         => Part(target) + Part(source) + Part(action);

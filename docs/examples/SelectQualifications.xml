@@ -22,7 +22,7 @@
   </UniversalSqueaker.UsBehaviorSourceDef>
   <UniversalSqueaker.UsVoicePackDef>
     <defName>US_ExampleSelectQualificationAudio</defName>
-    <declaration><race>Ratkin</race><entries>
+    <declaration><subject>Ratkin</subject><entries>
       <li><key>ordinary</key><action>us.core/Select</action><sound>Click</sound></li>
       <li><key>qualified</key><action>example/QualifiedSelected</action><sound>Click</sound></li>
       <li><key>witness</key><action>example/SelectionWitness</action><sound>Click</sound></li>

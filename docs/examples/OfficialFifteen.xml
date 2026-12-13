@@ -3,7 +3,7 @@
        Core Click is a resolvable example, not a voice design; replace it with your own SoundDef. -->
   <UniversalSqueaker.UsVoicePackDef>
     <defName>US_ExampleFifteen</defName>
-    <declaration><race>Ratkin</race><entries>
+    <declaration><subject>Ratkin</subject><entries>
       <li><key>select</key><action>us.core/Select</action><sound>Click</sound></li>
       <li><key>wounded</key><action>us.core/Wounded</action><sound>Click</sound></li>
       <li><key>death</key><action>us.core/Death</action><sound>Click</sound></li>

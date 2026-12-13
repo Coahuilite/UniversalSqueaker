@@ -815,28 +815,17 @@ public static class SqueakerRuntime
         {
             try
             {
-                var domain = pack.declaration.Domain;
-                if (domain.Family != "Pawn")
-                {
-                    catalog.AddIssue(pack.defName + ":NonPawnHostUnavailable", pack.defName, "NonPawnHostUnavailable");
-                    continue;
-                }
-                var target = DefDatabase<ThingDef>.GetNamedSilentFail(domain.Target);
-                if (target?.race == null || target.category != ThingCategory.Pawn || target.thingClass == null
-                    || !typeof(Pawn).IsAssignableFrom(target.thingClass)
-                    || domain.Child != "" && (!ModsConfig.BiotechActive || DefDatabase<XenotypeDef>.GetNamedSilentFail(domain.Child) == null))
-                {
-                    catalog.AddIssue(pack.defName + ":TargetDomainUnavailable", pack.defName, "TargetDomainUnavailable");
-                    continue;
-                }
+#if US_SPLIT_KERNEL
+                var declaration = ContractAdapter.Pack(pack.declaration);
+#else
+                var declaration = pack.declaration;
+#endif
+                var domain = ResolvePackSubject(pack.defName, declaration);
+                if (domain == null) continue;
                 var identity = new VoicePackInfo { defName = pack.defName, modContentPack = pack.modContentPack };
                 if (identity.TryGetPackKey(out string selectionKey))
                 {
-                    #if US_SPLIT_KERNEL
-                    audioInputs.AddPack(pack.modContentPack?.PackageId ?? "", pack.defName, ContractAdapter.Pack(pack.declaration), Bind, selectionKey, pack.defName);
-#else
-                    audioInputs.AddPack(pack.modContentPack?.PackageId ?? "", pack.defName, pack.declaration, Bind, selectionKey, pack.defName);
-#endif
+                    audioInputs.AddPack(pack.modContentPack?.PackageId ?? "", pack.defName, declaration, domain, Bind, selectionKey, pack.defName);
                 }
                 else
                 {
@@ -856,6 +845,7 @@ public static class SqueakerRuntime
         catalog.Publish();
         foreach (var issue in catalog.IssueRecords)
         {
+            if (issue.DetailOnly) continue;
             SqueakLog.AuthoringRejectedKnown(issue.Detail, issue.Target, issue.Reason, issue.Source, issue.Action, issue.Claim);
         }
         // Public callers may still append unstructured issue text; never infer trusted fields from it.
@@ -866,9 +856,42 @@ public static class SqueakerRuntime
         }
     }
 
+    private static BehaviorDomain? ResolvePackSubject(string pack, VoicePackDeclaration declaration)
+    {
+        declaration.ValidateSubject();
+        string name = declaration.Subject;
+        string? kind = declaration.SubjectKind;
+        BehaviorDomain? Reject(string reason, string detail)
+        {
+            catalog.AddIssue(pack + ":" + reason + ":" + detail, pack, reason, detail: detail);
+            return null;
+        }
+
+        // Resolve identity before testing host support. A usable Pawn never breaks a cross-database tie.
+        var thing = kind == "WorldObject" ? null : DefDatabase<ThingDef>.GetNamedSilentFail(name);
+        var world = kind == "Thing" ? null : DefDatabase<WorldObjectDef>.GetNamedSilentFail(name);
+        if (thing?.defName != name) thing = null;
+        if (world?.defName != name) world = null;
+        if (thing != null && world != null)
+            return Reject("AmbiguousSubject", name + " matches both databases; set subject kind to Thing or WorldObject");
+        if (world != null)
+            return Reject("NonPawnHostUnavailable", "No native WorldObject host for " + name);
+        if (thing == null)
+            return Reject("SubjectNotFound", name + " not found in " + (kind ?? "Thing or WorldObject"));
+        if (thing.race == null || thing.category != ThingCategory.Pawn || thing.thingClass == null
+            || !typeof(Pawn).IsAssignableFrom(thing.thingClass))
+            return Reject("PawnHostUnavailable", "Thing " + name + " cannot be served by the Pawn host");
+
+        string child = declaration.Child;
+        if (child != "" && (!ModsConfig.BiotechActive || DefDatabase<XenotypeDef>.GetNamedSilentFail(child)?.defName != child))
+            return Reject("XenotypeUnavailable", name + " requires Biotech and loaded xenotype " + child);
+        return new BehaviorDomain("Pawn", "", name, child);
+    }
+
     private static string? Bind(string name)
     {
-        string? key = UsAudioBindings.KeyForName(name);
+        // The pack builder records individual misses and only warns if none of its references bind.
+        string? key = UsAudioBindings.KeyFor(DefDatabase<SoundDef>.GetNamedSilentFail(name), reportRejection: false);
         if (key == null)
         {
             return null;

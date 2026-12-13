@@ -139,7 +139,7 @@ internal static partial class Program
         Check(catalog.AddAction(action), "real Eat composition references registered built-in facts");
         var audio = new VoicePackDeclaration();
         audio.LoadDataFromXmlCustom(document.SelectSingleNode("Defs/UniversalSqueaker.UsVoicePackDef/declaration")!);
-        Check(audioInputs.AddPack("example", "US_ExampleDrugAudio", audio, _ => "audio/Eat"), "real composite audio loaded");
+        Check(audioInputs.AddPack("example", "US_ExampleDrugAudio", audio, new("Pawn", "", "Ratkin"), _ => "audio/Eat"), "real composite audio loaded");
         var input = new DecisionInput { Subject = "p1", Domain = "Ratkin", Tick = 1000, StateOpportunity = true, Actions = catalog.Actions, AudioCatalog = new AudioCatalog(audioInputs.Entries),
             Facts = catalog.Capture("p1", new Dictionary<string, Truth> { ["us.core/IngestionProcess"] = Truth.True, ["us.core/IngestibleDrug"] = Truth.True, ["us.core/IngestionExecution"] = Truth.True }) };
         var driver = new Driver();

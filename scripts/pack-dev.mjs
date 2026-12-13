@@ -13,7 +13,7 @@ const kernelComposition = 'UniversalSqueaker.KernelComposition';
 
 // MethodDef signatures use ECMA-335 compressed integers and TypeDefOrRef tokens.
 // The metadata bridge supplies facts only; the official pairing policy lives here.
-function requireAttach(shape) {
+function requireAttach(shape, contractName) {
   const methods = shape.types.filter(type => type.name === kernelComposition)
     .flatMap(type => type.methods).filter(method => method.name === 'Attach');
   if (methods.length !== 1) throw new Error('Exactly one Attach MethodDef is required.');
@@ -47,7 +47,7 @@ function requireAttach(shape) {
   };
   expect(0); // default calling convention, not generic or instance
   if (compressed() !== 5) throw new Error('Attach arity differs.');
-  reference('UniversalSqueaker', 'INativeKernel', ['UniversalSqueaker.Contracts.V06']);
+  reference('UniversalSqueaker', 'INativeKernel', [contractName]);
   expect(0x0e); expect(0x0e); // folder, handle
   const bcl = ['mscorlib', 'System.Runtime'];
   reference('System.Reflection', 'Assembly', bcl);
@@ -59,7 +59,7 @@ function requireAttach(shape) {
   if (at !== bytes.length) throw new Error('Attach signature has trailing bytes.');
 }
 
-function readSplitShape(file, simple, framework, version, allowed, role) {
+function readSplitShape(file, simple, framework, version, allowed, role, contractName) {
   const identity = readFileIdentity(file, {
     includeShape: true, shapeType: role === 'Kernel' ? kernelComposition : '',
   });
@@ -76,7 +76,7 @@ function readSplitShape(file, simple, framework, version, allowed, role) {
   if (role === 'Kernel') {
     const nativeShell = shape.types.find(type => ['Verse.Mod', 'Verse.Def', 'Verse.ThingComp', 'Verse.GameComponent', 'Verse.Window'].includes(type.base));
     if (nativeShell) throw new Error('Discovery type leaked into Kernel: ' + nativeShell.name);
-    requireAttach(shape);
+    requireAttach(shape, contractName);
   }
   return { hash: sha256File(file), mvid: identity.mvid, refs: identity.references };
 }
@@ -84,7 +84,14 @@ function readSplitShape(file, simple, framework, version, allowed, role) {
 async function packDegraded(root, f) {
   const out = assertPlainPath(assertDistChildPath(root, path.resolve(root, f['output-root'] || 'dist/degraded-release-candidate')));
   if (statOrMissing(out)) throw new Error('Choose a fresh output root inside dist/. Existing deliveries are never replaced.');
-  const version = value(xml(path.join(root, 'Directory.Build.props')), 'PropertyGroup', 'UsVersion');
+  const props = xml(path.join(root, 'Directory.Build.props'));
+  const version = value(props, 'PropertyGroup', 'UsVersion');
+  const epoch = value(props, 'PropertyGroup', 'UsApiEpoch');
+  if (!/^0\.[1-9]\d?$/.test(epoch) || !version.startsWith(epoch + '.')) {
+    throw new Error('The split product must belong to the declared 0.x author epoch.');
+  }
+  const minor = epoch.slice(2);
+  const contractName = 'UniversalSqueaker.Contracts.V' + minor.padStart(2, '0');
   const release = version + '.0';
   if (!version || value(xml(path.join(root, 'About/About.xml')), 'modVersion') !== version) {
     throw new Error('About.xml version differs from the product version.');
@@ -142,14 +149,14 @@ async function packDegraded(root, f) {
       const source = path.join(root, 'dist/build', role.toLowerCase(), 'Release', suffix, simple + '.dll');
       const file = path.join(destination, fileName);
       copy(source, file);
-      const shape = readSplitShape(file, simple, framework, identityVersion, allowed, role);
+      const shape = readSplitShape(file, simple, framework, identityVersion, allowed, role, contractName);
       checked.push({ role, file, ...shape });
       return shape;
     };
     await build('UniversalSqueaker.Kernel', properties);
     const core = stagePayload('Core', 'UniversalSqueaker.Core', release, bcl, k);
-    const contracts = stagePayload('Contracts', 'UniversalSqueaker.Contracts.V06', '0.6.0.0', [...bcl, ...native], a, '01_UniversalSqueaker.Contracts.V06.dll');
-    const kernel = stagePayload('Kernel', 'UniversalSqueaker.Kernel', release, [...bcl, ...native, 'UniversalSqueaker.Contracts.V06', 'UniversalSqueaker.Core', '0Harmony'], k);
+    const contracts = stagePayload('Contracts', contractName, epoch + '.0.0', [...bcl, ...native], a, '01_' + contractName + '.dll');
+    const kernel = stagePayload('Kernel', 'UniversalSqueaker.Kernel', release, [...bcl, ...native, contractName, 'UniversalSqueaker.Core', '0Harmony'], k);
     const trust = [
       '-p:UsTrustedRelease=' + release, '-p:UsTrustedCore=' + core.hash, '-p:UsTrustedKernel=' + kernel.hash,
       '-p:UsTrustedCoreMvid=' + core.mvid, '-p:UsTrustedKernelMvid=' + kernel.mvid,
@@ -158,7 +165,7 @@ async function packDegraded(root, f) {
     await build('UniversalSqueaker.Bootstrap', [...properties, ...trust]);
     await build('UniversalSqueaker.Standalone', [...properties, ...trust, '-p:BuildProjectReferences=false']);
     stagePayload('Bootstrap', 'UniversalSqueaker.Bootstrap', '1.0.0.0', [...bcl, ...native], a, '00_UniversalSqueaker.Bootstrap.dll');
-    stagePayload('Standalone', 'UniversalSqueaker.Standalone', release, [...bcl, ...native, 'UniversalSqueaker.Bootstrap', 'UniversalSqueaker.Contracts.V06', '0Harmony'], a);
+    stagePayload('Standalone', 'UniversalSqueaker.Standalone', release, [...bcl, ...native, 'UniversalSqueaker.Bootstrap', contractName, '0Harmony'], a);
     for (const relative of content) copy(path.join(root, relative), path.join(target, relative.slice(4)));
     // The final package must contain the exact images whose PE shape and trusted digest were read.
     for (const item of checked) {
@@ -171,14 +178,14 @@ async function packDegraded(root, f) {
   <locatorProtocol>1</locatorProtocol>
   <rimWorldVersion>${rw}</rimWorldVersion>
   <targetFramework>${is17 ? 'net10.0' : 'net472'}</targetFramework>
-  <apiEpoch>0.6</apiEpoch>
+  <apiEpoch>${epoch}</apiEpoch>
   <kernelVersion>${release}</kernelVersion>
   <coreFile>UniversalSqueaker.Core.dll</coreFile>
   <kernelFile>UniversalSqueaker.Kernel.dll</kernelFile>
   <coreSha256>${core.hash}</coreSha256>
   <kernelSha256>${kernel.hash}</kernelSha256>
-  <acceptedMin>0.6.0</acceptedMin>
-  <acceptedMaxExclusive>0.7.0</acceptedMaxExclusive>
+  <acceptedMin>${epoch}.0</acceptedMin>
+  <acceptedMaxExclusive>0.${Number(minor) + 1}.0</acceptedMaxExclusive>
 </UsKernelManifest>
 `, { flag: 'wx' });
   }

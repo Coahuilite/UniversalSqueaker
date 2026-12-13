@@ -12,6 +12,7 @@
 
 | 要改变什么 | 从哪里改 | 哪些状态不应跟着变 |
 | --- | --- | --- |
+| 声音包给谁配音 | [声明](../../../Source/UniversalSqueaker/Core/Definitions/DefinitionCatalog.cs)读取 `subject` → [ResolvePackSubject](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) 查游戏最终定义 → [AddPack](../../../Source/UniversalSqueaker/Core/Definitions/AudioInputBuilder.cs) 接收准确域 → `RefreshWithAdmissions` 发布目录 | 查询只在装包时发生。选择包不重查定义；名字相同不共享冷却。已有组件保留，局部资源缺失不使整包失效。 |
 | 原生事实、主体、时钟或资源 | `Patches/`、`Game/`、`Runtime/` 采集并适配；[启动顺序](../../../Source/UniversalSqueaker/Game/GameBootstrap.cs)在定义、音频、准入及配置就绪后安装 `UsResponsePolicy.CreateOrdinary()` | 普通响应不依赖 Dev。不要在 patch 内另做选音、冷却或补播。 |
 | 声明、配置合并、决策或调制 | `Core/` 下的 `Definitions`、`Configuration`、`Responses`、`Audio`；[CORE-01 至 07](../../openspec/specs/core-contracts/spec.md) | Core 不读游戏时钟，不引用平台类型、替身或可变进程全局状态。原生对象和句柄留在适配层。 |
 | 哪个实例承担一次决定 | [SqueakerRuntime.SessionFor](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) 经 `FindSession` 在当前 Game 按 `thingIDNumber` 定位，再核对是不是同一个原生对象。适配器持有一个 [ResponseSession](../../../Source/UniversalSqueaker/Core/Responses/ResponseSession.cs) | 同域两只 Pawn 可共用配置与声音池，不能共用冷却或持续槽。同一只换 Race、Xenotype 或显示名，不另开会话。 |
@@ -21,7 +22,7 @@
 | 从真实动作进入 | 分流条件与调用 | 查不到响应时先看 |
 | --- | --- | --- |
 | 交互 · 玩家选择 | [Select 补丁](../../../Source/UniversalSqueaker/Patches/Patch_Selector_Select.cs)确认反馈对象和最终选中成员 → `Notify_Select` → `NotifyObservedByKey` → `TryObservedEvent` | 同一事实通道的操作 root 只消费一次；看单调秒截止。暂停时新 root 可以成立，不能改用同 tick 去重。 |
-| 模拟事件 · 作者通知 | [C# 一次声明](../../examples/0.6/DeclaredNotification.cs)或 [XML 声明](../../examples/0.6/DeclaredNotification.xml) → `SqueakerNotifications.TryProcess` → `TryProcessDeclaredNotification` | 对象重载认原注册对象，字符串重载查完整 ActionId → FactId。先看 `DefinitionCatalog.Candidates` 的显式消费者，再看会话。 |
+| 模拟事件 · 作者通知 | [C# 一次声明](../../examples/DeclaredNotification.cs)或 [XML 声明](../../examples/DeclaredNotification.xml) → `SqueakerNotifications.TryProcess` → `TryProcessDeclaredNotification` | 对象重载认原注册对象，字符串重载查完整 ActionId → FactId。先看 `DefinitionCatalog.Candidates` 的显式消费者，再看会话。 |
 | 模拟事件 · 原生事实 | [受伤等通知](../../../Source/UniversalSqueaker/Runtime/CompSqueaker.Notifications.cs)走 `TryObservedEvent`；[摄入结果](../../../Source/UniversalSqueaker/Game/UsIngestionObservation.cs)另走 `IngestionResult` | 结果只找显式消费 `EatPolicy.Result` 的合同。若没有，连会话都不创建，普通 Eat 仍等状态机会。 |
 | 到期状态 | [CompTick](../../../Source/UniversalSqueaker/Runtime/CompSqueaker.EntryPoints.cs) → `TryTick` → `Maintain` → 允许服务时进入 `Tick` | 维护不等于新机会。未到 `NextStateTick` 不做新的状态决定；模拟事件和状态共用同主体的 tick 尝试预算。 |
 

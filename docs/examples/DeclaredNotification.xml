@@ -7,7 +7,7 @@
   <UniversalSqueaker.UsVoicePackDef>
     <defName>US_ExampleFinishedVoice</defName>
     <declaration>
-      <family>Pawn</family><target>Human</target>
+      <subject>Human</subject>
       <entries><li><key>finished</key><action>example.worker/XmlFinished</action><sound>Click</sound></li></entries>
     </declaration>
   </UniversalSqueaker.UsVoicePackDef>

@@ -47,7 +47,7 @@ internal static partial class Program
         DefDatabase<UsActionDef>.AllDefsListForReading.Add(new UsActionDef { declaration = new ActionDeclaration {
             Key = after, Priority = 60, Condition = new Condition("ref", EatPolicy.Result) } });
         var pack = new UsVoicePackDef { defName = "US_DB_Minimal", modContentPack = new ModContentPack { PackageId = "fixture.db" } };
-        pack.declaration.Race = race.defName;
+        pack.declaration.Subject = race.defName;
         const string maintainedEat = "fixture.db/MaintainedEat";
         DeclareMaintainedChild(pack, maintainedEat, CoreActions.Eat);
         foreach (string key in new[] { "us.core/Eat", injured, after, precise })

@@ -57,4 +57,4 @@
 "Source/UniversalSqueaker/Settings/UniversalSqueakerSettings.Select.cs","Settings/GameSettings.Select.cs","New settings handle; sparse/current semantics retained"
 "Source/UniversalSqueaker/Settings/UniversalSqueakerSettings.cs","Settings/GameSettings.cs","New settings handle; sparse/current semantics retained"
 "Source/UniversalSqueaker/UI/UniversalSqueakerSettingsWindow.cs","UI/GameSettingsWindow.cs","Thin actual window shell"
-"docs/examples/0.6/LegacySupply.xml","docs/examples/0.6/ReferencedAudio.xml","One current UsVoicePackDef grammar"
+"docs/examples/0.6/LegacySupply.xml","docs/examples/ReferencedAudio.xml","One current UsVoicePackDef grammar"

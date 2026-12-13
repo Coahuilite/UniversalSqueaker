@@ -23,7 +23,7 @@ internal static partial class Program
         var p = new Pawn { ThingID = "DC_Selected", def = race, IsPlayerControlled = true, jobs = new Pawn_JobTracker() };
         p.Comp = new CompSqueaker { Pawn = p, Vocal = false };
         var pack = new UsVoicePackDef { defName = "US_DC_Select", modContentPack = new ModContentPack { PackageId = "fixture.dc" } };
-        pack.declaration.Race = race.defName;
+        pack.declaration.Subject = race.defName;
         pack.declaration.Entries.Add(new VoiceEntry { Key = "accepted", Action = "us.core/Select", Sound = "Ratkin1" });
         DefDatabase<UsVoicePackDef>.AllDefsListForReading.Add(pack);
         var author = new UsBehaviorSourceDef { defName = "US_DC_SelectAuthor", modContentPack = pack.modContentPack };

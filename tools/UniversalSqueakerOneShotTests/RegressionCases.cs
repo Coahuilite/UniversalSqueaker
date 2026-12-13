@@ -263,8 +263,8 @@ internal static partial class Program
         }
 
         ExpectInvalidXml(() => new ActionDeclaration().LoadDataFromXmlCustom(Node(header + "<key>example/B</key><condition><ref>a</ref></condition></declaration>")), "duplicate declaration field rejected");
-        ExpectInvalidXml(() => new VoicePackDeclaration().LoadDataFromXmlCustom(Node("<declaration><race>Ratkin</race><entries><unexpected/></entries></declaration>")), "unknown entries element rejected");
-        ExpectInvalidXml(() => new VoicePackDeclaration().LoadDataFromXmlCustom(Node("<declaration><race>Ratkin</race><unknown/></declaration>")), "unknown pack field rejected");
+        ExpectInvalidXml(() => new VoicePackDeclaration().LoadDataFromXmlCustom(Node("<declaration><subject>Ratkin</subject><entries><unexpected/></entries></declaration>")), "unknown entries element rejected");
+        ExpectInvalidXml(() => new VoicePackDeclaration().LoadDataFromXmlCustom(Node("<declaration><subject>Ratkin</subject><unknown/></declaration>")), "unknown pack field rejected");
         var catalog = new DefinitionCatalog(120, 120);
         var audioInputs = new AudioInputBuilder(catalog);
         var retained = new SampleFact("example/Retained");

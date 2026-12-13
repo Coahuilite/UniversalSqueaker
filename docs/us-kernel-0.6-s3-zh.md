@@ -8,7 +8,7 @@ Dev明确选择 `S3 CANDIDATE order: 17 actions W20 H40 actions120`，或调用 
 
 扩齐候选顺序为Death > Wounded > MentalBreak > Attack > Draft > Undraft > Equip > Crying > Giggling > Select > Sleep > Eat > Social > Joy > Move > Work > Call。此总顺序和 `AdoptUniqueDevCandidate` 的首次唯一采用只供明确注入验证，等待产品裁定；普通初始化不调用自动采用，不切日常机会/概率默认。
 
-作者继续通过既有UsProviderDef/UsActionDef/UsVoicePackDef进入同一AuthorCatalog。`docs/examples/0.6/BehaviorSource.xml`的普通声明、Eat组合与音源已经在生产源测试中实际加载、解析、决策并派发；Extensions.xml还实际创建第三方中性事实提供者。新17作者动作不需要另写旧Comp完整动作表；自动Comp仍保留旧15项默认，Baby两项在受控作者入口受真实DLC、玩家Baby开关和来源/玩家资格限制。
+作者继续通过既有UsProviderDef/UsActionDef/UsVoicePackDef进入同一AuthorCatalog。当时的 `docs/examples/0.6/BehaviorSource.xml`（0.6 示例见 `488e14b`）的普通声明、Eat组合与音源已经在生产源测试中实际加载、解析、决策并派发；Extensions.xml还实际创建第三方中性事实提供者。新17作者动作不需要另写旧Comp完整动作表；自动Comp仍保留旧15项默认，Baby两项在受控作者入口受真实DLC、玩家Baby开关和来源/玩家资格限制。
 
 ## 17项正向事实与原入口条件
 

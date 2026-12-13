@@ -25,7 +25,7 @@ internal static partial class Program
         var race = new ThingDef { defName = "DB_ResultRoutingRace", race = new object() };
         DefDatabase<ThingDef>.AllDefsListForReading.Add(race);
         var pack = new UsVoicePackDef { defName = "US_DB_OnlyEat", modContentPack = new ModContentPack { PackageId = "fixture.db.routing" } };
-        pack.declaration.Race = race.defName;
+        pack.declaration.Subject = race.defName;
         pack.declaration.Entries.Add(new VoiceEntry { Key = "Eat", Action = eat, Sound = "Ratkin1" });
         DefDatabase<UsVoicePackDef>.AllDefsListForReading.Add(pack);
         void Initialize()

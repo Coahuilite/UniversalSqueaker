@@ -13,7 +13,7 @@
   </UniversalSqueaker.UsActionDef>
   <UniversalSqueaker.UsVoicePackDef>
     <defName>US_ControlledExampleAudio</defName>
-    <declaration><race>Ratkin</race><entries>
+    <declaration><subject>Ratkin</subject><entries>
       <li><key>on-duty</key><action>example/OnDutyWork</action><sound>US_RatkinExp_Work</sound></li>
     </entries></declaration>
   </UniversalSqueaker.UsVoicePackDef>

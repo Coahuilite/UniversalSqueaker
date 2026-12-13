@@ -122,10 +122,10 @@ internal static partial class Program
         foreach (var identity in new[] { "Ratkin", "Kiiro", "armor", "bench" })
         {
             bool pawn = identity == "Ratkin" || identity == "Kiiro";
-            var declaration = new VoicePackDeclaration { Family = pawn ? "Pawn" : "NonPawn",
-                Namespace = pawn ? "" : identity, Target = pawn ? identity : "A" };
+            var domain = new BehaviorDomain(pawn ? "Pawn" : "NonPawn", pawn ? "" : identity, pawn ? identity : "A");
+            var declaration = new VoicePackDeclaration { Subject = domain.Target };
             declaration.Entries.Add(new VoiceEntry { Key = "entry", Action = action, Sound = "shared" });
-            Check(audioInputs.AddPack("domains", identity, declaration, _ => "audio/shared"), "DA declared exact audio domain " + identity);
+            Check(audioInputs.AddPack("domains", identity, declaration, domain, _ => "audio/shared"), "DA declared exact audio domain " + identity);
         }
         foreach (var identity in new[] { "Ratkin", "Kiiro", "armor", "bench" })
         {

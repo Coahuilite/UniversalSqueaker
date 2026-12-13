@@ -19,7 +19,7 @@ internal static partial class Program
         audio.LoadDataFromXmlCustom(minimal.SelectSingleNode("//declaration")!);
         Check(audio.Entries.Count == 1 && audio.Entries[0].Action == "us.core/Eat" && audio.Entries[0].Volume == null,
             "DB minimum XML has only target/identity/audio mapping, no behavior prerequisites");
-        Check(audioInputs.AddPack("example", "US_ExampleEatMinimal", audio, sound => sound == "Click" ? "core/Click" : null),
+        Check(audioInputs.AddPack("example", "US_ExampleEatMinimal", audio, new("Pawn", "", "Ratkin"), sound => sound == "Click" ? "core/Click" : null),
             "DB real minimal public XML parser/catalog accepts Core resource reference");
         var extensions = new XmlDocument(); extensions.Load(Path.Combine(AppContext.BaseDirectory, "examples", "EatExtensions.xml"));
         foreach (XmlNode node in extensions.SelectNodes("//UniversalSqueaker.UsActionDef/declaration")!)
@@ -28,7 +28,7 @@ internal static partial class Program
             Check(catalog.AddAction(action), "DB public extension XML loads full fixed contract " + action.Key);
         }
         audio = new VoicePackDeclaration(); audio.LoadDataFromXmlCustom(extensions.SelectSingleNode("//UniversalSqueaker.UsVoicePackDef/declaration")!);
-        Check(audioInputs.AddPack("example", "US_ExampleEatExtensions", audio, _ => "core/Click"), "DB both extensions reuse exact AudioId without parent mapping");
+        Check(audioInputs.AddPack("example", "US_ExampleEatExtensions", audio, new("Pawn", "", "Ratkin"), _ => "core/Click"), "DB both extensions reuse exact AudioId without parent mapping");
         var source = new BehaviorSourceDeclaration(); source.LoadDataFromXmlCustom(extensions.SelectSingleNode("//UniversalSqueaker.UsBehaviorSourceDef/declaration")!);
         source.Source.Id = "example/US_ExampleEatBehavior";
         var sources = new BehaviorSourceDirectory(new[] { source.Source });

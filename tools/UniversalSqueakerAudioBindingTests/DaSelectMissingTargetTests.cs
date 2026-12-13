@@ -74,7 +74,7 @@ internal static partial class Program
         DefDatabase<UsActionDef>.AllDefsListForReading.Add(new UsActionDef { declaration = new ActionDeclaration {
             Key = root, Priority = 50, Condition = new Condition("ref", UsSelectObservation.FactKey) } });
         var pack = new UsVoicePackDef { defName = "ReadinessPack", modContentPack = owner };
-        pack.declaration.Race = pawn.def.defName;
+        pack.declaration.Subject = pawn.def.defName;
         foreach (string action in new[] { "us.core/Select", child, root, "us.core/Work" })
             pack.declaration.Entries.Add(new VoiceEntry { Key = action, Action = action, Sound = sound.defName });
         DefDatabase<UsVoicePackDef>.AllDefsListForReading.Add(pack);

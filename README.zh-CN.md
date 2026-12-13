@@ -1,6 +1,6 @@
 # Universal Squeaker
 
-> **当前开发线（0.6.x）：** 采用FL0.9，分别构建RW1.6/net472与RW1.7/net10，见[现行构建入口](docs/build-and-debug.md)。下文已发布0.8配对与历史1.6证据保原范围；1.7真实游戏验收待完成。
+> **0.7 开发版**：声音包改用 `<subject>Human</subject>`。请先[迁移旧声明](docs/voice-packs-zh.md#从-06-换过来)。C# 作者需改用对应的 **Contracts.V07**。
 
 [English](./README.md) | **中文**
 
@@ -12,31 +12,26 @@ Universal Squeaker（US）让 RimWorld 的角色按**准确的种族与异种**�
 
 | 项目 | 状态 |
 | --- | --- |
-| 版本 | 0.6.0 |
-| 发布 | v0.6.0-rc1 准备中，尚未发布 |
-| RimWorld 1.6 | 主要目标 |
-| RimWorld 1.7 | 独立 net10 开发目标，须使用匹配的 FerriteLib；声音和界面原生验收待完成 |
-| 前置 | Harmony、FerriteLib 0.9.x |
+| 版本 | 0.7.0，尚未发布 |
+| 目标 | RimWorld 1.6（net472）与 1.7（net10.0）分别构建 |
+| 拆分包 | 需要 Harmony。声音内核与基础设置窗不依赖 FerriteLib。 |
 
-发布范围与升级注意见[发布说明](docs/releases/v0.6.0-rc1.md)；已知偏差与证据范围见[开放问题](docs/development/specification/open-issues.md)。
+参阅[本版变更](docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md)和[开放问题](docs/development/specification/open-issues.md)。两个目标分别进行游戏内验收。
 
 ## 给玩家
 
 ### 安装与更新
 
-此开发线需要 **FerriteLib 0.9.x**；该版本尚无面向玩家的公开正式下载包。仅在已取得匹配的开发载体时，按下列顺序验证开发包。已发布的 0.8 包不能替代 0.9 前置。
-
-1. 安装 **[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)**（`brrainz.harmony`）和
-   **FerriteLib**（`coahuilite.ferritelib`，0.9.x），并排在 US 之前。两者都单独安装，不在 US 压缩包内。
-2. 安装至少一个语音包模组。US 本身不发声。
+1. 选用匹配游戏版本的拆分包，将 **[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)**（`brrainz.harmony`）排在 US 之前。
+2. 安装适配 0.7 的语音包。US 本身不带录音。
 3. 更新时完全退出游戏，把旧的 US 目录整个移出 Mods，再放入新的完整目录。不要只覆盖 DLL。
    **保持原来的目录名**即可沿用原有设置；无需清理 Config 或存档。
 
 ### 打开设置
 
-三个入口打开同一个窗口：启动主菜单、原版“选项”的类别栏中的 **US 语音**、原版“模组设置”。两个新增入口可分别隐藏。
+从启动主菜单、原版“选项”里的 **US 语音** 或“模组设置”打开基础设置窗。选中种族或异种，勾选声音包，调整音量。
 
-设置窗口可以：
+另行构建的**完整界面**需要匹配的 FerriteLib 0.9.x，提供以下功能：
 
 - 为每个种族或异种选择启用哪些语音包。默认列出类人种族与合法异种，动物需主动加入；可按类别、关键词和 Def 来源筛选。
 - 按动作调整：选中、征召、攻击、进食等十五个官方动作，各有作用范围与参数。
@@ -44,7 +39,7 @@ Universal Squeaker（US）让 RimWorld 的角色按**准确的种族与异种**�
 - 切换外观：原版深色、Royalty、黑金。
 - 查看依赖状态并录制诊断反馈。
 
-### 反馈声音问题
+### 从完整界面反馈声音问题
 
 在地图中打开 **设置与工具 → 诊断与依赖 → 打开回应诊断**，正常关闭设置窗，在诊断条上点 **展开**，选中或锁定角色，
 然后 **开始新记录 → 正常复现 → 停止记录 → 复制反馈**，把复制内容连同问题描述一起贴出。
@@ -79,7 +74,7 @@ Universal Squeaker（US）让 RimWorld 的角色按**准确的种族与异种**�
 | 回应 owner | 每个角色一个 `ResponseSession`，串行完成决定、冷却与结算，避免同一角色重复发声 |
 | 最终回退 | 某个域没有可用语音包时的兜底映射 |
 
-**设置界面**用 FerriteLib.UiKit 搭建：`UI/Layout.Schema2.xml` 定义页面结构 → `UsKernelSettingsHost` 注册控件并建立绑定 →
+**完整设置界面**用 FerriteLib.UiKit 搭建：`UI/Layout.Schema2.xml` 定义页面结构 → `UsKernelSettingsHost` 注册控件并建立绑定 →
 `IUsKernelSettingsSource` 是界面与业务之间唯一的边界。界面只发请求，是否保存、何时生效由业务决定。
 
 ### 源码地图（`Source/UniversalSqueaker/`）
@@ -98,17 +93,17 @@ Universal Squeaker（US）让 RimWorld 的角色按**准确的种族与异种**�
 
 ## 给语音包作者
 
-- [作者指南](docs/us-kernel-0.6-authoring-zh.md)与[可加载示例](docs/examples/0.6/)
+- [作者指南](docs/voice-packs-zh.md)与[可加载示例](docs/examples/)
 - 规格中的[音频选择](docs/openspec/specs/audio-selection/spec.md)与[十五个官方动作](docs/openspec/specs/official-actions/spec.md)
 - 从旧版本迁移：[0.6 升级说明](docs/upgrade-0.6-zh.md)
 
 ## 给贡献者
 
-按[构建与调试](docs/build-and-debug.md)分别使用固定的 **RW1.6/net472** 或 **RW1.7/net10** 引用及配套 FerriteLib 0.9.x 载体。1.7 必须显式选择目标，不能只替换 1.6 的载体 DLL。
+先[选受影响的检查](docs/build-and-debug.md#select-the-checks-affected-by-a-local-change)，或直接[构建拆分包](docs/build-and-debug.md)。带 FL 的全量验证检查的是单体工程，不能代替拆分版检查。打包使用 Node.js 20+ 和 PowerShell 7。
 
 | 文档 | 用途 |
 | --- | --- |
-| [docs/specification.md](docs/specification.md) | 现行规格入口，行为保证的唯一权威 |
+| [docs/specification.md](docs/specification.md) | 已采用的 0.6 规格；本版另见 [0.7 变更](docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md) |
 | [docs/openspec/specs/](docs/openspec/specs/) | 按能力拆分的规格正文 |
 | [docs/development/specification/open-issues.md](docs/development/specification/open-issues.md) | 实现偏差与证据状态 |
 | [docs/build-and-debug.md](docs/build-and-debug.md) | 构建、门禁与诊断 |
@@ -121,5 +116,5 @@ Universal Squeaker（US）让 RimWorld 的角色按**准确的种族与异种**�
 
 - packageId：`coahuilite.universalsqueaker`
 - 命名空间 / Def 前缀 / 诊断前缀：`UniversalSqueaker` / `US_` / `usdiag`
-- FerriteLib API 区间在启动时检查：`[0.9.0, 0.10.0)`；US 不随包携带 FerriteLib 或 `0Harmony.dll`
+- 单体工程检查 FerriteLib API 区间 `[0.9.0, 0.10.0)`；US 不随包携带 FerriteLib 或 `0Harmony.dll`
 - 许可：[MPL-2.0](LICENSE)

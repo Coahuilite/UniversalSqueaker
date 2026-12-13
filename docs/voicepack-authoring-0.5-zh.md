@@ -1,6 +1,6 @@
 # 0.5.x VoicePack 作者指南
 
-当前0.6新作者使用[现行作者指南](us-kernel-0.6-authoring-zh.md)与[规格入口](specification.md)。以下仅保留0.5格式，不是0.6 reader或旧Eat布尔政策的兼容承诺。
+开发版作者见[声音包指南](voice-packs-zh.md)，0.6 见[规格入口](specification.md)。以下仅保留0.5格式，不是0.6 reader或旧Eat布尔政策的兼容承诺。
 
 适用：对应旧下载的0.5.x作者格式。原S2阶段读取行为及资源来源记录见[S2历史](us-kernel-0.6-s2-zh.md)，不代表当前首次公开基线。旧包示例与本文其余内容保持历史身份。
 

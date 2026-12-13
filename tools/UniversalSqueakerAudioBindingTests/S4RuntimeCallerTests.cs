@@ -45,7 +45,7 @@ internal static partial class Program
         var declared = new NotificationContract("fixture.runtime/Finished", 120);
         SqueakerNotifications.Declare(declared);
         var pack = new UsVoicePackDef { defName = "RuntimePack", modContentPack = new ModContentPack { PackageId = "fixture.author" } };
-        pack.declaration.Race = pawn.def.defName;
+        pack.declaration.Subject = pawn.def.defName;
         foreach (string key in BuiltInPawnContracts.CandidateOrder)
             pack.declaration.Entries.Add(new VoiceEntry { Key = key, Action = key, Sound = "Ratkin1", Volume = 2, Pitch = 2 });
         pack.declaration.Entries.Add(new VoiceEntry { Key = "notification", Action = declared.ActionId, Sound = "Ratkin1" });

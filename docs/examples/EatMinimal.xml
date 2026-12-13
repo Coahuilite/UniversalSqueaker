@@ -4,7 +4,7 @@
   <UniversalSqueaker.UsVoicePackDef>
     <defName>US_ExampleEatMinimal</defName>
     <declaration>
-      <race>Ratkin</race>
+      <subject>Ratkin</subject>
       <entries>
         <li><key>eat</key><action>us.core/Eat</action><sound>Click</sound></li>
       </entries>

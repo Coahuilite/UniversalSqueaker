@@ -54,7 +54,7 @@ internal static partial class Program
         {
             DefDatabase<ThingDef>.AllDefsListForReading.Add(target);
             var pack = new UsVoicePackDef { defName = "US_DC_" + target.defName, modContentPack = new ModContentPack { PackageId = "fixture.dc" } };
-            pack.declaration.Race = target.defName;
+            pack.declaration.Subject = target.defName;
             foreach (string action in BuiltInPawnContracts.CandidateOrder)
                 pack.declaration.Entries.Add(new VoiceEntry { Key = action, Action = action, Sound = "Ratkin1" });
             DefDatabase<UsVoicePackDef>.AllDefsListForReading.Add(pack);

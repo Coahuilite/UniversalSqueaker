@@ -1,11 +1,11 @@
 # Universal Squeaker 文档
 
-US 0.6.x 的行为权威从[现行规格](specification.md)进入。当前开发线使用 FerriteLib 0.9.x（API `[0.9.0, 0.10.0)`），分别构建 RW1.6/net472 与 RW1.7/net10；1.7 原生验收待完成，FL 0.9.x 尚无面向玩家的公开正式下载包。普通Release自动装配和普通默认已采用；十五包逐项人审、原生Config／画面／听感保实际证据缺口。已知代码偏差不被文档整理视作修复。
+**0.7 拆分开发版**：[声音包迁移](voice-packs-zh.md#从-06-换过来) · [开发变更](openspec/changes/us06-unified-subject-and-embedded/proposal.md) · [构建与验证](build-and-debug.md)。0.6 单体的[已采用规格](specification.md)和旧版运行记录仍按原版本阅读。
 
 | 你的任务 | 入口 |
 | --- | --- |
-| 给一个种族配音 | [给人类角色加一声选中回应](us-kernel-0.6-authoring-zh.md#给人类角色加一声选中回应) · [查看所有官方动作的写法](examples/0.6/OfficialFifteen.xml) |
-| 现有动作不够用 | [为动作增加条件](us-kernel-0.6-authoring-zh.md#在已有动作上做变化) · [让工作者在完工时回应](us-kernel-0.6-authoring-zh.md#让工作者在完工时回应) · [完整示例](examples/0.6/) |
+| 给角色配音 | [给人类角色加一声选中回应](voice-packs-zh.md#给人类角色加一声选中回应) · [查看所有官方动作的写法](examples/OfficialFifteen.xml) |
+| 现有动作不够用 | [为动作增加条件](voice-packs-zh.md#在已有动作上做变化) · [让工作者在完工时回应](voice-packs-zh.md#让工作者在完工时回应) · [完整示例](examples/) |
 | 找当前能力、连接、adapter及产品默认 | [现行规格与组合图](specification.md) |
 | 了解 US 下一步：同种族的两只 Pawn 怎么分别响应？两个模组都带 US，谁来启动？ | [服务对象](openspec/changes/us06-unified-subject-and-embedded/design.md) · [多份 US 的选举](openspec/changes/us06-unified-subject-and-embedded/election.md) · [代码做到哪了](development/specification/kernel-evolution.md) |
 | 排查通知已处理却无声、选包后未采用或持续音提前结束 | [Kernel 与 Core：从入口查到结算和释放](development/specification/implementation.md#kernel-与-core) · [选择现有检查](build-and-debug.md#select-the-checks-affected-by-a-local-change) |

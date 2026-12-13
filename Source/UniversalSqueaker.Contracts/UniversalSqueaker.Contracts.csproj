@@ -4,11 +4,9 @@
   </PropertyGroup>
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
   <PropertyGroup>
-    <AssemblyName>UniversalSqueaker.Contracts.V06</AssemblyName>
+    <AssemblyName>$(UsContractsAssembly)</AssemblyName>
     <RootNamespace>UniversalSqueaker</RootNamespace>
-    <Version>0.6.0</Version>
-    <AssemblyVersion>0.6.0.0</AssemblyVersion>
-    <FileVersion>0.6.0.0</FileVersion>
+    <Version>$(UsApiEpoch).0</Version>
     <DefineConstants>$(DefineConstants);US_DISCOVERY_CONTRACT</DefineConstants>
     <OutputPath>../../dist/build/contracts/$(Configuration)/$(UsRimWorldTarget)/</OutputPath>
   </PropertyGroup>

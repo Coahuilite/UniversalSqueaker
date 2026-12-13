@@ -575,7 +575,7 @@ internal static class NarrowXenoGeometryTests
 
         // ONE valid production pack naming x_long (real validator + catalog refresh).
         DefDatabase<UsVoicePackDef>.Clear();
-        var pack = new UsVoicePackDef { declaration = new UniversalSqueaker.Authoring.VoicePackDeclaration { Race="Human", Child="x_long" } };
+        var pack = new UsVoicePackDef { declaration = new UniversalSqueaker.Authoring.VoicePackDeclaration { Subject="Human", Child="x_long" } };
         pack.defName = "US_longpack";
         pack.label = "Long Pack";
         var packer = new ModContentPack("coahuilite.longpack", "Long Pack Maker");
@@ -589,7 +589,7 @@ internal static class NarrowXenoGeometryTests
         ModsConfig.BiotechActive = true;
         var settings = new GameSettings();
         var builder=new UniversalSqueaker.Authoring.AudioInputBuilder(new UniversalSqueaker.Authoring.DefinitionCatalog(120,120,true));
-        builder.AddPack(packer.PackageId,pack.defName,pack.declaration,key=>packer.PackageId+"/"+key,packer.PackageId+":"+pack.defName);
+        builder.AddPack(packer.PackageId,pack.defName,pack.declaration,new("Pawn", "", "Human", "x_long"),key=>packer.PackageId+"/"+key,packer.PackageId+":"+pack.defName);
         Program.Check(builder.Entries.Length==1,"current canonical audio normalization retains the exact fixture pack/domain");
         typeof(GameSettings).Assembly.GetType("UniversalSqueaker.VoicePackDirectory",true)!
             .GetMethod("Refresh",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static)!.Invoke(null,new object[]{builder.Entries});

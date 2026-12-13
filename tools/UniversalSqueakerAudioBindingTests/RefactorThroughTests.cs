@@ -25,7 +25,7 @@ internal static partial class Program
         var race = new ThingDef { defName = "RefactorRace", race = new object() };
         DefDatabase<ThingDef>.AllDefsListForReading.Add(race);
         var pack = new UsVoicePackDef { defName = "US_Through", modContentPack = new ModContentPack { PackageId = "fixture.through" } };
-        pack.declaration.Race = race.defName;
+        pack.declaration.Subject = race.defName;
         foreach (var key in new[] { CoreActions.Select, CoreActions.Eat, CoreActions.Attack, custom.ActionId, restricted.ActionId, refusedOutput.ActionId })
             pack.declaration.Entries.Add(new VoiceEntry { Key = key, Action = key, Sound = "Ratkin1" });
         const string sustained = "external.worker/Moving";

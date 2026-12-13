@@ -342,7 +342,7 @@ internal static partial class Program
         ordinary.Load(System.IO.Path.Combine(AppContext.BaseDirectory, "examples", "AudioOnly.xml"));
         var pack = new VoicePackDeclaration();
         pack.LoadDataFromXmlCustom(ordinary.SelectSingleNode("Defs/UniversalSqueaker.UsVoicePackDef/declaration")!);
-        Check(audioInputs.AddPack("example.audio", "US_Ratkin_WorkSlice", pack, s => "example.audio/" + s), "real ordinary XML field loaded and assembled");
+        Check(audioInputs.AddPack("example.audio", "US_Ratkin_WorkSlice", pack, new("Pawn", "", "Ratkin"), s => "example.audio/" + s), "real ordinary XML field loaded and assembled");
         var extensions = new XmlDocument();
         extensions.Load(System.IO.Path.Combine(AppContext.BaseDirectory, "examples", "Extensions.xml"));
         string providerType = extensions.SelectSingleNode("Defs/UniversalSqueaker.UsProviderDef/providerClass")!.InnerText;
@@ -353,7 +353,7 @@ internal static partial class Program
         Check(catalog.AddAction(action), "real XML combination assembled");
         var audio = new VoicePackDeclaration();
         audio.LoadDataFromXmlCustom(extensions.SelectSingleNode("Defs/UniversalSqueaker.UsVoicePackDef/declaration")!);
-        Check(audioInputs.AddPack("example.ext", "US_ControlledExampleAudio", audio, s => "example.audio/" + s), "extension audio references assembled action");
+        Check(audioInputs.AddPack("example.ext", "US_ControlledExampleAudio", audio, new("Pawn", "", "Ratkin"), s => "example.audio/" + s), "extension audio references assembled action");
         var input = Input();
         input.Actions = catalog.Actions;
         input.AudioCatalog = new AudioCatalog(audioInputs.Entries);
@@ -371,7 +371,7 @@ internal static partial class Program
         var selectAudio = new VoicePackDeclaration();
         selectAudio.LoadDataFromXmlCustom(identity.SelectSingleNode("Defs/UniversalSqueaker.UsVoicePackDef/declaration")!);
         var selectInputs = new AudioInputBuilder(selectCatalog);
-        Check(selectInputs.AddPack("example.audio", "US_ExampleIdentitySelectAudio", selectAudio, s => "example.audio/" + s)
+        Check(selectInputs.AddPack("example.audio", "US_ExampleIdentitySelectAudio", selectAudio, new("Pawn", "", "Ratkin"), s => "example.audio/" + s)
             && selectInputs.Entries.Length == 2 && selectInputs.Entries.Select(x => x.AudioId).Distinct().Count() == 1
             && selectInputs.Entries.Select(x => x.Action).Distinct().Count() == 2,
             "DA public XML directly reuses one resource in two independently identified entries");
@@ -414,10 +414,10 @@ internal static partial class Program
         var catalog = new DefinitionCatalog(120, 120);
         var audioInputs = new AudioInputBuilder(catalog);
         var pack = new VoicePackDeclaration();
-        pack.LoadDataFromXmlCustom(Node("<declaration><race>Ratkin</race><entries><li><key>w</key><action>us.core/Work</action><sound>US_Work</sound><volume>0</volume></li><li><key>off</key><action>us.core/Work</action><sound>US_Off</sound><enabled>false</enabled></li></entries></declaration>"));
+        pack.LoadDataFromXmlCustom(Node("<declaration><subject>Ratkin</subject><entries><li><key>w</key><action>us.core/Work</action><sound>US_Work</sound><volume>0</volume></li><li><key>off</key><action>us.core/Work</action><sound>US_Off</sound><enabled>false</enabled></li></entries></declaration>"));
         Check(pack.FormatVersion == 1 && pack.Entries[0].Volume == 0 && pack.Entries[1].Enabled == false, "U3 omission/presence zero false");
-        Check(audioInputs.AddPack("example.pack", "US_Pack", pack, x => "example.pack/" + x) && audioInputs.Entries.Length == 1 && audioInputs.Entries[0].Volume == 0, "ordinary audio-only assembled");
-        Check(!audioInputs.AddPack("example.pack", "US_Pack", pack, x => x), "duplicate exact pack rejected");
+        Check(audioInputs.AddPack("example.pack", "US_Pack", pack, new("Pawn", "", "Ratkin"), x => "example.pack/" + x) && audioInputs.Entries.Length == 1 && audioInputs.Entries[0].Volume == 0, "ordinary audio-only assembled");
+        Check(!audioInputs.AddPack("example.pack", "US_Pack", pack, new("Pawn", "", "Ratkin"), x => x), "duplicate exact pack rejected");
         var action = new ActionDeclaration();
         action.LoadDataFromXmlCustom(Node("<declaration><formatVersion>1</formatVersion><key>example/OnDutyWork</key><priority>40</priority><baseAction>us.core/Work</baseAction><condition><all><ref>us.core/WorkState</ref><ref>example/OnDuty</ref></all></condition></declaration>"));
         Check(!catalog.AddAction(action), "missing required capability not removed");
@@ -428,8 +428,8 @@ internal static partial class Program
         var snapshot = catalog.Capture("p1", new Dictionary<string, Truth> { { "us.core/WorkState", Truth.True } });
         Check(catalog.Actions.Single(x => x.Key == "example/OnDutyWork").Condition.Evaluate(snapshot) == Truth.True, "real composed condition callable");
         var customPack = new VoicePackDeclaration();
-        customPack.LoadDataFromXmlCustom(Node("<declaration><race>Ratkin</race><entries><li><key>a</key><action>example/OnDutyWork</action><sound>US_Work</sound></li></entries></declaration>"));
-        Check(audioInputs.AddPack("example.pack", "US_Custom", customPack, x => "example.pack/" + x), "custom action audio loaded");
+        customPack.LoadDataFromXmlCustom(Node("<declaration><subject>Ratkin</subject><entries><li><key>a</key><action>example/OnDutyWork</action><sound>US_Work</sound></li></entries></declaration>"));
+        Check(audioInputs.AddPack("example.pack", "US_Custom", customPack, new("Pawn", "", "Ratkin"), x => "example.pack/" + x), "custom action audio loaded");
         var input = Input();
         input.Facts = snapshot;
         input.Actions = catalog.Actions;
@@ -440,7 +440,7 @@ internal static partial class Program
         bool rejected = false;
         try
         {
-            new VoicePackDeclaration().LoadDataFromXmlCustom(Node("<declaration><formatVersion>2</formatVersion><race>Ratkin</race></declaration>"));
+            new VoicePackDeclaration().LoadDataFromXmlCustom(Node("<declaration><formatVersion>2</formatVersion><subject>Ratkin</subject></declaration>"));
         }
         catch (ArgumentException)
         {
