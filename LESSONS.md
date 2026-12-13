@@ -3,8 +3,10 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US project manager, split candidate only.
-- **Reviewed at:** 2026-12-13T21:43:11+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `68c59f4` on RW1.7.5028 rev893. The [Pawn baseline](docs/development/specification/kernel-evolution.md#07-的声音包) remains at `6734440`. Reviewed both split builds, packaged V07 callers, the [settings and object run](docs/development/specification/kernel-evolution.md#首屏分配和真实选中) on `06a3d08`, and the subsequent styles with the provider's effective validator. SettingsMigration ran with Scribe doubles. The revised appearance, native fallback, save-failure recovery and final game mix remain open.
+- **Reviewed at:** 2026-12-14T00:20:55+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `b33b102` on RW1.7.5028 rev893. Reviewed the [provider-free window](docs/development/specification/kernel-evolution.md#不装-icespar-的原版窗口), shared presentation code, settings writer and readback, staged V07 callers and SDK validation. The two-pack Watch used `9e3f100`; the empty catalog and hidden shortcuts used `b33b102`. The [Icespar run](docs/development/specification/kernel-evolution.md#首屏分配和真实选中) remains at `06a3d08`, the [Pawn baseline](docs/development/specification/kernel-evolution.md#07-的声音包) at `6734440`. See [open UI and recovery checks](TODO.md#now-native-objects-and-pack-assignment). Muted runs do not establish the final mix.
+
+**A recorded subject is not the sound source.** A Pawn event may carry a xenotype even when only a race pack supplies the action. The initial shortcut searched just the child name, excluding that pack. Search by the root definition to show both levels, keep the child visible on the event, and require a separate row choice. This follows the [recorded domain](Source/UniversalSqueaker.Kernel/NativeDiagnostics.cs) and the [list matcher](Source/UniversalSqueaker.UI/Assignments.cs); the Steel and Settlement clicks did not exercise a child domain. **Seen:** 2026-12-14.
 
 **A valid style selector may have no matching rule.** The default Icespar theme styled Accent buttons but not Positive buttons, muted details or input outlines. The SDK reported a valid page and the controls worked, yet the player saw very little difference between labels and actions. Inspect both assignment states in the actual theme. Use [named styles](1.7/Defs/US_SettingsStyles.xml) on US controls rather than changing the provider's defaults. **Seen:** 2026-12-13.
 
