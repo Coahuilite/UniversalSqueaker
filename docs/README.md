@@ -4,10 +4,11 @@ US 0.6.x 的行为权威从[现行规格](specification.md)进入。当前开发
 
 | 你的任务 | 入口 |
 | --- | --- |
+| 给一个种族配音 | [给人类角色加一声选中回应](us-kernel-0.6-authoring-zh.md#给人类角色加一声选中回应) · [查看所有官方动作的写法](examples/0.6/OfficialFifteen.xml) |
+| 现有动作不够用 | [为动作增加条件](us-kernel-0.6-authoring-zh.md#在已有动作上做变化) · [让工作者在完工时回应](us-kernel-0.6-authoring-zh.md#让工作者在完工时回应) · [完整示例](examples/0.6/) |
 | 找当前能力、连接、adapter及产品默认 | [现行规格与组合图](specification.md) |
 | 了解 US 下一步：同种族的两只 Pawn 怎么分别响应？两个模组都带 US，谁来启动？ | [服务对象](openspec/changes/us06-unified-subject-and-embedded/design.md) · [多份 US 的选举](openspec/changes/us06-unified-subject-and-embedded/election.md) · [代码做到哪了](development/specification/kernel-evolution.md) |
 | 排查通知已处理却无声、选包后未采用或持续音提前结束 | [Kernel 与 Core：从入口查到结算和释放](development/specification/implementation.md#kernel-与-core) · [选择现有检查](build-and-debug.md#select-the-checks-affected-by-a-local-change) |
-| 制作声音包、独立动作或一次通知 | [0.6作者指南](us-kernel-0.6-authoring-zh.md)、[完整示例](examples/0.6/) |
 | 升级旧计时字段／恢复选定来源域 | [升级说明](upgrade-0.6-zh.md) |
 | 查源码入口、来源／反例、SR差异与开放项 | [开发映射](development/specification/implementation.md)、[事实](development/specification/facts.md)、[SR](development/specification/sr-comparison.md)、[实现偏差](development/specification/open-issues.md) |
 | 核旧条款去向／验收层 | [来源覆盖](development/specification/coverage.md)、[稳定ID与证据](development/specification/evidence.md) |

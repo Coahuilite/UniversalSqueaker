@@ -1,14 +1,16 @@
 # 作者回调：保留实例，域只回答配置归属
 
-从 `bbce3ad` 迁移到本纪元时，下面三个已经交付的 C# 入口保留其命名空间、成员和参数含义。此处裁定源级签名，不签发 `Contracts.V06` 二进制；现有独立版和无头调用在切换前仍使用原入口，无须新句柄或 FL。
+如果你只想给已有动作配音，直接看[声音包示例](../../../us-kernel-0.6-authoring-zh.md)。这里讨论的是提供事实、编写调制规则或调用设置接口的 C# 模组。
 
-| 路由 | 本纪元约定 |
+从 `bbce3ad` 的单体迁移到拆分版，下面三个 C# 入口保留命名空间、成员和参数含义。旧调用在切换前继续使用原入口，不增加宿主注册步骤。纯 Core 调用不依赖 FL；现行独立版运行时仍需要配套 FL。拆分版的 `Contracts.V06` 二进制尚未冻结。
+
+| 作者接口 | 保留的调用方式 |
 |---|---|
 | `UniversalSqueaker.Authoring.IUsDefinitionProvider` | `void Collect(ProviderBatch batch)`。类型名是 `ProviderBatch`。批次公开 `Facts`、`Responses`、`AddFactSource(IUsFactSource)`、`AddResponse(IUsResponseRule)`。收集或验证失败不发布半个提供器。 |
 | `UniversalSqueaker.Authoring.IUsFactSource` | `string Key { get; }`、`UniversalSqueaker.Responses.Truth Capture(string subject)`。参数是本次采样的**实例**；原生 Pawn 继续给出 `Pawn/<thingIDNumber>`（不受系统区域设置影响）。 |
 | `UniversalSqueaker.Responses.IUsResponseRule` | `string Key { get; }`、`ResponseStage Stage { get; }`、`ResponseContribution Evaluate(ResponseContext context)`。同一次调制向规则传同一上下文；`context.Subject` 仍是实例键，不是宿主、种族或配置行键。 |
 
-两个属于同一 Host/Target/SubTarget 的 Pawn 可以共用设置和声音候选，但其 `Capture` 与 `Evaluate` 必须仍能区分个体。新增的宿主句柄用于真正的注册／释放；它不反向成为旧通知门面、XML 作者或既有纯 Core 调用的前置条件。
+两只同种族、同异种的 Pawn 可以共用设置和声音候选，但 `Capture` 与 `Evaluate` 必须能分清是哪一只。宿主注册和释放所用的句柄只涉及接入方，旧通知、声音包 XML 和既有纯 Core 调用不需要申请句柄。
 
 向仍接收 `AudioDomain` 的调用方传值时，用 `subject.TryToAudioDomain(out var audio)`；返回 false 就跳过该音频路径。HostProfile、未初始化的域和没有旧式表示的 Thing／WorldObject 都不是音频池键。Pawn 以 race、可选 xenotype 路由；要展示来源，从目录分别读取 race Def 和 xenotype Def 的包元数据，不把任一包 ID 拼进回退链。
 

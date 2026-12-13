@@ -1,10 +1,8 @@
-# 为0.6制作声音包与扩展
+# 为 US 0.6 制作声音包
 
-当前响应时钟／必需机会事实、混合消费者及旧字段拒绝以[显式机会合同](openspec/specs/response-opportunities/spec.md)为准；普通交互仅真实秒，模拟仅游戏tick，不保legacy或附加tick门。发布前破坏性更新持续至用户明确确认面向玩家公开发布（US06-PREPUBLICATION-COMPAT-20261019 r4），不由GitHub可见／push／tag终止。
+## 给人类角色加一声选中回应
 
-先准备普通 SoundDef，再把完整动作ID映射到该声音。声音引用只写真实 defName；US 在定义就绪后绑定最终资源对象与实际提供者，不要求作者填写或伪造 AudioId owner。
-
-RimWorld 1.6 与 1.7 共用声音包声明、来源、准入和模式语义，不需要版本专用 XML 字段。US 的[两个目标](build-and-debug.md)各用自己的程序集和匹配的 FL 0.9.x 载体；实际声音按目标、准确域和合法机会分别确认。
+假设你的模组已经有一条名叫 `MyHello` 的 `SoundDef`。想让玩家选中人类角色时有机会听到它，在模组的 `Defs` 目录里放一份 XML：
 
 ```xml
 <Defs>
@@ -13,52 +11,75 @@ RimWorld 1.6 与 1.7 共用声音包声明、来源、准入和模式语义，�
     <declaration>
       <race>Human</race>
       <entries>
-        <li><key>work</key><action>us.core/Work</action><sound>MyWorkSound</sound></li>
+        <li>
+          <key>hello</key>
+          <action>us.core/Select</action>
+          <sound>MyHello</sound>
+        </li>
       </entries>
     </declaration>
   </UniversalSqueaker.UsVoicePackDef>
 </Defs>
 ```
 
-`MyWorkSound`须由本包或声明依赖的模组实际提供。包身份为真实 `packageId:DefName`，条目身份独立于声音资源。新包没有自动选中：在语音管理的准确域勾选。普通Release启动会自动安装[普通响应默认](openspec/specs/ordinary-policy/spec.md)，无需Dev、重复启包或另选行为来源。勾选不代表一定出声：仍须实际事实、资格、保护与可播声音全部通过。
+- **给谁？** `Human` 是种族的 `defName`。换种族就改 `race`。只给某个异种配音，才加 `child`，填这个种族下实际可用的异种 `defName`。
+- **什么时候？** `us.core/Select` 是选中动作的完整 ID。给受伤配音就写 `us.core/Wounded`。可以从[十五个官方动作的 XML](examples/0.6/OfficialFifteen.xml)里挑需要的条目。
+- **播什么？** 把 `MyHello` 换成实际的声音定义名，不填文件名。声音也可以来自[另一个模组](examples/0.6/ReferencedAudio.xml)，记得声明依赖。
 
-## 选你需要的声明，不叠一套旧格式
+`US_MyHumanVoice` 是包的定义名，`hello` 是这条映射在包内的唯一键。加第二条时，复制整个 `<li>`，给它另一个键。即使两条都用 `MyHello`，它们仍是两条独立的映射。
 
-| 需求 | 当前声明／完整示例 |
+**只想给已有动作配音，写到这里就够了。** 不需要 C#、开发模式或另一份行为定义。新包不会自动选中。在语音管理里找到对应的种族或异种，勾选你的包。普通发行构建会自动启用[默认响应规则](openspec/specs/ordinary-policy/spec.md)。
+
+### 勾选后没听见？
+
+先用 Fallback 模式，在地图上点选一名由玩家控制、清醒且没有倒地的人类角色。只有游戏接受这次选择、需要播放反馈，而且最终选中了这个角色，才有机会听到回应。连续点击还受选中间隔限制，默认为 0.3 秒，按现实时间计算。
+
+- **包没出现**：检查种族、包名和条目键。动作必须写完整 ID，不能把 `us.core/Select` 简写成 `Select`。
+- **响的是别的声音**：异种自己的常规音排在种族常规音之前。Fallback 取第一个有声音的层，Remix 在有声音的层间抽选。Vanilla 只读最终回退表，Disabled 不派发。
+- **动作成立却无声**：检查实际加载的 `SoundDef`、播放条件、音量和玩家开关。出现选择反馈不等于 US 已派发。详见[选中资格](openspec/specs/official-actions/spec.md)和[声音选择](openspec/specs/audio-selection/spec.md)。
+
+## 在已有动作上做变化
+
+| 想做的事 | 从哪里开始 |
 | --- | --- |
-| 只增加已有合同的声音 | `UsVoicePackDef`，[AudioOnly](examples/0.6/AudioOnly.xml)／[最小Eat](examples/0.6/EatMinimal.xml) |
-| 引用另一音频模组的普通SoundDef | 同一声明，[ReferencedAudio](examples/0.6/ReferencedAudio.xml)；保依赖与真实来源 |
-| 继承已有固定条件或增加独立根 | `UsActionDef`，[IdentitySelect](examples/0.6/IdentitySelect.xml)／[EatExtensions](examples/0.6/EatExtensions.xml) |
-| 一个明确自定义事件 | [一次C#声明](examples/0.6/DeclaredNotification.cs) 或 [UsNotificationDef](examples/0.6/DeclaredNotification.xml) |
-| 明确提交玩家稀疏行 | [现行单体](examples/0.6/monolith/CommittedOverride.cs) · [拆分候选](examples/0.6/CommittedOverride.cs) · [提交与处理语义](specification.md) |
-| 提供新事实／响应实现 | `IUsDefinitionProvider.Collect`，批次中的 `IUsFactSource`／`IUsResponseRule` |
-| 为准确域提供作者行为贡献 | `UsBehaviorSourceDef`，[BehaviorSource](examples/0.6/BehaviorSource.xml)，须显式绑定来源 |
-| 玩家手动导入稀疏调音值 | `UsBehaviorPresetDef`，[PlayerTemplate](examples/0.6/PlayerTemplate.xml)，不自动绑定作者来源 |
-| 年龄、心情、参与与持续形态 | [Responses](examples/0.6/Responses.xml)；启用、参数、参与各自独立 |
-| 全部官方包装 | [OfficialFifteen](examples/0.6/OfficialFifteen.xml)及[逐包导读](openspec/specs/official-actions/spec.md) |
+| 给工作、受伤或进食配音 | [两条声音映射](examples/0.6/AudioOnly.xml) · [最小进食包](examples/0.6/EatMinimal.xml) |
+| 选中受伤角色时换一种回应 | 看[受伤选中示例](examples/0.6/IdentitySelect.xml)的 `UsActionDef`。示例两条映射用的是同一声音；要听出区别，改 `injured` 的 `sound`。 |
+| 单独调整选中资格 | [选中资格示例](examples/0.6/SelectQualifications.xml)演示怎样明确要求角色清醒等条件。官方选中动作的三项默认资格不会自动复制给子动作。 |
+| 新增独立动作，或细分进食过程 | [进食扩展](examples/0.6/EatExtensions.xml)。继承只带来父动作的固定条件。子动作有自己的 ID、优先级、声音和设置。 |
+| 提供一套可选的行为默认值 | [行为来源](examples/0.6/BehaviorSource.xml)要单独选定。[玩家模板](examples/0.6/PlayerTemplate.xml)要手动导入，导入不会绑定行为来源。 |
+| 按年龄或心情调音，或使用持续音 | [调制和持续音示例](examples/0.6/Responses.xml) · [调制与输出规则](openspec/specs/audio-output/spec.md) |
 
-新格式不再接受短键 `Work`、旧 `SqueakVoicePackDef`、旧 comp 动作计划或任意未声明字符串的默认计划。C# 扩展可仅用一次声明，不强迫写 XML。独立自定义 Crying／Giggling 不受官方包退役禁用，但仍须完整ID、明确合同及音频映射。
+**同一个动作有多种声音。** 每条映射用 `sound` 或 `sounds` 其中一种。包的 `weight` 决定先选中哪个包，条目的 `weight` 决定包内变体的份额。多写几条不会让这个包更常被选中。条目音量可以为零，`pitch` 必须是有限正数。年龄与彩蛋筛选见[音频选择](openspec/specs/audio-selection/spec.md)。
 
-## 准确域与权限
+**玩家改了作者给的值。** 声音包决定自己的声音和调制参与方式。行为来源可以给出默认值，玩家随后按通用、种族、异种的顺序逐项覆盖。玩家明确填的 `0` 和 `false` 都算设置；玩家也可以改变条目的调制参与方式，行为来源不能替玩家做这个选择。见[配置规则](openspec/specs/behavior-configuration/spec.md)。
 
-Pawn 包声明准确 Race；可选 `child` 是该 Race 下真实 canonical Xenotype。也可写显式 `family/namespace/target/child`；`race`不能与另一套 target 声明混用。NonPawn 的 namespace＋target 身份已能表达，原生完整宿主仍未交付，不能拿 Pawn 字段冒充。
+## 让工作者在完工时回应
 
-纯模型可直接将 NonPawn 的 `BehaviorDomain` 放入 `ResponseFrame`，经 `ResponseSession.Respond(RuntimeView, ResponseFrame, policy, ...)` 使用同一配置折叠、择一与结算；持续授权 `Review` 采用相同主体族默认。NonPawn 不注入 Pawn 的 scope、Talking、Eat 或 Select 资格默认，也不运行 Pawn Talking 门；显式填写这些非法配置仍拒绝。手动解释配置时，`BehaviorContract.DeclaredDefaults(action, family)`／`Defaults(action, policy, family)` 接受准确的 `"Pawn"` 或 `"NonPawn"`；原无 family 重载保留原 Pawn 语义，高层调用无需改走 `DecisionInput`。
+如果现有动作没有表达你要报告的事件，先声明，再由知道事件确实发生的代码通知 US。下面两种写法选一种：
 
-声音包只控制自己的音频和 participation。行为来源控制允许的作者默认，玩家 profile／Race／准确子域在其后逐字段覆盖；玩家 participation 可以覆盖 entry 的 Skip，作者来源不具有这项权限。缺事实为 Unknown；不删条件、不换主体、不退Call。
+- **XML 声明**：[示例](examples/0.6/DeclaredNotification.xml)声明了 `example.worker/XmlFinished` 并配好声音。工作完成时调用 `SqueakerNotifications.TryProcess(pawn, "example.worker/XmlFinished")`。
+- **C# 声明**：[示例](examples/0.6/DeclaredNotification.cs)在定义初始化阶段调用一次 `Register()`。完工时把实际工作者传给 `TryProcessWorkFinished`。它使用注册时的同一个 `Contract`；同名新对象不能替代它。给这个示例配音时，动作 ID 用 `example.worker/Finished`。
 
-包根 `weight` 决定包份额，entry `weight`决定已选包内变体份额；多写entry不增加机会或包份额。`pitch`是条目校准；音量可为0、音高须有限正数。`age`／egg筛选见[音频选择](openspec/specs/audio-selection/spec.md)，校准／参与见[调制与输出](openspec/specs/audio-output/spec.md)，保存／删除映射及能力组合见[现行规格](specification.md)。
+这里响应的是**完成工作的角色**。通知返回 `true` 表示已处理这次输入。角色还在冷却时也可以返回 `true`，但不会出声。只有要引入新事实或调制算法时，才需要[提供器接口](openspec/changes/us06-unified-subject-and-embedded/author-contract.md)：通过 `IUsDefinitionProvider.Collect` 提供 `IUsFactSource` 或 `IUsResponseRule`。缺少事实时 US 不会猜条件成立，也不会改播 Call。
 
-## 编译与验证作者调用
+自定义通知属于模拟事件，用游戏 tick。玩家交互用真实秒。两者的间隔不叠加。独立的 Crying、Giggling 等动作仍可声明；旧 `SqueakVoicePackDef`、旧组件动作计划和未声明的字符串不能代替动作定义。见[声明规则](openspec/specs/core-contracts/spec.md)和[响应时机](openspec/specs/response-opportunities/spec.md)。
 
-先看你使用的包。**现行单体**引用同目标的 `UniversalSqueaker.dll`。**拆分候选**引用包里 `Assemblies/01_UniversalSqueaker.Contracts.V06.dll`，不用引用 Core 或 Kernel。两者都要加游戏编译引用，不链接 US 源码或测试替身。仓内[编译示例](build-and-debug.md#compile-against-the-dll-the-author-receives)使用 1.6.4871 引用，只覆盖 1.6。
+## C# 引用与设置写入
 
-如果你的代码接收 `SqueakerMod` 或 `GameSettings`，单换引用会编译失败。拆分候选用 `SqueakerBehaviorOverrides`：普通修改看 `Queued`，要求当场写完看 `Committed`。内核不可用和请求被拒绝都不表示已经保存。这里能修改一行动作设置；单体的 `TryCommitBehaviorSource` 负责切换行为来源，拆分候选还没有对应的公开入口。
+| 你使用的版本 | 编译引用 | 修改一行动作设置 |
+| --- | --- | --- |
+| 现行单体 | 对应目标的 `UniversalSqueaker.dll` | [通过 Mod 或 GameSettings 修改](examples/0.6/monolith/CommittedOverride.cs) |
+| 拆分候选 | 包内的 `Assemblies/01_UniversalSqueaker.Contracts.V06.dll` | [通过 SqueakerBehaviorOverrides 请求修改](examples/0.6/CommittedOverride.cs) |
 
-将通知示例中的 `Register()` 放在本模组定义初始化阶段，只调用一次；工作成功后用实际 worker 通知。拆分候选的声明入口目前需要内核已绑定，实际通知还要等它就绪。
+两者都要引用游戏程序集。拆分版不用引用 Core 或 Kernel；声明通知时内核须已绑定，发送时须已就绪。仓内的[外部作者编译示例](build-and-debug.md#compile-against-the-dll-the-author-receives)用的是 1.6.4871 引用。使用 `SqueakerMod` 或 `GameSettings` 的代码不能只换 DLL；单体的 `TryCommitBehaviorSource` 能切换行为来源，拆分候选还没有对等的公开入口。
 
-`TryProcess(pawn, contract)` 传注册时的同一个对象；按 XML 声明通知时，用 `TryProcess(pawn, "example.worker/XmlFinished")` 传[声明中的完整 ID](examples/0.6/DeclaredNotification.xml)。同名新对象不能代替原对象，声音名也不能代替动作 ID。
+普通设置修改不承诺立即写盘。拆分版的 `Queued` 表示已排队，`Committed` 或单体 `TryCommit…` 返回 `true` 才表示已写入。若随后报告 `Committed:RuntimePublishFailed`，只需修复运行时发布，不要重复写盘。内核不可用或请求被拒绝时，不能当作已经保存。见[配置提交](openspec/specs/configuration-publication/spec.md)。
 
-通知用`TryProcess`，返回true只表示输入处理，不代表已派发。Mod的`TryCommit…`返回true表示实际文件已提交，out diagnostic仍可报告随后发布失败；GameSettings的行替换与普通setter不承诺即时落盘。提交边界见[配置提交](openspec/specs/configuration-publication/spec.md)，帮助ref／译文key见[UI帮助](openspec/specs/ui-consumption/spec.md)，保留名字的理由见[实现映射](development/specification/implementation.md)。
+## 兼容旧声明与纯 Core 调用
 
-先解析完整XML，核对完整ID、继承图、准确域、参与／参数presence与资源依赖。自动替身测试能证明调用和请求，不能证明已听见声音。获准游戏验证时，再用固定配对候选确认正常加载、选包、实际事件、保存重开、各模式与试听；不为静态验证自行启动游戏或修改真实Config。
+- 种族包也可以显式填写 `family/namespace/target/child`，不要同时用 `race` 和 `target`。包的选择键是 `packageId:DefName`，声音的实际提供者由 US 绑定，不需要手填 `AudioId`。
+- 纯 Core 仍可把 `NonPawn` 的 `BehaviorDomain` 放入 `ResponseFrame`，调用 `ResponseSession.Respond(RuntimeView, ResponseFrame, policy, ...)`。持续音的 `Review` 沿用同一套默认值。旧对象域使用自己的命名空间和目标，不套用 Pawn 的指令范围、说话、进食或选中资格，也不接受这些专属设置。游戏里的通用非 Pawn 宿主尚未交付。
+- 手动查询默认值时，`BehaviorContract.DeclaredDefaults(action, family)` 和 `Defaults(action, policy, family)` 接受 `"Pawn"` 或 `"NonPawn"`。省略 family 的旧重载仍按 Pawn 处理。高层调用不用改走 `DecisionInput`。
+- RimWorld 1.6 与 1.7 共用声音包 XML。现行单体需要各自的程序集和匹配的 FL 0.9.x 载体。发布前兼容范围见[现行规格](specification.md)，旧字段迁移见[升级指南](upgrade-0.6-zh.md)。
+
+发布前检查完整 XML、动作 ID、继承关系、目标、参数和资源依赖。离线检查能验证声明和请求。实际听感、选包、保存重开和不同模式，要在对应游戏版本里分别确认。
