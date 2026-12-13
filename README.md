@@ -15,19 +15,22 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 ### Assign a voice pack
 
 1. Load **[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → US → a 0.7 voice pack**. Enable the pack's dependencies, such as its race mod. US ships no recordings. The included Ratkin fallback table uses sounds from the base game.
-2. Open US from the main menu, **US Voices** in Options, or Mod Settings. In the basic window, choose a target and tick its packs. The volume slider is below the list.
-3. To try a pawn's selection voice, click an awake, player-controlled pawn that isn't downed. The default 0.3-second cooldown applies to that pawn. You can select another one immediately.
+2. Open **US Voices** from the main menu or Options, or use Mod Settings. If you see **Packs to assign**, click it. **Installing a pack doesn't assign it.**
+3. In **Voice packs**, browse by target or pack, or search for a name, Def, author or source. Check the target and pack on the same row. Click **Assign** to use it or **Assigned** to remove it. In the assigned-only view the row stays until you change the filter, so you can undo a click.
+4. To try a pawn's selection voice, click an awake, player-controlled pawn that isn't downed. The default 0.3-second cooldown applies to that pawn. You can select another one immediately.
 
-For the full page, load a matching **Icespar UI** (`projectcalcite.core`) before a US package that includes the UI adapter. Settings opens on **Voice packs**. Browse by target or pack, or search for a name, Def, author or source. Click **Assign** to enable a pack or **Assigned** to remove it. In the assigned-only view the row stays until you change the filter, so you can undo a click.
+**Nothing playing?** Assigning a pack keeps your playback mode. In the native window check the volume at the top, then **Output** for the mode and response frequency. In Disabled or Vanilla mode the button above the list switches back to assigned packs. Open **Actions** on the row to check the switches. **Inherit** clears just that field. **Why no sound?** shows recent decisions in this game. A pack may not cover every action, and a dispatch means playback was requested.
 
 ### Fine-tune a response
+
+One US package includes the native window and an optional adapter. For the advanced tools below, load a matching **Icespar UI** (`projectcalcite.core`) separately, before US. Both windows use the same settings.
 
 - **Actions** on a pack row opens that target's controls. Change one field without copying inherited values into the others. Clear the override to inherit again. Pawn conditions such as drafting or eating don't apply to items.
 - **Output** at the top shows the mode and volume. Click it to change either, or expand the advanced controls to adjust distance.
 - **Tuning → Fallback or Presets** lets you set a race's fallback sounds or import action parameters. Fallback tables save separately.
 - **System → Diagnostics** shows the last event for a name or instance ID, separately from any later state check. A selection click is distinct from a US voice dispatch.
 
-If Icespar is missing, mismatched or fails to open, the native window still lets you assign packs and save. If the window opens without showing content, close it and **hold Shift while opening US** to use the native page for this visit. If your previous mode was Disabled or Vanilla, use the button above the list to resume using assigned packs.
+If Icespar is missing, mismatched or fails to open, US uses the native window. If the window opens without showing content, close it and **hold Shift while opening US** to use the native page for this visit.
 
 After a save failure, retry or discard this window's unsaved changes. Discard never undoes a completed write.
 

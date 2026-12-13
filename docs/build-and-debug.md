@@ -41,8 +41,10 @@ dotnet build Source/UniversalSqueaker.Kernel -c Release -p:UsRimWorldTarget=RimW
 ```
 
 For a loadable candidate, choose a fresh directory under `dist`. Set `$icespar` to the matching
-**ProjectCalcite Mod root**, the directory with `About/` and `1.7/Assemblies/`. To build a basic-only
-package, omit the last argument pair. Use either entry point, not both for the same directory.
+**ProjectCalcite Mod root**, the directory with `About/` and `1.7/Assemblies/`. The player package
+includes both the native window and the optional adapter. Test it without Icespar by leaving the
+provider out of the load order, not by rebuilding US. Omitting the last argument pair produces a
+native-only engineering build. Use either entry point, not both for the same directory.
 
 ```powershell
 $out = "dist/split-$(Get-Date -Format yyyyMMdd-HHmmss)"

@@ -7,7 +7,7 @@ namespace UniversalSqueaker;
 internal sealed class SettingsWindow : Window
 {
     private readonly SettingsWindowOwner owner;
-    private readonly NativeSettingsPage page;
+    private readonly NativeSettingsPage page = new();
     private SettingsClose intent;
     private bool released;
     private string? notice;
@@ -15,7 +15,7 @@ internal sealed class SettingsWindow : Window
     internal SettingsWindow(SettingsWindowOwner owner, bool recovered)
     {
         this.owner = owner;
-        page = new NativeSettingsPage(recovered);
+        if (recovered) notice = "US.Panel.Recovered".Translate();
         layer = WindowLayer.Dialog;
         doCloseX = true;
         forcePause = true;
@@ -25,8 +25,14 @@ internal sealed class SettingsWindow : Window
         draggable = true;
     }
 
-    public override Vector2 InitialSize => new(Math.Min(Verse.UI.screenWidth - 16f, 680f),
-        Math.Min(Verse.UI.screenHeight - 16f, 650f));
+    public override Vector2 InitialSize => new(Math.Min(Verse.UI.screenWidth - 16f, 860f),
+        Math.Min(Verse.UI.screenHeight - 16f, 720f));
+
+    public override void OnCancelKeyPressed()
+    {
+        if (page.Back()) Event.current.Use();
+        else base.OnCancelKeyPressed();
+    }
 
     public override bool OnCloseRequest()
     {
@@ -50,7 +56,7 @@ internal sealed class SettingsWindow : Window
         {
             Text.Font = GameFont.Medium;
             Text.Anchor = TextAnchor.MiddleLeft;
-            Widgets.Label(new Rect(0f, 0f, inRect.width - 32f, 36f), "US.SettingsCategory".Translate());
+            Widgets.Label(new Rect(0f, 0f, inRect.width * .46f, 36f), "US.SettingsCategory".Translate());
             Text.Font = GameFont.Small;
             Text.Anchor = TextAnchor.UpperLeft;
             var session = owner.Session;
@@ -62,7 +68,7 @@ internal sealed class SettingsWindow : Window
             }
 
             var state = session.Read();
-            float header = 44f;
+            float header = 52f;
             if (!state.Readable)
             {
                 Widgets.Label(new Rect(0f, header, inRect.width, 42f), "US.Basic.ReadOnly".Translate());
@@ -71,7 +77,8 @@ internal sealed class SettingsWindow : Window
             var closeFailure = owner.ReadCloseFailure();
             float footer = closeFailure == null ? 54f : 154f;
             var body = new Rect(0f, header, inRect.width, Math.Max(1f, inRect.height - header - footer));
-            var edit = page.Draw(body, state);
+            var mixer = new Rect(inRect.width * .46f, 0f, inRect.width * .54f - 32f, 36f);
+            var edit = page.Draw(body, mixer, state, session);
             if (edit != null && state.Readable)
             {
                 var result = session.Execute(edit);
@@ -117,6 +124,7 @@ internal sealed class SettingsWindow : Window
             string detail = failed ? state.Failure : notice ?? "";
             var label = new Rect(0f, y - 6f, rect.width - (failed ? 285f : 145f), 48f);
             string line = (status + "  " + detail).Trim();
+            if (line.Length == 0 && state.Readable) line = "US.Panel.Basic".Translate();
             Widgets.LabelEllipses(label, line);
             if (line.Length > 0) TooltipHandler.TipRegion(label, line);
             if (failed && state.Readable && Widgets.ButtonText(new Rect(rect.width - 280f, y, 132f, 36f), "US.UI.Retry".Translate()))

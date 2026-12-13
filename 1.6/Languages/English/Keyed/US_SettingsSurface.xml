@@ -1,9 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
-  <US.Panel.Basic>Basic settings · A compatible Icespar UI adds action controls and diagnostics.</US.Panel.Basic>
-  <US.Panel.Recovered>Switched to basic settings. Check your selections and save status.</US.Panel.Recovered>
+  <US.Panel.Basic>Changes save automatically. Assigning a pack keeps your playback mode.</US.Panel.Basic>
+  <US.Panel.Recovered>Switched to the native window. Check your assignments and save status.</US.Panel.Recovered>
+  <US.Panel.EntryAssign>US Voices\nPacks to assign</US.Panel.EntryAssign>
+  <US.Panel.EntryHint>Some targets have no assigned pack. Open US Voices to choose one.</US.Panel.EntryHint>
+  <US.Panel.Shift>Hold Shift while opening to use the native window.</US.Panel.Shift>
+  <US.Native.Why>Why no sound?</US.Native.Why>
+  <US.Native.Frequency>Response frequency</US.Native.Frequency>
+  <US.Native.FrequencyNote>1× is normal. Higher values encourage more responses without changing conditions or cooldowns.</US.Native.FrequencyNote>
+  <US.Native.HasSounds>Has sounds</US.Native.HasSounds>
+  <US.Native.NoPacks>Enable a US 0.7 voice pack and its dependencies in the Mods list.</US.Native.NoPacks>
+  <US.Native.Muted>US volume is zero. Move the slider above to the right to unmute.</US.Native.Muted>
+  <US.Native.ActionsNote>Changes apply to all instances of this target. Inherit removes only the selected override.</US.Native.ActionsNote>
+  <US.Native.DefaultsNote>These defaults apply to the whole type. Individual target overrides still take priority.</US.Native.DefaultsNote>
+  <US.Native.Recent>Recent decisions in this game</US.Native.Recent>
+  <US.Native.Checks>A pack may not cover every action. Check the assignment, action switch and volume. Dispatched means playback was requested. The game's selection click is separate.</US.Native.Checks>
+  <US.Native.NoEvents>No records yet. Select a target with an assigned pack, then check here again.</US.Native.NoEvents>
   <US.Panel.Target>Assign voice packs to</US.Panel.Target>
-  <US.Panel.NoTargets>No targets are available for assignment.</US.Panel.NoTargets>
+  <US.Panel.NoTargets>No targets yet. Enable a US 0.7 voice pack and its dependencies in the Mods list.</US.Panel.NoTargets>
   <US.Panel.Kind.Pawn>Pawn</US.Panel.Kind.Pawn>
   <US.Panel.Kind.Thing>Thing</US.Panel.Kind.Thing>
   <US.Panel.Kind.WorldObject>World object</US.Panel.Kind.WorldObject>
@@ -75,6 +89,6 @@
   <US.Panel.Reason.Ineligible>The target was ineligible.</US.Panel.Reason.Ineligible>
   <US.Panel.Reason.Scope>The action was disabled or out of scope.</US.Panel.Reason.Scope>
   <US.Panel.Reason.Chance>The chance roll skipped this response.</US.Panel.Reason.Chance>
-  <US.Panel.NoBoundEntries>No bound sounds</US.Panel.NoBoundEntries>
-  <US.Panel.UsePacks>Use assigned packs (switch to Fallback)</US.Panel.UsePacks>
+  <US.Panel.NoBoundEntries>No usable sounds</US.Panel.NoBoundEntries>
+  <US.Panel.UsePacks>Use assigned packs (Fallback)</US.Panel.UsePacks>
 </LanguageData>

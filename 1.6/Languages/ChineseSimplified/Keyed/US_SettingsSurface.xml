@@ -1,9 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
-  <US.Panel.Basic>基础版 · 安装兼容的 Icespar UI 后可调整动作和查看诊断。</US.Panel.Basic>
-  <US.Panel.Recovered>已切回基础版，请核对当前选择和保存状态。</US.Panel.Recovered>
+  <US.Panel.Basic>修改会自动保存。分配声音包不会改变播放模式。</US.Panel.Basic>
+  <US.Panel.Recovered>已切回原版界面，请核对当前选择和保存状态。</US.Panel.Recovered>
+  <US.Panel.EntryAssign>US 语音 · 待分配</US.Panel.EntryAssign>
+  <US.Panel.EntryHint>有对象还没分配声音包。打开 US 语音，选择要使用的包。</US.Panel.EntryHint>
+  <US.Panel.Shift>按住 Shift 再打开，可直接使用原版界面。</US.Panel.Shift>
+  <US.Native.Why>为什么没响？</US.Native.Why>
+  <US.Native.Frequency>回应频率</US.Native.Frequency>
+  <US.Native.FrequencyNote>1× 为正常频率。调高后更容易触发回应，动作条件和冷却时间不变。</US.Native.FrequencyNote>
+  <US.Native.HasSounds>有可用声音</US.Native.HasSounds>
+  <US.Native.NoPacks>请在模组列表中启用适用于 US 0.7 的声音包和它的前置。</US.Native.NoPacks>
+  <US.Native.Muted>US 音量为零。向右拖动上方的滑块即可解除总静音。</US.Native.Muted>
+  <US.Native.ActionsNote>所有符合该定义的对象都用这套设置。选「继承」只撤掉这一项的覆盖。</US.Native.ActionsNote>
+  <US.Native.DefaultsNote>正在调整这类对象的通用设置。单独设置过的对象仍按自己的设置回应。</US.Native.DefaultsNote>
+  <US.Native.Recent>本局最近的判定</US.Native.Recent>
+  <US.Native.Checks>声音包不一定给每个动作都配了音。请检查分配、动作开关和音量。已派发表示发出了播放请求，游戏本身的选中音不算 US 回应。</US.Native.Checks>
+  <US.Native.NoEvents>还没有可查看的记录。试着选中一个已分配声音包的对象，再回来查看。</US.Native.NoEvents>
   <US.Panel.Target>给哪个对象分配声音包？</US.Panel.Target>
-  <US.Panel.NoTargets>没有可以分配声音包的对象。</US.Panel.NoTargets>
+  <US.Panel.NoTargets>尚无可管理的对象。请在模组列表中启用适用于 US 0.7 的声音包和它的前置。</US.Panel.NoTargets>
   <US.Panel.Kind.Pawn>角色</US.Panel.Kind.Pawn>
   <US.Panel.Kind.Thing>物品与建筑</US.Panel.Kind.Thing>
   <US.Panel.Kind.WorldObject>世界对象</US.Panel.Kind.WorldObject>
@@ -75,6 +89,6 @@
   <US.Panel.Reason.Ineligible>对象当前不符合响应条件。</US.Panel.Reason.Ineligible>
   <US.Panel.Reason.Scope>动作已禁用或不在响应范围内。</US.Panel.Reason.Scope>
   <US.Panel.Reason.Chance>这次没有通过概率判定。</US.Panel.Reason.Chance>
-  <US.Panel.NoBoundEntries>没有已绑定的声音条目</US.Panel.NoBoundEntries>
-  <US.Panel.UsePacks>启用已分配的声音包（切到回退模式）</US.Panel.UsePacks>
+  <US.Panel.NoBoundEntries>没有可用声音</US.Panel.NoBoundEntries>
+  <US.Panel.UsePacks>使用已分配的包（回退模式）</US.Panel.UsePacks>
 </LanguageData>

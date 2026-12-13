@@ -63,7 +63,11 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 ### 设置从哪打开，由谁保存
 
-[Standalone](../../../Source/UniversalSqueaker.Standalone/SettingsWindowOwner.cs)只持有一个窗口会话。主菜单、选项和模组设置都走同一个入口。原生页先选对象再勾包；[Icespar 页](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.cs)初始直接列出对象和声音包，切换分组、搜索或筛选都不会改分配。点击一行上的动作才进入该对象的条件与覆盖。开启“只看已分配”后保留本次筛选的成员，选择状态仍来自最新读回。
+[Standalone](../../../Source/UniversalSqueaker.Standalone/SettingsWindowOwner.cs)只持有一个窗口会话。主菜单、选项和模组设置都走同一个入口。[未分配判定](../../../Source/UniversalSqueaker/Runtime/SqueakAudioPoolNotificationService.cs)查有声音可用、还没有选包的对象。配置不可写、总音量为零或当前模式不用包时不提醒。入口只改提示，不开会话、不代选；成功关闭设置后本次进程不再提醒。
+
+[原版页](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.cs)和 [Icespar 页](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.cs)都从包管理开始。[列表投影](../../../Source/UniversalSqueaker.UI/Assignments.cs)由两个适配器各自编入，各窗口独立保存搜索、分组和滚动状态。切换视图不改分配。“只看已分配”固定本次筛选的行，勾选仍来自最新读回。每次操作通过对象和包键定位，不用行号。列表来自声音包、保留的选择和回退表等，不是全部游戏定义。
+
+原版页用同一组查询和命令调整输出、入口和常用动作。动作开关、音量与适用范围分别继承；恢复开关不会顺带清除静音或其他覆盖。按需读取最近事件，不重放。精细参数、预设和回退表编辑留在可选适配器中。两种呈现都不决定准入、选音、写入或何时生效。
 
 [可选适配器](../../../Source/UniversalSqueaker.Standalone/OptionalSettingsPage.cs)只在开窗时核对活动的 `projectcalcite.core` 和打包时的程序集标识，验证后加载 `UsUI` 下的界面。缺失、版本不符、挂载失败或 US 捕获页面故障时，原生页接续同一会话，不重放命令。SDK 不保证每次绘制故障都通知客户；按住 Shift 打开时跳过可选适配器。若已有托管窗，同一入口要求它先退出，在原窗口栈上把会话交给基础页。排队关闭不算退出。用标题栏关窗后若提交失败，回基础页处理重试或放弃。后台重试一旦写完本窗口的修改，不再显示过期的放弃按钮。
 

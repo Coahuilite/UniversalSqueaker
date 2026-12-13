@@ -25,6 +25,7 @@ internal interface INativeKernel
         string action, BehaviorValues values, out string diagnostic);
     bool MainMenuEntry { get; }
     bool OptionsEntry { get; }
+    bool SuggestPackAssignment { get; }
     IUsSettingsSession OpenSettings(Guid session);
     void Flush();
 #if US_DEV

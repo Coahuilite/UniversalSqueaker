@@ -83,7 +83,9 @@ internal static class GameBootstrap
             persistence.Flush(true);
             Settings.ApplySettingsRuntimeSideEffects(false);
             GameSettingsMaintenance.Start(persistence);
+#if !US_SPLIT_KERNEL
             SqueakAudioPoolNotificationService.EvaluateAndMaybeShow(Settings, SqueakXenotypeCatalog.Current);
+#endif
             SqueakLog.StartupReady(Harmony.GetPatchedMethods().Count());
 #if US_SPLIT_KERNEL
                 KernelComposition.ReadyToServe();

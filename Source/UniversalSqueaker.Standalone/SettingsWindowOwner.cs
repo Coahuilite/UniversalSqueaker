@@ -17,9 +17,13 @@ internal sealed class SettingsWindowOwner(string root)
     private WindowStack? transferTo;
     private IUsSettingsSession? session;
     private string? closeFailure;
+    private bool? suggestAssignment;
     private static readonly FieldInfo? WindowList = AccessTools.Field(typeof(WindowStack), "windows");
     private static readonly MethodInfo? InsertWindow = AccessTools.Method(typeof(WindowStack), "InsertAtCorrectPositionInList", new[] { typeof(Window) });
     internal bool IsOpen => panel != null || current != null && Find.WindowStack?.IsOpen(current) == true;
+    // One quiet invitation on the existing launchers. Don't create a session to draw a menu.
+    internal bool SuggestAssignment => DiscoveryRuntime.Ready && !IsOpen &&
+        (suggestAssignment ??= DiscoveryRuntime.Kernel?.SuggestPackAssignment == true);
     internal IUsSettingsSession? Session => session ??= DiscoveryRuntime.Ready
         ? DiscoveryRuntime.Kernel?.OpenSettings(Guid.NewGuid()) : null;
     internal string? ReadCloseFailure()
@@ -126,6 +130,8 @@ internal sealed class SettingsWindowOwner(string root)
             closeFailure = result.Failure;
             return false;
         }
+        // A queued mount alone says nothing about reaching the editor.
+        suggestAssignment = false;
         session = null;
         closeFailure = null;
         if (result.PublicationPending)

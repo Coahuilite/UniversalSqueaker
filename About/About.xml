@@ -6,7 +6,7 @@
   <name>Universal Squeaker</name>
   <author>Coahuilite</author>
   <supportedVersions><li>1.6</li><li>1.7</li></supportedVersions>
-  <!-- The audio service and the basic editor require no UI library. -->
+  <!-- The audio service and the native editor require no UI library. -->
   <modDependencies>
     <li>
       <packageId>brrainz.harmony</packageId>
@@ -19,7 +19,7 @@
     <li>coahuilite.ferritelib</li>
     <li>projectcalcite.core</li>
   </loadAfter>
-  <description>为角色、物品、建筑和世界对象分配声音包。需要 Harmony，语音素材由单独的声音包提供。打开设置即可勾选声音包、调整总音量。完整界面使用可选的 Icespar UI，可搜索、调整各对象的动作条件和查看响应记录。没有匹配的界面库时，基础设置和声音服务仍可用。
+  <description>为角色、物品、建筑和世界对象分配声音包。需要 Harmony，录音由单独的声音包提供。启用声音包后，打开「US 语音」，搜对象或包名，勾选「分配」。安装不会自动分配。原版界面可调音量、回应频率和动作开关，也能查看最近没响的原因。可选的 Icespar UI 提供更细的调音、预设和回退表编辑。
 
-Assign voice packs to pawns, items, buildings and world objects. Requires Harmony. Recordings come from separate voice packs. Open settings to assign packs or adjust volume. A matching Icespar UI adds search, per-action controls and response history. Sound and basic settings work without the UI library.</description>
+Assign voices to pawns, items, buildings and world objects. Requires Harmony. Recordings come from separate voice packs. After enabling a pack, open US Voices, search for a target or pack and tick Assign. Installation alone does not assign it. The native window lets you change volume, frequency and action switches, or check why a response was silent. Optional Icespar UI adds detailed tuning, presets and fallback editing.</description>
 </ModMetaData>

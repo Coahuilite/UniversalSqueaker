@@ -42,5 +42,8 @@ public sealed class SqueakerMod : Mod
     internal bool TryOpenSettings() => windows.TryOpen();
     internal static bool ShowMainMenu => DiscoveryRuntime.Kernel?.MainMenuEntry ?? true;
     internal static bool ShowOptions => DiscoveryRuntime.Kernel?.OptionsEntry ?? true;
+    internal static bool SuggestAssignment => Instance?.windows.SuggestAssignment == true;
+    internal static string EntryHint => (SuggestAssignment ? "US.Panel.EntryHint".Translate().ToString() + "\n" : "")
+        + "US.Panel.Shift".Translate().ToString();
     internal static bool SettingsOpen => Instance?.windows.IsOpen == true;
 }
