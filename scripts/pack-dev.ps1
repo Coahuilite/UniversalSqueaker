@@ -10,7 +10,8 @@ param(
 )
 
 if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Use pwsh 7+.' }
-$node = Get-Command node -CommandType Application -ErrorAction SilentlyContinue
+$ErrorActionPreference = 'Stop'
+$node = Get-Command node -CommandType Application -TotalCount 1 -ErrorAction SilentlyContinue
 if (!$node) {
     [Console]::Error.WriteLine('pack-dev: Node.js 20+ is required; node was not found on PATH.')
     exit 1
