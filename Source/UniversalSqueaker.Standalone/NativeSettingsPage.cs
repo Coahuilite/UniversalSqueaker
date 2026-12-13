@@ -15,14 +15,17 @@ internal sealed partial class NativeSettingsPage
     private readonly Assignments assignments = new();
     private readonly QuickSearchWidget search = new() { maxSearchTextLength = 160 };
     private readonly ScrollList roster = new(), details = new();
+    // Changing the game language unloads textures. Reacquire the mod icon for each window.
+    private readonly Texture2D? microphone = ContentFinder<Texture2D>.Get("UI/Icons/USMicrophone", false);
     private readonly List<TabRecord> tabs = new()
     {
-        new(T("US.Panel.Packs"), null, true),
+        new(T("US.Native.Packs"), null, true),
         new("", null, false),
         new(T("US.Native.Why"), null, false)
     };
     private Page page;
     private SettingsTarget? target;
+    internal string SaveHint => T(page == Page.Packs && target == null ? "US.Panel.Basic" : "US.Native.Autosave");
 
     internal bool Back()
     {
@@ -79,16 +82,15 @@ internal sealed partial class NativeSettingsPage
     private static readonly Color Rule = new Color32(139, 159, 172, 72);
     private static readonly Color Recess = new Color32(7, 10, 12, 92);
     private static readonly Color Chosen = new Color32(206, 156, 80, 38);
-    private static readonly Lazy<Texture2D> Microphone = new(() => ContentFinder<Texture2D>.Get("UI/Icons/USMicrophone", false));
 
     private static string T(string key) => key.Translate();
 
-    internal static void Heading(Rect rect)
+    internal void Heading(Rect rect)
     {
-        if (Microphone.Value is { } icon)
+        if (microphone != null)
         {
             using var tint = new TextBlock(Gold);
-            Widgets.DrawTextureFitted(new Rect(-7f, rect.center.y - 25f, 50f, 50f), icon, 1f);
+            Widgets.DrawTextureFitted(new Rect(-7f, rect.center.y - 25f, 50f, 50f), microphone, 1f);
             rect.xMin += 44f;
         }
         using var heading = new TextBlock(GameFont.Medium, TextAnchor.MiddleLeft);
@@ -165,14 +167,14 @@ internal sealed partial class NativeSettingsPage
     // the next GUI pass uses the completed list height for the native scrollbar.
     private sealed class ScrollList : IDisposable
     {
-        internal const float Gutter = 20f;
         private Vector2 offset;
         private float height, viewport, y;
         internal float Width { get; private set; }
+        internal float ContentWidth(float width) => height > viewport ? width - 20f : width;
         internal void Reset() { offset = default; height = 0f; }
         internal ScrollList Begin(Rect view)
         {
-            Width = view.width - Gutter;
+            Width = ContentWidth(view.width);
             viewport = Math.Max(1f, view.height);
             y = 0f;
             Widgets.BeginScrollView(view, ref offset, new Rect(0f, 0f, Width, Math.Max(viewport - 1f, height)));

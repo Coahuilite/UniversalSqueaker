@@ -51,7 +51,7 @@ internal sealed partial class NativeSettingsPage
         Note(ref area, route, state.Output.Volume == 0f ? Gold : Color.white);
         if (observations.Length == 0)
         {
-            Empty(area, T("US.Native.NoEventsTitle"), T("US.Native.NoEvents"), Microphone.Value);
+            Empty(area, T("US.Native.NoEventsTitle"), T("US.Native.NoEvents"), microphone);
             return;
         }
 

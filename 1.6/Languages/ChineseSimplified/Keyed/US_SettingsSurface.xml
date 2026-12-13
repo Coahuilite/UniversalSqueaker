@@ -6,11 +6,16 @@
   <US.Panel.EntryHint>有对象还没分配声音包。打开 US 语音，选择要使用的包。</US.Panel.EntryHint>
   <US.Panel.Shift>按住 Shift 再打开，可直接使用原版界面。</US.Panel.Shift>
   <US.Native.Why>为什么没响？</US.Native.Why>
+  <US.Native.Packs>声音包分配</US.Native.Packs>
+  <US.Native.ByPack>按声音包</US.Native.ByPack>
+  <US.Native.NoPack>暂无声音包</US.Native.NoPack>
+  <US.Native.Autosave>修改会自动保存。</US.Native.Autosave>
   <US.Native.SearchHint>搜索对象、声音包、作者或来源</US.Native.SearchHint>
   <US.Native.Target>对象</US.Native.Target>
   <US.Native.Pack>声音包</US.Native.Pack>
   <US.Native.AssignedCount>已分配 {0} / {1}</US.Native.AssignedCount>
   <US.Native.Unassign>取消分配</US.Native.Unassign>
+  <US.Native.Unassigned>未分配</US.Native.Unassigned>
   <US.Native.Frequency>回应频率</US.Native.Frequency>
   <US.Native.FrequencyNote>1× 为正常频率。调高后更容易触发回应，动作条件和冷却时间不变。</US.Native.FrequencyNote>
   <US.Native.HasSounds>有可用声音</US.Native.HasSounds>
@@ -25,7 +30,7 @@
   <US.Native.Recent>本局最近的判定</US.Native.Recent>
   <US.Native.FindPacks>查找声音包</US.Native.FindPacks>
   <US.Native.Hide>收起详情</US.Native.Hide>
-  <US.Native.Checks>声音包不一定给每个动作都配了音。请检查分配、动作开关和音量。已派发表示发出了播放请求，游戏本身的选中音不算 US 回应。</US.Native.Checks>
+  <US.Native.Checks>请确认包里有这个动作的声音，动作已开启，音量不为零。「已派发」只表示已请求播放，不含游戏选中音。</US.Native.Checks>
   <US.Native.NoEventsTitle>还没有回应记录</US.Native.NoEventsTitle>
   <US.Native.NoEvents>在游戏中选中一个已分配声音包的对象，再回来刷新列表。</US.Native.NoEvents>
   <US.Panel.Target>给哪个对象分配声音包？</US.Panel.Target>

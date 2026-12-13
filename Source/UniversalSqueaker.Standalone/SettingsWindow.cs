@@ -26,7 +26,7 @@ internal sealed class SettingsWindow : Window
     }
 
     public override Vector2 InitialSize => new(Math.Min(Verse.UI.screenWidth - 16f, 860f),
-        Math.Min(Verse.UI.screenHeight - 16f, 720f));
+        Math.Min(Verse.UI.screenHeight - 16f, 668f));
 
     public override void OnCancelKeyPressed()
     {
@@ -51,7 +51,7 @@ internal sealed class SettingsWindow : Window
     {
         if (released) return;
         using var style = TextBlock.Default();
-        NativeSettingsPage.Heading(new Rect(0f, 0f, inRect.width * .46f, 40f));
+        page.Heading(new Rect(0f, 0f, inRect.width * .46f, 40f));
         var session = owner.Session;
         if (session == null)
         {
@@ -116,10 +116,14 @@ internal sealed class SettingsWindow : Window
             string detail = failed ? state.Failure : notice ?? "";
             var label = new Rect(0f, y - 6f, rect.width - (failed ? 285f : 145f), 48f);
             string line = (status + "  " + detail).Trim();
-            if (line.Length == 0 && state.Readable) line = "US.Panel.Basic".Translate();
-            var ink = failed ? ColoredText.ThreatColor : state.Save == SettingsSave.Saved && !state.PublicationPending
-                ? ColoredText.ExpectationsColor : state.Save == SettingsSave.Idle && notice == null
-                    ? ColoredText.SubtleGrayColor : Color.white;
+            var ink = failed ? ColoredText.ThreatColor : Color.white;
+            if (line.Length == 0 && state.Readable)
+            {
+                line = page.SaveHint;
+                ink = ColoredText.SubtleGrayColor;
+            }
+            else if (state.Save == SettingsSave.Saved && !state.PublicationPending && detail.Length == 0)
+                ink = ColoredText.ExpectationsColor;
             using (new TextBlock(TextAnchor.MiddleLeft, ink))
                 Widgets.LabelEllipses(label, line);
             if (line.Length > 0) TooltipHandler.TipRegion(label, line);

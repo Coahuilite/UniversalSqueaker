@@ -6,11 +6,16 @@
   <US.Panel.EntryHint>Some targets have no assigned pack. Open US Voices to choose one.</US.Panel.EntryHint>
   <US.Panel.Shift>Hold Shift while opening to use the native window.</US.Panel.Shift>
   <US.Native.Why>Why no sound?</US.Native.Why>
+  <US.Native.Packs>Voice packs</US.Native.Packs>
+  <US.Native.ByPack>By voice pack</US.Native.ByPack>
+  <US.Native.NoPack>No voice pack</US.Native.NoPack>
+  <US.Native.Autosave>Changes save automatically.</US.Native.Autosave>
   <US.Native.SearchHint>Search targets, voice packs, authors or sources</US.Native.SearchHint>
   <US.Native.Target>Target</US.Native.Target>
   <US.Native.Pack>Voice pack</US.Native.Pack>
   <US.Native.AssignedCount>{0} of {1} assigned</US.Native.AssignedCount>
   <US.Native.Unassign>Unassign</US.Native.Unassign>
+  <US.Native.Unassigned>Unassigned</US.Native.Unassigned>
   <US.Native.Frequency>Response frequency</US.Native.Frequency>
   <US.Native.FrequencyNote>1× is normal. Higher values encourage more responses without changing conditions or cooldowns.</US.Native.FrequencyNote>
   <US.Native.HasSounds>Has sounds</US.Native.HasSounds>
@@ -25,7 +30,7 @@
   <US.Native.Recent>Recent decisions in this game</US.Native.Recent>
   <US.Native.FindPacks>Find packs</US.Native.FindPacks>
   <US.Native.Hide>Hide details</US.Native.Hide>
-  <US.Native.Checks>A pack may not cover every action. Check the assignment, action switch and volume. Dispatched means playback was requested. The game's selection click is separate.</US.Native.Checks>
+  <US.Native.Checks>Check that the pack covers this action, the action is on and the volume is up. Dispatched means US requested playback. The game's selection click is separate.</US.Native.Checks>
   <US.Native.NoEventsTitle>No responses recorded yet</US.Native.NoEventsTitle>
   <US.Native.NoEvents>Select a target with an assigned pack in game, then refresh this list.</US.Native.NoEvents>
   <US.Panel.Target>Assign voice packs to</US.Panel.Target>

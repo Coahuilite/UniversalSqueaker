@@ -26,17 +26,17 @@ internal sealed partial class NativeSettingsPage
             using var hint = new TextBlock(TextAnchor.MiddleLeft, Muted);
             Widgets.LabelEllipses(new Rect(field.x + 34f, field.y, field.width - 42f, field.height), T("US.Native.SearchHint"));
         }
-        TooltipHandler.TipRegion(field, T("US.Panel.Assignments"));
+        TooltipHandler.TipRegion(field, T("US.Native.SearchHint"));
         f = f with { Query = search.filter.Text };
         if (Option(new Rect(x, area.y + 1f, 100f, 32f), T("US.B.ByObject"), !f.ByPack))
             f = f with { ByPack = false };
-        if (Option(new Rect(x + 100f, area.y + 1f, 126f, 32f), T("US.B.ByPack"), f.ByPack))
+        if (Option(new Rect(x + 100f, area.y + 1f, 126f, 32f), T("US.Native.ByPack"), f.ByPack))
             f = f with { ByPack = true };
         var only = new Rect(x + 244f, area.y, 142f, 34f);
         f = f with { SelectedOnly = Check(only, T("US.Panel.SelectedOnly"), f.SelectedOnly) };
         if (f != assignments.Current) Filter(f);
         assignments.Update(state.Domains);
-        var columns = new Columns(area.width - ScrollList.Gutter, f.ByPack);
+        var columns = new Columns(roster.ContentWidth(area.width), f.ByPack);
         PrepareRows(columns, state.Readable);
         search.noResultsMatched = lines.Count == 0;
         area.yMin += 48f;
@@ -57,9 +57,9 @@ internal sealed partial class NativeSettingsPage
         {
             bool filtered = state.Domains.Count != 0 && (search.filter.Active || f.SelectedOnly || f.ByPack);
             string title = !filtered || (f.ByPack && !f.SelectedOnly && !search.filter.Active)
-                ? T("US.B.NoPack") : T(f.SelectedOnly ? "US.Panel.NoAssignments" : "US.Panel.NoMatches");
+                ? T("US.Native.NoPack") : T(f.SelectedOnly ? "US.Panel.NoAssignments" : "US.Panel.NoMatches");
             string help = filtered ? "" : T("US.Native.NoPacks");
-            if (Empty(area, title, help, filtered ? TexButton.Search : Microphone.Value, filtered ? T("US.Panel.ClearFilters") : null))
+            if (Empty(area, title, help, filtered ? TexButton.Search : microphone, filtered ? T("US.Panel.ClearFilters") : null))
             {
                 search.Reset();
                 Filter(new Assignments.Filter(""));
@@ -88,27 +88,25 @@ internal sealed partial class NativeSettingsPage
             if (!list.Visible(rect)) continue;
             var (domain, pack) = row.Item;
             bool assigned = pack?.Selected == true;
+            bool hasAudio = pack is { Available: true, HasBoundSounds: true };
+            var ink = hasAudio ? ColoredText.ExpectationsColor : Gold;
             if (assigned)
             {
-                Widgets.DrawBoxSolid(rect, new Color(0.4f, 0.82f, 0.66f, .08f));
-                Widgets.DrawBoxSolid(new Rect(0f, rect.y, 3f, rect.height), ColoredText.ExpectationsColor);
+                Widgets.DrawBoxSolid(rect, hasAudio ? new Color(0.4f, 0.82f, 0.66f, .08f) : Chosen);
+                Widgets.DrawBoxSolid(new Rect(0f, rect.y, 3f, rect.height), ink);
             }
             else if (row.Shaded) Widgets.DrawLightHighlight(rect);
             Widgets.DrawHighlightIfMouseover(rect);
             Widgets.DrawLineHorizontal(0f, rect.yMax - 1f, rect.width, Rule);
 
             var targetCell = columns.Target(rect);
-            var icon = domain.Target.Kind switch
-            {
-                SettingsKind.Pawn => TexButton.ShowColonistBar,
-                SettingsKind.WorldObject => TexButton.ShowOtherFactionBases,
-                _ => TexButton.CategorizedResourceReadout
-            };
-            Widgets.DrawTextureFitted(new Rect(targetCell.x, rect.center.y - 16f, 32f, 32f), icon, 1f);
+            var well = new Rect(targetCell.x - 3f, rect.center.y - 19f, 38f, 38f);
+            Widgets.DrawBoxSolid(well, Recess);
+            Widgets.DrawTextureFitted(well, row.Icon, .87f);
             targetCell.xMin += Columns.IconSpace;
             row.Target.Draw(targetCell);
-            row.Pack.Draw(columns.Pack(rect));
-            if (pack != null) Link(columns.LinkX, rect.center.y, assigned);
+            row.Pack.Draw(columns.Pack(rect), assigned ? ink : null);
+            if (pack != null) Link(columns.LinkX, rect.center.y, assigned ? ink : new Color32(113, 129, 136, 255));
             TooltipHandler.TipRegion(new Rect(0f, rect.y, rect.width - Columns.Controls, rect.height), row.Tip);
 
             if (pack != null)
@@ -123,37 +121,29 @@ internal sealed partial class NativeSettingsPage
         return change;
     }
 
+    // Resolve artwork only for this window. A missing icon has no bearing on eligibility.
+    private static Texture2D Thumbnail(SettingsTarget target)
+    {
+        if (target.Kind == SettingsKind.WorldObject) return TexButton.ShowOtherFactionBases;
+        if (target.Kind == SettingsKind.Pawn) return TexButton.ShowColonistBar;
+        var icon = DefDatabase<ThingDef>.GetNamedSilentFail(target.DefName)?.uiIcon;
+        return icon != null && icon != BaseContent.BadTex ? icon : TexButton.CategorizedResourceReadout;
+    }
+
     private static bool Assignment(Rect rect, bool assigned, bool editable)
     {
-        if (!editable)
-        {
-            using var align = new TextBlock(TextAnchor.MiddleCenter, Muted);
-            Widgets.Label(rect, T(assigned ? "US.Panel.Assigned" : "US.Basic.Missing"));
-            return false;
-        }
-        if (!assigned) return Widgets.ButtonText(rect, T("US.Panel.Assign"));
-        bool hover = Mouse.IsOver(rect);
-        Widgets.DrawBoxSolidWithOutline(rect, Recess, hover ? Gold : Rule);
-        if (hover)
-        {
-            using var align = new TextBlock(TextAnchor.MiddleCenter, Gold);
-            Widgets.Label(rect, T("US.Native.Unassign"));
-        }
-        else
-        {
-            Widgets.CheckboxDraw(rect.x + 10f, rect.center.y - 9f, true, false, 18f);
-            CenterLabel(new Rect(rect.x + 36f, rect.y, rect.width - 36f, rect.height),
-                T("US.Panel.Assigned"), ColoredText.ExpectationsColor);
-        }
-        return Widgets.ButtonInvisible(rect);
+        if (editable)
+            return assigned ? Option(rect, T("US.Native.Unassign")) : Widgets.ButtonText(rect, T("US.Panel.Assign"));
+        using var align = new TextBlock(TextAnchor.MiddleCenter, Muted);
+        Widgets.Label(rect, T(assigned ? "US.Panel.Assigned" : "US.Native.Unassigned"));
+        return false;
     }
 
     // A static link indicates only the current choice, never a sample, meter or playback.
     private static readonly int[] bars = [4, 10, 18, 8, 24, 14, 6];
-    private static void Link(float x, float y, bool assigned)
+    private static void Link(float x, float y, Color ink)
     {
         if (Event.current.type != EventType.Repaint) return;
-        Color ink = assigned ? ColoredText.ExpectationsColor : new Color32(113, 129, 136, 255);
         Widgets.DrawLineHorizontal(x - 30f, y, 12f, ink);
         Widgets.DrawLineHorizontal(x + 18f, y, 12f, ink);
         for (int i = 0; i < bars.Length; i++)
@@ -172,20 +162,28 @@ internal sealed partial class NativeSettingsPage
         internal Rect Pack(Rect row) => new(ByPack ? Inset : LinkX + Gap / 2f, row.y, PackWidth, row.height);
     }
 
-    private sealed class Cell(string title, string detail, float width)
+    private sealed class Cell(string title, string detail, float width, bool checkedPack = false)
     {
+        private const float CheckSpace = 22f;
         private readonly float titleHeight = Text.CalcHeight(title, width);
-        private readonly float detailHeight = Text.CalcHeight(detail, width);
+        private readonly float detailHeight = Text.CalcHeight(detail, checkedPack ? width - CheckSpace : width);
         internal float Height => titleHeight + 2f + detailHeight;
-        internal void Draw(Rect rect)
+        internal void Draw(Rect rect, Color? color = null)
         {
             float y = rect.center.y - Height / 2f;
             Widgets.Label(new Rect(rect.x, y, rect.width, titleHeight), title);
-            Secondary(new Rect(rect.x, y + titleHeight + 2f, rect.width, detailHeight), detail);
+            var sub = new Rect(rect.x, y + titleHeight + 2f, rect.width, detailHeight);
+            if (checkedPack)
+            {
+                Widgets.CheckboxDraw(sub.x, sub.y + 2f, true, false, 16f);
+                sub.xMin += CheckSpace;
+            }
+            using var tint = new TextBlock(color ?? Muted);
+            Widgets.Label(sub, detail);
         }
     }
 
-    private sealed record Line(Assignments.Row Item, Cell Target, Cell Pack, string Tip, bool Shaded)
+    private sealed record Line(Assignments.Row Item, Texture2D Icon, Cell Target, Cell Pack, string Tip, bool Shaded)
     {
         internal float Height => Math.Max(70f, Math.Max(Target.Height, Pack.Height) + 18f);
     }
@@ -215,12 +213,14 @@ internal sealed partial class NativeSettingsPage
             string identity = kind + " · " + FieldText.Id(d.Target);
             string status = !d.Editable ? d.Status : p == null ? T("US.B.NoPackHelp")
                 : !p.Available ? T("US.Basic.Missing") : T(p.HasBoundSounds ? "US.Native.HasSounds" : "US.Panel.NoBoundEntries");
+            bool assigned = d.Editable && p is { Selected: true, Available: true };
+            if (assigned) status = T("US.Panel.Assigned") + " · " + status;
             if (duplicate && p != null) status += " · " + p.Key;
             var targetCell = new Cell(d.Label, duplicate ? identity : kind, columns.TargetWidth - Columns.IconSpace);
-            var packCell = new Cell(p?.Label ?? T("US.B.NoPack"), status, columns.PackWidth);
+            var packCell = new Cell(p?.Label ?? T("US.Native.NoPack"), status, columns.PackWidth, assigned);
             string tip = string.Join("\n", new[] { d.Label, identity, p?.Label, p?.Key, p?.Author, p?.Source, d.Status }
                 .Where(s => !string.IsNullOrWhiteSpace(s)));
-            lines.Add(new(item, targetCell, packCell, tip, lines.Count % 2 != 0));
+            lines.Add(new(item, Thumbnail(d.Target), targetCell, packCell, tip, lines.Count % 2 != 0));
         }
         measured = assignments.Rows;
         measuredColumns = columns;
