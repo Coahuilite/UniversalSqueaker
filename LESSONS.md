@@ -3,8 +3,12 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US project manager, split candidate only.
-- **Reviewed at:** 2026-12-13T19:07:01+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `6734440` on RW1.7.5028 rev893. Reviewed the [Waylith boundary](docs/development/specification/implementation.md#17-的时钟和发声由谁负责), packaged references, V07 author builds, both local declarations and [native selection through Ratkin cooldown and voice capture](docs/development/specification/kernel-evolution.md#07-的声音包). Existing adapter checks passed with doubles; SettingsMigration was compiled only. The final game mix remains open. Kiiro evidence ends at dispatch.
+- **Reviewed at:** 2026-12-13T21:43:11+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `68c59f4` on RW1.7.5028 rev893. The [Pawn baseline](docs/development/specification/kernel-evolution.md#07-的声音包) remains at `6734440`. Reviewed both split builds, packaged V07 callers, the [settings and object run](docs/development/specification/kernel-evolution.md#首屏分配和真实选中) on `06a3d08`, and the subsequent styles with the provider's effective validator. SettingsMigration ran with Scribe doubles. The revised appearance, native fallback, save-failure recovery and final game mix remain open.
+
+**A valid style selector may have no matching rule.** The default Icespar theme styled Accent buttons but not Positive buttons, muted details or input outlines. The SDK reported a valid page and the controls worked, yet the player saw very little difference between labels and actions. Inspect both assignment states in the actual theme. Use [named styles](1.7/Defs/US_SettingsStyles.xml) on US controls rather than changing the provider's defaults. **Seen:** 2026-12-13.
+
+**An identical edit can have a different owner.** A window edit followed by an external override of the same value leaves no value difference. If the caller received a queued receipt, the [journal](Source/UniversalSqueaker.Kernel/SettingsJournal.cs) must keep that caller's row when the window discards its own edits. Check pending work by window token, not the global dirty flag: a background retry can also commit a refused close before the player returns. **Seen:** 2026-12-13.
 
 **A selection click can survive a suppressed response.** Inside A's deadline the native selection sound advanced even though US did not request a voice. Match the Pawn, decision and exact pack clip to the playing instance before attributing audio. Check the deadline against the game-side monotonic clock, not input receipt times. **Seen:** 2026-12-13.
 
