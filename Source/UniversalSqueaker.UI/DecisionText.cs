@@ -14,18 +14,22 @@ internal static class DecisionText
         return (d.Action.Length == 0 ? "" : d.Action + "   ·   ") + result;
     }
 
+    internal static string Reason(SettingsDecision d) => d.Reason switch
+    {
+        "InteractionDeadline" or "HardDeadline" => T("US.Panel.Reason.Cooldown"),
+        "NoBoundAudio" => T("US.Panel.Reason.NoAudio"),
+        "NoTrueAction" => T("US.Panel.Reason.NoAction"),
+        "Ineligible" => T("US.Panel.Reason.Ineligible"),
+        "ActionOrScopeRejected" => T("US.Panel.Reason.Scope"),
+        "ChanceRejected" or "TalkingRejected" => T("US.Panel.Reason.Chance"),
+        "NoVocalOrgans" => T("US.Panel.Reason.Vocal"),
+        "TickOccupied" => T("US.Panel.Reason.Busy"),
+        _ => ""
+    };
+
     internal static string Detail(SettingsDecision d)
     {
-        string reason = d.Reason switch
-        {
-            "InteractionDeadline" or "HardDeadline" => T("US.Panel.Reason.Cooldown"),
-            "NoBoundAudio" => T("US.Panel.Reason.NoAudio"),
-            "NoTrueAction" => T("US.Panel.Reason.NoAction"),
-            "Ineligible" => T("US.Panel.Reason.Ineligible"),
-            "ActionOrScopeRejected" => T("US.Panel.Reason.Scope"),
-            "ChanceRejected" => T("US.Panel.Reason.Chance"),
-            _ => ""
-        };
+        string reason = Reason(d);
         var lines = new List<string> { Summary(d), $"{FieldText.Id(d.Target)}   ·   tick {d.Tick}" };
         if (reason.Length != 0) lines.Add(reason);
         string codes = string.Join(" · ", new[] { d.Reason, d.ReceiptReason }.Where(x => x != "").Distinct());

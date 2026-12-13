@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using UniversalSqueaker.UI;
 using UnityEngine;
 using Verse;
@@ -22,7 +21,13 @@ internal sealed partial class NativeSettingsPage
         float w = Text.CalcSize(T("US.Basic.Volume") + "  100 %").x + 16f;
         CenterLabel(new Rect(rect.x, rect.y, w, rect.height), label);
         if (!state.Readable) return null;
-        var slider = new Rect(rect.x + w, rect.center.y - 6f, rect.width - w, 20f);
+        // The Verse slider changes only on a drag. Keep a click path for small adjustments.
+        float percent = MathF.Round(volume * 100f);
+        if (Widgets.ButtonText(new Rect(rect.x + w, rect.y + 4f, 30f, 28f), "−") && volume > 0f)
+            return new SetVolume(Math.Max(0f, percent - 10f) / 100f);
+        if (Widgets.ButtonText(new Rect(rect.xMax - 30f, rect.y + 4f, 30f, 28f), "+") && volume < 1f)
+            return new SetVolume(Math.Min(100f, percent + 10f) / 100f);
+        var slider = new Rect(rect.x + w + 38f, rect.center.y - 6f, rect.width - w - 76f, 20f);
         float next = Widgets.HorizontalSlider(slider, volume, 0f, 1f);
         return next.Equals(volume) ? null : new SetVolume(next);
     }
@@ -113,42 +118,5 @@ internal sealed partial class NativeSettingsPage
             }
         }
         return null;
-    }
-
-    private void Recent(Rect area, SettingsSnapshot state, IUsSettingsQueries queries)
-    {
-        string route = T("US.Panel.Route." + state.Output.Mode);
-        if (state.Output.Volume == 0f) route = T("US.Native.Muted") + "  " + route;
-        Note(ref area, route);
-        if (Widgets.ButtonText(new Rect(area.width - 118f, area.y, 118f, 34f), T("US.UI.Refresh")))
-        {
-            observations = null;
-            details.Reset();
-        }
-        if (observations == null)
-        {
-            var snapshot = queries.Instances("");
-            limited = snapshot.Truncated;
-            observations = snapshot.Items.Select(instance => (
-                instance.Label + "  ·  " + instance.Id + "  ·  " +
-                    T(instance.LastEvent == null ? "US.Panel.LastState" : "US.Panel.LastEvent"),
-                DecisionText.Detail(instance.LastEvent ?? instance.Latest))).ToArray();
-        }
-        string title = T("US.Native.Recent") + (limited ? " · " + T("US.Panel.Limited") : "");
-        CenterLabel(new Rect(0f, area.y, area.width - 130f, 34f), title);
-        area.yMin += 44f;
-        using var list = details.Begin(area);
-        list.Label(T("US.Native.Checks"));
-        if (observations.Length == 0) list.Label(T("US.Native.NoEvents"));
-        foreach (var (label, detail) in observations)
-        {
-            var heading = list.Take(Math.Max(32f, Text.CalcHeight(label, list.Width)));
-            if (list.Visible(heading))
-            {
-                Widgets.DrawLightHighlight(heading);
-                CenterLabel(heading, label);
-            }
-            list.Label(detail);
-        }
     }
 }

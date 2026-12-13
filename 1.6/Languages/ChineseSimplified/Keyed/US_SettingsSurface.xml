@@ -10,10 +10,16 @@
   <US.Native.FrequencyNote>1× 为正常频率。调高后更容易触发回应，动作条件和冷却时间不变。</US.Native.FrequencyNote>
   <US.Native.HasSounds>有可用声音</US.Native.HasSounds>
   <US.Native.NoPacks>请在模组列表中启用适用于 US 0.7 的声音包和它的前置。</US.Native.NoPacks>
-  <US.Native.Muted>US 音量为零。向右拖动上方的滑块即可解除总静音。</US.Native.Muted>
+  <US.Native.Muted>US 音量为零。点击上方的「+」或向右拖动滑块即可解除总静音。</US.Native.Muted>
   <US.Native.ActionsNote>所有符合该定义的对象都用这套设置。选「继承」只撤掉这一项的覆盖。</US.Native.ActionsNote>
   <US.Native.DefaultsNote>正在调整这类对象的通用设置。单独设置过的对象仍按自己的设置回应。</US.Native.DefaultsNote>
+  <US.Native.MutedFallbacks>单独静音的回退音</US.Native.MutedFallbacks>
+  <US.Native.NoMutedFallbacks>这个种族没有被你单独静音的回退音。</US.Native.NoMutedFallbacks>
+  <US.Native.MutedNote>这些动作的最终回退音被设为无声。恢复继承只移除单项静音；如果上层没配音，仍需分配有对应声音的包。</US.Native.MutedNote>
+  <US.Native.UnmuteConfirm>移除这一项的静音，改用上层回退音？这会立即保存到该种族的回退表。放弃窗口修改不会撤销这次保存。</US.Native.UnmuteConfirm>
   <US.Native.Recent>本局最近的判定</US.Native.Recent>
+  <US.Native.FindPacks>查找声音包</US.Native.FindPacks>
+  <US.Native.Hide>收起详情</US.Native.Hide>
   <US.Native.Checks>声音包不一定给每个动作都配了音。请检查分配、动作开关和音量。已派发表示发出了播放请求，游戏本身的选中音不算 US 回应。</US.Native.Checks>
   <US.Native.NoEvents>还没有可查看的记录。试着选中一个已分配声音包的对象，再回来查看。</US.Native.NoEvents>
   <US.Panel.Target>给哪个对象分配声音包？</US.Panel.Target>
@@ -89,6 +95,8 @@
   <US.Panel.Reason.Ineligible>对象当前不符合响应条件。</US.Panel.Reason.Ineligible>
   <US.Panel.Reason.Scope>动作已禁用或不在响应范围内。</US.Panel.Reason.Scope>
   <US.Panel.Reason.Chance>这次没有通过概率判定。</US.Panel.Reason.Chance>
+  <US.Panel.Reason.Vocal>这个动作需要发声能力，角色目前无法发声。</US.Panel.Reason.Vocal>
+  <US.Panel.Reason.Busy>该对象在这个游戏刻已经尝试过回应。</US.Panel.Reason.Busy>
   <US.Panel.NoBoundEntries>没有可用声音</US.Panel.NoBoundEntries>
   <US.Panel.UsePacks>使用已分配的包（回退模式）</US.Panel.UsePacks>
 </LanguageData>

@@ -8,7 +8,8 @@ namespace UniversalSqueaker;
 
 internal sealed partial class NativeSettingsPage
 {
-    private bool defaults;
+    private enum Layer { Target, Defaults, MutedFallbacks }
+    private Layer layer;
 
     private SettingsCommand? Actions(Rect area, SettingsSnapshot state, IUsSettingsQueries queries, SettingsTarget selected)
     {
@@ -29,16 +30,24 @@ internal sealed partial class NativeSettingsPage
             return null;
         }
 
-        float half = (area.width - 16f) / 2f;
-        bool exact = Tab(new Rect(4f, area.y, half, 30f), T("US.Panel.ThisTarget"), !defaults);
-        bool shared = Tab(new Rect(12f + half, area.y, half, 30f), T("US.Panel.ClassDefaults") + " · " +
-            T("US.Panel.Kind." + selected.Kind), defaults);
-        if (exact || shared)
+        bool race = selected.Kind == SettingsKind.Pawn && selected.Child == "";
+        float width = race ? (area.width - 24f) / 3f : (area.width - 16f) / 2f;
+        void Choose(int index, Layer choice, string label)
         {
-            defaults = shared;
+            if (!Tab(new Rect(4f + index * (width + 8f), area.y, width, 30f), label, layer == choice)) return;
+            layer = choice;
             details.Reset();
         }
+        Choose(0, Layer.Target, T("US.Panel.ThisTarget"));
+        Choose(1, Layer.Defaults, T("US.Panel.ClassDefaults") + " · " + T("US.Panel.Kind." + selected.Kind));
+        if (race) Choose(2, Layer.MutedFallbacks, T("US.Native.MutedFallbacks"));
         area.yMin += 42f;
+        if (layer == Layer.MutedFallbacks)
+        {
+            MutedFallbacks(area, selected, queries.Fallback(selected));
+            return null;
+        }
+        bool defaults = layer == Layer.Defaults;
         var at = defaults ? new SettingsTarget(selected.Kind, "") : selected;
         var behavior = queries.Behavior(at);
         SettingsCommand? change = null;
@@ -87,6 +96,31 @@ internal sealed partial class NativeSettingsPage
             }
         }
         return change;
+    }
+
+    // A fallback mute is not an action switch. Only an explicit request opens the table;
+    // clearing one empty entry is a separate, immediate write, not a window-journal edit.
+    private void MutedFallbacks(Rect area, SettingsTarget race, SettingsFallback table)
+    {
+        using var list = details.Begin(area);
+        if (table.Status != "") list.Label(table.Status);
+        if (!table.Editable) return;
+        if (!table.Exists || !table.Actions.Any(a => a.Own == ""))
+        {
+            list.Label(T("US.Native.NoMutedFallbacks"));
+            return;
+        }
+        list.Label(T("US.Native.MutedNote"));
+        foreach (var action in table.Actions)
+        {
+            if (action.Own != "") continue;
+            var row = list.Take(Math.Max(44f, Text.CalcHeight(action.Label, list.Width - 220f)));
+            CenterLabel(new Rect(0f, row.y, list.Width - 220f, row.height), action.Label);
+            string restore = T("US.VF1.RestoreInherit");
+            if (Widgets.ButtonText(new Rect(row.xMax - 206f, row.center.y - 17f, 206f, 34f), restore))
+                confirmation = new(FieldText.Id(race) + " · " + action.Label, T("US.Native.UnmuteConfirm"),
+                    restore, new SetFallback(race, action.Id, null));
+        }
     }
 
     private static Rect Choice(Rect row, int index) => new(row.xMax - 314f + index * 104f, row.center.y - 15f, 96f, 30f);

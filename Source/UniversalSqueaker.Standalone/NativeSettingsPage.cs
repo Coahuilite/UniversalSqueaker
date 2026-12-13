@@ -18,8 +18,6 @@ internal sealed partial class NativeSettingsPage
     private readonly ScrollList roster = new(), details = new();
     private Page page;
     private SettingsTarget? target;
-    private (string Heading, string Detail)[]? observations;
-    private bool limited;
 
     internal bool Back()
     {
@@ -37,8 +35,9 @@ internal sealed partial class NativeSettingsPage
         search.Unfocus();
         page = next;
         target = selection;
-        defaults = false;
+        layer = Layer.Target;
         observations = null;
+        expanded = null;
         details.Reset();
     }
 
@@ -96,7 +95,7 @@ internal sealed partial class NativeSettingsPage
             area.yMin += h + 8f;
         }
         else if (state.Output.Volume == 0f) Note(ref area, T("US.Native.Muted"));
-        else if (f.SelectedOnly) Note(ref area, T("US.Panel.Retained"));
+        else if (f.SelectedOnly && assignments.Rows.Count != 0) Note(ref area, T("US.Panel.Retained"));
         else if (assignments.Rows.Count != 0)
             Note(ref area, T(search.filter.Active || assignments.Rows.Any(r => r.Pack != null)
                 ? "US.Panel.Assignments" : "US.Native.NoPacks"));
@@ -115,7 +114,7 @@ internal sealed partial class NativeSettingsPage
         }
 
         using var list = roster.Begin(area);
-        PrepareRows(list.Width - 248f);
+        PrepareRows(list.Width - 248f, state.Readable);
         SettingsCommand? change = null;
         foreach (var row in lines)
         {
@@ -151,20 +150,28 @@ internal sealed partial class NativeSettingsPage
     private IReadOnlyList<Assignments.Row>? measured;
     private float measuredWidth;
 
-    private void PrepareRows(float width)
+    private void PrepareRows(float width, bool readable)
     {
         if (ReferenceEquals(measured, assignments.Rows) && measuredWidth == width) return;
         lines.Clear();
+        // Names are usually enough. Disambiguate collisions on the row itself and keep the
+        // exact target, source and key in the tooltip even when the search is by ID.
+        var duplicates = assignments.Rows.GroupBy(r => (r.Domain.Label, r.Pack?.Label))
+            .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
         foreach (var item in assignments.Rows)
         {
             var (d, p) = item;
+            // An uninstalled race can have a shipped table but no action or pack to manage.
+            // It remains searchable. Never hide a saved choice, including an orphan.
+            if (p == null && readable && !d.Editable && !search.filter.Active) continue;
             string title = assignments.Current.ByPack ? p!.Label + "  →  " + d.Label
                 : d.Label + "  →  " + (p?.Label ?? T("US.B.NoPack"));
-            string identity = T("US.Panel.Kind." + d.Target.Kind) + " · " + FieldText.Id(d.Target);
+            string kind = T("US.Panel.Kind." + d.Target.Kind);
+            string identity = kind + " · " + FieldText.Id(d.Target);
             string status = !d.Editable ? d.Status : p == null ? T("US.B.NoPackHelp")
                 : !p.Available ? T("US.Basic.Missing") : T(p.HasBoundSounds ? "US.Native.HasSounds" : "US.Panel.NoBoundEntries");
-            string detail = status + "   ·   " + identity;
-            if (p != null) detail += "   /   " + p.Key;
+            string detail = status + "   ·   " + (duplicates.Contains((d.Label, p?.Label))
+                ? identity + (p == null ? "" : "   /   " + p.Key) : kind);
             string tip = string.Join("\n", new[] { title, identity, p?.Key, p?.Author, p?.Source, d.Status }
                 .Where(s => !string.IsNullOrWhiteSpace(s)));
             float h = Text.CalcHeight(title, width);

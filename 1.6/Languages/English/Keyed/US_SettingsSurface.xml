@@ -10,10 +10,16 @@
   <US.Native.FrequencyNote>1× is normal. Higher values encourage more responses without changing conditions or cooldowns.</US.Native.FrequencyNote>
   <US.Native.HasSounds>Has sounds</US.Native.HasSounds>
   <US.Native.NoPacks>Enable a US 0.7 voice pack and its dependencies in the Mods list.</US.Native.NoPacks>
-  <US.Native.Muted>US volume is zero. Move the slider above to the right to unmute.</US.Native.Muted>
+  <US.Native.Muted>US volume is zero. Click + or drag the slider to the right to unmute.</US.Native.Muted>
   <US.Native.ActionsNote>Changes apply to all instances of this target. Inherit removes only the selected override.</US.Native.ActionsNote>
   <US.Native.DefaultsNote>These defaults apply to the whole type. Individual target overrides still take priority.</US.Native.DefaultsNote>
+  <US.Native.MutedFallbacks>Muted fallbacks</US.Native.MutedFallbacks>
+  <US.Native.NoMutedFallbacks>You have not muted any individual fallback sounds for this race.</US.Native.NoMutedFallbacks>
+  <US.Native.MutedNote>These actions have an explicitly silent final fallback. Restore inheritance to remove just one mute. If there is no sound to inherit, assign a pack that covers the action.</US.Native.MutedNote>
+  <US.Native.UnmuteConfirm>Remove this mute and inherit the fallback sound? This saves the race’s fallback table immediately. Discarding window changes will not undo this save.</US.Native.UnmuteConfirm>
   <US.Native.Recent>Recent decisions in this game</US.Native.Recent>
+  <US.Native.FindPacks>Find packs</US.Native.FindPacks>
+  <US.Native.Hide>Hide details</US.Native.Hide>
   <US.Native.Checks>A pack may not cover every action. Check the assignment, action switch and volume. Dispatched means playback was requested. The game's selection click is separate.</US.Native.Checks>
   <US.Native.NoEvents>No records yet. Select a target with an assigned pack, then check here again.</US.Native.NoEvents>
   <US.Panel.Target>Assign voice packs to</US.Panel.Target>
@@ -89,6 +95,8 @@
   <US.Panel.Reason.Ineligible>The target was ineligible.</US.Panel.Reason.Ineligible>
   <US.Panel.Reason.Scope>The action was disabled or out of scope.</US.Panel.Reason.Scope>
   <US.Panel.Reason.Chance>The chance roll skipped this response.</US.Panel.Reason.Chance>
+  <US.Panel.Reason.Vocal>This action needs a voice, but the pawn cannot vocalize.</US.Panel.Reason.Vocal>
+  <US.Panel.Reason.Busy>This target already tried to respond on the same game tick.</US.Panel.Reason.Busy>
   <US.Panel.NoBoundEntries>No usable sounds</US.Panel.NoBoundEntries>
   <US.Panel.UsePacks>Use assigned packs (Fallback)</US.Panel.UsePacks>
 </LanguageData>

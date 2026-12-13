@@ -19,7 +19,11 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 3. In **Voice packs**, browse by target or pack, or search for a name, Def, author or source. Check the target and pack on the same row. Click **Assign** to use it or **Assigned** to remove it. In the assigned-only view the row stays until you change the filter, so you can undo a click.
 4. To try a pawn's selection voice, click an awake, player-controlled pawn that isn't downed. The default 0.3-second cooldown applies to that pawn. You can select another one immediately.
 
-**Nothing playing?** Assigning a pack keeps your playback mode. In the native window check the volume at the top, then **Output** for the mode and response frequency. In Disabled or Vanilla mode the button above the list switches back to assigned packs. Open **Actions** on the row to check the switches. **Inherit** clears just that field. **Why no sound?** shows recent decisions in this game. A pack may not cover every action, and a dispatch means playback was requested.
+### Nothing playing?
+
+- **Check the mode and volume.** Assigning a pack keeps your playback mode. In the native window check the volume at the top, then **Output** for the mode and response frequency. In Disabled or Vanilla mode the button above the list switches back to assigned packs.
+- **Check the last response.** Open **Why no sound?**, click **Find packs** on a recent entry and open **Actions** on the matching row. A pack may not cover every action. A dispatch means playback was requested.
+- **Restore one field.** Choose **Inherit** to clear just that override. If you silenced a race's final fallback sound, go to **Actions → Muted fallbacks** on the race row to restore inheritance. Confirming saves the fallback table immediately, separately from other settings.
 
 ### Fine-tune a response
 
