@@ -1,5 +1,4 @@
 using HarmonyLib;
-using UnityEngine;
 using Verse;
 
 namespace UniversalSqueaker;
@@ -24,9 +23,13 @@ internal static class GameSettingsMaintenance
     {
         if (persistence == null || rootDestroyed || !UnityData.IsInMainThread
             || LongEventHandler.ShouldWaitForEvent || Scribe.mode != LoadSaveMode.Inactive) return;
-        // Both 1.6 Root_Entry and Root_Play call base.Update, including while paused/no map.
-        // A scene handover or duplicate callback in one Unity frame gets one periodic pass.
-        int frame = Time.frameCount;
+        // A scene handover or duplicate callback in one frame gets one periodic pass,
+        // including while paused or without a map.
+#if US_SPLIT_KERNEL && US_RW17
+        int frame = Waylith.Time.FrameCount;
+#else
+        int frame = UnityEngine.Time.frameCount;
+#endif
         if (lastFrame == frame) return;
         lastFrame = frame;
         persistence.Tick();

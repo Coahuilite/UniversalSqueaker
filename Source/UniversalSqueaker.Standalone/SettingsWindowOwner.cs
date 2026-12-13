@@ -136,13 +136,16 @@ internal sealed class BasicSettingsWindow : Window
             Widgets.Label(new Rect(0f, y, width, 30f), "US.Basic.ReadOnly".Translate());
             y += 36f;
         }
-        bool enabled = GUI.enabled;
-        GUI.enabled = enabled && kernel.ConfigurationReadable;
         float volume = kernel.Volume;
-        float next = Widgets.HorizontalSlider(new Rect(0f, y, width, 44f), volume, 0f, 1f, true,
-            "US.Basic.Volume".Translate() + "  " + Mathf.RoundToInt(volume * 100f) + "%");
-        if (Math.Abs(next - volume) >= .0001f) kernel.SetVolume(session, next);
-        GUI.enabled = enabled;
+        var volumeRect = new Rect(0f, y, width, 44f);
+        string volumeLabel = "US.Basic.Volume".Translate() + "  " + (int)Math.Round(volume * 100f) + "%";
+        // Verse handles slider drags itself. In read-only mode don't register a drag target.
+        if (kernel.ConfigurationReadable)
+        {
+            float next = Widgets.HorizontalSlider(volumeRect, volume, 0f, 1f, true, volumeLabel);
+            if (Math.Abs(next - volume) >= .0001f) kernel.SetVolume(session, next);
+        }
+        else Widgets.Label(volumeRect, volumeLabel);
         y += 56f;
 
         var domains = kernel.Domains();
@@ -159,7 +162,7 @@ internal sealed class BasicSettingsWindow : Window
             {
                 var options = domains.Select(domain => new FloatMenuOption(domain.Label + " [" + domain.Race
                     + (domain.Child == "" ? "" : "/" + domain.Child) + "]", () =>
-                    { selectedRace = domain.Race; selectedChild = domain.Child; scroll = Vector2.zero; })).ToList();
+                    { selectedRace = domain.Race; selectedChild = domain.Child; scroll = default; })).ToList();
                 Find.WindowStack.Add(new FloatMenu(options));
             }
         }
@@ -177,11 +180,10 @@ internal sealed class BasicSettingsWindow : Window
             foreach (var pack in selected.Packs)
             {
                 bool value = pack.Selected;
-                GUI.enabled = enabled && selected.Editable && pack.Available;
+                bool editable = kernel.ConfigurationReadable && selected.Editable && pack.Available;
                 Widgets.CheckboxLabeled(new Rect(6f, rowY, content.width - 12f, 32f),
-                    pack.Label + (pack.Available ? "" : "  (" + "US.Basic.Missing".Translate() + ")"), ref value);
-                GUI.enabled = enabled;
-                if (value != pack.Selected && pack.Available)
+                    pack.Label + (pack.Available ? "" : "  (" + "US.Basic.Missing".Translate() + ")"), ref value, disabled: !editable);
+                if (editable && value != pack.Selected)
                     kernel.SetPack(session, selected.Race, selected.Child, pack.Key, value);
                 rowY += 38f;
             }

@@ -83,10 +83,9 @@ public static class SqueakSoundAvailabilityCache
                 for (int index = 0; index < pool.Count; index++)
                 {
                     var grain = pool[index];
-                    if (grain is ResolvedGrain_Clip clip && clip.clip != null)
+                    // Read has checked the complete pool, including silence and each native resource.
+                    if (grain is ResolvedGrain_Clip clip)
                         clips.Add(new SqueakResolvedClip(subSound!, clip, subSoundIndex, index, grain.GetType().Name, "", ""));
-                    else if (grain == null || grain.GetType().Name != "ResolvedGrain_Silence")
-                    { failed = true; failure = "native-pool-invalid-or-unknown-grain"; }
                 }
             }
             catch (Exception error) { failed = true; failure = error.GetType().Name; }
@@ -151,7 +150,7 @@ public static class SqueakSoundAvailabilityCache
         out SoundInfo info, out SqueakSoundPlayability playability)
     {
         info = default;
-        if (clip == null || clip.Clip == null) { playability = SqueakSoundPlayability.NoAudio; return false; }
+        if (clip == null || !UsNativeAudioPool.HasClip(clip.Clip)) { playability = SqueakSoundPlayability.NoAudio; return false; }
         SqueakSoundContextKind context = clip.SubSound.onCamera ? SqueakSoundContextKind.CameraOnly : SqueakSoundContextKind.InMapOnly;
         playability = context == SqueakSoundContextKind.CameraOnly
             ? SqueakSoundPlayability.Playable
@@ -170,7 +169,7 @@ public static class SqueakSoundAvailabilityCache
         TargetInfo? sourceTarget, out SoundInfo info, out SqueakSoundPlayability playability)
     {
         info = default;
-        if (sound == null || clip == null || clip.Clip == null)
+        if (sound == null || clip == null || !UsNativeAudioPool.HasClip(clip.Clip))
         {
             playability = SqueakSoundPlayability.NoAudio;
             return false;

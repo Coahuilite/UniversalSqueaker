@@ -1,8 +1,13 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
+#if US_SPLIT_KERNEL && US_RW17
+using NativePool = UniversalSqueaker.WaylithAudio;
+#else
+using System;
 using System.Linq.Expressions;
 using System.Reflection;
+using NativePool = UniversalSqueaker.LegacyAudioPool;
+#endif
 using UnityEngine;
 using Verse.Sound;
 
@@ -11,6 +16,30 @@ namespace UniversalSqueaker;
 /// <summary>Reads the pool the native selector actually uses; never resolves or repairs grains.</summary>
 internal static class UsNativeAudioPool
 {
+    internal static bool HasClip(AudioClip? clip) => NativePool.HasClip(clip);
+
+    internal static IReadOnlyList<ResolvedGrain>? Read(SubSoundDef? subSound)
+    {
+        if (subSound == null || NativePool.Grains(subSound) is not { Count: > 0 } grains) return null;
+        int count = NativePool.CompletedCount(subSound);
+        if (count <= 0 || grains.Distinct().Count() != count) return null;
+        foreach (var grain in grains)
+        {
+            if (grain is ResolvedGrain_Clip clip ? !NativePool.Ready(clip.clip) : !NativePool.IsSilence(grain))
+                return null;
+        }
+        return grains;
+    }
+}
+
+#if !(US_SPLIT_KERNEL && US_RW17)
+internal static class LegacyAudioPool
+{
+    internal static List<ResolvedGrain>? Grains(SubSoundDef subSound) => Pool?.GetValue(subSound) as List<ResolvedGrain>;
+    internal static int CompletedCount(SubSoundDef subSound) => Completed?.GetValue(subSound) is int count ? count : 0;
+    internal static bool HasClip(AudioClip? clip) => clip != null;
+    internal static bool Ready(AudioClip? clip) => clip != null && ClipReady(clip);
+    internal static bool IsSilence(ResolvedGrain grain) => grain != null && grain.GetType().FullName == "Verse.Sound.ResolvedGrain_Silence";
     private static readonly FieldInfo? Pool = typeof(SubSoundDef).GetField("resolvedGrains", BindingFlags.NonPublic | BindingFlags.Instance);
     private static readonly FieldInfo? Completed = typeof(SubSoundDef).GetField("distinctResolvedGrainsCount", BindingFlags.NonPublic | BindingFlags.Instance);
     private static readonly Func<AudioClip, bool> ClipReady = CreateClipReadiness();
@@ -45,27 +74,5 @@ internal static class UsNativeAudioPool
         }
         return Expression.Lambda<Func<AudioClip, bool>>(ready, clip).Compile();
     }
-
-    internal static IReadOnlyList<ResolvedGrain>? Read(SubSoundDef? subSound)
-    {
-        if (subSound == null || Pool?.GetValue(subSound) is not List<ResolvedGrain> grains
-            || Completed?.GetValue(subSound) is not int count || count <= 0
-            || grains.Count == 0 || grains.Distinct().Count() != count)
-        {
-            return null;
-        }
-        foreach (var grain in grains)
-        {
-            if (grain is ResolvedGrain_Clip clip && clip.clip != null && ClipReady(clip.clip))
-            {
-                continue;
-            }
-            if (grain != null && grain.GetType().FullName == "Verse.Sound.ResolvedGrain_Silence")
-            {
-                continue;
-            }
-            return null;
-        }
-        return grains;
-    }
 }
+#endif

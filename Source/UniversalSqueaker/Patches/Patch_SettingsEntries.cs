@@ -11,7 +11,7 @@ using Verse.Sound;
 
 namespace UniversalSqueaker;
 
-/// <summary>Only the native entry rows; the panel itself is a single FL-owned settings window.</summary>
+/// <summary>Only the native entry rows; the active settings owner supplies the window.</summary>
 [HarmonyPatch(typeof(MainMenuDrawer), nameof(MainMenuDrawer.DoMainMenuControls))]
 internal static class Patch_USMainMenuEntry
 {
@@ -23,7 +23,7 @@ internal static class Patch_USMainMenuEntry
     {
         var code = instructions.ToList();
         var sites = code.Where(i => i.Calls(Listing)).ToArray();
-        // Target 1.6: the play list then the separate web-links list. Preserve all original IL on drift.
+        // The play list then the separate web-links list. Preserve all original IL on drift.
         if (sites.Length != 2)
         {
 #if !US_SPLIT_STANDALONE
@@ -70,13 +70,17 @@ internal static class Patch_USOptionsEntry
         if (rect.yMax > inRect.height - 50) return;
         // Use the same category background/hit primitive as Dialog_Options.DoCategoryRow,
         // not its brown command-button chrome. This row opens a child, never selects a fake Def.
+#if !US_SPLIT_STANDALONE
         Color color = GUI.color;
         bool enabled = GUI.enabled;
+#endif
         GameFont font = Text.Font;
         TextAnchor anchor = Text.Anchor;
         try
         {
+#if !US_SPLIT_STANDALONE
             GUI.color = Color.white;
+#endif
             Text.Font = GameFont.Small;
             Text.Anchor = TextAnchor.MiddleLeft;
 #if US_SPLIT_STANDALONE
@@ -90,9 +94,21 @@ internal static class Patch_USOptionsEntry
                 SqueakerMod.Instance.OpenSettings();
             }
             Texture2D icon = Microphone.Value;
+#if US_SPLIT_STANDALONE
+            if (icon is not null) Widgets.DrawTextureFitted(new Rect(rect.x + 10f, rect.y + (rect.height - 20f) * .5f, 20f, 20f), icon, 1f);
+#else
             if (icon != null) GUI.DrawTexture(new Rect(rect.x + 10f, rect.y + (rect.height - 20f) * .5f, 20f, 20f), icon);
+#endif
             Widgets.Label(new Rect(rect.x + 40f, rect.y, rect.width - 50f, rect.height), "US.UI.Entry".Translate());
         }
-        finally { GUI.color = color; GUI.enabled = enabled; Text.Font = font; Text.Anchor = anchor; }
+        finally
+        {
+#if !US_SPLIT_STANDALONE
+            GUI.color = color;
+            GUI.enabled = enabled;
+#endif
+            Text.Font = font;
+            Text.Anchor = anchor;
+        }
     }
 }

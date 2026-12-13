@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using RimWorld;
+#if !US_SPLIT_KERNEL
 using UnityEngine;
+#endif
 using Verse;
 using Verse.Sound;
 
@@ -247,11 +249,16 @@ public partial class CompSqueaker : ThingComp
     private double responseDiagnosticUntil;
     private long responseDiagnosticSuppressed, responseDiagnosticSuppressedTotal, responseDiagnosticFailures;
     private SqueakDiagnosticLogResult lastDiagnosticLogResult;
+#if US_SPLIT_KERNEL && US_RW17
+    private static double DiagnosticSeconds => UsInteractionObservation.RealtimeSeconds;
+#else
+    private static double DiagnosticSeconds => UnityEngine.Time.realtimeSinceStartup;
+#endif
 #if US_SPLIT_KERNEL
-    internal bool WantsDetailedDiagnostics => SqueakLog.ShouldEmitDev && (Time.realtimeSinceStartup >= responseDiagnosticUntil || responseDiagnosticAttempts < 64);
+    internal bool WantsDetailedDiagnostics => SqueakLog.ShouldEmitDev && (DiagnosticSeconds >= responseDiagnosticUntil || responseDiagnosticAttempts < 64);
 #else
     internal bool WantsDetailedDiagnostics => DiagnosticsEnabled || SqueakDiagnosticsOverlay.IsRecording(Pawn)
-        || SqueakLog.ShouldEmitDev && (Time.realtimeSinceStartup >= responseDiagnosticUntil || responseDiagnosticAttempts < 64);
+        || SqueakLog.ShouldEmitDev && (DiagnosticSeconds >= responseDiagnosticUntil || responseDiagnosticAttempts < 64);
 #endif
     internal string DiagnosticLogStatus => "mode=" + SqueakLog.Mode + " effective=" + SqueakLog.ShouldEmitDev
         + " window_attempted=" + responseDiagnosticAttempts + " window_until_seconds=" + responseDiagnosticUntil.ToString("R", System.Globalization.CultureInfo.InvariantCulture)
@@ -259,6 +266,7 @@ public partial class CompSqueaker : ThingComp
         + " output_failures=" + responseDiagnosticFailures + " last_output=" + lastDiagnosticLogResult;
     internal void RecordKernelOutcome(Responses.DecisionOutcome outcome, SoundDef? sound, Responses.PlaybackRequest? request)
     {
+#if !US_SPLIT_KERNEL
         var mapped = outcome.Receipt?.Result == Responses.PlaybackResult.Dispatched
             ? SqueakTriggerOutcome.Dispatched : SqueakTriggerOutcome.EligibilityRejected;
         var source = request?.Audio.SourceTier switch
@@ -273,7 +281,6 @@ public partial class CompSqueaker : ThingComp
         RecordOutcome(mapped, outcome.Action, false,
             outcome.Receipt?.Result == Responses.PlaybackResult.Dispatched || outcome.Receipt?.Result == Responses.PlaybackResult.Indeterminate,
             sound, source, Time.realtimeSinceStartup, request?.Audio.PackKey, request?.Audio.SourceTier);
-#if !US_SPLIT_KERNEL
         SqueakDiagnosticsOverlay.RecordSettled(Pawn);
 #endif
         if (!SqueakLog.ShouldEmitDev)
@@ -282,7 +289,7 @@ public partial class CompSqueaker : ThingComp
             lastDiagnosticLogResult = SqueakDiagnosticLogResult.ModeOff;
             return;
         }
-        double now = Time.realtimeSinceStartup;
+        double now = DiagnosticSeconds;
         long previousSuppressed = 0;
         if (now >= responseDiagnosticUntil)
         {

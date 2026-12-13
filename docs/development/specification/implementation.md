@@ -31,6 +31,16 @@
 3. **输出。** [PawnResponseAdapter.Dispatch](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) 核主体和供给，按 `AudioId` 绑定原生对象。包键、`EntryKey` 和真实资源提供者不能互推。OneShot 与持续路径都把 `UsInstanceOutput.Mark` 放在调用前，并释放请求标记；后端不重选。
 4. **回读。** 从原会话的 `LastOutcome.Action / Reason / Receipt` 和 [Settle](../../../Source/UniversalSqueaker/Core/Responses/ResponseDecision.cs) 看决定与截止，再查 [RecordKernelOutcome](../../../Source/UniversalSqueaker/CompSqueaker.cs)。拆分构建不调用旧的 `SqueakDiagnosticsOverlay.RecordSettled`。`NoBoundAudio` 时无回执；`Rejected` 不写派发保护，`AlreadyActive` 不刷新，`Indeterminate` 只保护不确认，`Dispatched` 才确认。听感另看真实游戏。见[机会与时钟](../../openspec/specs/response-opportunities/spec.md)、[输出与释放](../../openspec/specs/audio-output/spec.md)。
 
+### 1.7 的时钟和发声由谁负责
+
+**同一次操作只看一条时间线。** 拆分 Kernel 在[接受交互](../../../Source/UniversalSqueaker/Game/UsInteractionObservation.cs)、维护和观察结束时都读 `Waylith.Time.RealtimeSinceStartupAsDouble`。所以暂停时切换选择也能跨过 0.3 秒；是否已到期仍由每个实例的原会话判断。模拟事件和状态仍按游戏 tick。设置合并保存用同一个双精度时钟，`FrameCount` 只防止一帧重复维护。
+
+**区分资源、设备和发声实例。** [1.7 适配层](../../../Source/UniversalSqueaker.Kernel/WaylithAudio.cs)从 Verse 最终解析的候选池借用 `IAudioSound`，检查帧数、声道和采样率，不重开文件。[派发前](../../../Source/UniversalSqueaker/Runtime/UsInstanceOutput.cs)再看 `AudioBackend.Current.IsInitialized`。设备不可用返回 `WaylithAudioUnavailable`，不把暂时没有设备写进声音目录。
+
+Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音和回收。US 只改带请求标记的实例：第一次 `Sample.Update` 早于播放，先给该实例写入距离；播放中直接调用当前 `IAudioVoice.SetSpatial`。音量从本次原生值乘算，不从上次结果叠乘。不要再调用一遍 `AudioBackend.Play`，也不要保存池化的声源或句柄。
+
+**换游戏构建时核对的边界。** 1.7.5028 rev893 的 Verse 仍以 `UnityStubs` 中的类型传递片段、声源、坐标和窗口参数。Kernel 不调用旧时钟、`loadState` 或距离设置器。要核对的是 `SubSoundDef` 的已解析池、片段和声源内部的 Waylith 句柄、空间参数以及 [CameraDriver 的实坐标](../../../Source/UniversalSqueaker/Runtime/SqueakPeriodicPopulation.cs)。声源字段无法绑定时先查 `WaylithSampleLayoutUnavailable`，不要改走另一套播放器。
+
 ### 选不到声音，先分清准入和供给
 
 拆分版从[实际启动](../../../Source/UniversalSqueaker.Bootstrap/UsLocatorEntry.cs)跟到 [GameBootstrap](../../../Source/UniversalSqueaker/Game/GameBootstrap.cs) 的 `ReadyToServe`。启动时先由 [UsAudioBindings.Publish](../../../Source/UniversalSqueaker/Runtime/UsAudioBindings.cs) 把最终的 `SoundDef` 绑定到已加载的资源，再由 [SqueakerRuntime.Initialize](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) 解析包的目标和声音引用。设置里能看见包，只能确认声明进了目录。若听到的是原版动物声，先查 `us.core/Select` 用的是勾选包的声音还是最终回退表。

@@ -8,7 +8,9 @@
 
 一个包有几条声音，其中一条缺失，其他声音照用，缺失原因留在定义诊断里。出现引用失败且没有一条声音能绑定时才报告 `PackAudioUnavailable`。作者主动把条目全部关掉不属于这种失败。
 
-**本地证据。** 原解析器在读取新版示例时报告 `Unknown/duplicate field subject`。迁移后，现有声明与决策检查通过 932 项，完整 Core 通过 134 项，域适配通过 9 项，游戏替身通知链通过 67 项，玩家模板通过 5 项。1.6 工程包中，外部作者引用的是 V07；旧 V06 实物被同一编译入口拒绝。离线读取实际包得到一个 0.7 候选和一个兼容客户，未授予绑定权。1.7 只编译了纯 Core。[跨库同名、告警和实机边界](../../../TODO.md#open-work-and-acceptance)仍需在游戏中确认。
+**现在用 1.7。** [拆分版构建](../../build-and-debug.md#split-standalone-release-candidate-without-ferritelib)使用 net10.0，Kernel 直接引用 [Waylith](implementation.md#17-的时钟和发声由谁负责)。两份本地包分别以 `Ratkin`、`Kiiro_Race` 为目标。包内 V07 能读出各自的 15 个动作；外部作者的两个示例只需引用游戏和 V07。离线发现候选不等于游戏已绑定。[选包、实听及同种两只的冷却](../../../TODO.md#now-pawn-responses-in-the-07-kernel)要在同一轮原生环境核对。
+
+**此前的声明迁移。** 原解析器在读取新版示例时报告 `Unknown/duplicate field subject`。迁移后，现有声明与决策检查通过 932 项，完整 Core 通过 134 项，域适配通过 9 项，游戏替身通知链通过 67 项，玩家模板通过 5 项。1.6 工程包中，外部作者引用的是 V07；旧 V06 实物被同一编译入口拒绝。[跨库同名与告警](../../../TODO.md#open-work-and-acceptance)仍需在游戏中确认。
 
 ### 为什么全量验证不能替代拆分包检查
 

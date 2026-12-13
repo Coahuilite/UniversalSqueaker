@@ -8,7 +8,7 @@ using FerriteLib.UiKit.Kernel;
 
 namespace UniversalSqueaker;
 
-/// <summary>Ordered 1.6 startup, ending at native audio readiness and a single configuration publication.</summary>
+/// <summary>Ordered startup, ending at native audio readiness and a single configuration publication.</summary>
 internal static class GameBootstrap
 {
     internal static bool PrerequisiteVerified { get; private set; } = true;
@@ -31,7 +31,7 @@ internal static class GameBootstrap
 
 #endif
         // Loading may run on LongEvent's worker thread. PostLoadInit validates/captures the new settings format;
-        // this constructor must not consume it, read Unity Time, initialize resolver/UI state, or publish runtime.
+        // this constructor must not consume it, read the frame clock, initialize resolver/UI state, or publish runtime.
         // SettingsOrigin (usdiag v2): LoadedFromFile = Scribe deserialization completed (ExposeData ran);
         // FreshCreated = framework-created settings; unsupported new-format markers remain explicitly unreadable.
         SqueakLog.SettingsOrigin(Settings.SettingsLoadedFromFile ? SqueakSettingsOrigin.LoadedFromFile : SqueakSettingsOrigin.FreshCreated);
@@ -47,7 +47,7 @@ internal static class GameBootstrap
             try
             {
 #endif
-            // ExecuteWhenFinished is the first Unity-main-thread operation in this startup path.
+            // ExecuteWhenFinished is the first main-thread operation in this startup path.
             // Bind before catalog/settings code can call any resolver mutator.
             GameRuntime.InitializeMainThread();
             // OVT-001 (WO-US-OVERVIEW-THEMES-20261015): the BROWSE definition directory is collected

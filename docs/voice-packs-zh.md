@@ -33,7 +33,9 @@
 
 ### 给选中回应加几条备选录音
 
-把 `hello_01.ogg` 和 `hello_02.ogg` 放在模组的 `1.6/Sounds/MyVoice/Select/` 下，确认 `LoadFolders.xml` 的 `v1.6` 加载了 `1.6`。在 `1.6/Defs/` 下定义上例的 `MyHello`。两条录音放进同一个 `subSounds` 条目，游戏每次从中挑一条。路径相对 `Sounds/`，不写扩展名。
+把 `hello_01.ogg` 和 `hello_02.ogg` 放在模组的 `1.7/Sounds/MyVoice/Select/` 下，在 `1.7/Defs/` 下定义上例的 `MyHello`。两条录音放进同一个 `subSounds` 条目，游戏每次从中挑一条。路径相对 `Sounds/`，不写扩展名。
+
+如果模组有 `LoadFolders.xml`，在 `v1.7` 里明确列出 `1.7`。只在 About 声明支持 1.7、另建一个同名目录还不够：加载表若只写到 `v1.6`，游戏可能照旧表加载，跳过新录音和程序集。
 
 ```xml
 <Defs>
@@ -103,10 +105,10 @@
 
 | 你使用的版本 | 编译引用 | 修改一行动作设置 |
 | --- | --- | --- |
-| 0.7 拆分版 | 包内的 `Assemblies/01_UniversalSqueaker.Contracts.V07.dll` | [通过 SqueakerBehaviorOverrides 请求修改](examples/CommittedOverride.cs) |
+| 0.7 拆分版 · RimWorld 1.7 | 包内的 `1.7/Assemblies/01_UniversalSqueaker.Contracts.V07.dll` | [通过 SqueakerBehaviorOverrides 请求修改](examples/CommittedOverride.cs) |
 | 单体工程 | 对应目标的 `UniversalSqueaker.dll` | [通过 Mod 或 GameSettings 修改](examples/monolith/CommittedOverride.cs) |
 
-两者都要引用游戏程序集。拆分版不用引用 Core 或 Kernel；声明通知时内核须已绑定，发送时须已就绪。仓内的[外部作者编译示例](build-and-debug.md#compile-against-the-dll-the-author-receives)用的是 1.6.4871 引用。使用 `SqueakerMod` 或 `GameSettings` 的代码不能只换 DLL；单体的 `TryCommitBehaviorSource` 能切换行为来源，拆分候选还没有对等的公开入口。
+两者都要引用游戏程序集。当前拆分版的[外部作者示例](build-and-debug.md#compile-against-the-dll-the-author-receives)按 `net10.0` 和对应的 1.7 游戏程序集编译，不用引用 Core 或 Kernel。声明通知时内核须已绑定，发送时须已就绪。使用 `SqueakerMod` 或 `GameSettings` 的代码不能只换 DLL；单体的 `TryCommitBehaviorSource` 能切换行为来源，拆分候选还没有对等的公开入口。
 
 普通设置修改不承诺立即写盘。拆分版的 `Queued` 表示已排队，`Committed` 或单体 `TryCommit…` 返回 `true` 才表示已写入。若随后报告 `Committed:RuntimePublishFailed`，只需修复运行时发布，不要重复写盘。内核不可用或请求被拒绝时，不能当作已经保存。见[配置提交](openspec/specs/configuration-publication/spec.md)。
 
@@ -115,6 +117,6 @@
 - 游戏里由 US 查表。纯 Core 没有游戏数据库，调用方给 `VoicePackDeclaration.Subject` 赋值，在 `AudioInputBuilder.AddPack` 的声明和声音绑定函数之间传入解析好的 `BehaviorDomain`。目标和子目标必须与声明一致。包选择键仍是 `packageId:DefName`。
 - 纯 Core 仍可把 `NonPawn` 的 `BehaviorDomain` 放入 `ResponseFrame`，调用 `ResponseSession.Respond(RuntimeView, ResponseFrame, policy, ...)`。持续音的 `Review` 沿用同一套默认值。旧对象域使用自己的命名空间和目标，不套用 Pawn 的指令范围、说话、进食或选中资格，也不接受这些专属设置。游戏里的通用非 Pawn 宿主尚未交付。
 - 手动查询默认值时，`BehaviorContract.DeclaredDefaults(action, family)` 和 `Defaults(action, policy, family)` 接受 `"Pawn"` 或 `"NonPawn"`。省略 family 的旧重载仍按 Pawn 处理。高层调用不用改走 `DecisionInput`。
-- RimWorld 1.6 与 1.7 共用声音包 XML。接入拆分版的 C# 模组要按游戏目标引用对应的 V07 并重新编译，不要把 V06 文件改名。
+- 迁到 1.7 后，0.7 的声音包声明写法不变。C# 模组需改用 1.7 的 V07 并重新编译，不能直接沿用 1.6 的 DLL。
 
 发布前检查完整 XML、动作 ID、继承关系、目标、参数和资源依赖。离线检查能验证声明和请求。实际听感、选包、保存重开和不同模式，要在对应游戏版本里分别确认。

@@ -33,15 +33,25 @@ Keep evidence for unchanged inputs. Only the monolith uses the [full FL workflow
 
 ## Split standalone release candidate without FerriteLib
 
-The independent player slice builds and stages a native basic settings window and audio kernel
-without any FL compiler input. Use a fresh output root. For RW1.6/net472 only, omit the RW1.7
-reference directory; to produce both targets, supply the four matching native RW1.7 references.
-An optional matching RW1.7 Harmony reference may be passed with `--harmony17-artifact-path`.
+**0.7 Pawn development targets RW1.7 / net10.0.** For a quick compile, point `$rw17` at one game's
+`Assembly-CSharp.dll`, `RimWorld.dll`, `UnityStubs.dll` and `Waylith.dll`. Build the split Kernel directly:
 
 ```powershell
-node scripts/pack-dev.mjs --output-root dist/<fresh-attempt> --rimworld17-dir '<exact-1.7-reference-directory>' --zip
-# Equivalent pwsh 7 compatibility entry (forwards to the same Node implementation):
-pwsh -NoProfile -File scripts/pack-dev.ps1 -OutputRoot dist/<fresh-attempt> -RimWorld17Dir '<exact-1.7-reference-directory>' -Zip
+dotnet build Source/UniversalSqueaker.Kernel -c Release -p:UsRimWorldTarget=RimWorld17 "-p:RimWorld17Dir=$rw17"
+```
+
+For a loadable candidate, use the packer below with a fresh output root. It seals the actual Core,
+Kernel and V07 identities into Bootstrap. Supply `--harmony17-artifact-path` for an explicit matching
+Harmony reference. The existing packer stages **both** versions with `--rimworld17-dir`; omitting it
+builds only the historical RW1.6 target. For local 1.7-only use, copy `1.7/`, `LICENSE` and `version.txt`
+to a separate Mod root and use [pruneModXmlForVersions](../scripts/engine/mod-pack.mjs) with
+`['1.7']` for its About and LoadFolders XML. Keep the sealed DLLs and manifest together.
+
+```powershell
+$out = "dist/split-$(Get-Date -Format yyyyMMdd-HHmmss)"
+node scripts/pack-dev.mjs --output-root $out --rimworld17-dir $rw17
+# Alternatively, use the pwsh 7 entry instead of the Node command:
+# pwsh -NoProfile -File scripts/pack-dev.ps1 -OutputRoot $out -RimWorld17Dir $rw17
 ```
 
 Without FL arguments the Node packer builds Release, not the historical monolith Dev configuration.
@@ -53,7 +63,13 @@ An unsealed direct build of Bootstrap cannot authorize a payload.
 
 ### Compile against the DLL the author receives
 
-For the split RW1.6 package, use a fresh output directory and the **staged** contract, not Kernel or Core:
+For **RW1.7**, compile the [notification](examples/DeclaredNotification.cs) and
+[override](examples/CommittedOverride.cs) together in a `net10.0` class library. Reference the matching
+game assemblies and the **staged** `1.7/Assemblies/01_UniversalSqueaker.Contracts.V07.dll`, not Core,
+Kernel or the old monolith. The resulting author assembly should reference V07 and the 1.7 game.
+The [Waylith adapter](development/specification/implementation.md#17-的时钟和发声由谁负责) belongs to the Kernel.
+
+For the historical split RW1.6 package, use a fresh output directory and the **staged** contract:
 
 ```powershell
 $out = "dist/author-$(Get-Date -Format yyyyMMdd-HHmmss)"

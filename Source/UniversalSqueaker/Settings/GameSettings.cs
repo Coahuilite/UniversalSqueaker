@@ -6,7 +6,6 @@ using RuntimeSettingsOwner = UniversalSqueaker.SqueakerMod;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using UnityEngine;
 using Verse;
 
 namespace UniversalSqueaker;
@@ -115,7 +114,7 @@ public partial class GameSettings : ModSettings
     internal void SetGlobalVolume(float value)
     {
         if (float.IsNaN(value) || float.IsInfinity(value)) return;
-        float clamped = Mathf.Clamp(value, 0f, 1f);
+        float clamped = Math.Max(0f, Math.Min(1f, value));
         if (System.Math.Abs(clamped - globalVolumeFactor) < 0.0001f) return;
         globalVolumeFactor = clamped;
 #if US_SPLIT_KERNEL
@@ -464,11 +463,11 @@ public partial class GameSettings : ModSettings
 
     private static FloatRange ClampDistanceRange(FloatRange range)
     {
-        float min = float.IsNaN(range.min) || float.IsInfinity(range.min) ? 15f : Mathf.Clamp(range.min, 15f, 60f);
-        float max = float.IsNaN(range.max) || float.IsInfinity(range.max) ? 50f : Mathf.Clamp(range.max, 20f, 65f);
+        float min = float.IsNaN(range.min) || float.IsInfinity(range.min) ? 15f : Math.Max(15f, Math.Min(60f, range.min));
+        float max = float.IsNaN(range.max) || float.IsInfinity(range.max) ? 50f : Math.Max(20f, Math.Min(65f, range.max));
         if (max < min + 5f)
         {
-            max = Mathf.Min(65f, min + 5f);
+            max = Math.Min(65f, min + 5f);
         }
         return new FloatRange(min, max);
     }

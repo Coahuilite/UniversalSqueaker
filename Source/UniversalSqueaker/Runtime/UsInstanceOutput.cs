@@ -37,12 +37,24 @@ internal static class UsInstanceOutput
     private static string oneShotFailure = "OutputAdapterNotInitialized";
     internal static string Failure { get; private set; } = "OutputAdapterNotInitialized";
     internal static FloatRange Distance = new(15, 50);
+#if US_SPLIT_KERNEL && US_RW17
+    private static WaylithSpatialOutput? spatial;
+#endif
 
     internal static void Initialize(Harmony harmony)
     {
         Available = false;
         OneShotAvailable = false;
         Failure = oneShotFailure = "OutputAdapterNotInitialized";
+#if US_SPLIT_KERNEL && US_RW17
+        try { spatial = new WaylithSpatialOutput(); }
+        catch (ArgumentException)
+        {
+            spatial = null;
+            Failure = oneShotFailure = "WaylithSampleLayoutUnavailable";
+            return;
+        }
+#endif
         var targets = new MethodBase?[]
         {
             AccessTools.PropertyGetter(typeof(Sample), "Volume"),
@@ -81,7 +93,15 @@ internal static class UsInstanceOutput
     internal static bool CanDispatch(bool sustainedMaterial, out string reason)
     {
         reason = sustainedMaterial ? Failure : oneShotFailure;
-        return sustainedMaterial ? Available : OneShotAvailable;
+        if (!(sustainedMaterial ? Available : OneShotAvailable)) return false;
+#if US_SPLIT_KERNEL && US_RW17
+        if (!WaylithAudio.HasOutput)
+        {
+            reason = "WaylithAudioUnavailable";
+            return false;
+        }
+#endif
+        return true;
     }
 
     internal static int Mark(ref SoundInfo info, UsOutputContribution owner)
@@ -215,12 +235,14 @@ internal static class UsInstanceOutput
 
     internal static void ApplyDistance(Sample sample)
     {
-        if (OwnerOf(sample) == null || sample.source == null || sample.subDef.onCamera)
-        {
-            return;
-        }
+        if (OwnerOf(sample) == null || sample.subDef.onCamera) return;
+#if US_SPLIT_KERNEL && US_RW17
+        spatial?.Apply(sample, Distance);
+#else
+        if (sample.source == null) return;
         sample.source.minDistance = Distance.TrueMin;
         sample.source.maxDistance = Distance.TrueMax;
+#endif
     }
 
     internal static void ReleaseSample(Sample sample) => samples.Remove(sample);

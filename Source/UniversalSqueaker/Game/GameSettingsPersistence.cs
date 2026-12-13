@@ -1,14 +1,19 @@
 using System;
 using System.IO;
 using RimWorld;
-using UnityEngine;
 using Verse;
 
 namespace UniversalSqueaker;
 
-/// <summary>1.6 serialization/notification adapter for the single neutral save owner.</summary>
+/// <summary>Native serialization/notification adapter for the single neutral save owner.</summary>
 internal sealed class GameSettingsPersistence
 {
+#if US_SPLIT_KERNEL && US_RW17
+    private static double RealtimeSeconds => Waylith.Time.RealtimeSinceStartupAsDouble;
+#else
+    private static double RealtimeSeconds => UnityEngine.Time.realtimeSinceStartup;
+#endif
+
     // The last actual committed document or the originally loaded document. A later read may
     // disprove this baseline but must never silently redefine it.
     private UsConfigFormat.Snapshot? committedDocument;
@@ -44,7 +49,7 @@ internal sealed class GameSettingsPersistence
     internal void Queue()
     {
         if (settings.IsConfigurationUnreadable) return;
-        Owner.Edited(Time.realtimeSinceStartup);
+        Owner.Edited(RealtimeSeconds);
 #if US_SPLIT_KERNEL
         journal.Observe(settings, session, Owner.Generation);
 #endif
@@ -107,7 +112,7 @@ internal sealed class GameSettingsPersistence
         // activity and disk failure must not prevent an in-memory discard.
         if (Owner.Writing) { reason = "SettingsWriteInProgress"; return false; }
         journal.Discard(token, settings);
-        Owner.ReconcileAfterDiscard(journal.Remaining, Time.realtimeSinceStartup);
+        Owner.ReconcileAfterDiscard(journal.Remaining, RealtimeSeconds);
         if (!Owner.PublishDiscarded(PublishConfiguration, out reason))
             SqueakLog.PublicationRepairFailed(reason);
         return true;
@@ -117,7 +122,7 @@ internal sealed class GameSettingsPersistence
     {
         RepairPublication();
         FlushPhysical();
-        Owner.TickStatus(Time.realtimeSinceStartup);
+        Owner.TickStatus(RealtimeSeconds);
     }
     internal void Flush(bool force = false, bool closing = false)
     {
@@ -132,7 +137,7 @@ internal sealed class GameSettingsPersistence
         // Active framework session: defer. No owner transition, so the pending generation and its
         // deadline survive and the idle pump (or the next legitimate entry) performs the same write.
         if (HostBusy) { if (closing) DeferClosingFlush(); return; }
-        Owner.Flush(Time.realtimeSinceStartup, WritePhysical, force, closing);
+        Owner.Flush(RealtimeSeconds, WritePhysical, force, closing);
         NotifyFailure();
     }
     /// <summary>
@@ -310,7 +315,7 @@ internal sealed class GameSettingsPersistence
         // not adopted and no publication is issued; the caller receives false with its own rejection
         // diagnostic and the debounce generation stays exactly as it was.
         if (HostBusy) { commitFailure = "SettingsWriterBusy"; return false; }
-        bool committed = Owner.CommitAtomic(Time.realtimeSinceStartup, () =>
+        bool committed = Owner.CommitAtomic(RealtimeSeconds, () =>
             settings.WithStagedBehaviorCandidate(candidate, () =>
             {
                 WriteDocument();

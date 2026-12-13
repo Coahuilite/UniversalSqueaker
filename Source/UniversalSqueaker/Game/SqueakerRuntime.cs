@@ -11,7 +11,6 @@ using System.Linq;
 using Verse;
 using Verse.Sound;
 using RimWorld;
-using UnityEngine;
 using UniversalSqueaker.Authoring;
 using UniversalSqueaker.Responses;
 
@@ -47,7 +46,7 @@ public sealed class UsProviderDef : Def
 
 #endif
 #if !US_DISCOVERY_CONTRACT
-/// <summary>1.6 fact/output adapter. The neutral ResponseSession is the sole decision/lifetime owner.</summary>
+/// <summary>Pawn facts and native output. The neutral ResponseSession is the sole decision/lifetime owner.</summary>
 public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
 {
     private readonly Pawn pawn;
@@ -435,7 +434,7 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
     private void BeginMaintenance(long? adoptedConfiguration, long? adoptedAudio, string result)
     {
         maintenanceTick = UnityData.IsInMainThread ? Find.TickManager?.TicksGame : null;
-        maintenanceSeconds = (double)System.Diagnostics.Stopwatch.GetTimestamp() / System.Diagnostics.Stopwatch.Frequency;
+        maintenanceSeconds = UsInteractionObservation.RealtimeSeconds;
         maintenanceConfiguration = adoptedConfiguration; maintenanceAudioSnapshot = adoptedAudio;
         maintenanceResult = result;
     }
@@ -452,7 +451,7 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
             if (slotAction != "")
             {
                 endedAction = slotAction; endObservedTick = UnityData.IsInMainThread ? Find.TickManager?.TicksGame : null;
-                endObservedSeconds = (double)System.Diagnostics.Stopwatch.GetTimestamp() / System.Diagnostics.Stopwatch.Frequency;
+                endObservedSeconds = UsInteractionObservation.RealtimeSeconds;
                 endedReason = ownerEnded ? owner.LastEndReason : "NativeInactiveObserved";
             }
             slotAction = active;
