@@ -15,12 +15,12 @@ internal sealed partial class NativeSettingsPage
     private readonly Assignments assignments = new();
     private readonly QuickSearchWidget search = new() { maxSearchTextLength = 160 };
     private readonly ScrollList roster = new(), details = new();
-    private readonly List<TabRecord> tabs =
-    [
+    private readonly List<TabRecord> tabs = new()
+    {
         new(T("US.Panel.Packs"), null, true),
         new("", null, false),
         new(T("US.Native.Why"), null, false)
-    ];
+    };
     private Page page;
     private SettingsTarget? target;
 
