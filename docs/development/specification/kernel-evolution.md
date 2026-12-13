@@ -12,7 +12,22 @@
 
 **实机启动。** RwHarness 在 1.7.5028 rev893 关闭开发者模式，只加载 Harmony、Core 和 US `6734440`。Bootstrap 已挂接，Kernel 启动完成；实载 Core 和 Kernel 的模块标识与交付包分别一致。仅看 `0.7.0.0` 无法区分它和 `ff88293`。
 
-**双包加载。** 另一轮用原样的九项选单进入主菜单。`Ratkin` 和 `Kiiro_Race` 都挂上了 US 组件，两份声音包及 `US_LocalRatkinVoice_Select`、`US_LocalKiiroVoice_Select` 均已载入。NewRatkinPlus 的三条商人库存补丁错误没有阻止这些定义加载。旁观模式静音，仍需在地图内核对[选包、实听及同种两只的冷却](../../../TODO.md#now-pawn-responses-in-the-07-kernel)。
+**双包加载。** 另一轮用原样的九项选单进入主菜单。`Ratkin` 和 `Kiiro_Race` 都挂上了 US 组件，两份声音包及 `US_LocalRatkinVoice_Select`、`US_LocalKiiroVoice_Select` 均已载入。NewRatkinPlus 的三条商人库存补丁错误没有阻止这些定义加载。两包最初都未勾选。在 US Voices 按种族分别启用后，重开窗口和本轮隔离配置都能看到各自的选择。
+
+**一张图核对两族。** 用同一份 `6734440` Release，保留 US 普通策略。RimWorld 的 Dev 模式用于 Quick Test、生成角色和查看日志；逐次响应另由 US 的 [`diagnosticLogging`](../../../Source/UniversalSqueaker/Settings/GameSettings.ExposeData.cs) 设为 `Enabled`。在游戏里勾选两个包，用 Spawn Pawn 分别放置两只 `RatkinColonist` 和两只 `Kiiro_Colonist`。右键退出工具后，按选中 ID 对照 [`kernel.response`](../../../Source/UniversalSqueaker/Logging/SqueakLogProtocol.cs) 的对象、动作、声音来源和回执。
+
+| Fallback 模式下的选择 | Ratkin | Kiiro |
+| --- | --- | --- |
+| 两包启用 | Ratkin 包的 Select | Kiiro 包的 Select |
+| 只留 Kiiro 包 | 内置回退 `US_Voice_Angry` | 仍用 Kiiro 包 |
+| 只留 Ratkin 包 | 恢复 Ratkin 包 | `NoBoundAudio`，未请求播放 |
+| 再次启用两包 | Ratkin 包的 Select | 恢复 Kiiro 包 |
+
+同一局中，点击地图和顶栏头像都触发了选中回应。17 次目标角色的 Select 决策中，15 次派发给对应种族包，另外两次是表中的取消勾选对照。两族的征召、解除征召、移动和呼叫也分别命中自己的包，还观察到 Ratkin 进食和 Kiiro 娱乐。
+
+**为什么原始汇总显示失败？** 游戏正常退出，实载模块、两包挂接和 53 条响应记录都在。开启详细日志后，[启动消息](../../../Source/UniversalSqueaker/Logging/SqueakLog.cs)末尾附带结构化字段。该轮 RwHarness 只匹配以原句结尾的行，漏认了 Kernel 启动。保留原判，按同轮的启动事件和逐次响应核对派发。
+
+**还差哪一步？** 旁观轮静音，`Dispatched` 表示原生调用返回。已派发的 Select 截止时间比事件时间晚 0.3 秒，暂停时单调时钟仍前进。但两组 A → B → A 的点击都跨过了截止时间。下一轮要在[同一张图内核对实际声音和窗口内的第三次选择](../../../TODO.md#now-pawn-responses-in-the-07-kernel)。
 
 **此前的声明迁移。** 原解析器在读取新版示例时报告 `Unknown/duplicate field subject`。迁移后，现有声明与决策检查通过 932 项，完整 Core 通过 134 项，域适配通过 9 项，游戏替身通知链通过 67 项，玩家模板通过 5 项。1.6 工程包中，外部作者引用的是 V07；旧 V06 实物被同一编译入口拒绝。[跨库同名与告警](../../../TODO.md#open-work-and-acceptance)仍需在游戏中确认。
 

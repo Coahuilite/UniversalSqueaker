@@ -3,8 +3,10 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US project manager, split candidate only.
-- **Reviewed at:** 2026-12-13T17:08:05+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `6734440` on RW1.7.5028 rev893. Reviewed the [Waylith boundary](docs/development/specification/implementation.md#17-的时钟和发声由谁负责), packaged references, V07 author builds and both local declarations. Existing adapter checks passed with doubles; SettingsMigration was compiled only. Reviewed [native startup and nine-mod loading](docs/development/specification/kernel-evolution.md#07-的声音包). Pack selection, audible output and per-Pawn timing remain open.
+- **Reviewed at:** 2026-12-13T17:46:09+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `6734440` on RW1.7.5028 rev893. Reviewed the [Waylith boundary](docs/development/specification/implementation.md#17-的时钟和发声由谁负责), packaged references, V07 author builds, both local declarations and [native startup through Quick Test dispatch](docs/development/specification/kernel-evolution.md#07-的声音包). Existing adapter checks passed with doubles; SettingsMigration was compiled only. Reviewed the local pack instructions after the run. Audible output and within-window per-Pawn isolation remain open.
+
+**Separate the game tools from US policy and logging.** Escape cleared the selection but left Spawn Pawn active, so clicking a portrait placed another colonist. Right-click to cancel the tool before interpreting a click. Keep RimWorld Dev mode on for Quick Test and the ordinary US policy for responses. In Release, enable US diagnostic logging separately. The [logging facade](Source/UniversalSqueaker/Logging/SqueakLog.cs) then appends structured fields to startup messages; matching only the final words of the plain message missed a real startup. **Seen:** 2026-12-13.
 
 **Verify the engine calls and the loaded module separately.** Both `ff88293` and `6734440` target net10.0 and identify as 0.7.0.0. The first Kernel still called the old clock and distance setters. Check the packaged member references for the intended Waylith calls, then match the module identities to the running game. A third-party folder name alone does not establish which assembly loaded or whether it stopped the requested action. **Seen:** 2026-12-13.
 
