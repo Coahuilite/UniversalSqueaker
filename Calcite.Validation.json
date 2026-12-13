@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "packageId": "coahuilite.universalsqueaker",
+  "themes": [
+    "Calcite_DefaultTheme"
+  ],
+  "layouts": [
+    {
+      "file": "1.7/Layouts/US_Settings.xml",
+      "document": "coahuilite.universalsqueaker:settings",
+      "theme": "Calcite_DefaultTheme",
+      "available": {
+        "width": 984,
+        "height": 668
+      },
+      "schema": {
+        "reads": [
+          { "name": "Voices", "type": "String" },
+          { "name": "Tuning", "type": "String" },
+          { "name": "System", "type": "String" },
+          { "name": "Mode", "type": "String" },
+          { "name": "First", "type": "String" },
+          { "name": "Second", "type": "String" },
+          { "name": "Third", "type": "String" },
+          { "name": "Fourth", "type": "String" },
+          { "name": "Back", "type": "String" },
+          { "name": "Heading", "type": "String" },
+          { "name": "Previous", "type": "String" },
+          { "name": "Position", "type": "String" },
+          { "name": "Next", "type": "String" },
+          { "name": "Search", "type": "String" },
+          { "name": "Query", "type": "String" },
+          { "name": "Clear", "type": "String" },
+          { "name": "Prompt", "type": "String" },
+          { "name": "Description", "type": "String" },
+          { "name": "Value", "type": "String" },
+          { "name": "Cancel", "type": "String" },
+          { "name": "Accept", "type": "String" },
+          { "name": "Status", "type": "String" },
+          { "name": "Retry", "type": "String" },
+          { "name": "Close", "type": "String" },
+          { "name": "Browsing", "type": "Boolean" },
+          { "name": "HasFourth", "type": "Boolean" },
+          { "name": "HasBack", "type": "Boolean" },
+          { "name": "HasPrevious", "type": "Boolean" },
+          { "name": "Paged", "type": "Boolean" },
+          { "name": "HasNext", "type": "Boolean" },
+          { "name": "Searchable", "type": "Boolean" },
+          { "name": "Editing", "type": "Boolean" },
+          { "name": "HasInput", "type": "Boolean" },
+          { "name": "CanAccept", "type": "Boolean" },
+          { "name": "CanRetry", "type": "Boolean" },
+          { "name": "Rows", "type": "List" }
+        ],
+        "actions": [
+          { "name": "GoVoices", "dependencies": [] },
+          { "name": "GoTuning", "dependencies": [] },
+          { "name": "GoSystem", "dependencies": [] },
+          { "name": "GoFirst", "dependencies": [] },
+          { "name": "GoSecond", "dependencies": [] },
+          { "name": "GoThird", "dependencies": [] },
+          { "name": "GoFourth", "dependencies": [] },
+          { "name": "GoBack", "dependencies": [] },
+          { "name": "GoPrevious", "dependencies": [] },
+          { "name": "GoNext", "dependencies": [] },
+          { "name": "GoClear", "dependencies": [] },
+          { "name": "GoCancel", "dependencies": [] },
+          { "name": "GoAccept", "dependencies": [] },
+          { "name": "GoRetry", "dependencies": [] },
+          { "name": "GoClose", "dependencies": [] }
+        ],
+        "textWrites": [
+          "SetQuery",
+          "SetValue"
+        ]
+      },
+      "rowSchemas": {
+        "Rows": {
+          "reads": [
+            { "name": "Label", "type": "String" },
+            { "name": "Detail", "type": "String" },
+            { "name": "Primary", "type": "String" },
+            { "name": "Secondary", "type": "String" },
+            { "name": "HasPrimary", "type": "Boolean" },
+            { "name": "HasSecondary", "type": "Boolean" },
+            { "name": "Selected", "type": "Boolean" }
+          ],
+          "actions": [
+            { "name": "Choose", "dependencies": [] },
+            { "name": "Other", "dependencies": [] }
+          ],
+          "textWrites": []
+        }
+      },
+      "bitmapKeys": []
+    }
+  ]
+}

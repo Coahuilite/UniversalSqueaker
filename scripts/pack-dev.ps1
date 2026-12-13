@@ -6,7 +6,8 @@ param(
     [string]$OutputRoot,
     [string]$FerriteLib17ArtifactPath,
     [string]$RimWorld17Dir,
-    [string]$Harmony17ArtifactPath
+    [string]$Harmony17ArtifactPath,
+    [string]$IcesparRoot
 )
 
 if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Use pwsh 7+.' }
@@ -23,6 +24,7 @@ if ($FerriteLib17ArtifactPath) { $nodeArgs += '--ferritelib17-artifact-path=' + 
 if ($OutputRoot) { $nodeArgs += '--output-root=' + $OutputRoot }
 if ($RimWorld17Dir) { $nodeArgs += '--rimworld17-dir=' + $RimWorld17Dir }
 if ($Harmony17ArtifactPath) { $nodeArgs += '--harmony17-artifact-path=' + $Harmony17ArtifactPath }
+if ($IcesparRoot) { $nodeArgs += '--icespar-root=' + $IcesparRoot }
 if ($Zip) { $nodeArgs += '--zip' }
 $PSNativeCommandUseErrorActionPreference = $false
 & $node.Source @nodeArgs

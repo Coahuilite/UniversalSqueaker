@@ -152,12 +152,8 @@ public partial class GameSettings
     private IEnumerable<Kernel.AudioPackSelection> CaptureAudioSelection()
     {
         foreach (var row in voicePackSelections)
-        {
-            if (row.raceDefName == "" || row.scope == SqueakVoicePackScope.Unspecified
-                || row.scope == SqueakVoicePackScope.Xenotype && row.xenotypeDefName == "") continue;
-            yield return new Kernel.AudioPackSelection(new Kernel.AudioDomain(new Kernel.RaceKey(row.raceDefName),
-                row.scope == SqueakVoicePackScope.Xenotype ? new Kernel.XenotypeKey(row.xenotypeDefName) : null), row.enabledPackKeys);
-        }
+            if (row != null && row.TryDomain(out var domain))
+                yield return new Kernel.AudioPackSelection(domain, row.enabledPackKeys);
     }
     private static BehaviorPlayerOverride CapturePlayerRecord(ActionTuningRecord record)
     {
@@ -182,7 +178,7 @@ public partial class GameSettings
         string timing = Responses.BehaviorContract.InvalidTimingUnit(action, values);
         if (timing != "") { diagnostic = timing; return false; }
         if (!Authoring.AuthorXml.ActionId(action) || target != target.Trim() || child != child.Trim()
-            || !new ActionTuningRecord { serviceFamily = family, targetNamespace = targetNamespace, raceDefName = family == "Pawn" ? target : "", objectTarget = family == "NonPawn" ? target : "", xenotypeDefName = child }.IsValidLayer(out _) || !values.Valid || !values.ApplicableTo(family))
+            || !new ActionTuningRecord { serviceFamily = family, targetNamespace = targetNamespace, raceDefName = family == "Pawn" ? target : "", objectTarget = family == "Pawn" ? "" : target, xenotypeDefName = child }.IsValidLayer(out _) || !values.Valid || !values.ApplicableTo(family))
         { diagnostic = "InvalidPlayerOverride"; return false; }
         var row = CreatePlayerRecord(family, targetNamespace, target, child, action, values);
         static bool MatchesTarget(ActionTuningRecord x, string f, string ns, string t, string c, string a)
@@ -274,7 +270,7 @@ public partial class GameSettings
         string action, BehaviorValues values)
     {
         var row = new ActionTuningRecord { actionKey = action, serviceFamily = family,
-            targetNamespace = targetNamespace, raceDefName = family == "Pawn" ? target : "", objectTarget = family == "NonPawn" ? target : "", xenotypeDefName = child };
+            targetNamespace = targetNamespace, raceDefName = family == "Pawn" ? target : "", objectTarget = family == "Pawn" ? "" : target, xenotypeDefName = child };
         row.hasEnabled = values.Enabled.HasValue; row.enabled = values.Enabled ?? true;
         row.hasScope = values.Scope.HasValue; row.scope = values.Scope ?? BehaviorScope.AnyOccurrence;
         row.hasSimulationIntervalTicks = values.SimulationIntervalTicks.HasValue; row.simulationIntervalTicks = values.SimulationIntervalTicks ?? 0;

@@ -12,6 +12,12 @@
     <OutputPath>../../dist/build/standalone/$(Configuration)/$(UsRimWorldTarget)/</OutputPath>
   </PropertyGroup>
   <Import Project="../UsNativeReferences.props" />
+  <ItemGroup Condition="'$(UsRimWorldTarget)' == 'RimWorld17' and '$(UsTrustedUiMvid)' != ''">
+    <AssemblyMetadata Include="US.TrustedUi" Value="$(UsTrustedUi)" />
+    <AssemblyMetadata Include="US.TrustedUiMvid" Value="$(UsTrustedUiMvid)" />
+    <AssemblyMetadata Include="US.IcesparCoreMvid" Value="$(UsIcesparCoreMvid)" />
+    <AssemblyMetadata Include="US.IcesparHostMvid" Value="$(UsIcesparHostMvid)" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../UniversalSqueaker.Bootstrap/UniversalSqueaker.Bootstrap.csproj" />
     <ProjectReference Include="../UniversalSqueaker.Contracts/UniversalSqueaker.Contracts.csproj" />

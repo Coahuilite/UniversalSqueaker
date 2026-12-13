@@ -37,7 +37,8 @@ public readonly struct XenotypeKey : IEquatable<XenotypeKey>
     public override string ToString() => DefName ?? "";
 }
 
-public enum AudioDomainFamily { Pawn, NonPawn }
+// NonPawn is the legacy namespaced author protocol. It must never alias a loaded Def.
+public enum AudioDomainFamily { Pawn, NonPawn, Thing, WorldObject }
 
 public readonly struct AudioDomain : IEquatable<AudioDomain>
 {
@@ -46,7 +47,7 @@ public readonly struct AudioDomain : IEquatable<AudioDomain>
     public readonly AudioDomainFamily Family;
     public readonly string? ObjectNamespace;
     public readonly string? ObjectTarget;
-    public bool IsNonPawn => Family == AudioDomainFamily.NonPawn;
+    public bool IsNonPawn => Family != AudioDomainFamily.Pawn;
 
     public AudioDomain(RaceKey race, XenotypeKey? xenotype)
     {
@@ -71,6 +72,31 @@ public readonly struct AudioDomain : IEquatable<AudioDomain>
     }
 
     public static AudioDomain NonPawn(string objectNamespace, string target) => new(objectNamespace, target);
+
+    private AudioDomain(AudioDomainFamily root, string defName)
+    {
+        Family = root;
+        Race = default;
+        Xenotype = null;
+        ObjectNamespace = null;
+        ObjectTarget = SubjectDomain.CheckAuthoringComponent(defName, nameof(defName), false);
+    }
+
+    internal static AudioDomain NativeObject(string root, string defName) => root switch
+    {
+        "Thing" => new AudioDomain(AudioDomainFamily.Thing, defName),
+        "WorldObject" => new AudioDomain(AudioDomainFamily.WorldObject, defName),
+        _ => throw new ArgumentException("Unknown object root", nameof(root))
+    };
+
+    internal string Host => Family switch
+    {
+        AudioDomainFamily.Pawn => "Pawn",
+        AudioDomainFamily.NonPawn => "NonPawn",
+        AudioDomainFamily.Thing => "Thing",
+        AudioDomainFamily.WorldObject => "WorldObject",
+        _ => throw new InvalidOperationException("Unknown audio domain")
+    };
 
     /// <summary>The ONE construction site of a legacy Pawn-family key: the target axis is the race
     /// defName and the child axis is the xenotype defName, taken separately and never derived from each
@@ -119,7 +145,13 @@ public readonly struct AudioDomain : IEquatable<AudioDomain>
 #if !US_DISCOVERY_CONTRACT
     // Compatibility projection for request fields and the historical tier labels. A supplied
     // sound's SourceDomain is independent of the exact subject these fields describe.
-    internal Responses.SubjectFamily ResponseFamily => IsNonPawn ? Responses.SubjectFamily.NonPawn : Responses.SubjectFamily.PawnRace;
+    internal Responses.SubjectFamily ResponseFamily => Family switch
+    {
+        AudioDomainFamily.Thing => Responses.SubjectFamily.Thing,
+        AudioDomainFamily.WorldObject => Responses.SubjectFamily.WorldObject,
+        AudioDomainFamily.NonPawn => Responses.SubjectFamily.NonPawn,
+        _ => Responses.SubjectFamily.PawnRace
+    };
     internal ChainTier RootPackTier => IsNonPawn ? ChainTier.ObjectPack : ChainTier.RacePack;
     internal string ResponseTarget => ObjectTarget ?? Race.DefName;
     internal bool MatchesResponse(Responses.SubjectFamily family, string targetNamespace, string target, string child)
@@ -150,6 +182,8 @@ public readonly struct AudioDomain : IEquatable<AudioDomain>
     // 目标根判断（AudioDomain.HasSeparateTargetRoot → SubjectDomain.TryTargetRoot）不调用任何编码器。
     public override string ToString()
     {
+        if (Family is AudioDomainFamily.Thing or AudioDomainFamily.WorldObject)
+            return Subject.CanonicalKey;
         if (IsNonPawn)
         {
             return "NonPawn:" + Uri.EscapeDataString(ObjectNamespace!) + "/" + Uri.EscapeDataString(ObjectTarget!);

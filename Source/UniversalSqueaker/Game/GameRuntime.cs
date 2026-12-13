@@ -5,7 +5,7 @@ using Verse;
 
 namespace UniversalSqueaker;
 
-/// <summary>1.6 serial publisher and canonical native-domain lookup. No second action/mood resolver or audio pool.</summary>
+/// <summary>Game-thread publisher and canonical Pawn child-domain lookup.</summary>
 internal static class GameRuntime
 {
     private static int ownerThread;

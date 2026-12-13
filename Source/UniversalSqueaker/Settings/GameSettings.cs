@@ -349,8 +349,7 @@ public partial class GameSettings : ModSettings
     {
         if (target == voicePackMode) return;
         voicePackMode = target;
-        NotifyDiscreteResolverRuntimeChanged();
-        QueuePersistence();
+        PublishResolverChange();
     }
 
     /// <summary>Compatibility bridge: race is implied by a single-race catalog or, for Race scope, by targetDefName.</summary>
@@ -375,6 +374,27 @@ public partial class GameSettings : ModSettings
             xenotypeDefName = target,
             enabledPackKeys = keys
         });
+        PublishResolverChange();
+    }
+
+#if US_SPLIT_KERNEL
+    internal void SetObjectSelection(Kernel.AudioDomain domain, IReadOnlyList<string> keys)
+    {
+        if (domain.Family is not (Kernel.AudioDomainFamily.Thing or Kernel.AudioDomainFamily.WorldObject))
+            throw new ArgumentException(nameof(domain));
+        voicePackSelections.RemoveAll(x => x.TryDomain(out var saved) && saved == domain);
+        if (keys.Count != 0) voicePackSelections.Add(new VoicePackSelectionRecord
+        {
+            scope = domain.Family == Kernel.AudioDomainFamily.Thing ? SqueakVoicePackScope.Thing : SqueakVoicePackScope.WorldObject,
+            objectDefName = domain.ObjectTarget!,
+            enabledPackKeys = new List<string>(keys)
+        });
+        PublishResolverChange();
+    }
+#endif
+
+    private void PublishResolverChange()
+    {
 #if US_SPLIT_KERNEL
         if (RuntimeSettingsOwner.Instance is { } owner)
         {

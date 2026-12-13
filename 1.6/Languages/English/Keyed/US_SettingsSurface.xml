@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <US.Panel.Basic>Basic settings · A compatible Icespar UI adds action controls and diagnostics.</US.Panel.Basic>
+  <US.Panel.Recovered>Switched to basic settings. Check your selections and save status.</US.Panel.Recovered>
+  <US.Panel.Target>Assign voice packs to</US.Panel.Target>
+  <US.Panel.NoTargets>No targets are available for assignment.</US.Panel.NoTargets>
+  <US.Panel.Kind.Pawn>Pawn</US.Panel.Kind.Pawn>
+  <US.Panel.Kind.Thing>Thing</US.Panel.Kind.Thing>
+  <US.Panel.Kind.WorldObject>World object</US.Panel.Kind.WorldObject>
+  <US.Panel.Rejected>Change rejected.</US.Panel.Rejected>
+  <US.Panel.CommittedPending>Saved but not yet applied.</US.Panel.CommittedPending>
+  <US.Panel.Applying>Waiting to apply</US.Panel.Applying>
+  <US.Footer.SaveStatus.Dirty>Unsaved changes</US.Footer.SaveStatus.Dirty>
+  <US.Panel.Actions>Actions</US.Panel.Actions>
+  <US.Panel.ActivityNote>1 is the default. Higher values make future responses more frequent.</US.Panel.ActivityNote>
+  <US.Panel.AdvancedOutput>Activity, talking, Easter eggs and distance</US.Panel.AdvancedOutput>
+  <US.Panel.AllKinds>All types</US.Panel.AllKinds>
+  <US.Panel.AllTargets>All targets and actions</US.Panel.AllTargets>
+  <US.Panel.AllTargetsNote>Keeps author sources and final fallback tables.</US.Panel.AllTargetsNote>
+  <US.Panel.Apply>Apply</US.Panel.Apply>
+  <US.Panel.Packs>Voice packs</US.Panel.Packs>
+  <US.Panel.Search>Search</US.Panel.Search>
+  <US.Panel.Assign>Assign</US.Panel.Assign>
+  <US.Panel.Assigned>Assigned</US.Panel.Assigned>
+  <US.Panel.Assignments>Find a target, pack, author or source. Select Assigned to unassign.</US.Panel.Assignments>
+  <US.Panel.Retained>Unassigned rows stay here until you change the search or filters.</US.Panel.Retained>
+  <US.Panel.NoAssignments>No assigned packs match these filters.</US.Panel.NoAssignments>
+  <US.Panel.NoMatches>No matching targets or voice packs.</US.Panel.NoMatches>
+  <US.Panel.ClearFilters>Clear all filters</US.Panel.ClearFilters>
+  <US.Panel.Change>Change</US.Panel.Change>
+  <US.Panel.Choose>Choose</US.Panel.Choose>
+  <US.Panel.ClassDefaults>Type defaults</US.Panel.ClassDefaults>
+  <US.Panel.Committed>Saved</US.Panel.Committed>
+  <US.Panel.Confirm>Confirm</US.Panel.Confirm>
+  <US.Panel.CreateNote>Create a separate empty table for this race? Newly supported races require a full game restart.</US.Panel.CreateNote>
+  <US.Panel.Details>Details</US.Panel.Details>
+  <US.Panel.DistanceNote>Camera height: start fade → silent</US.Panel.DistanceNote>
+  <US.Panel.Edit>Edit</US.Panel.Edit>
+  <US.Panel.Effective>Effective</US.Panel.Effective>
+  <US.Panel.Entries>Menu entries</US.Panel.Entries>
+  <US.Panel.EntryNote>Mod Settings always opens US, even with both shortcuts hidden.</US.Panel.EntryNote>
+  <US.Panel.Import>Import</US.Panel.Import>
+  <US.Panel.ImportNote>Copy the preset’s listed fields to this target only. Other fields, author sources and pack choices stay unchanged.</US.Panel.ImportNote>
+  <US.Panel.Instances>Instances</US.Panel.Instances>
+  <US.Panel.Less>Hide</US.Panel.Less>
+  <US.Panel.Limited>Partial results</US.Panel.Limited>
+  <US.Panel.Modulation>Talking, age and mood</US.Panel.Modulation>
+  <US.Panel.More>Show</US.Panel.More>
+  <US.Panel.NoPresets>No presets apply to this target.</US.Panel.NoPresets>
+  <US.Panel.PickTarget>Choose a target to edit</US.Panel.PickTarget>
+  <US.Panel.RangeNote>Enter two camera heights separated by a space. Use 15–65 with a gap of at least 5, e.g. 15 50.</US.Panel.RangeNote>
+  <US.Panel.Reset.Distance>Output volume and distance</US.Panel.Reset.Distance>
+  <US.Panel.Reset.Basics>Playback and Pawn defaults</US.Panel.Reset.Basics>
+  <US.Panel.Reset.Diagnostics>Diagnostics settings</US.Panel.Reset.Diagnostics>
+  <US.Panel.ResetActionNote>Remove this layer’s overrides for this action and inherit all fields again.</US.Panel.ResetActionNote>
+  <US.Panel.RestoreTable>Remove this race’s overrides and restore the supplied sounds?</US.Panel.RestoreTable>
+  <US.Panel.ReviewRemix>Remix gives each available layer equal weight. Consecutive responses may switch between packs and fallback sounds.</US.Panel.ReviewRemix>
+  <US.Panel.Route.Fallback>Try selected packs first, then use fallback sounds.</US.Panel.Route.Fallback>
+  <US.Panel.Route.Remix>Give each available sound layer equal weight.</US.Panel.Route.Remix>
+  <US.Panel.Route.Vanilla>Use only the final fallback table. Keep pack choices.</US.Panel.Route.Vanilla>
+  <US.Panel.Route.Disabled>Silence US without clearing pack choices.</US.Panel.Route.Disabled>
+  <US.Panel.SelectedOnly>Assigned only</US.Panel.SelectedOnly>
+  <US.Panel.TableRestart>Newly supported races require a full game restart.</US.Panel.TableRestart>
+  <US.Panel.ThisTarget>This target</US.Panel.ThisTarget>
+  <US.Panel.VolumeNote>Enter a percentage from 0 to 100. Zero mutes US.</US.Panel.VolumeNote>
+  <US.Panel.Source.Default>Default</US.Panel.Source.Default>
+  <US.Panel.Source.Player>Player</US.Panel.Source.Player>
+  <US.Panel.Source.Author>Author</US.Panel.Source.Author>
+  <US.Panel.LastEvent>Last event</US.Panel.LastEvent>
+  <US.Panel.LastState>Last state</US.Panel.LastState>
+  <US.Panel.Remaining>Cooldown left at decision</US.Panel.Remaining>
+  <US.Panel.Reason.Cooldown>The cooldown blocked this response.</US.Panel.Reason.Cooldown>
+  <US.Panel.Reason.NoAudio>No playable sound. Check assignments, pack contents and fallback settings.</US.Panel.Reason.NoAudio>
+  <US.Panel.Reason.NoAction>No action met its conditions.</US.Panel.Reason.NoAction>
+  <US.Panel.Reason.Ineligible>The target was ineligible.</US.Panel.Reason.Ineligible>
+  <US.Panel.Reason.Scope>The action was disabled or out of scope.</US.Panel.Reason.Scope>
+  <US.Panel.Reason.Chance>The chance roll skipped this response.</US.Panel.Reason.Chance>
+</LanguageData>

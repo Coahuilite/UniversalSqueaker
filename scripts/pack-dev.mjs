@@ -81,7 +81,9 @@ function readSplitShape(file, simple, framework, version, allowed, role, contrac
   return { hash: sha256File(file), mvid: identity.mvid, refs: identity.references };
 }
 
-async function packDegraded(root, f) {
+async function packSplit(root, f) {
+  if (!f['rimworld17-dir']) throw new Error('The split 0.7 package requires --rimworld17-dir (RimWorld 1.7 / net10.0).');
+  const sdk = f['icespar-root'] && assertPlainPath(path.resolve(root, f['icespar-root']));
   const out = assertPlainPath(assertDistChildPath(root, path.resolve(root, f['output-root'] || 'dist/degraded-release-candidate')));
   if (statOrMissing(out)) throw new Error('Choose a fresh output root inside dist/. Existing deliveries are never replaced.');
   const props = xml(path.join(root, 'Directory.Build.props'));
@@ -106,7 +108,7 @@ async function packDegraded(root, f) {
   }
   const commit = git(root, ['rev-parse', '--short', 'HEAD']) +
     (git(root, ['status', '--porcelain', '--untracked-files=normal']) ? '-dirty' : '');
-  const targets = f['rimworld17-dir'] ? ['1.6', '1.7'] : ['1.6'];
+  const targets = ['1.7'];
   const stage = path.join(out, 'UniversalSqueaker');
   // This route owns a fresh output root, not a reusable delivery slot. Never retire an older package.
   fs.mkdirSync(path.dirname(out), { recursive: true });
@@ -127,20 +129,17 @@ async function packDegraded(root, f) {
   const build = (project, properties) => command(root, dotnet, [
     'build', path.join(root, 'Source', project), '-c', 'Release', '--disable-build-servers', ...properties,
   ], { log });
-  for (const rw of targets) {
-    const is17 = rw === '1.7';
-    const suffix = is17 ? 'RimWorld17' : '';
-    const framework = is17 ? '.NETCoreApp,Version=v10.0' : '.NETFramework,Version=v4.7.2';
-    const properties = is17 ? ['-p:UsRimWorldTarget=RimWorld17', '-p:RimWorld17Dir=' + f['rimworld17-dir']] : [];
-    if (is17 && f['harmony17-artifact-path']) properties.push('-p:Harmony17ArtifactPath=' + f['harmony17-artifact-path']);
+  {
+    const rw = '1.7';
+    const suffix = 'RimWorld17';
+    const framework = '.NETCoreApp,Version=v10.0';
+    const properties = ['-p:UsRimWorldTarget=RimWorld17', '-p:RimWorld17Dir=' + path.resolve(root, f['rimworld17-dir'])];
+    if (f['harmony17-artifact-path']) properties.push('-p:Harmony17ArtifactPath=' + path.resolve(root, f['harmony17-artifact-path']));
     if (process.env.NUGET_PACKAGES) properties.push('-p:RestoreSources=' + process.env.NUGET_PACKAGES);
-    const bcl = is17
-      ? ['System.Runtime', 'System.Collections', 'System.Linq', 'System.Xml.ReaderWriter', 'System.Memory', 'System.Security.Cryptography',
-        'System.Threading', 'System.Runtime.Loader', 'System.Text.RegularExpressions', 'System.Linq.Expressions', 'System.Xml.XDocument',
-        'System.Threading.Thread', 'System.Reflection.Primitives', 'System.Reflection.Emit.ILGeneration']
-      : ['mscorlib', 'System.Core', 'System', 'System.Xml', 'System.Xml.Linq'];
-    const native = is17 ? ['Assembly-CSharp', 'UnityStubs', 'RimWorld', 'Waylith']
-      : ['Assembly-CSharp', 'UnityEngine.CoreModule', 'UnityEngine.AudioModule', 'UnityEngine.TextRenderingModule', 'UnityEngine.IMGUIModule'];
+    const bcl = ['System.Runtime', 'System.Collections', 'System.Linq', 'System.Xml.ReaderWriter', 'System.Memory', 'System.Security.Cryptography',
+      'System.Threading', 'System.Runtime.Loader', 'System.Text.RegularExpressions', 'System.Linq.Expressions', 'System.Xml.XDocument',
+      'System.Threading.Thread', 'System.Reflection.Primitives', 'System.Reflection.Emit.ILGeneration'];
+    const native = ['Assembly-CSharp', 'UnityStubs', 'RimWorld', 'Waylith'];
     const target = path.join(stage, rw);
     const a = path.join(target, 'Assemblies');
     const k = path.join(target, 'UsKernel');
@@ -163,9 +162,35 @@ async function packDegraded(root, f) {
       '-p:UsTrustedContracts=' + contracts.hash, '-p:UsTrustedContractsMvid=' + contracts.mvid,
     ];
     await build('UniversalSqueaker.Bootstrap', [...properties, ...trust]);
-    await build('UniversalSqueaker.Standalone', [...properties, ...trust, '-p:BuildProjectReferences=false']);
+    // Only this optional assembly sees Icespar. Stamp the exact adapter and the two
+    // provider module identities into the shell; the provider itself stays in its own Mod.
+    const uiTrust = [];
+    if (sdk) {
+      const provider = (simple) => {
+        const file = assertPlainPath(path.join(sdk, '1.7/Assemblies', simple + '.dll'));
+        const id = readFileIdentity(file);
+        if (id.simpleName !== simple || id.framework !== framework || id.configuration !== 'Release') {
+          throw new Error('Expected an Icespar 1.7 Release reference: ' + simple);
+        }
+        return id;
+      };
+      const api = provider('ProjectCalcite.Core');
+      const host = provider('ProjectCalcite.RimWorld');
+      if (api.productVersion !== host.productVersion || api.assemblyVersion !== host.assemblyVersion) {
+        throw new Error('Icespar provider DLLs must come from the same build.');
+      }
+      await build('UniversalSqueaker.UI.Icespar', [...properties, '-p:CalciteSdkRoot=' + sdk, '-p:BuildProjectReferences=false']);
+      const required = [contractName, api.simpleName, host.simpleName];
+      const ui = stagePayload('UI', 'UniversalSqueaker.UI.Icespar', release,
+        [...bcl, ...native, 'System.Collections.Immutable', ...required], path.join(target, 'UsUI'));
+      if (required.some(name => !ui.refs.includes(name))) throw new Error('Incomplete UI contract references.');
+      uiTrust.push('-p:UsTrustedUi=' + ui.hash, '-p:UsTrustedUiMvid=' + ui.mvid,
+        '-p:UsIcesparCoreMvid=' + api.mvid, '-p:UsIcesparHostMvid=' + host.mvid);
+      for (const file of ['1.7/Layouts/US_Settings.xml', 'Calcite.Validation.json']) copy(path.join(root, file), path.join(stage, file));
+    }
+    await build('UniversalSqueaker.Standalone', [...properties, ...trust, ...uiTrust, '-p:BuildProjectReferences=false']);
     stagePayload('Bootstrap', 'UniversalSqueaker.Bootstrap', '1.0.0.0', [...bcl, ...native], a, '00_UniversalSqueaker.Bootstrap.dll');
-    stagePayload('Standalone', 'UniversalSqueaker.Standalone', release, [...bcl, ...native, 'UniversalSqueaker.Bootstrap', contractName, '0Harmony'], a);
+    stagePayload('Standalone', 'UniversalSqueaker.Standalone', release, [...bcl, ...native, 'System.Reflection.Metadata', 'System.Collections.Immutable', 'UniversalSqueaker.Bootstrap', contractName, '0Harmony'], a);
     for (const relative of content) copy(path.join(root, relative), path.join(target, relative.slice(4)));
     // The final package must contain the exact images whose PE shape and trusted digest were read.
     for (const item of checked) {
@@ -177,7 +202,7 @@ async function packDegraded(root, f) {
   <providerKind>OfficialStandalone</providerKind>
   <locatorProtocol>1</locatorProtocol>
   <rimWorldVersion>${rw}</rimWorldVersion>
-  <targetFramework>${is17 ? 'net10.0' : 'net472'}</targetFramework>
+  <targetFramework>net10.0</targetFramework>
   <apiEpoch>${epoch}</apiEpoch>
   <kernelVersion>${release}</kernelVersion>
   <coreFile>UniversalSqueaker.Core.dll</coreFile>
@@ -190,11 +215,11 @@ async function packDegraded(root, f) {
 `, { flag: 'wx' });
   }
   fs.writeFileSync(path.join(stage, 'version.txt'), [
-    'UniversalSqueaker ' + version, 'build=release-candidate-split-degraded', 'commit=' + commit,
+    'UniversalSqueaker ' + version, sdk ? 'build=release-candidate-split-icespar' : 'build=release-candidate-split-degraded', 'commit=' + commit,
     'source https://github.com/' + config.repository, '',
   ].join('\n'), { flag: 'wx' });
   const zip = f.zip ? createDeterministicZipFromDirectory({
-    sourceDir: stage, zipPath: path.join(out, 'UniversalSqueaker-split-degraded.zip'),
+    sourceDir: stage, zipPath: path.join(out, sdk ? 'UniversalSqueaker-split-icespar.zip' : 'UniversalSqueaker-split-degraded.zip'),
     topLevelFolder: 'UniversalSqueaker', utcTimestamp: git(root, ['log', '-1', '--format=%aI']),
   }) : null;
   return { deliveryDir: stage, stagedFiles: [...files(stage)].map(file => toPosixRel(stage, file)).sort(), zip };
@@ -203,8 +228,9 @@ async function packDegraded(root, f) {
 export async function packDev(root, f) {
   if (!f['ferritelib-artifact-path']) {
     if (f['ferritelib17-artifact-path']) throw new Error('The legacy dual carrier route requires its explicit RW1.6 carrier.');
-    return packDegraded(root, f);
+    return packSplit(root, f);
   }
+  if (f['icespar-root']) throw new Error('Icespar is available only for the split package.');
   const carrier = resolveCarrier(root, f['ferritelib-artifact-path']).carrierPath;
   const carrier17 = f['ferritelib17-artifact-path'] && resolveCarrier(root, f['ferritelib17-artifact-path']).carrierPath;
   if (carrier17 && f['harmony17-artifact-path'] && !fileExists(path.resolve(root, f['harmony17-artifact-path']))) {
@@ -255,7 +281,7 @@ export async function packDev(root, f) {
 
 cli(import.meta.url, async (argv) => {
   const f = args(argv, ['project-root', 'ferritelib-artifact-path', 'output-root', 'ferritelib17-artifact-path',
-    'rimworld17-dir', 'harmony17-artifact-path'], ['zip']);
+    'rimworld17-dir', 'harmony17-artifact-path', 'icespar-root'], ['zip']);
   const result = await packDev(path.resolve(repoRoot, f['project-root'] || '.'), f);
   console.log('[pack-dev] staged ' + result.stagedFiles.length + ' files' + (result.zip ? ' and ZIP' : '') +
     (hosted ? '' : ' -> ' + result.deliveryDir));

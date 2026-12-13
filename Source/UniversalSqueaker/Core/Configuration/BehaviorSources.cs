@@ -19,12 +19,19 @@ public enum BehaviorSourceIntent
 public sealed class BehaviorDomain : IEquatable<BehaviorDomain>
 {
     public Kernel.AudioDomain Identity { get; }
-    public string Family => Identity.IsNonPawn ? "NonPawn" : "Pawn";
+    public string Family => Identity.Host;
     public string Namespace => Identity.ObjectNamespace ?? "";
     public string Target => Identity.IsNonPawn ? Identity.ObjectTarget! : Identity.Race.DefName;
     public string Child => Identity.Xenotype?.DefName ?? "";
     public BehaviorDomain(string family, string targetNamespace, string target, string child = "")
     {
+        if (family is "Thing" or "WorldObject")
+        {
+            if (targetNamespace != "" || child != "")
+                throw new ArgumentException("Native objects use an exact Def, not a race or legacy namespace");
+            Identity = Kernel.AudioDomain.NativeObject(family, target);
+            return;
+        }
         // The NonPawn component rule has exactly ONE origin (Kernel.AudioDomain.HasLegacyNonPawnForm),
         // shared with the legacy key constructor, its parser and the unified bridge probe, so a config
         // row can never accept a shape the audio key would later reject.

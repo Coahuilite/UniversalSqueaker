@@ -426,6 +426,10 @@ public sealed class DefinitionCatalog
     private readonly List<BehaviorSource> behaviorSources = new();
     public BehaviorSourceDirectory BehaviorSources => sourceDirectory ?? new(behaviorSources);
     public bool HasFact(string key) => facts.ContainsKey(key);
+    // The host supplies only the built-ins it actually observes. External facts are captured
+    // against the same instance key, and declared notifications have explicit true/false values.
+    internal bool HasProviderFact(string key) => facts.TryGetValue(key, out var fact) && fact.Provider != "us.core";
+    internal bool IsNotificationFact(string key) => facts.TryGetValue(key, out var fact) && fact.Provider == "us.notification";
     public IEnumerable<string> FactKeys => facts.Keys;
     public bool DeclareNotification(NotificationContract contract)
     {

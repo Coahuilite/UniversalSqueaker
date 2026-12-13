@@ -78,6 +78,11 @@ public static class Patch_Selector_Select
         // The actual feedback call resolves proxies. Membership alone is not feedback evidence.
         if (__state?.FeedbackRequested == true && __state.FeedbackSubject is Pawn pawn && __instance.IsSelected(pawn))
             CompSqueaker.For(pawn)?.Notify_Select(UsInteractionObservation.Accepted(UsSelectObservation.FactKey, __state.Root));
+#if US_SPLIT_KERNEL
+        else if (__state?.FeedbackRequested == true && __state.FeedbackSubject is Thing thing and not Pawn
+            && __instance.IsSelected(thing))
+            SqueakerRuntime.Selected(new NativeSubject(thing), __state.Root);
+#endif
     }
 
     private static Exception? Finalizer(Exception? __exception, Attempt? __state)

@@ -20,6 +20,7 @@
     <Compile Include="../UniversalSqueaker/Game/SqueakerRuntime.cs;../UniversalSqueaker/Game/UsBehaviorPresetDef.cs;../UniversalSqueaker/Runtime/UniversalSqueakerFallbackProfileDef.cs;../UniversalSqueaker/Runtime/CompProperties_Squeaker.cs"/>
     <InternalsVisibleTo Include="UniversalSqueaker.Kernel" />
     <InternalsVisibleTo Include="UniversalSqueaker.Standalone" />
+    <InternalsVisibleTo Include="UniversalSqueaker.UI.Icespar" />
   </ItemGroup>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>

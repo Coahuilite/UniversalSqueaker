@@ -1,0 +1,126 @@
+using System;
+using UnityEngine;
+using Verse;
+
+namespace UniversalSqueaker;
+
+internal sealed class SettingsWindow : Window
+{
+    private readonly SettingsWindowOwner owner;
+    private readonly NativeSettingsPage page;
+    private SettingsClose intent;
+    private bool released;
+    private string? notice;
+
+    internal SettingsWindow(SettingsWindowOwner owner, bool recovered)
+    {
+        this.owner = owner;
+        page = new NativeSettingsPage(recovered);
+        layer = WindowLayer.Dialog;
+        doCloseX = true;
+        forcePause = true;
+        preventCameraMotion = true;
+        absorbInputAroundWindow = true;
+        closeOnCancel = true;
+        draggable = true;
+    }
+
+    public override Vector2 InitialSize => new(Math.Min(Verse.UI.screenWidth - 16f, 680f),
+        Math.Min(Verse.UI.screenHeight - 16f, 650f));
+
+    public override bool OnCloseRequest()
+    {
+        var request = intent;
+        intent = SettingsClose.Save;
+        return released || (released = owner.TryClose(request));
+    }
+
+    public override void PostClose()
+    {
+        try { base.PostClose(); }
+        finally { owner.Closed(this); }
+    }
+
+    public override void DoWindowContents(Rect inRect)
+    {
+        if (released) return;
+        var font = Text.Font;
+        var anchor = Text.Anchor;
+        try
+        {
+            Text.Font = GameFont.Medium;
+            Text.Anchor = TextAnchor.MiddleLeft;
+            Widgets.Label(new Rect(0f, 0f, inRect.width - 32f, 36f), "US.SettingsCategory".Translate());
+            Text.Font = GameFont.Small;
+            Text.Anchor = TextAnchor.UpperLeft;
+            var session = owner.Session;
+            if (session == null)
+            {
+                Widgets.Label(new Rect(0f, 52f, inRect.width, 90f), "US.Basic.Unavailable".Translate() + ": " + DiscoveryRuntime.Failure);
+                DrawFooter(inRect, null);
+                return;
+            }
+
+            var state = session.Read();
+            float header = 44f;
+            if (!state.Readable)
+            {
+                Widgets.Label(new Rect(0f, header, inRect.width, 42f), "US.Basic.ReadOnly".Translate());
+                header += 46f;
+            }
+            float footer = owner.CloseFailure == null ? 54f : 154f;
+            var body = new Rect(0f, header, inRect.width, Math.Max(1f, inRect.height - header - footer));
+            var edit = page.Draw(body, state);
+            if (edit != null && state.Readable)
+            {
+                var result = session.Execute(edit);
+                state = session.Read();
+                notice = result.Outcome switch
+                {
+                    SettingsOutcome.Rejected => "US.Panel.Rejected".Translate() + " " + result.Detail,
+                    SettingsOutcome.CommittedPending => "US.Panel.CommittedPending".Translate() + " " + result.Detail,
+                    _ => result.Detail
+                };
+            }
+            DrawFooter(inRect, state);
+        }
+        finally { Text.Font = font; Text.Anchor = anchor; }
+    }
+
+    private void DrawFooter(Rect rect, SettingsSnapshot? state)
+    {
+        float y = rect.height - 40f;
+        if (owner.CloseFailure != null)
+        {
+            string failure = "US.Basic.CloseFailed".Translate() + ": " + owner.CloseFailure;
+            Widgets.Label(new Rect(0f, y - 108f, rect.width, 46f), failure);
+            Widgets.Label(new Rect(0f, y - 58f, rect.width, 54f), "US.Basic.DiscardWarning".Translate());
+            if (Widgets.ButtonText(new Rect(0f, y, 145f, 36f), "US.Basic.Retry".Translate()))
+            {
+                intent = SettingsClose.Retry;
+                Close();
+            }
+            else if (Widgets.ButtonText(new Rect(155f, y, rect.width - 155f, 36f), "US.Basic.Discard".Translate()))
+            {
+                intent = SettingsClose.Discard;
+                Close();
+            }
+            return;
+        }
+
+        if (state != null)
+        {
+            bool failed = state.Save == SettingsSave.Failed;
+            string status = state.Save == SettingsSave.Idle ? "" : ("US.Footer.SaveStatus." + state.Save).Translate().ToString();
+            if (state.PublicationPending) status += "  " + "US.Panel.Applying".Translate();
+            string detail = failed ? state.Failure : notice ?? "";
+            var label = new Rect(0f, y - 6f, rect.width - (failed ? 285f : 145f), 48f);
+            string line = (status + "  " + detail).Trim();
+            Widgets.LabelEllipses(label, line);
+            if (line.Length > 0) TooltipHandler.TipRegion(label, line);
+            if (failed && state.Readable && Widgets.ButtonText(new Rect(rect.width - 280f, y, 132f, 36f), "US.UI.Retry".Translate()))
+                owner.Session!.Execute(new RetrySave());
+        }
+        if (Widgets.ButtonText(new Rect(rect.width - 140f, y, 140f, 36f), "US.Basic.Close".Translate())) Close();
+    }
+}

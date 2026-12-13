@@ -141,6 +141,8 @@ public readonly struct SubjectDomain : IEquatable<SubjectDomain>
     /// 也不冒充合法的 HostProfile。组件值逐字保留（历史 raw 键不反向收紧）。</summary>
     public static SubjectDomain FromAudioDomain(AudioDomain legacy)
     {
+        if (legacy.Family is AudioDomainFamily.Thing or AudioDomainFamily.WorldObject)
+            return Raw(legacy.Host, legacy.ObjectTarget!, null);
         if (legacy.IsNonPawn)
             return Raw(LegacyNonPawnHostPrefix + legacy.ObjectNamespace!, legacy.ObjectTarget!, null);
         if (string.IsNullOrEmpty(legacy.Race.DefName)) return default;

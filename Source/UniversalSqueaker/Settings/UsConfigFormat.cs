@@ -173,7 +173,7 @@ internal static class UsConfigFormat
     // The complete known v1 row vocabulary is that of VoicePackSelectionRecord and
     // ActionTuningRecord (including retained legacy timing evidence).
     private static readonly string[] SelectionFields =
-        { "scope", "raceDefName", "xenotypeDefName", "enabledPackKeys" };
+        { "scope", "raceDefName", "xenotypeDefName", "objectDefName", "enabledPackKeys" };
     private static readonly string[] ResponseFields =
         { "key", "hasEnabled", "enabled", "hasParticipation", "apply" };
     private static readonly string[] ParameterFields = { "key", "value" };

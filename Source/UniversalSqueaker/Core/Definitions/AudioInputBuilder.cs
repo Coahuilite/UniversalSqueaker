@@ -80,7 +80,8 @@ public sealed class AudioInputBuilder
 
             declaration.ValidateSubject();
             if (domain.Target != declaration.Subject || domain.Child != declaration.Child
-                || domain.Family == "Pawn" && declaration.SubjectKind == "WorldObject")
+                || domain.Family is "Pawn" or "Thing" && declaration.SubjectKind == "WorldObject"
+                || domain.Family == "WorldObject" && declaration.SubjectKind == "Thing")
                 throw new ArgumentException("Resolved domain does not match the pack subject");
             var seen = new HashSet<string>(StringComparer.Ordinal);
             var batch = new List<AudioCandidate>();

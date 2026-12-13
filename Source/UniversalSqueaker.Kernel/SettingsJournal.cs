@@ -7,19 +7,60 @@ using System.Globalization;
 
 namespace UniversalSqueaker;
 
-// One commit baseline and one chronological operation list, shared by all callers. Window tokens
-// identify only the two authoritatively editable fields of this phase; external changes remain
-// independent even when the window and the maintenance pump have overlapping lifetimes.
-internal sealed class BasicSettingsJournal
+// Both surfaces share a window token. A discard replays later non-window changes, not the
+// window's starting snapshot. The narrow XML merge is reserved for volume and pack edits.
+internal sealed class SettingsJournal
 {
     internal sealed class Snapshot
     {
         internal readonly float Volume;
         internal readonly VoicePackSelectionRecord[] Rows;
-        internal Snapshot(GameSettings settings)
+        internal readonly WindowOptions Options;
+        internal readonly ActionTuningRecord[] Actions;
+        internal Snapshot(GameSettings settings, Snapshot? previous = null, bool writing = false)
         {
             Volume = settings.globalVolumeFactor;
             Rows = settings.voicePackSelections.Select(Copy).ToArray();
+            Options = new WindowOptions(settings);
+            var tuning = writing ? settings.StagedActionTuning ?? settings.actionTuning : settings.actionTuning;
+            Actions = previous != null && SameActions(previous.Actions, tuning)
+                ? previous.Actions : tuning.Select(ActionTuningRecord.Clone).ToArray();
+        }
+    }
+
+    internal readonly struct WindowOptions
+    {
+        private readonly SqueakVoicePackMode mode;
+        private readonly double activity;
+        private readonly SqueakDistancePreset preset;
+        private readonly Verse.FloatRange distance;
+        private readonly SqueakDevLoggingMode logging;
+        private readonly bool talking, eggs, menu, options, indicator, localized, intro;
+        private readonly string swatch;
+
+        internal WindowOptions(GameSettings s)
+        {
+            mode = s.voicePackMode; activity = s.activity; preset = s.distancePreset; distance = s.distanceRange;
+            logging = s.devLoggingMode; talking = s.scaleFrequencyWithTalking; eggs = s.allowEasterEggSounds;
+            menu = s.showMainMenuEntry; options = s.showOptionsEntry; indicator = s.showCameraIndicator;
+            localized = s.localizeDebugActions; intro = s.uiIntroCollapsed; swatch = s.uiSwatchId;
+        }
+
+        internal void Restore(GameSettings s, WindowOptions? prior = null)
+        {
+            if (mode != prior?.mode) s.voicePackMode = mode;
+            if (activity != prior?.activity) s.activity = activity;
+            if (preset != prior?.preset || distance.min != prior?.distance.min || distance.max != prior?.distance.max)
+            { s.distancePreset = preset; s.distanceRange = distance; }
+            if (logging != prior?.logging) s.devLoggingMode = logging;
+            if (talking != prior?.talking) s.scaleFrequencyWithTalking = talking;
+            if (eggs != prior?.eggs) s.allowEasterEggSounds = eggs;
+            if (menu != prior?.menu) s.showMainMenuEntry = menu;
+            if (options != prior?.options) s.showOptionsEntry = options;
+            if (indicator != prior?.indicator) s.showCameraIndicator = indicator;
+            if (localized != prior?.localized) s.localizeDebugActions = localized;
+            if (intro != prior?.intro) s.uiIntroCollapsed = intro;
+            if (swatch != prior?.swatch) s.uiSwatchId = swatch;
         }
     }
 
@@ -28,27 +69,36 @@ internal sealed class BasicSettingsJournal
         internal Guid? Session;
         internal long Generation;
         internal float? Volume;
-        internal Tuple<SqueakVoicePackScope, string, string>? Domain;
+        internal (SqueakVoicePackScope Scope, string Race, string Child, string Object)? Domain;
+        internal Action<GameSettings>? Advanced;
         internal VoicePackSelectionRecord[] Rows = Array.Empty<VoicePackSelectionRecord>();
     }
 
     private Snapshot committed, observed;
     private readonly List<Change> pending = new();
-    internal BasicSettingsJournal(GameSettings settings) { committed = observed = new Snapshot(settings); }
+    internal SettingsJournal(GameSettings settings) { committed = observed = new Snapshot(settings); }
 
     private static VoicePackSelectionRecord Copy(VoicePackSelectionRecord row) => new()
     {
         scope = row.scope, raceDefName = row.raceDefName, xenotypeDefName = row.xenotypeDefName,
-        enabledPackKeys = new(row.enabledPackKeys),
+        objectDefName = row.objectDefName, enabledPackKeys = new(row.enabledPackKeys),
     };
-    private static Tuple<SqueakVoicePackScope, string, string> Key(VoicePackSelectionRecord row)
-        => Tuple.Create(row.scope, row.raceDefName, row.xenotypeDefName);
+    private static (SqueakVoicePackScope, string, string, string) Key(VoicePackSelectionRecord row)
+        => (row.scope, row.raceDefName, row.xenotypeDefName, row.objectDefName);
+    private static (string, string, string, string, string, string) ActionKey(ActionTuningRecord row)
+        => (row.serviceFamily, row.targetNamespace, row.objectTarget, row.raceDefName, row.xenotypeDefName, row.actionKey);
+    private static bool SameActions(IReadOnlyList<ActionTuningRecord> a, IReadOnlyList<ActionTuningRecord> b)
+    {
+        if (a.Count != b.Count) return false;
+        for (int i = 0; i < a.Count; ++i) if (!a[i].SameDisplayInputs(b[i])) return false;
+        return true;
+    }
     private static bool Same(VoicePackSelectionRecord[] first, VoicePackSelectionRecord[] second)
         => first.Length == second.Length && first.Zip(second, (a, b) => a.enabledPackKeys.SequenceEqual(b.enabledPackKeys, StringComparer.Ordinal)).All(x => x);
 
     internal void Observe(GameSettings settings, Guid? token, long generation)
     {
-        var next = new Snapshot(settings);
+        var next = new Snapshot(settings, observed);
         int count = pending.Count;
         if (!next.Volume.Equals(observed.Volume))
             pending.Add(new Change { Session = token, Generation = generation, Volume = next.Volume });
@@ -59,6 +109,25 @@ internal sealed class BasicSettingsJournal
             if (!Same(before, after))
                 pending.Add(new Change { Session = token, Generation = generation, Domain = domain, Rows = after });
         }
+        var oldOptions = observed.Options;
+        var options = next.Options;
+        if (!oldOptions.Equals(options))
+            pending.Add(new Change { Session = token, Generation = generation, Advanced = s => options.Restore(s, oldOptions) });
+        if (!ReferenceEquals(observed.Actions, next.Actions))
+        {
+            var oldRows = observed.Actions.ToLookup(ActionKey);
+            var newRows = next.Actions.ToLookup(ActionKey);
+            foreach (var key in oldRows.Select(x => x.Key).Union(newRows.Select(x => x.Key)))
+            {
+                var rows = newRows[key].ToArray();
+                if (SameActions(oldRows[key].ToArray(), rows)) continue;
+                pending.Add(new Change { Session = token, Generation = generation, Advanced = s =>
+                {
+                    s.actionTuning.RemoveAll(x => ActionKey(x) == key);
+                    s.actionTuning.AddRange(rows.Select(ActionTuningRecord.Clone));
+                }});
+            }
+        }
         // A legal non-window setter for an advanced field still owns a pending generation.
         if (pending.Count == count && token == null) pending.Add(new Change { Generation = generation });
         observed = next;
@@ -66,15 +135,16 @@ internal sealed class BasicSettingsJournal
 
     internal bool HasSession(Guid token) => pending.Any(change => change.Session == token);
     internal bool Remaining => pending.Count != 0;
-    internal bool OnlyWindowEdits(long generation)
+    internal bool OnlyBasicEdits(long generation)
     {
         var covered = pending.Where(change => change.Generation <= generation).ToArray();
-        return covered.Length != 0 && covered.All(change => change.Session.HasValue);
+        return covered.Length != 0 && covered.All(change => change.Session.HasValue && change.Advanced == null);
     }
     internal void Confirm(long generation, Snapshot written)
     {
         committed = written;
         pending.RemoveAll(change => change.Generation <= generation);
+        if (pending.Count == 0) observed = written;
     }
 
     // A later edit of an unrelated disk subtree can be carried verbatim by a basic transaction.
@@ -112,21 +182,34 @@ internal sealed class BasicSettingsJournal
 
     internal void Discard(Guid token, GameSettings settings)
     {
+        bool advanced = pending.Any(change => change.Session == token && change.Advanced != null);
         pending.RemoveAll(change => change.Session == token);
+        if (advanced)
+        {
+            committed.Options.Restore(settings);
+            settings.actionTuning = committed.Actions.Select(ActionTuningRecord.Clone).ToList();
+        }
         var volume = committed.Volume;
         var rows = committed.Rows.Select(Copy).ToList();
         foreach (var change in pending)
         {
+            if (advanced) change.Advanced?.Invoke(settings);
             if (change.Volume.HasValue) volume = change.Volume.Value;
             if (change.Domain != null)
             {
-                rows.RemoveAll(row => Key(row).Equals(change.Domain));
+                rows.RemoveAll(row => Key(row) == change.Domain.Value);
                 rows.AddRange(change.Rows.Select(Copy));
             }
         }
         settings.globalVolumeFactor = volume;
         settings.voicePackSelections = rows;
         observed = new Snapshot(settings);
+        if (advanced)
+        {
+            settings.NotifyDistanceRuntimeChanged();
+            settings.ApplySettingsRuntimeSideEffects(false);
+            Patch_DebugTabMenu_Actions.SetEnabled(settings.localizeDebugActions);
+        }
     }
 
     // A basic edit must not reserialize unrelated advanced data. Transfer the exact original
@@ -145,7 +228,7 @@ internal sealed class BasicSettingsJournal
                 throw new InvalidDataException("UnknownVolumeContent");
             ReplaceField(settings, written, "outputVolume");
         }
-        var changed = pending.Where(change => change.Generation <= generation && change.Domain != null).Select(change => change.Domain!).Distinct().ToArray();
+        var changed = pending.Where(change => change.Generation <= generation && change.Domain != null).Select(change => change.Domain!.Value).Distinct().ToArray();
         if (changed.Length != 0)
         {
             var existing = settings["audioSelections"];
@@ -186,7 +269,7 @@ internal sealed class BasicSettingsJournal
                 foreach (var row in oldRows)
                 {
                     if (row.HasAttributes || row.ChildNodes.OfType<XmlElement>().Any(x =>
-                        x.Name != "scope" && x.Name != "raceDefName" && x.Name != "xenotypeDefName" && x.Name != "enabledPackKeys"
+                        x.Name != "scope" && x.Name != "raceDefName" && x.Name != "xenotypeDefName" && x.Name != "objectDefName" && x.Name != "enabledPackKeys"
                         || x.HasAttributes || x.Name == "enabledPackKeys" && x.ChildNodes.OfType<XmlElement>().Any(k => k.Name != "li" || k.HasAttributes || k.ChildNodes.OfType<XmlElement>().Any())
                         || x.Name != "enabledPackKeys" && x.ChildNodes.OfType<XmlElement>().Any()))
                         throw new InvalidDataException("UnknownSelectionRowContent");
@@ -207,16 +290,17 @@ internal sealed class BasicSettingsJournal
         return document;
     }
 
-    private static Tuple<SqueakVoicePackScope, string, string> ReadKey(XmlElement row)
+    private static (SqueakVoicePackScope, string, string, string) ReadKey(XmlElement row)
     {
         if (row.Name != "li") throw new InvalidDataException("UnknownAudioSelectionRow");
         if (row.ChildNodes.OfType<XmlElement>().Where(field =>
-            field.Name == "scope" || field.Name == "raceDefName" || field.Name == "xenotypeDefName" || field.Name == "enabledPackKeys")
+            field.Name == "scope" || field.Name == "raceDefName" || field.Name == "xenotypeDefName" || field.Name == "objectDefName" || field.Name == "enabledPackKeys")
             .GroupBy(field => field.Name, StringComparer.Ordinal).Any(group => group.Count() != 1))
             throw new InvalidDataException("AmbiguousAudioSelectionRow");
         if (!Enum.TryParse(row["scope"]?.InnerText ?? "Unspecified", out SqueakVoicePackScope scope))
             throw new InvalidDataException("UnknownAudioSelectionScope");
-        return Tuple.Create(scope, row["raceDefName"]?.InnerText ?? "", row["xenotypeDefName"]?.InnerText ?? "");
+        return (scope, row["raceDefName"]?.InnerText ?? "", row["xenotypeDefName"]?.InnerText ?? "",
+            row["objectDefName"]?.InnerText ?? "");
     }
 
     private static void ReplaceField(XmlElement old, XmlElement candidate, string name)

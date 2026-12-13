@@ -16,7 +16,9 @@ internal static class TickDeadline
 public enum SubjectFamily
 {
     PawnRace,
-    NonPawn
+    NonPawn,
+    Thing,
+    WorldObject
 }
 
 #endif
@@ -440,9 +442,12 @@ public sealed class AudioCandidate
         Family = family;
         TargetNamespace = targetNamespace;
         ChildDomain = childDomain;
-        SourceDomain = sourceDomain ?? (family == SubjectFamily.NonPawn
-            ? Kernel.AudioDomain.NonPawn(targetNamespace, domain)
-            : Kernel.AudioDomain.LegacyRaceForm(domain, childDomain == "" ? null : childDomain));
+        SourceDomain = sourceDomain ?? (family switch
+        {
+            SubjectFamily.NonPawn => Kernel.AudioDomain.NonPawn(targetNamespace, domain),
+            SubjectFamily.Thing or SubjectFamily.WorldObject => Kernel.AudioDomain.NativeObject(family.ToString(), domain),
+            _ => Kernel.AudioDomain.LegacyRaceForm(domain, childDomain == "" ? null : childDomain)
+        });
         SourceTier = sourceTier;
     }
 }
@@ -527,6 +532,8 @@ public sealed class DecisionInput
         capturedDomain = domain;
         Subject = subject;
         var identity = domain.Subject;
+        Family = domain.Identity.ResponseFamily;
+        TargetNamespace = domain.Namespace;
         Domain = identity.Target;
         ChildDomain = identity.SubTarget ?? "";
         Facts = facts;
@@ -551,6 +558,7 @@ public sealed class DecisionInput
         if (string.IsNullOrWhiteSpace(Domain)) return false;
         if (AudioContext.HasValue)
             return AudioContext.Value.Domain.MatchesResponse(Family, TargetNamespace, Domain, ChildDomain);
+        if (Family is SubjectFamily.Thing or SubjectFamily.WorldObject) return TryAudioDomain(out _);
         return Family == SubjectFamily.PawnRace && TargetNamespace == ""
             || Family == SubjectFamily.NonPawn && !string.IsNullOrWhiteSpace(TargetNamespace) && ChildDomain == "";
     }
@@ -560,6 +568,13 @@ public sealed class DecisionInput
         if (capturedDomain != null) { domain = capturedDomain.Identity; return true; }
         switch (Family)
         {
+            case SubjectFamily.Thing:
+            case SubjectFamily.WorldObject:
+                domain = default;
+                if (TargetNamespace != "" || ChildDomain != "") return false;
+                try { domain = Kernel.AudioDomain.NativeObject(Family.ToString(), Domain); }
+                catch (ArgumentException) { return false; }
+                return true;
             case SubjectFamily.NonPawn: return Kernel.AudioDomains.TryFromObjectForm(TargetNamespace, Domain, out domain);
             case SubjectFamily.PawnRace: return Kernel.AudioDomains.TryFromRaceKeys(Domain, ChildDomain, out domain);
             default: domain = default; return false;

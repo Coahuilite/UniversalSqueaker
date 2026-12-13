@@ -1,0 +1,147 @@
+namespace UniversalSqueaker.UI.Icespar;
+
+internal sealed partial class SettingsModel
+{
+    private bool profile;
+    private string actionId = "";
+    private SettingsField selectedField;
+    private bool advanced;
+
+    private void TuningPage()
+    {
+        bool actions = screen is Screen.Targets or Screen.Actions or Screen.Fields or Screen.FieldChoices or Screen.Sources;
+        bool fallback = screen is Screen.FallbackTargets or Screen.Fallback or Screen.Sounds;
+        Button(Click.First, Mark(actions, T("US.Panel.Actions")), () => Navigate(target == null ? Screen.Targets : Screen.Actions));
+        Button(Click.Second, Mark(screen == Screen.Output, T("US.UI.Nav.Output")), () => Navigate(Screen.Output));
+        Button(Click.Third, Mark(fallback, T("US.UI.Nav.Fallback")), () => Navigate(Screen.FallbackTargets));
+        Button(Click.Fourth, Mark(screen is Screen.Presets or Screen.PresetTargets, T("US.UI.Nav.Presets")),
+            () => Navigate(target == null ? Screen.PresetTargets : Screen.Presets));
+        if (fallback) { FallbackPage(); return; }
+        if (screen == Screen.Output) { OutputPage(); return; }
+        if (screen is Screen.Targets or Screen.PresetTargets || target == null || Domain == null) { Targets(); return; }
+
+        var d = Domain;
+        var exact = d.Target;
+        var t = profile && screen != Screen.Presets ? new SettingsTarget(exact.Kind, "") : exact;
+        var behavior = queries.Behavior(t);
+        string title = t.DefName == "" ? T("US.Panel.ClassDefaults") + "  ·  " + Kind(t.Kind) : Name(d);
+        switch (screen)
+        {
+            case Screen.FieldChoices:
+            case Screen.Fields: Fields(t, title, behavior); break;
+            case Screen.Sources: Sources(d, behavior); break;
+            case Screen.Presets: Presets(d, behavior); break;
+            default: Actions(t, title, behavior); break;
+        }
+    }
+
+    private void Targets()
+    {
+        bool preset = screen is Screen.Presets or Screen.PresetTargets;
+        Heading(T("US.Panel.PickTarget"), () => Navigate(target == null ? Screen.Voices
+            : preset ? Screen.Presets : Screen.Actions), search: true);
+        foreach (var d in state.Domains)
+        {
+            if (!Matches(Name(d))) continue;
+            items.Add(new(Address(d.Target), Name(d), d.Status, T("US.Panel.Choose"),
+                () => SelectTarget(d.Target, preset ? Screen.Presets : Screen.Actions)));
+        }
+    }
+
+    private void SelectTarget(SettingsTarget selection, Screen next = Screen.Actions)
+    {
+        target = selection;
+        profile = false;
+        foreach (var part in new[] { Screen.Actions, Screen.Fields, Screen.Presets, Screen.Sources })
+        {
+            searches.Remove(part);
+            pages.Remove(part);
+        }
+        Navigate(next);
+    }
+
+    private void Actions(SettingsTarget t, string title, SettingsBehavior behavior)
+    {
+        Heading(title, () => Navigate(Screen.Voices), search: true);
+        items.Add(new("target", T("US.UI.EditContext"), title,
+            T("US.Panel.Change"), () => Navigate(Screen.Targets),
+            T(profile ? "US.Panel.ThisTarget" : "US.Panel.ClassDefaults"), () =>
+            {
+                profile = !profile;
+                Search("");
+            }));
+        if (behavior.Status.Length > 0) items.Add(new("status", behavior.Status));
+        foreach (var action in behavior.Actions.OrderByDescending(a => a.Id == CoreActions.Select))
+        {
+            if (!Matches(action.Label, action.Id)) continue;
+            var enabled = action.Fields.OfType<ActionField<bool>>().FirstOrDefault(f => f.Key == SettingsField.Enabled);
+            string detail = action.Status.Length == 0 ? action.Id : action.Status;
+            if (enabled?.Effective != null) detail = On(enabled.Effective.Value) + "   ·   " + detail;
+            items.Add(new(Address(t) + "/" + action.Id, action.Label, detail, T("US.Panel.Edit"), () =>
+            {
+                actionId = action.Id;
+                advanced = false;
+                Navigate(Screen.Fields);
+                Page = 0;
+            }));
+        }
+        if (!profile && (behavior.CanChangeSource || behavior.SourceId != null))
+            items.Add(new("sources", T("US.UI.SourceStatus"), behavior.SourceId ?? T("US.UI.SourceInherit"),
+                T("US.B.Source"), () => Navigate(Screen.Sources)));
+    }
+
+    private void Fields(SettingsTarget t, string title, SettingsBehavior behavior)
+    {
+        var action = behavior.Actions.FirstOrDefault(a => a.Id == actionId);
+        Heading((action?.Label ?? actionId) + "   /   " + title, () => Navigate(Screen.Actions));
+        if (action == null) return;
+        if (screen == Screen.FieldChoices)
+        {
+            Heading(action.Label + "  ·  " + FieldText.Label(selectedField), () => Navigate(Screen.Fields));
+            var choice = action.Fields.FirstOrDefault(f => f.Key == selectedField);
+            if (choice != null) AddField(t, action, choice);
+            return;
+        }
+        static bool Extra(ActionField f) => f.Key is SettingsField.MoodEnabled or SettingsField.AgeEnabled
+            or SettingsField.TalkingEnabled;
+        foreach (var field in action.Fields.Where(f => Extra(f) == advanced)) AddField(t, action, field);
+        if (action.Fields.Any(Extra))
+        {
+            items.Add(new("more", T("US.Panel.Modulation"), "", T(advanced ? "US.Panel.Less" : "US.Panel.More"),
+                () => { advanced = !advanced; Page = 0; }));
+        }
+        if (state.Readable && (t.DefName == "" || Domain?.Editable == true))
+            items.Add(new("reset", T("US.B.RestoreRow"), T("US.Panel.ResetActionNote"), T("US.Reset.Confirm"),
+                () => Ask(action.Label + "  ·  " + title, T("US.Panel.ResetActionNote"), new ResetAction(t, action.Id))));
+    }
+
+    private void Sources(SettingsDomain d, SettingsBehavior behavior)
+    {
+        Heading(Name(d), () => Navigate(Screen.Actions), search: true);
+        bool editable = behavior.CanChangeSource && state.Readable;
+        void Source(string? id, string label)
+        {
+            bool active = behavior.SourceId == id;
+            items.Add(new("source:" + id, Mark(active, label), id ?? "", T("US.Panel.Choose"),
+                editable ? () => Send(new SetSource(d.Target, id)) : null, Selected: active));
+        }
+        Source(null, T("US.UI.SourceInherit"));
+        foreach (var source in behavior.Sources)
+            if (Matches(source.Label, source.Key)) Source(source.Key, source.Label);
+    }
+
+    private void Presets(SettingsDomain d, SettingsBehavior behavior)
+    {
+        Heading(Name(d), () => Navigate(Screen.Actions), search: true);
+        items.Add(new("preset-target", T("US.UI.EditContext"), Name(d), T("US.Panel.Change"),
+            () => Navigate(Screen.PresetTargets)));
+        if (behavior.Presets.Count == 0) items.Add(new("no-presets", T("US.Panel.NoPresets")));
+        foreach (var preset in behavior.Presets)
+        {
+            if (!Matches(preset.Label, preset.Key)) continue;
+            items.Add(new("preset:" + preset.Key, preset.Label, preset.Key, T("US.Panel.Import"),
+                state.Readable && d.Editable ? () => Ask(preset.Label + "   →   " + d.Label,
+                    Name(d) + "\n\n" + T("US.Panel.ImportNote"), new ImportPreset(d.Target, preset.Key)) : null));
+        }
+    }
+}

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using RimWorld.Planet;
 using UniversalSqueaker.Authoring;
 using Verse;
 
@@ -15,20 +16,16 @@ internal interface INativeKernel
     void Reset();
     void Ready(Game game);
     bool Declare(NotificationContract contract);
-    bool Notify(Pawn pawn, string action);
+    bool Notify(Thing subject, string action);
+    bool Notify(WorldObject subject, string action);
+    void MaintainObjects();
     BehaviorOverrideResult QueueOverride(string family, string targetNamespace, string target, string child,
         string action, BehaviorValues values, out string diagnostic);
     BehaviorOverrideResult CommitOverride(string family, string targetNamespace, string target, string child,
         string action, BehaviorValues values, out string diagnostic);
     bool MainMenuEntry { get; }
     bool OptionsEntry { get; }
-    float Volume { get; }
-    bool ConfigurationReadable { get; }
-    IReadOnlyList<BasicDomain> Domains();
-    void SetVolume(Guid session, float value);
-    bool SetPack(Guid session, string race, string child, string key, bool enabled);
-    bool TryClose(Guid session, bool retry, out string reason);
-    bool TryDiscard(Guid session, out string reason);
+    IUsSettingsSession OpenSettings(Guid session);
     void Flush();
 #if US_DEV
     void SelectDevelopmentCandidate();
@@ -46,23 +43,6 @@ public static class ResponseDebugActions
 }
 #endif
 
-internal sealed class BasicPack
-{
-    internal readonly string Key, Label;
-    internal readonly bool Selected, Available;
-    internal BasicPack(string key, string label, bool selected, bool available)
-    { Key = key; Label = label; Selected = selected; Available = available; }
-}
-
-internal sealed class BasicDomain
-{
-    internal readonly string Race, Child, Label, Status;
-    internal readonly bool Editable;
-    internal readonly IReadOnlyList<BasicPack> Packs;
-    internal BasicDomain(string race, string child, string label, string status, bool editable, IReadOnlyList<BasicPack> packs)
-    { Race = race; Child = child; Label = label; Status = status; Editable = editable; Packs = packs; }
-}
-
 internal static class DiscoveryRuntime
 {
     internal static INativeKernel? Kernel { get; set; }
@@ -78,15 +58,15 @@ public partial class CompSqueaker : ThingComp
     public override void PostSpawnSetup(bool respawningAfterLoad)
     {
         base.PostSpawnSetup(respawningAfterLoad);
-        DiscoveryRuntime.Kernel?.Spawn(this);
+        if (parent is Pawn) DiscoveryRuntime.Kernel?.Spawn(this);
     }
     public override void CompTick()
     {
-        if (DiscoveryRuntime.Ready) DiscoveryRuntime.Kernel?.Tick(this);
+        if (parent is Pawn && DiscoveryRuntime.Ready) DiscoveryRuntime.Kernel?.Tick(this);
     }
     public override void PostDestroy(DestroyMode mode, Map previousMap)
     {
-        DiscoveryRuntime.Kernel?.Destroy(this, previousMap);
+        if (parent is Pawn) DiscoveryRuntime.Kernel?.Destroy(this, previousMap);
         base.PostDestroy(mode, previousMap);
     }
 }
@@ -102,6 +82,11 @@ public sealed class ResponseSessionLifecycle : GameComponent
 
     public override void StartedNewGame() => DiscoveryRuntime.Kernel?.Ready(game);
     public override void LoadedGame() => DiscoveryRuntime.Kernel?.Ready(game);
+    public override void GameComponentTick()
+    {
+        if (DiscoveryRuntime.Ready && ReferenceEquals(Current.Game, game))
+            DiscoveryRuntime.Kernel?.MaintainObjects();
+    }
 }
 
 /// <summary>Existing author entry. A processed input still does not promise playback.</summary>
@@ -113,6 +98,13 @@ public static class SqueakerNotifications
     public static string SubjectKey(Pawn subject) => subject == null ? throw new ArgumentNullException(nameof(subject))
         : "Pawn/" + subject.thingIDNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
+    public static string SubjectKey(Thing subject) => subject == null ? throw new ArgumentNullException(nameof(subject))
+        : subject is Pawn pawn ? SubjectKey(pawn)
+        : "Thing/" + subject.thingIDNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    public static string WorldObjectKey(WorldObject subject) => subject == null ? throw new ArgumentNullException(nameof(subject))
+        : "WorldObject/" + subject.ID.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     public static void Declare(NotificationContract contract)
     {
         if (contract == null) throw new ArgumentNullException(nameof(contract));
@@ -123,13 +115,34 @@ public static class SqueakerNotifications
     }
 
     public static bool TryProcess(Pawn subject, NotificationContract contract)
-    {
-        if (subject == null) throw new ArgumentNullException(nameof(subject));
-        if (contract == null || !declarations.TryGetValue(contract.ActionId, out var registered) || !ReferenceEquals(contract, registered)) return false;
-        return DiscoveryRuntime.Ready && DiscoveryRuntime.Kernel?.Notify(subject, contract.ActionId) == true;
-    }
+        => TryProcess((Thing)subject, contract);
 
     public static bool TryProcess(Pawn subject, string actionId)
+        => TryProcess((Thing)subject, actionId);
+
+    private static bool Registered(NotificationContract contract) => contract != null
+        && declarations.TryGetValue(contract.ActionId, out var registered) && ReferenceEquals(contract, registered);
+
+    public static bool TryProcess(Thing subject, NotificationContract contract)
+    {
+        if (subject == null) throw new ArgumentNullException(nameof(subject));
+        return Registered(contract) && TryProcess(subject, contract.ActionId);
+    }
+
+    public static bool TryProcess(Thing subject, string actionId)
+    {
+        if (subject == null) throw new ArgumentNullException(nameof(subject));
+        return DiscoveryRuntime.Ready && AuthorXml.ActionId(actionId) && DiscoveryRuntime.Kernel?.Notify(subject, actionId) == true;
+    }
+
+    // Keep untyped null calls to the original Pawn overloads unambiguous.
+    public static bool TryProcessWorldObject(WorldObject subject, NotificationContract contract)
+    {
+        if (subject == null) throw new ArgumentNullException(nameof(subject));
+        return Registered(contract) && TryProcessWorldObject(subject, contract.ActionId);
+    }
+
+    public static bool TryProcessWorldObject(WorldObject subject, string actionId)
     {
         if (subject == null) throw new ArgumentNullException(nameof(subject));
         return DiscoveryRuntime.Ready && AuthorXml.ActionId(actionId) && DiscoveryRuntime.Kernel?.Notify(subject, actionId) == true;

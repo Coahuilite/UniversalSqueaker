@@ -281,8 +281,11 @@ public sealed class SqueakPoolRegistry
     {
         if (variants == null || variants.Count == 0) return null;
         List<ActionSoundSet> exact = new();
-        foreach (ActionSoundSet set in variants)
-            if (set != null && set.AgeTag == ctx.Age) exact.Add(set);
+        // A building or caravan has no life stage. Adult is a historical frame default,
+        // not a fact about its occupants or its holder.
+        if (ctx.Domain.Family is not (AudioDomainFamily.Thing or AudioDomainFamily.WorldObject))
+            foreach (ActionSoundSet set in variants)
+                if (set != null && set.AgeTag == ctx.Age) exact.Add(set);
         if (exact.Count > 0) return exact;
         List<ActionSoundSet> allAge = new();
         foreach (ActionSoundSet set in variants)

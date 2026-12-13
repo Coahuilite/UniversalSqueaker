@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using HarmonyLib;
 using RimWorld;
@@ -10,28 +9,63 @@ using Verse;
 
 namespace UniversalSqueaker;
 
-/// <summary>The one active native settings surface. Only PostClose releases registration.</summary>
-internal sealed class SettingsWindowOwner
+/// <summary>One session, either a managed panel or a native editor, never one behind the other.</summary>
+internal sealed class SettingsWindowOwner(string root)
 {
-    private BasicSettingsWindow? current;
+    private SettingsWindow? current;
+    private IUsSettingsPage? panel;
+    private IUsSettingsSession? session;
+    private string? closeFailure;
     private static readonly FieldInfo? WindowList = AccessTools.Field(typeof(WindowStack), "windows");
     private static readonly MethodInfo? InsertWindow = AccessTools.Method(typeof(WindowStack), "InsertAtCorrectPositionInList", new[] { typeof(Window) });
-    internal bool IsOpen => current != null && Find.WindowStack != null && Find.WindowStack.IsOpen(current);
+    internal bool IsOpen => panel != null || current != null && Find.WindowStack?.IsOpen(current) == true;
+    internal IUsSettingsSession? Session => session ??= DiscoveryRuntime.Ready
+        ? DiscoveryRuntime.Kernel?.OpenSettings(Guid.NewGuid()) : null;
+    internal string? CloseFailure => closeFailure;
     internal bool TryOpen()
     {
         var stack = Find.WindowStack;
         if (stack == null) return false;
         if (IsOpen)
         {
-            try { ActivateExisting(stack, current!); }
+            try
+            {
+                if (panel != null) panel.Focus();
+                else ActivateExisting(stack, current!);
+            }
             catch (Exception error)
             {
-                UsLocatorEntry.Report(1, "BasicWindowActivationFailed:" + error.GetType().Name);
-                return false;
+                UsLocatorEntry.Report(1, "SettingsWindowActivationFailed:" + error.GetType().Name);
+                // Do not let a focus failure open a second mod settings shell.
+                return true;
             }
             return true;
         }
-        var window = new BasicSettingsWindow(Closed);
+        if (closeFailure == null && Session is { } editor && OptionalSettingsPage.Resolve(root) is { } type)
+        {
+            try
+            {
+                var next = (IUsSettingsPage)Activator.CreateInstance(type, nonPublic: true)!;
+                panel = next;
+                next.Open(root, editor, command => ReferenceEquals(next, panel) ? editor.Execute(command)
+                    : new SettingsResult(SettingsOutcome.Rejected, "SettingsPageClosed"), fault => Finished(next, fault));
+                return IsOpen;
+            }
+            catch (Exception error)
+            {
+                UsLocatorEntry.Report(1, "SettingsPageUnavailable:" + error.GetBaseException().GetType().Name);
+                ReleasePanel();
+                return OpenNative(true);
+            }
+        }
+        return OpenNative(false);
+    }
+
+    private bool OpenNative(bool recovered)
+    {
+        var stack = Find.WindowStack;
+        if (stack == null) return false;
+        var window = new SettingsWindow(this, recovered);
         try
         {
             stack.Add(window);
@@ -39,7 +73,49 @@ internal sealed class SettingsWindowOwner
             current = window;
             return true;
         }
-        catch (Exception error) { UsLocatorEntry.Report(1, "BasicWindowOpenFailed:" + error.GetType().Name); return false; }
+        catch (Exception error) { UsLocatorEntry.Report(1, "SettingsWindowOpenFailed:" + error.GetType().Name); return false; }
+    }
+
+    private void Finished(IUsSettingsPage sender, string? fault)
+    {
+        if (!ReferenceEquals(panel, sender)) return;
+        ReleasePanel();
+        if (fault != null)
+        {
+            UsLocatorEntry.Report(1, "SettingsPageFailed:" + fault);
+            OpenNative(true);
+        }
+        // The SDK reports native title-bar closes after removal; there is no veto callback.
+        // A failed save retains the session and re-enters the same explicit recovery controls.
+        else if (!TryClose(SettingsClose.Save)) OpenNative(false);
+    }
+
+    private void ReleasePanel()
+    {
+        var previous = panel;
+        panel = null;
+        try { previous?.Dispose(); }
+        catch (Exception error) { UsLocatorEntry.Report(1, "SettingsPageReleaseFailed:" + error.GetType().Name); }
+    }
+
+    internal bool TryClose(SettingsClose request)
+    {
+        if (session == null) return true;
+        var result = session.Close(request);
+        if (!result.Closed)
+        {
+            closeFailure = result.Failure;
+            return false;
+        }
+        session = null;
+        closeFailure = null;
+        if (result.PublicationPending)
+        {
+            string key = request == SettingsClose.Discard ? "US.Basic.DiscardPublicationPending" : "US.B.PublicationPending";
+            try { Messages.Message(key.Translate(), MessageTypeDefOf.RejectInput, false); }
+            catch (Exception error) { UsLocatorEntry.Report(1, "PublicationNoticeFailed:" + error.GetType().Name); }
+        }
+        return true;
     }
 
     private static void ActivateExisting(WindowStack stack, Window window)
@@ -60,168 +136,17 @@ internal sealed class SettingsWindowOwner
         if (stack.GetsInput(window)) stack.Notify_ManuallySetFocus(window);
     }
 
-    private void Closed(BasicSettingsWindow window)
+    internal void Closed(SettingsWindow window)
     {
         if (ReferenceEquals(current, window)) current = null;
     }
 
     internal void DrawShell(Rect rect)
     {
-        Widgets.Label(new Rect(rect.x, rect.y, rect.width, 64f), "US.Basic.Mode".Translate());
+        Widgets.Label(new Rect(rect.x, rect.y, rect.width, 64f), "US.Settings.Shell.Title".Translate());
         if (!DiscoveryRuntime.Ready)
             Widgets.Label(new Rect(rect.x, rect.y + 65f, rect.width, 70f), "US.Basic.Unavailable".Translate() + ": " + DiscoveryRuntime.Failure);
         if (Widgets.ButtonText(new Rect(rect.x, rect.y + 140f, Math.Min(280f, rect.width), 36f), "US.UI.Entry".Translate()))
             TryOpen();
-    }
-}
-
-internal sealed class BasicSettingsWindow : Window
-{
-    private readonly Guid session = Guid.NewGuid();
-    private readonly Action<BasicSettingsWindow> closed;
-    private string selectedRace = "", selectedChild = "";
-    private string closeFailure = "";
-    private bool discarded;
-    private bool retry;
-    private Vector2 scroll;
-
-    internal BasicSettingsWindow(Action<BasicSettingsWindow> closed)
-    {
-        this.closed = closed;
-        doCloseX = true;
-        absorbInputAroundWindow = true;
-        closeOnCancel = true;
-        draggable = true;
-    }
-
-    public override Vector2 InitialSize => new(680f, 650f);
-
-    public override bool OnCloseRequest()
-    {
-        if (discarded || !DiscoveryRuntime.Ready || DiscoveryRuntime.Kernel == null) return true;
-        bool explicitRetry = retry; retry = false;
-        if (DiscoveryRuntime.Kernel.TryClose(session, explicitRetry, out closeFailure))
-        {
-            if (closeFailure.Length != 0) NotifyPublicationPending("US.B.PublicationPending");
-            return true;
-        }
-        return false;
-    }
-
-    public override void PostClose()
-    {
-        base.PostClose();
-        closed(this);
-    }
-
-    public override void DoWindowContents(Rect inRect)
-    {
-        float y = 0f, width = inRect.width;
-        Text.Font = GameFont.Medium;
-        Widgets.Label(new Rect(0f, y, width, 36f), "US.SettingsCategory".Translate());
-        Text.Font = GameFont.Small;
-        y += 40f;
-        Widgets.Label(new Rect(0f, y, width, 54f), "US.Basic.Mode".Translate());
-        y += 58f;
-        var kernel = DiscoveryRuntime.Kernel;
-        if (!DiscoveryRuntime.Ready || kernel == null)
-        {
-            Widgets.Label(new Rect(0f, y, width, 120f), "US.Basic.Unavailable".Translate() + ": " + DiscoveryRuntime.Failure);
-            DrawFooter(inRect);
-            return;
-        }
-
-        if (!kernel.ConfigurationReadable)
-        {
-            Widgets.Label(new Rect(0f, y, width, 30f), "US.Basic.ReadOnly".Translate());
-            y += 36f;
-        }
-        float volume = kernel.Volume;
-        var volumeRect = new Rect(0f, y, width, 44f);
-        string volumeLabel = "US.Basic.Volume".Translate() + "  " + (int)Math.Round(volume * 100f) + "%";
-        // Verse handles slider drags itself. In read-only mode don't register a drag target.
-        if (kernel.ConfigurationReadable)
-        {
-            float next = Widgets.HorizontalSlider(volumeRect, volume, 0f, 1f, true, volumeLabel);
-            if (Math.Abs(next - volume) >= .0001f) kernel.SetVolume(session, next);
-        }
-        else Widgets.Label(volumeRect, volumeLabel);
-        y += 56f;
-
-        var domains = kernel.Domains();
-        var selected = domains.FirstOrDefault(x => x.Race == selectedRace && x.Child == selectedChild);
-        if (selected == null && domains.Count > 0)
-        {
-            selected = domains[0]; selectedRace = selected.Race; selectedChild = selected.Child;
-        }
-        Widgets.Label(new Rect(0f, y, width, 28f), "US.Basic.Domain".Translate());
-        y += 30f;
-        if (Widgets.ButtonText(new Rect(0f, y, width, 36f), selected?.Label ?? "US.Basic.NoDomains".Translate().ToString()))
-        {
-            if (domains.Count > 0)
-            {
-                var options = domains.Select(domain => new FloatMenuOption(domain.Label + " [" + domain.Race
-                    + (domain.Child == "" ? "" : "/" + domain.Child) + "]", () =>
-                    { selectedRace = domain.Race; selectedChild = domain.Child; scroll = default; })).ToList();
-                Find.WindowStack.Add(new FloatMenu(options));
-            }
-        }
-        y += 46f;
-
-        if (selected != null)
-        {
-            Widgets.Label(new Rect(0f, y, width, 36f), "US.Basic.Status".Translate() + " " + selected.Status);
-            y += 38f;
-            float bottom = closeFailure.Length == 0 ? 52f : 154f;
-            var view = new Rect(0f, y, width, Math.Max(30f, inRect.height - y - bottom));
-            var content = new Rect(0f, 0f, width - 20f, Math.Max(view.height - 1f, selected.Packs.Count * 38f + 8f));
-            Widgets.BeginScrollView(view, ref scroll, content);
-            float rowY = 4f;
-            foreach (var pack in selected.Packs)
-            {
-                bool value = pack.Selected;
-                bool editable = kernel.ConfigurationReadable && selected.Editable && pack.Available;
-                Widgets.CheckboxLabeled(new Rect(6f, rowY, content.width - 12f, 32f),
-                    pack.Label + (pack.Available ? "" : "  (" + "US.Basic.Missing".Translate() + ")"), ref value, disabled: !editable);
-                if (editable && value != pack.Selected)
-                    kernel.SetPack(session, selected.Race, selected.Child, pack.Key, value);
-                rowY += 38f;
-            }
-            Widgets.EndScrollView();
-        }
-        DrawFooter(inRect);
-    }
-
-    private void DrawFooter(Rect rect)
-    {
-        if (closeFailure.Length == 0)
-        {
-            if (Widgets.ButtonText(new Rect(rect.width - 145f, rect.height - 42f, 145f, 36f), "US.Basic.Close".Translate()))
-                Close();
-            return;
-        }
-
-        float y = rect.height - 148f;
-        Widgets.Label(new Rect(0f, y, rect.width, 40f), "US.Basic.CloseFailed".Translate() + ": " + closeFailure);
-        Widgets.Label(new Rect(0f, y + 43f, rect.width, 54f), "US.Basic.DiscardWarning".Translate());
-        if (Widgets.ButtonText(new Rect(0f, rect.height - 42f, 145f, 36f), "US.Basic.Retry".Translate()))
-        {
-            retry = true; Close();
-        }
-        if (Widgets.ButtonText(new Rect(155f, rect.height - 42f, rect.width - 155f, 36f), "US.Basic.Discard".Translate()))
-        {
-            if (DiscoveryRuntime.Kernel == null || DiscoveryRuntime.Kernel.TryDiscard(session, out closeFailure))
-            {
-                discarded = true;
-                if (closeFailure.Length != 0) NotifyPublicationPending("US.Basic.DiscardPublicationPending");
-                Close();
-            }
-        }
-    }
-
-    private static void NotifyPublicationPending(string key)
-    {
-        try { Messages.Message(key.Translate(), MessageTypeDefOf.RejectInput, false); }
-        catch (Exception error) { UsLocatorEntry.Report(1, "PublicationNoticeFailed:" + error.GetType().Name); }
     }
 }

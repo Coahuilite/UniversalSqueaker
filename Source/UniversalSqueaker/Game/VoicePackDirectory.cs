@@ -25,13 +25,21 @@ internal static class VoicePackDirectory
             var entries = inputs.Where(x => x.PackKey == key).ToArray();
             if (admittedByKey != null)
             {
-                if (!admittedByKey.TryGetValue(key, out Authoring.AudioInputBuilder.AdmittedVoicePack? admitted) || admitted.Domain.Family != "Pawn") continue;
+                if (!admittedByKey.TryGetValue(key, out var admitted) || admitted.Domain.Family == "NonPawn") continue;
+                bool pawn = admitted.Domain.Family == "Pawn";
                 result.Add(new VoicePackInfo
                 {
                     defName = declaration.defName, label = declaration.label, description = declaration.description,
                     modContentPack = declaration.modContentPack, weight = (float)admitted.Weight,
-                    scope = admitted.Domain.Child == "" ? SqueakVoicePackScope.Race : SqueakVoicePackScope.Xenotype,
-                    raceDefName = admitted.Domain.Target, targetDefName = admitted.Domain.Child, Entries = Array.AsReadOnly(entries)
+                    scope = admitted.Domain.Family switch
+                    {
+                        "Thing" => SqueakVoicePackScope.Thing,
+                        "WorldObject" => SqueakVoicePackScope.WorldObject,
+                        _ => admitted.Domain.Child == "" ? SqueakVoicePackScope.Race : SqueakVoicePackScope.Xenotype
+                    },
+                    raceDefName = pawn ? admitted.Domain.Target : "",
+                    targetDefName = pawn ? admitted.Domain.Child : admitted.Domain.Target,
+                    Entries = Array.AsReadOnly(entries)
                 });
                 continue;
             }

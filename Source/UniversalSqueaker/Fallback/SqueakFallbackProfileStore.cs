@@ -126,14 +126,20 @@ internal static class SqueakFallbackProfileStore
     /// <summary>An absent delta is valid inheritance; an unreadable delta must not become an edit
     /// starting from an empty row, which would lose untouched overrides and explicit-empty markers.</summary>
     public static bool TryLoadPlayerDelta(RaceKey race, out FallbackDelta? delta)
+        => TryReadPlayerTable(race, out delta, out _);
+
+    internal static bool TryReadPlayerTable(RaceKey race, out FallbackDelta? delta, out bool exists)
     {
         delta = null;
+        exists = false;
         try
         {
             string path = PathFor(race);
             if (!File.Exists(path)) return true;
+            exists = true;
             SqueakFallbackProfileCopy copy = Read(path);
-            if (!string.Equals(copy.packageId, RuntimeSettingsOwner.PackageId, StringComparison.Ordinal))
+            if (!string.Equals(copy.packageId, RuntimeSettingsOwner.PackageId, StringComparison.Ordinal)
+                || !string.IsNullOrEmpty(copy.raceDefName) && copy.raceDefName != race.DefName)
                 throw new InvalidDataException("Fallback profile package identity is invalid.");
             delta = ToDelta(copy, out bool invalid);
             if (invalid) throw new InvalidDataException("Fallback profile delta is invalid.");

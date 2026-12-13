@@ -1,0 +1,141 @@
+using System.Globalization;
+
+namespace UniversalSqueaker.UI.Icespar;
+
+internal sealed partial class SettingsModel
+{
+    private sealed record Dialog(string Title, string Detail, string Accept = "", Func<bool>? Confirm = null,
+        bool Input = false);
+    private Dialog? dialog;
+    private string draft = "";
+
+    private void DrawDialog(Dialog current)
+    {
+        captions[Caption.Prompt] = current.Title;
+        captions[Caption.Description] = current.Detail;
+        captions[Caption.Value] = draft;
+        flags[Flag.HasInput] = current.Input;
+        flags[Flag.CanAccept] = current.Confirm != null;
+        Button(Click.Cancel, T(current.Confirm == null ? "US.UI.Back" : "US.Common.Cancel"), Dismiss);
+        if (current.Confirm != null)
+            Button(Click.Accept, current.Accept, () =>
+            {
+                if (current.Confirm() && ReferenceEquals(dialog, current)) Dismiss();
+            });
+    }
+
+    private void Dismiss()
+    {
+        dialog = null;
+        draft = "";
+        valueOperation = null;
+    }
+
+    private void Ask(string label, string message, SettingsCommand command)
+        => dialog = new(label, message, T("US.Panel.Confirm"), () => Send(command));
+
+    private void Edit(string label, string message, string initial, Func<string, SettingsCommand?> parse,
+        string error = "US.UI.RowInvalid")
+    {
+        draft = initial;
+        valueOperation = null;
+        dialog = new(label, message, T("US.Panel.Apply"), () =>
+        {
+            var command = parse(draft.Trim());
+            if (command != null) return Send(command);
+            receipt = T(error);
+            return false;
+        }, Input: true);
+    }
+
+    private static bool Number(string text, out double value) =>
+        double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) && double.IsFinite(value);
+
+    private void Choices<TValue>(SettingsTarget t, SettingsAction action, ActionField<TValue> field, string label, string detail,
+        IReadOnlyList<TValue> choices) where TValue : struct
+    {
+        var values = field.Choices ?? choices;
+        var own = field.Own;
+        string text = own.HasValue ? FieldText.Value(own.Value) : T("US.Tuning.RestoreInherit");
+        if (screen != Screen.FieldChoices)
+        {
+            AddField(t, action, field, label, detail, text, () =>
+            {
+                selectedField = field.Key;
+                Navigate(Screen.FieldChoices);
+            });
+            return;
+        }
+        void Choice(TValue? next)
+        {
+            bool active = Nullable.Equals(own, next);
+            string name = next.HasValue ? FieldText.Value(next.Value) : T("US.Tuning.RestoreInherit");
+            items.Add(new("choice:" + field.Key + ":" + next, Mark(active, name), active ? detail : "",
+                T(active ? "US.B.Selected" : "US.Panel.Choose"), Writable(() =>
+                {
+                    if (active || Send(new SetAction<TValue>(t, action.Id, field.Key, next))) Navigate(Screen.Fields);
+                }), Selected: active));
+        }
+        Choice(null);
+        foreach (var value in values) Choice(value);
+    }
+
+    private void AddField<TValue>(SettingsTarget t, SettingsAction action, ActionField<TValue> field, string label,
+        string detail, string text, Action edit) where TValue : struct
+    {
+        bool enabled = state.Readable && (t.DefName == "" || Domain?.Editable == true);
+        var own = field.Own.HasValue;
+        items.Add(new(Address(t) + "/" + action.Id + "/" + field.Key,
+            enabled ? label : label + " · " + text, detail, text, enabled ? edit : null,
+            T("US.Tuning.RestoreInherit"), enabled && own
+                ? () => Send(new SetAction<TValue>(t, action.Id, field.Key, null)) : null, own));
+    }
+
+    private static string Detail<TValue>(ActionField<TValue> field) where TValue : struct =>
+        T("US.Panel.Effective") + "  " + (field.Effective.HasValue ? FieldText.Value(field.Effective.Value) : "—")
+        + (field.Source.Length == 0 ? "" : "   ·   " + FieldText.Source(field.Source));
+
+    private void AddField(SettingsTarget t, SettingsAction action, ActionField field)
+    {
+        string label = FieldText.Label(field.Key);
+        string title = action.Label + "   ·   " + label;
+        string help = T("US.UI.SparseNote");
+        string Inherited(string? value) => string.IsNullOrEmpty(value) ? T("US.Tuning.RestoreInherit") : value;
+        switch (field)
+        {
+            case ActionField<bool> flag:
+                Choices(t, action, flag, label, Detail(flag), [true, false]);
+                break;
+            case ActionField<BehaviorScope> scope:
+                Choices(t, action, scope, label, Detail(scope), Enum.GetValues<BehaviorScope>());
+                break;
+            case ActionField<EatPhase> phase:
+                Choices(t, action, phase, label, Detail(phase), Enum.GetValues<EatPhase>());
+                break;
+            case ActionField<EatNutritionScope> nutrition:
+                Choices(t, action, nutrition, label, Detail(nutrition), Enum.GetValues<EatNutritionScope>());
+                break;
+            case ActionField<EatDrugScope> drugs:
+                Choices(t, action, drugs, label, Detail(drugs), Enum.GetValues<EatDrugScope>());
+                break;
+            case ActionField<long> ticks:
+                string tickValue = ticks.Own?.ToString(CultureInfo.InvariantCulture) ?? "";
+                AddField(t, action, ticks, label, Detail(ticks), Inherited(tickValue), () =>
+                    Edit(title, Detail(ticks) + "\n\n" + help, tickValue, s => s.Length == 0
+                        ? new SetAction<long>(t, action.Id, ticks.Key, null)
+                        : long.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out long n)
+                            ? new SetAction<long>(t, action.Id, ticks.Key, n) : null));
+                break;
+            case ActionField<double> number:
+                string value = number.Own?.ToString("R", CultureInfo.InvariantCulture) ?? "";
+                AddField(t, action, number, label, Detail(number), Inherited(value), () =>
+                    Edit(title, Detail(number) + "\n\n" + help, value, s =>
+                    {
+                        if (s.Length == 0) return new SetAction<double>(t, action.Id, number.Key, null);
+                        if (!Number(s, out double n) || n < 0 || number.Key == SettingsField.Pitch && n == 0) return null;
+                        return new SetAction<double>(t, action.Id, number.Key, n);
+                    }));
+                break;
+        }
+    }
+}

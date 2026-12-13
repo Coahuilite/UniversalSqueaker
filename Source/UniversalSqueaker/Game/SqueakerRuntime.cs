@@ -46,15 +46,29 @@ public sealed class UsProviderDef : Def
 
 #endif
 #if !US_DISCOVERY_CONTRACT
-/// <summary>Pawn facts and native output. The neutral ResponseSession is the sole decision/lifetime owner.</summary>
-public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
+/// <summary>One game-side driver per instance. Only the host samples facts and locates the source;
+/// the same Core owner and native dispatch path handle every supported object.</summary>
+public abstract partial class NativeResponseAdapter : IResponseOutput, IResponseRandom
 {
-    private readonly Pawn pawn;
-    private readonly DefinitionCatalog catalog;
-    private readonly ResponseSession owner;
+    private protected readonly DefinitionCatalog catalog;
+    private protected readonly ResponseSession owner;
+    private readonly int stableId;
+    internal object Instance { get; }
+    internal abstract string NativeLabel { get; }
+    internal abstract bool OnMap(Map map);
+    internal abstract bool OnCurrentSurface { get; }
+    internal abstract bool InView { get; }
+    internal abstract bool MatchesCurrentDomain(PlaybackRequest request);
+    internal abstract bool PrepareSource(SoundDef sound, out SoundInfo info, out SqueakSoundPlayability playability);
+    internal virtual string StateEvidence => "StateOpportunity";
+#if !US_SPLIT_KERNEL
+    internal virtual bool WantsDetails => false;
+    internal virtual void RecordOutcome(SoundDef? sound, PlaybackRequest? request) { }
+#endif
+    internal virtual void RecordMaintenance() { }
     private bool released;
     private DecisionState state => owner.State;
-    private UsResponsePolicy candidate;
+    private protected UsResponsePolicy candidate;
     private readonly List<KeyValuePair<RandomPurpose, double>> draws = new();
     private SoundDef? preparedSound;
     private PlaybackRequest? lastRequest;
@@ -63,7 +77,7 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
     private bool endFaultReported;
     private BehaviorConfiguration? reviewedConfiguration;
     private Kernel.AudioCatalog? reviewedAudio;
-    private BehaviorConfiguration? configuration;
+    private protected BehaviorConfiguration? configuration;
     private SessionObservation? decisionObservation;
     private double? decisionInteractionUntil;
     private long decisionAudioSnapshot;
@@ -78,8 +92,8 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
     private long observedEndRevision;
     private double? endObservedSeconds;
     private IReadOnlyDictionary<string, EffectiveBehavior> effectiveActions => owner.EffectiveActions;
-    private string resultEvidence = "";
-    private string ingestionEvidence = "";
+    private protected string resultEvidence = "";
+    private protected string ingestionEvidence = "";
     private string observationEvidence = "";
     private InteractionOpportunity? observedInteraction;
     private string observedEventFact = "";
@@ -102,7 +116,7 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         + " observationScope=LatestDecisionAndCurrentSlot decisionAudioSnapshot=" + decisionAudioSnapshot
         + " active=" + owner.ActiveAction + " ended=" + owner.LastEndReason
         + " maintenanceTick=" + maintenanceTick + " maintenance=" + maintenanceResult
-        + " subject=" + owner.Subject + " nativeLabel=" + pawn.ThingID + " role=" + lastRequest?.SubjectRole
+        + " subject=" + owner.Subject + " nativeLabel=" + NativeLabel + " role=" + lastRequest?.SubjectRole
         + " family=" + lastRequest?.Family + " domain=" + lastRequest?.Domain + " child=" + lastRequest?.ChildDomain
         + " sourceDomain=" + lastRequest?.Audio.SourceDomain + " tier=" + lastRequest?.Audio.SourceTier + " pack=" + lastRequest?.Audio.PackKey
         + " requestedEntry=" + lastRequest?.Audio.EntryKey + " requestedAudio=" + lastRequest?.Audio.AudioId
@@ -138,8 +152,7 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
     public DecisionOutcome LastOutcome { get; private set; }
     public DecisionState State => state;
     internal SessionObservation Observation => owner.Observe();
-    internal bool Owns(Pawn subject) => ReferenceEquals(pawn, subject);
-    internal bool OnMap(Map map) => pawn.MapHeld == map;
+    internal bool Owns(object subject) => ReferenceEquals(Instance, subject);
 
     internal SqueakResponseEvidence CaptureDiagnosticEvidence()
     {
@@ -217,12 +230,11 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         return evidence;
     }
 
-    private bool OnCurrentMap => pawn.Spawned && !pawn.Destroyed && pawn.MapHeld == Find.CurrentMap;
-    private bool InView => OnCurrentMap && Find.CameraDriver.CurrentViewRect.ExpandedBy(10).Contains(pawn.Position);
-
-    internal PawnResponseAdapter(Pawn pawn, DefinitionCatalog catalog, UsResponsePolicy candidate, ResponseSession owner)
+    private protected NativeResponseAdapter(object instance, int stableId, DefinitionCatalog catalog,
+        UsResponsePolicy candidate, ResponseSession owner)
     {
-        this.pawn = pawn;
+        Instance = instance;
+        this.stableId = stableId;
         this.catalog = catalog;
         this.candidate = candidate;
         this.owner = owner;
@@ -238,63 +250,10 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         reviewedConfiguration = null;
     }
 
-    private ResponseFrame Capture(BehaviorConfiguration accepted, string? eventKey, string eventFact = "",
+    internal abstract ResponseFrame Capture(BehaviorConfiguration accepted, string? eventKey, string eventFact = "",
         bool activeCommand = false, string? registeredAction = null,
         UsIngestionObservation.Result? result = null, bool declaredNotification = false,
-        InteractionOpportunity? interaction = null, bool captureEvidence = true)
-    {
-        var snapshot = GameRuntime.Current;
-        var context = snapshot.ResolveContext(pawn, accepted);
-        var values = UsPawnFacts.Capture(pawn, eventKey, out var diagnostics);
-        if (declaredNotification) values[eventFact] = Truth.True;
-        var ingestion = result == null ? null : new IngestionResultFact(SqueakerRuntime.SubjectKey(result.Ingester), result.ItemId, result.ItemDef, result.Nutrition);
-        values[EatPolicy.Result] = UsIngestionObservation.Ingested == null ? Truth.Unknown : ingestion == null ? Truth.False : Truth.True;
-        // F-02/DIAG-03: only the diagnostic switch read and evidence formatting are fault-isolated;
-        // business facts stay unprotected so real business/native exceptions are never swallowed.
-        if (captureEvidence)
-        {
-            try
-            {
-                bool detailed = TryReadWantsDetailedDiagnostics();
-                resultEvidence = !detailed || result == null ? "" : "ingester=" + result.Ingester.ThingID + ",item=" + result.ItemId
-                    + ",def=" + result.ItemDef + ",nutrition=" + result.Nutrition;
-                ingestionEvidence = detailed ? UsIngestionObservation.Describe(pawn) : "";
-            }
-            catch (Exception error) when (SqueakLog.IsOrdinary(error))
-            {
-                resultEvidence = "";
-                ingestionEvidence = "";
-                ReportDiagnosticFault(error);
-            }
-        }
-        var numbers = new Dictionary<string, double>(StringComparer.Ordinal);
-        if (result != null) numbers["ingestion.nutrition"] = result.Nutrition;
-        var stage = pawn.ageTracker?.CurLifeStage;
-        if (stage != null) { numbers["age.native"] = stage.voxPitch; numbers["age.nativeVolume"] = stage.voxVolume; }
-        if (pawn.needs?.mood != null) numbers["mood.level"] = pawn.needs.mood.CurLevelPercentage;
-        var vocal = CompSqueaker.For(pawn)!.ControlledOneShotVocal();
-        bool nativeRhythm = candidate.UsesNativeRhythm && eventKey == null;
-        var frame = new ResponseFrame
-        {
-            Subject = owner.Subject, Domain = new BehaviorDomain("Pawn", "", pawn.def.defName, context.Xenotype?.defName ?? ""),
-            Tick = Find.TickManager.TicksGame, StateOpportunity = eventKey == null, ActionFilter = registeredAction,
-            EventFact = eventFact, Interaction = interaction,
-            SubjectRole = eventKey == CoreActions.Select ? "SelectedSubject" : eventKey == CoreActions.Attack ? "Attacker"
-                : eventKey == CoreActions.Wounded ? "DamageRecipient" : result != null ? "ActualIngester" : "Subject",
-            ActiveCommand = activeCommand || eventKey == null && values["us.core/ActiveCommand"] == Truth.True,
-            Eligible = InView && accepted.SystemEnabled,
-            HasVocalOrgans = vocal.VocalOrganEfficiency > SqueakVocalCapability.VocalSilenceThreshold,
-            TalkingChance = accepted.TalkingScaling && vocal.TalkingChance < SqueakVocalCapability.TalkingCertainThreshold ? vocal.TalkingChance : 1,
-            StateWaitFactor = nativeRhythm ? CompSqueaker.StateRhythmFactor() : 1,
-            TargetSpeedFactor = nativeRhythm ? Find.TickManager.TickRateMultiplier : 1,
-            Facts = catalog.Capture(owner.Subject, values, diagnostics, ingestion), NumericFacts = numbers
-        };
-        foreach (string key in catalog.FactKeys)
-            if (SqueakerRuntime.ImplementationAvailable(key)) frame.AvailableFacts.Add(key);
-        frame.Age = SqueakLifeStageResolver.Resolve(pawn);
-        frame.SoundGate = SqueakKernelAdapter.GateFor(pawn, pawn.MapHeld, null);
-        return frame;
-    }
+        InteractionOpportunity? interaction = null, bool captureEvidence = true);
 
     internal void Tick(string? eventKey = null, bool activeCommand = false, string? registeredAction = null,
         UsIngestionObservation.Result? ingestionResult = null, string evidence = "", bool declaredNotification = false,
@@ -312,7 +271,7 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
             if (candidates.Length == 0 && ResponseDecision.OpportunityRejection(false, eventFact, interaction) == null) return;
         }
         long now = Find.TickManager.TicksGame;
-        if (!state.PhaseInput.HasValue && SqueakerRuntime.PhaseInputFor(pawn.thingIDNumber) is StatePhaseInput phase)
+        if (!state.PhaseInput.HasValue && SqueakerRuntime.PhaseInputFor(stableId) is StatePhaseInput phase)
             state.BindPhaseInput(phase);
         if (eventKey == null && now < owner.State.NextStateTick) return;
         try
@@ -320,7 +279,7 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
             detailedEvidenceCaptured = TryReadWantsDetailedDiagnostics();
             observationEvidence = !detailedEvidenceCaptured ? ""
                 : evidence != "" ? evidence : eventKey == null
-                ? "StateOpportunity:job=" + pawn.CurJob?.def?.defName + ",driver=" + pawn.jobs?.curDriver?.GetType().FullName : "Event:" + eventKey;
+                ? StateEvidence : "Event:" + eventKey;
         }
         catch (Exception error) when (SqueakLog.IsOrdinary(error))
         {
@@ -344,6 +303,9 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         lastObservation = now;
         HasEvaluation = true;
         ObservationSequence++;
+#if US_SPLIT_KERNEL
+        EvaluationOrder = ++nextEvaluationOrder;
+#endif
         ObserveSlot();
         decisionObservation = null;
         decisionInteractionUntil = null; decisionSchedule = null; decisionEndReason = "";
@@ -359,15 +321,15 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
             }
         }
         catch (Exception error) when (SqueakLog.IsOrdinary(error)) { ReportDiagnosticFault(error); }
-        try { CompSqueaker.For(pawn)!.RecordKernelOutcome(LastOutcome, preparedSound, lastRequest); }
+        try { RecordOutcome(preparedSound, lastRequest); }
         catch (Exception error) { ReportDiagnosticFault(error); }
     }
-    private bool TryReadWantsDetailedDiagnostics()
+    private protected bool TryReadWantsDetailedDiagnostics()
     {
-        try { return CompSqueaker.For(pawn)?.WantsDetailedDiagnostics == true; }
+        try { return WantsDetails; }
         catch (Exception error) when (SqueakLog.IsOrdinary(error)) { ReportDiagnosticFault(error); return false; }
     }
-    private void ReportDiagnosticFault(Exception error)
+    private protected void ReportDiagnosticFault(Exception error)
     {
         if (!diagnosticFaultReported)
         {
@@ -380,7 +342,7 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
     {
         if (released) return;
         // Preserve the original unavailable-subject exit: it does not require settings adoption.
-        if (!OnCurrentMap)
+        if (!OnCurrentSurface)
         { EndSustained("SubjectOrServiceUnavailable"); return; }
         var configuration = RuntimeSettingsOwner.Settings.CaptureBehaviorConfiguration();
         if (!configuration.SystemEnabled)
@@ -410,7 +372,7 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         if (reviewed || slotChanged)
         {
 #if !US_SPLIT_KERNEL
-            try { SqueakDiagnosticsOverlay.RecordMaintenance(pawn, this); }
+            try { RecordMaintenance(); }
             catch (Exception error) when (SqueakLog.IsOrdinary(error)) { ReportDiagnosticFault(error); }
 #endif
         }
@@ -428,7 +390,7 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         BeginMaintenance(adopted?.Id, null, reason);
         owner.Stop(reason); changed |= ObserveSlot(); ReportEndFault();
 #if !US_SPLIT_KERNEL
-        if (changed || previousResult != maintenanceResult) SqueakDiagnosticsOverlay.RecordMaintenance(pawn, this);
+        if (changed || previousResult != maintenanceResult) RecordMaintenance();
 #endif
     }
     private void BeginMaintenance(long? adoptedConfiguration, long? adoptedAudio, string result)
@@ -514,26 +476,21 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
         bool Preflight()
         {
             if (!UnityData.IsInMainThread) return Reject("MainThreadRequired");
-            if (released || request.Subject != owner.Subject || request.Domain != pawn.def.defName
-                || request.Family != SubjectFamily.PawnRace || request.TargetNamespace != ""
-                || request.Audio.Domain != request.Domain || request.Audio.SourceDomain.IsNonPawn
-                || request.Audio.SourceDomain.Race.DefName != pawn.def.defName
-                || request.Audio.SourceDomain.Xenotype.HasValue && request.Audio.SourceDomain.Xenotype.Value.DefName != request.ChildDomain
-                || request.ChildDomain != (GameRuntime.Current.ResolveContext(pawn, configuration ?? RuntimeSettingsOwner.Settings.CaptureBehaviorConfiguration()).Xenotype?.defName ?? ""))
+            if (released || request.Subject != owner.Subject || request.Audio.Domain != request.Domain
+                || !MatchesCurrentDomain(request))
                 return Reject("SubjectIdentityChanged");
             if (!InView) return Reject("SubjectOrLocationUnavailable");
 
             sound = UsAudioBindings.Resolve(request.Audio.AudioId);
             if (sound == null) return Reject("MissingFinalBinding");
             if (sound.sustain && !request.Sustained) return Reject("OneShotShapeRequired");
-            if (!SqueakSoundAvailabilityCache.TryCreateProductionInfo(sound, pawn, out info, out var playability))
+            if (!PrepareSource(sound, out info, out var playability))
                 return Reject("DynamicPlayability:" + playability);
             if (!OneShotOutput.TryPrepare(request.Audio.Volume, request.Pitch, SqueakerRuntime.CurrentSystemVolume, out _, out float pitch))
                 return Reject("InvalidFinalParameters");
 
             bool sustainedMaterial = request.Sustained && sound.sustain;
             if (!UsInstanceOutput.CanDispatch(sustainedMaterial, out rejection)) return false;
-            if (sustainedMaterial) info = SoundInfo.InMap(new TargetInfo(pawn), MaintenanceType.PerTick);
             info.volumeFactor = 1;
             info.pitchFactor = pitch;
             preparedSound = sound;
@@ -586,14 +543,109 @@ public sealed class PawnResponseAdapter : IResponseOutput, IResponseRandom
     }
 }
 
-public static class SqueakerRuntime
+/// <summary>Pawn is a Thing with additional facts, qualifications and native membership.</summary>
+public sealed class PawnResponseAdapter : NativeResponseAdapter
+{
+    private readonly Pawn pawn;
+    internal PawnResponseAdapter(Pawn pawn, DefinitionCatalog catalog, UsResponsePolicy candidate, ResponseSession owner)
+        : base(pawn, pawn.thingIDNumber, catalog, candidate, owner) => this.pawn = pawn;
+
+    internal override string NativeLabel => pawn.ThingID;
+    internal override bool OnMap(Map map) => pawn.MapHeld == map;
+    internal override bool OnCurrentSurface => pawn.Spawned && !pawn.Destroyed && pawn.MapHeld == Find.CurrentMap;
+    internal override bool InView => OnCurrentSurface && Find.CameraDriver.CurrentViewRect.ExpandedBy(10).Contains(pawn.Position);
+    internal override string StateEvidence => "StateOpportunity:job=" + pawn.CurJob?.def?.defName
+        + ",driver=" + pawn.jobs?.curDriver?.GetType().FullName;
+#if !US_SPLIT_KERNEL
+    internal override bool WantsDetails => CompSqueaker.For(pawn)?.WantsDetailedDiagnostics == true;
+    internal override void RecordOutcome(SoundDef? sound, PlaybackRequest? request)
+        => CompSqueaker.For(pawn)!.RecordKernelOutcome(LastOutcome, sound, request);
+    internal override void RecordMaintenance() => SqueakDiagnosticsOverlay.RecordMaintenance(pawn, this);
+#endif
+
+    internal override bool MatchesCurrentDomain(PlaybackRequest request)
+        => request.Family == SubjectFamily.PawnRace && request.TargetNamespace == "" && request.Domain == pawn.def.defName
+            && !request.Audio.SourceDomain.IsNonPawn && request.Audio.SourceDomain.Race.DefName == pawn.def.defName
+            && (!request.Audio.SourceDomain.Xenotype.HasValue || request.Audio.SourceDomain.Xenotype.Value.DefName == request.ChildDomain)
+            && request.ChildDomain == (GameRuntime.Current.ResolveContext(pawn,
+                configuration ?? RuntimeSettingsOwner.Settings.CaptureBehaviorConfiguration()).Xenotype?.defName ?? "");
+
+    internal override bool PrepareSource(SoundDef sound, out SoundInfo info, out SqueakSoundPlayability playability)
+    {
+        if (!SqueakSoundAvailabilityCache.TryCreateProductionInfo(sound, pawn, out info, out playability)) return false;
+        if (sound.sustain) info = SoundInfo.InMap(new TargetInfo(pawn), MaintenanceType.PerTick);
+        return true;
+    }
+
+    internal override ResponseFrame Capture(BehaviorConfiguration accepted, string? eventKey, string eventFact = "",
+        bool activeCommand = false, string? registeredAction = null,
+        UsIngestionObservation.Result? result = null, bool declaredNotification = false,
+        InteractionOpportunity? interaction = null, bool captureEvidence = true)
+    {
+        var snapshot = GameRuntime.Current;
+        var context = snapshot.ResolveContext(pawn, accepted);
+        var values = UsPawnFacts.Capture(pawn, eventKey, out var diagnostics);
+        if (declaredNotification) values[eventFact] = Truth.True;
+        var ingestion = result == null ? null : new IngestionResultFact(SqueakerRuntime.SubjectKey(result.Ingester), result.ItemId, result.ItemDef, result.Nutrition);
+        values[EatPolicy.Result] = UsIngestionObservation.Ingested == null ? Truth.Unknown : ingestion == null ? Truth.False : Truth.True;
+        // F-02/DIAG-03: only the diagnostic switch read and evidence formatting are fault-isolated;
+        // business facts stay unprotected so real business/native exceptions are never swallowed.
+        if (captureEvidence)
+        {
+            try
+            {
+                bool detailed = TryReadWantsDetailedDiagnostics();
+                resultEvidence = !detailed || result == null ? "" : "ingester=" + result.Ingester.ThingID + ",item=" + result.ItemId
+                    + ",def=" + result.ItemDef + ",nutrition=" + result.Nutrition;
+                ingestionEvidence = detailed ? UsIngestionObservation.Describe(pawn) : "";
+            }
+            catch (Exception error) when (SqueakLog.IsOrdinary(error))
+            {
+                resultEvidence = "";
+                ingestionEvidence = "";
+                ReportDiagnosticFault(error);
+            }
+        }
+        var numbers = new Dictionary<string, double>(StringComparer.Ordinal);
+        if (result != null) numbers["ingestion.nutrition"] = result.Nutrition;
+        var stage = pawn.ageTracker?.CurLifeStage;
+        if (stage != null) { numbers["age.native"] = stage.voxPitch; numbers["age.nativeVolume"] = stage.voxVolume; }
+        if (pawn.needs?.mood != null) numbers["mood.level"] = pawn.needs.mood.CurLevelPercentage;
+        var vocal = CompSqueaker.For(pawn)!.ControlledOneShotVocal();
+        bool nativeRhythm = candidate.UsesNativeRhythm && eventKey == null;
+        var frame = new ResponseFrame
+        {
+            Subject = owner.Subject, Domain = new BehaviorDomain("Pawn", "", pawn.def.defName, context.Xenotype?.defName ?? ""),
+            Tick = Find.TickManager.TicksGame, StateOpportunity = eventKey == null, ActionFilter = registeredAction,
+            EventFact = eventFact, Interaction = interaction,
+            SubjectRole = eventKey == CoreActions.Select ? "SelectedSubject" : eventKey == CoreActions.Attack ? "Attacker"
+                : eventKey == CoreActions.Wounded ? "DamageRecipient" : result != null ? "ActualIngester" : "Subject",
+            ActiveCommand = activeCommand || eventKey == null && values["us.core/ActiveCommand"] == Truth.True,
+            Eligible = InView && accepted.SystemEnabled,
+            HasVocalOrgans = vocal.VocalOrganEfficiency > SqueakVocalCapability.VocalSilenceThreshold,
+            TalkingChance = accepted.TalkingScaling && vocal.TalkingChance < SqueakVocalCapability.TalkingCertainThreshold ? vocal.TalkingChance : 1,
+            StateWaitFactor = nativeRhythm ? CompSqueaker.StateRhythmFactor() : 1,
+            TargetSpeedFactor = nativeRhythm ? Find.TickManager.TickRateMultiplier : 1,
+            Facts = catalog.Capture(owner.Subject, values, diagnostics, ingestion), NumericFacts = numbers
+        };
+        foreach (string key in catalog.FactKeys)
+            if (SqueakerRuntime.ImplementationAvailable(key)) frame.AvailableFacts.Add(key);
+        frame.Age = SqueakLifeStageResolver.Resolve(pawn);
+        frame.SoundGate = SqueakKernelAdapter.GateFor(pawn, pawn.MapHeld, null);
+        return frame;
+    }
+}
+
+public static partial class SqueakerRuntime
 {
     private sealed class PendingLifecycleOp
     {
         internal readonly Game? ReadyGame;
         internal PendingLifecycleOp(Game? readyGame) { ReadyGame = readyGame; }
     }
+#if !US_SPLIT_KERNEL
     private static readonly Dictionary<int, PawnResponseAdapter> sessions = new();
+#endif
     private static PendingLifecycleOp? pendingLifecycle;
     private static int pendingMainThreadDrainScheduled;
 #if US_SPLIT_KERNEL
@@ -705,6 +757,9 @@ public static class SqueakerRuntime
     // a slot, but an old native callback must not read, drive or release a different occupant.
     private static PawnResponseAdapter? FindSession(Pawn pawn, bool create = false)
     {
+#if US_SPLIT_KERNEL
+        return FindNativeSession(new NativeSubject(pawn), create) as PawnResponseAdapter;
+#else
         if (!UnityData.IsInMainThread || resetting) return null;
         if (create) ApplyPendingMainThreadLifecycle();
         if (!InCurrentGame)
@@ -721,6 +776,7 @@ public static class SqueakerRuntime
         session = new PawnResponseAdapter(pawn, catalog, policy, owner);
         sessions.Add(id, session);
         return session;
+#endif
     }
     // F-03/GAME-02: admission comes from fully validated pack declarations, not playable entries, so a
     // valid pack whose author disabled every entry still admits its race.
@@ -739,10 +795,16 @@ public static class SqueakerRuntime
     {
         if (actionId == null || catalog.FindAction(actionId) is not { } action)
             throw new InvalidOperationException("Sequence contains no matching element");
+        return ExplainSubject(configuration, action, "Pawn", race, child, ImplementationAvailable);
+    }
+
+    internal static EffectiveBehavior ExplainSubject(BehaviorConfiguration configuration, ActionPlan action, string family,
+        string target, string child, Func<string, bool> available)
+    {
         var policy = CurrentPolicy;
-        var defaults = policy == null ? BehaviorContract.DeclaredDefaults(action) : BehaviorContract.Defaults(action, policy);
-        var effective = race == "" ? configuration.ResolveProfile("Pawn", "", actionId, defaults, catalog.BehaviorSources, ImplementationAvailable, action.RequiredFacts)
-            : configuration.Resolve(new BehaviorDomain("Pawn", "", race, child), actionId, defaults, catalog.BehaviorSources, ImplementationAvailable, action.RequiredFacts);
+        var defaults = policy == null ? BehaviorContract.DeclaredDefaults(action, family) : BehaviorContract.Defaults(action, policy, family);
+        var effective = target == "" ? configuration.ResolveProfile(family, "", action.Key, defaults, catalog.BehaviorSources, available, action.RequiredFacts)
+            : configuration.Resolve(new BehaviorDomain(family, "", target, child), action.Key, defaults, catalog.BehaviorSources, available, action.RequiredFacts);
         string invalid = BehaviorContract.InvalidParameters(action, effective.Captured);
         return !effective.Paused && invalid != "" ? new EffectiveBehavior(effective.Captured, true, invalid,
             effective.Origins.ToDictionary(x => x.Key, x => x.Value, StringComparer.Ordinal), effective.Dependencies) : effective;
@@ -837,7 +899,11 @@ public static class SqueakerRuntime
             }
         }
 
-        VoicePackDirectory.RefreshWithAdmissions(audioInputs.Entries, audioInputs.Packs);
+        var admitted = audioInputs.Packs;
+#if US_SPLIT_KERNEL
+        IndexNativeObjects(admitted);
+#endif
+        VoicePackDirectory.RefreshWithAdmissions(audioInputs.Entries, admitted);
         RefreshAudio();
         catalog.Issues.AddRange(audioInputs.Issues);
         catalog.IssueRecords.AddRange(audioInputs.IssueRecords);
@@ -873,8 +939,23 @@ public static class SqueakerRuntime
         if (world?.defName != name) world = null;
         if (thing != null && world != null)
             return Reject("AmbiguousSubject", name + " matches both databases; set subject kind to Thing or WorldObject");
+#if US_SPLIT_KERNEL
+        if (world != null && declaration.Child.Length != 0)
+            return Reject("UnsupportedChild", "Only a Pawn can use a xenotype: " + name);
+        if (world != null)
+            return world.worldObjectClass != null && typeof(RimWorld.Planet.WorldObject).IsAssignableFrom(world.worldObjectClass)
+                ? new BehaviorDomain("WorldObject", "", name)
+                : Reject("WorldObjectHostUnavailable", "Invalid WorldObject class for " + name);
+        // Generated corpse defs can carry a race reference. Only a Pawn instance has Pawn facts.
+        if (thing != null && thing.category != ThingCategory.Pawn
+            && thing.thingClass != null && typeof(Thing).IsAssignableFrom(thing.thingClass)
+            && !typeof(Pawn).IsAssignableFrom(thing.thingClass))
+            return declaration.Child.Length == 0 ? new BehaviorDomain("Thing", "", name)
+                : Reject("UnsupportedChild", "Only a Pawn can use a xenotype: " + name);
+#else
         if (world != null)
             return Reject("NonPawnHostUnavailable", "No native WorldObject host for " + name);
+#endif
         if (thing == null)
             return Reject("SubjectNotFound", name + " not found in " + (kind ?? "Thing or WorldObject"));
         if (thing.race == null || thing.category != ThingCategory.Pawn || thing.thingClass == null
@@ -903,6 +984,7 @@ public static class SqueakerRuntime
         return key;
     }
 
+#if !US_SPLIT_KERNEL
     internal static SqueakDiagnosticLogResult LogResponse(Pawn pawn, bool exhausted, long suppressed = 0, double until = 0)
     {
         if (FindSession(pawn) is { } session)
@@ -913,6 +995,7 @@ public static class SqueakerRuntime
             }, exhausted);
         return SqueakDiagnosticLogResult.NotCaptured;
     }
+#endif
 
     internal static void PublishFallbackAudio(Kernel.BuiltInFallbackTable committed)
     {
@@ -934,7 +1017,11 @@ public static class SqueakerRuntime
     {
         if (FindSession(pawn) is not { } session) return;
         // Detach before Stop: a callback can re-enter this owner or respawn the same pawn.
+#if US_SPLIT_KERNEL
+        sessions.Remove(new NativeSubject(pawn).Slot);
+#else
         sessions.Remove(pawn.thingIDNumber);
+#endif
         session.Release();
     }
     internal static void ReleaseMap(Map map)
@@ -947,7 +1034,13 @@ public static class SqueakerRuntime
     {
         if (!UnityData.IsInMainThread) return;
         var exiting = sessions.Where(x => x.Value.OnMap(map)).ToArray();
-        foreach (var pair in exiting) sessions.Remove(pair.Key);
+        foreach (var pair in exiting)
+        {
+            sessions.Remove(pair.Key);
+#if US_SPLIT_KERNEL
+            if (pair.Value is ObjectResponseAdapter item) maintained.Remove(item);
+#endif
+        }
         var previous = releasingMap;
         releasingMap = map;
         try { foreach (var pair in exiting) pair.Value.Release(); }
@@ -1012,8 +1105,11 @@ public static class SqueakerRuntime
 
     private static void ResetSessionOnMainThread(Game? game, bool ready)
     {
-        var existing = sessions.Count == 0 ? Array.Empty<PawnResponseAdapter>() : sessions.Values.ToArray();
+        var existing = sessions.Values.ToArray();
         sessions.Clear();
+#if US_SPLIT_KERNEL
+        maintained.Clear();
+#endif
         sessionGame = game == null ? null : new System.WeakReference<Game>(game);
         worldReady = ready;
         UsIngestionObservation.Reset();

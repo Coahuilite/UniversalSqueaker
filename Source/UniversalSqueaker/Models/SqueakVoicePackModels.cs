@@ -23,16 +23,14 @@ public sealed class VoicePackInfo
         return package != "" && defName != "";
     }
 }
-/// <summary>Canonical, last-wins persisted selection for one exact Race or Xenotype domain.
-/// raceDefName is required after v4 migration; Xenotype scope additionally requires xenotypeDefName.
-/// 2b-2: record domain identity is the (scope, raceDefName, xenotypeDefName) fields themselves —
-/// the legacy string domain bridge (ComposeDomainKey/DomainKey) is deleted.
-/// targetDefName is a v1 load-only Scribe source and is never serialized or used as record runtime state.</summary>
+/// <summary>Last-wins selection. Existing Pawn rows keep their exact spelling. An object row
+/// names its own definition database and never populates either Pawn column.</summary>
 public class VoicePackSelectionRecord : IExposable
 {
     public SqueakVoicePackScope scope = SqueakVoicePackScope.Unspecified;
     public string raceDefName = "";
     public string xenotypeDefName = "";
+    public string objectDefName = "";
     public List<string> enabledPackKeys = new();
 
     public void ExposeData()
@@ -40,14 +38,30 @@ public class VoicePackSelectionRecord : IExposable
         Scribe_Values.Look(ref scope, "scope", SqueakVoicePackScope.Unspecified);
         Scribe_Values.Look(ref raceDefName, "raceDefName", "");
         Scribe_Values.Look(ref xenotypeDefName, "xenotypeDefName", "");
+        Scribe_Values.Look(ref objectDefName, "objectDefName", "");
         Scribe_Collections.Look(ref enabledPackKeys, "enabledPackKeys", LookMode.Value);
         enabledPackKeys ??= new List<string>();
+    }
+
+    internal bool TryDomain(out Kernel.AudioDomain domain)
+    {
+        domain = default;
+        if (scope is SqueakVoicePackScope.Thing or SqueakVoicePackScope.WorldObject)
+        {
+            if (raceDefName != "" || xenotypeDefName != "") return false;
+            try { domain = Kernel.AudioDomain.NativeObject(scope.ToString(), objectDefName); }
+            catch (ArgumentException) { return false; }
+            return true;
+        }
+        return objectDefName == "" && (scope == SqueakVoicePackScope.Race
+            || scope == SqueakVoicePackScope.Xenotype && !string.IsNullOrEmpty(xenotypeDefName))
+            && Kernel.AudioDomains.TryCreate(raceDefName, scope == SqueakVoicePackScope.Xenotype ? xenotypeDefName : "", out domain);
     }
 
     /// <summary>2b-2: record domain identity (scope, raceDefName, xenotypeDefName) field match.
     /// Consumers pass the exact race they are addressing; there is no implicit product race.</summary>
     internal static bool SameDomain(VoicePackSelectionRecord? record, SqueakVoicePackScope scope, string raceDefName, string xenotypeDefName)
-        => record != null
+        => record != null && record.objectDefName == ""
            && record.scope == scope
            && string.Equals(record.raceDefName, raceDefName, StringComparison.Ordinal)
            && string.Equals(record.xenotypeDefName, xenotypeDefName, StringComparison.Ordinal);

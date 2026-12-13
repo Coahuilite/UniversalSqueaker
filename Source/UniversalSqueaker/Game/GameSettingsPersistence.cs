@@ -22,9 +22,11 @@ internal sealed class GameSettingsPersistence
     private readonly string folder, handle;
     private Func<bool>? canWriteInHost;
 #if US_SPLIT_KERNEL
-    private readonly BasicSettingsJournal journal;
+    private readonly SettingsJournal journal;
     private Guid? session;
     private bool loadProofUnavailable;
+    private bool carriedExternalChanges;
+    internal bool WindowWritable => !settings.IsConfigurationUnreadable && !loadProofUnavailable;
 #endif
     private long notifiedFailure = -1, messagedFailure = -1;
     internal SettingsSaveOwner Owner { get; } = new();
@@ -32,7 +34,7 @@ internal sealed class GameSettingsPersistence
     {
         this.settings = settings; this.folder = folder; this.handle = handle;
 #if US_SPLIT_KERNEL
-        journal = new BasicSettingsJournal(settings);
+        journal = new SettingsJournal(settings);
 #endif
     }
     internal void SetHostWriteAvailability(Func<bool> isSafe) => canWriteInHost = isSafe;
@@ -216,18 +218,26 @@ internal sealed class GameSettingsPersistence
         if (Refusal(verified) is Exception refusal) throw refusal;
 #if US_SPLIT_KERNEL
         long writtenGeneration = Owner.Generation;
-        var writtenBasic = new BasicSettingsJournal.Snapshot(settings);
-        bool basicOnly = journal.OnlyWindowEdits(writtenGeneration) && settings.StagedBehaviorSourcesXml == null && settings.StagedActionTuning == null;
+        var writtenBasic = new SettingsJournal.Snapshot(settings, writing: true);
+        bool basicOnly = journal.OnlyBasicEdits(writtenGeneration) && settings.StagedBehaviorSourcesXml == null && settings.StagedActionTuning == null;
         if (loadProofUnavailable)
             throw new InvalidDataException("ConfigLoadedDocumentNotProven");
+        // An external advanced subtree carried through a basic edit was not adopted in memory.
+        // A subsequent whole-document save must reload rather than overwrite that subtree.
+        if (carriedExternalChanges && !basicOnly)
+            throw new InvalidDataException("ConfigDocumentChangedSinceLoad");
+        bool carry = false;
 #endif
         if (committedDocument != null && !UsConfigFormat.SameDocument(committedDocument, verified))
         {
 #if US_SPLIT_KERNEL
             if (!basicOnly || committedDocument.Bytes == null || verified.Bytes == null
-                || !BasicSettingsJournal.CanCarryChangedDocument(committedDocument.Bytes, verified.Bytes))
+                || !SettingsJournal.CanCarryChangedDocument(committedDocument.Bytes, verified.Bytes))
 #endif
                 throw new InvalidDataException("ConfigDocumentChangedSinceLoad");
+#if US_SPLIT_KERNEL
+            carry = true;
+#endif
         }
         committedDocument ??= verified;
         UsConfigFormat.Snapshot? candidate = null;
@@ -253,7 +263,7 @@ internal sealed class GameSettingsPersistence
             if (candidate.State != UsConfigFormat.DiskState.Current)
                 throw new InvalidDataException("ConfigStagedDocumentInvalid");
 #if US_SPLIT_KERNEL
-            BasicSettingsJournal.RequireWrittenBasic(candidate.Bytes!, writtenBasic);
+            SettingsJournal.RequireWrittenBasic(candidate.Bytes!, writtenBasic);
             if (basicOnly
                 && verified.State == UsConfigFormat.DiskState.Current && verified.Bytes != null)
             {
@@ -276,6 +286,7 @@ internal sealed class GameSettingsPersistence
         }, targetExisted: verified.State != UsConfigFormat.DiskState.NewFile);
         committedDocument = candidate!;
 #if US_SPLIT_KERNEL
+        carriedExternalChanges |= carry;
         journal.Confirm(writtenGeneration, writtenBasic);
 #endif
     }

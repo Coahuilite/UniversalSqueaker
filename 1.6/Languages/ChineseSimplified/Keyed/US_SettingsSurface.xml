@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <US.Panel.Basic>基础版 · 安装兼容的 Icespar UI 后可调整动作和查看诊断。</US.Panel.Basic>
+  <US.Panel.Recovered>已切回基础版，请核对当前选择和保存状态。</US.Panel.Recovered>
+  <US.Panel.Target>给哪个对象分配声音包？</US.Panel.Target>
+  <US.Panel.NoTargets>没有可以分配声音包的对象。</US.Panel.NoTargets>
+  <US.Panel.Kind.Pawn>角色</US.Panel.Kind.Pawn>
+  <US.Panel.Kind.Thing>物品与建筑</US.Panel.Kind.Thing>
+  <US.Panel.Kind.WorldObject>世界对象</US.Panel.Kind.WorldObject>
+  <US.Panel.Rejected>未应用更改。</US.Panel.Rejected>
+  <US.Panel.CommittedPending>已写入，尚未应用。</US.Panel.CommittedPending>
+  <US.Panel.Applying>等待应用</US.Panel.Applying>
+  <US.Footer.SaveStatus.Dirty>待保存</US.Footer.SaveStatus.Dirty>
+  <US.Panel.Actions>动作</US.Panel.Actions>
+  <US.Panel.ActivityNote>1 为默认值。数值越高，之后的回应越频繁。</US.Panel.ActivityNote>
+  <US.Panel.AdvancedOutput>活跃度、谈话能力、彩蛋和距离</US.Panel.AdvancedOutput>
+  <US.Panel.AllKinds>所有对象</US.Panel.AllKinds>
+  <US.Panel.AllTargets>所有对象与动作</US.Panel.AllTargets>
+  <US.Panel.AllTargetsNote>作者来源和最终回退表不会被重置。</US.Panel.AllTargetsNote>
+  <US.Panel.Apply>应用</US.Panel.Apply>
+  <US.Panel.Packs>包管理与分配</US.Panel.Packs>
+  <US.Panel.Search>搜索</US.Panel.Search>
+  <US.Panel.Assign>分配</US.Panel.Assign>
+  <US.Panel.Assigned>已分配</US.Panel.Assigned>
+  <US.Panel.Assignments>可搜索对象、声音包、作者或来源。点「已分配」可取消分配。</US.Panel.Assignments>
+  <US.Panel.Retained>取消分配的行会暂时保留，直到你更改搜索或筛选。</US.Panel.Retained>
+  <US.Panel.NoAssignments>当前条件下没有已分配的声音包。</US.Panel.NoAssignments>
+  <US.Panel.NoMatches>没有匹配的对象或声音包。</US.Panel.NoMatches>
+  <US.Panel.ClearFilters>清除所有筛选</US.Panel.ClearFilters>
+  <US.Panel.Change>更换</US.Panel.Change>
+  <US.Panel.Choose>选择</US.Panel.Choose>
+  <US.Panel.ClassDefaults>同类通用设置</US.Panel.ClassDefaults>
+  <US.Panel.Committed>已写入</US.Panel.Committed>
+  <US.Panel.Confirm>确认</US.Panel.Confirm>
+  <US.Panel.CreateNote>为该种族创建独立的空白回退表？此前没有接入的种族要重启游戏后才能使用。</US.Panel.CreateNote>
+  <US.Panel.Details>查看详情</US.Panel.Details>
+  <US.Panel.DistanceNote>相机高度：开始衰减 → 静音</US.Panel.DistanceNote>
+  <US.Panel.Edit>调整</US.Panel.Edit>
+  <US.Panel.Effective>当前生效</US.Panel.Effective>
+  <US.Panel.Entries>菜单入口</US.Panel.Entries>
+  <US.Panel.EntryNote>关闭这两个入口后，仍可从模组设置打开 US。</US.Panel.EntryNote>
+  <US.Panel.Import>导入</US.Panel.Import>
+  <US.Panel.ImportNote>只把预设中列出的动作参数写入这个对象。其他参数、作者来源和声音包选择保持不变。</US.Panel.ImportNote>
+  <US.Panel.Instances>对象实例</US.Panel.Instances>
+  <US.Panel.Less>收起</US.Panel.Less>
+  <US.Panel.Limited>仅显示部分结果</US.Panel.Limited>
+  <US.Panel.Modulation>谈话、年龄与心情</US.Panel.Modulation>
+  <US.Panel.More>展开</US.Panel.More>
+  <US.Panel.NoPresets>没有适用于此对象的预设。</US.Panel.NoPresets>
+  <US.Panel.PickTarget>选择要调整的对象</US.Panel.PickTarget>
+  <US.Panel.RangeNote>输入两个相机高度，用空格分隔。范围 15–65，间隔至少 5，例如 15 50。</US.Panel.RangeNote>
+  <US.Panel.Reset.Distance>输出音量和距离</US.Panel.Reset.Distance>
+  <US.Panel.Reset.Basics>播放参数和角色通用条件</US.Panel.Reset.Basics>
+  <US.Panel.Reset.Diagnostics>诊断设置</US.Panel.Reset.Diagnostics>
+  <US.Panel.ResetActionNote>清除此层的整行动作设置，让所有参数重新继承。</US.Panel.ResetActionNote>
+  <US.Panel.RestoreTable>移除此种族的自定义映射，恢复随模组提供的声音？</US.Panel.RestoreTable>
+  <US.Panel.ReviewRemix>混音会在有声音的各层之间等概率选择。相邻两次回应可能使用不同的声音包或回退音。</US.Panel.ReviewRemix>
+  <US.Panel.Route.Fallback>优先使用所选声音包，缺少声音时再回退。</US.Panel.Route.Fallback>
+  <US.Panel.Route.Remix>在有声音的各层中等概率选择。</US.Panel.Route.Remix>
+  <US.Panel.Route.Vanilla>只使用最终回退表，保留声音包选择。</US.Panel.Route.Vanilla>
+  <US.Panel.Route.Disabled>不播放 US 声音，保留声音包选择。</US.Panel.Route.Disabled>
+  <US.Panel.SelectedOnly>只看已分配</US.Panel.SelectedOnly>
+  <US.Panel.TableRestart>首次接入的种族需重启游戏。</US.Panel.TableRestart>
+  <US.Panel.ThisTarget>仅此对象</US.Panel.ThisTarget>
+  <US.Panel.VolumeNote>输入 0 到 100 之间的百分数，0 为静音。</US.Panel.VolumeNote>
+  <US.Panel.Source.Default>默认值</US.Panel.Source.Default>
+  <US.Panel.Source.Player>玩家</US.Panel.Source.Player>
+  <US.Panel.Source.Author>作者</US.Panel.Source.Author>
+  <US.Panel.LastEvent>最近事件</US.Panel.LastEvent>
+  <US.Panel.LastState>最近状态</US.Panel.LastState>
+  <US.Panel.Remaining>本次判定后剩余冷却</US.Panel.Remaining>
+  <US.Panel.Reason.Cooldown>冷却尚未结束，本次没有再次发声。</US.Panel.Reason.Cooldown>
+  <US.Panel.Reason.NoAudio>没有找到可用声音。请检查分配、声音包内容和回退设置。</US.Panel.Reason.NoAudio>
+  <US.Panel.Reason.NoAction>没有符合条件的动作。</US.Panel.Reason.NoAction>
+  <US.Panel.Reason.Ineligible>对象当前不符合响应条件。</US.Panel.Reason.Ineligible>
+  <US.Panel.Reason.Scope>动作已禁用或不在响应范围内。</US.Panel.Reason.Scope>
+  <US.Panel.Reason.Chance>这次没有通过概率判定。</US.Panel.Reason.Chance>
+</LanguageData>

@@ -12,10 +12,11 @@ public sealed class SqueakerMod : Mod
 {
     public const string PackageId = "coahuilite.universalsqueaker";
     public static SqueakerMod? Instance { get; private set; }
-    private readonly SettingsWindowOwner windows = new();
+    private readonly SettingsWindowOwner windows;
     private int shellClosing;
     public SqueakerMod(ModContentPack content) : base(content)
     {
+        windows = new SettingsWindowOwner(content.RootDir);
         Instance = this;
         string failure = UsLocatorEntry.AttachStandalone(content, GetType().Name);
         if (failure.Length != 0) DiscoveryRuntime.Failure = failure;

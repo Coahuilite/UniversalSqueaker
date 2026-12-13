@@ -1,0 +1,211 @@
+extern alias author;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using RimWorld;
+using RimWorld.Planet;
+using UniversalSqueaker.Kernel;
+using Verse;
+using A = author::UniversalSqueaker;
+
+namespace UniversalSqueaker;
+
+// One lifetime across both presentations. Commands are always checked against the latest
+// native catalog. The UI never supplies a replacement document or a live settings reference.
+internal sealed partial class SettingsSession : A.IUsSettingsSession
+{
+    private readonly Guid token;
+    private readonly GameSettings settings;
+    private readonly GameSettingsPersistence persistence;
+    private bool closed;
+
+    internal SettingsSession(Guid token, GameSettings settings, GameSettingsPersistence persistence)
+    {
+        this.token = token;
+        this.settings = settings;
+        this.persistence = persistence;
+    }
+
+    private static A.SettingsResult Rejected(string reason) => new(A.SettingsOutcome.Rejected, reason);
+    private static readonly A.SettingsResult Unchanged = new(A.SettingsOutcome.Unchanged);
+    private static readonly A.SettingsResult Queued = new(A.SettingsOutcome.Queued);
+    private A.SettingsResult Committed(string detail = "") => new(persistence.Owner.PublicationPending
+        ? A.SettingsOutcome.CommittedPending : A.SettingsOutcome.Committed, detail);
+
+    public A.SettingsSnapshot Read()
+    {
+        var owner = persistence.Owner;
+        var save = owner.Writing ? A.SettingsSave.Saving : owner.State == SettingsSaveState.Failed ? A.SettingsSave.Failed
+            : owner.Dirty ? A.SettingsSave.Dirty : owner.State == SettingsSaveState.Saved ? A.SettingsSave.Saved : A.SettingsSave.Idle;
+        var output = new A.SettingsOutput(settings.globalVolumeFactor, (A.SettingsMode)settings.voicePackMode,
+            settings.activity, (A.SettingsDistance)settings.distancePreset, settings.distanceRange.min,
+            settings.distanceRange.max, settings.scaleFrequencyWithTalking, settings.allowEasterEggSounds,
+            settings.showMainMenuEntry, settings.showOptionsEntry, (A.SettingsLogging)settings.devLoggingMode);
+        return new A.SettingsSnapshot(!closed && persistence.WindowWritable, output, Domains(), save,
+            owner.PublicationPending, save == A.SettingsSave.Failed ? owner.Failure : "");
+    }
+
+    public A.SettingsResult Execute(A.SettingsCommand command)
+    {
+        if (closed || !GameRuntime.IsOwnerThread || persistence.Owner.Writing) return Rejected("SettingsWriterBusy");
+        if (!persistence.WindowWritable) return Rejected("ConfigurationUnreadable");
+        if (command is A.RetrySave)
+        {
+            if (!persistence.Owner.Dirty && !persistence.Owner.PublicationPending) return Unchanged;
+            persistence.Retry();
+            if (persistence.Owner.State == SettingsSaveState.Failed) return Rejected(persistence.Owner.Failure);
+            return persistence.Owner.Dirty ? Queued : Committed();
+        }
+
+        // Persist-first and separate-file operations never enter the debounce journal.
+        if (command is A.SetSource source) return ChangeSource(source);
+        if (command is A.SetFallback or A.ChangeFallback) return EditFallback(command);
+        var before = persistence.Owner.Generation;
+        var result = Unchanged;
+        persistence.EditFromWindow(token, () => result = Edit(command));
+        return persistence.Owner.Generation != before ? Queued : result;
+    }
+
+    private A.SettingsResult Edit(A.SettingsCommand command)
+    {
+        switch (command)
+        {
+            case A.SetPack change: return Assign(change);
+            case A.SetVolume volume when float.IsFinite(volume.Value): settings.SetGlobalVolume(volume.Value); break;
+            case A.SetMode mode when Enum.IsDefined(mode.Value): settings.CommitVoicePackMode((SqueakVoicePackMode)mode.Value); break;
+            case A.SetActivity activity when double.IsFinite(activity.Value) && activity.Value > 0:
+                settings.SetActivity(activity.Value); break;
+            case A.SetDistancePreset preset when Enum.IsDefined(preset.Value) && preset.Value != A.SettingsDistance.Custom:
+                settings.SetDistancePreset((SqueakDistancePreset)preset.Value); break;
+            case A.SetDistanceRange range when float.IsFinite(range.Start) && float.IsFinite(range.End):
+                settings.SetDistanceRange(range.Start, range.End); break;
+            case A.SetSwitch { Key: A.SettingsSwitch.Talking } s: settings.SetTalkingScaling(s.Value); break;
+            case A.SetSwitch { Key: A.SettingsSwitch.EasterEggs } s: settings.SetAllowEasterEggSounds(s.Value); break;
+            case A.SetSwitch { Key: A.SettingsSwitch.MainMenu } s: settings.SetMainMenuEntry(s.Value); break;
+            case A.SetSwitch { Key: A.SettingsSwitch.Options } s: settings.SetOptionsEntry(s.Value); break;
+            case A.SetLogging logging when Enum.IsDefined(logging.Value):
+                settings.SetDevLoggingMode((SqueakDevLoggingMode)logging.Value); break;
+            case A.ResetSettings reset when Enum.IsDefined(reset.Area):
+                if (reset.Area == A.SettingsReset.All) settings.ResetAllSettings();
+                else settings.ResetNormalArea((SqueakNormalResetArea)reset.Area);
+                break;
+            case A.ImportPreset import: return Import(import);
+            default: return Tune(command);
+        }
+        return Unchanged;
+    }
+
+    public A.SettingsCloseResult Close(A.SettingsClose intent)
+    {
+        if (closed) return new(true, persistence.Owner.PublicationPending);
+        if (!GameRuntime.IsOwnerThread || !Enum.IsDefined(intent)) return new(false, false, "InvalidSettingsClose");
+        closed = intent == A.SettingsClose.Discard
+            ? persistence.TryDiscardWindow(token, out var detail)
+            : persistence.TryCommitForClose(token, intent == A.SettingsClose.Retry, out detail);
+        return new(closed, persistence.Owner.PublicationPending, detail);
+    }
+
+    private (object? Directory, object? Catalog, object? Fallback, object? Language, long Generation, bool Biotech) projected;
+    private IReadOnlyList<A.SettingsDomain> domains = Array.Empty<A.SettingsDomain>();
+
+    private static A.SettingsTarget Target(VoicePackInfo pack) => pack.scope switch
+    {
+        SqueakVoicePackScope.Thing => new(A.SettingsKind.Thing, pack.targetDefName),
+        SqueakVoicePackScope.WorldObject => new(A.SettingsKind.WorldObject, pack.targetDefName),
+        _ => new(A.SettingsKind.Pawn, pack.raceDefName, pack.targetDefName)
+    };
+
+    private static A.SettingsTarget Target(AudioDomain domain) => new(domain.Family switch
+    {
+        AudioDomainFamily.Thing => A.SettingsKind.Thing,
+        AudioDomainFamily.WorldObject => A.SettingsKind.WorldObject,
+        _ => A.SettingsKind.Pawn
+    }, domain.ResponseTarget, domain.Xenotype?.DefName ?? "");
+
+    private static BehaviorDomain Domain(A.SettingsTarget target)
+        => new(target.Kind.ToString(), "", target.DefName, target.Child);
+
+    private IReadOnlyList<A.SettingsDomain> Domains()
+    {
+        var catalog = SqueakXenotypeCatalog.Current;
+        // Selection checkmarks belong to the editor's generation, not the last successful
+        // publication. During a repair a second click must edit the actual pending selection.
+        var key = (VoicePackDirectory.Directory, catalog, SqueakFallbackProfileStore.Current,
+            LanguageDatabase.activeLanguage, persistence.Owner.Generation, ModsConfig.BiotechActive);
+        if (projected == key) return domains;
+        var packs = catalog.PackByKey.Values.Concat(VoicePackDirectory.Directory.Where(p =>
+            p.scope is SqueakVoicePackScope.Thing or SqueakVoicePackScope.WorldObject)).ToLookup(Target);
+        var selections = new Dictionary<A.SettingsTarget, List<string>>();
+        foreach (var row in settings.voicePackSelections)
+            if (row.TryDomain(out var id)) selections[Target(id)] = row.enabledPackKeys;
+        var targets = new HashSet<A.SettingsTarget>(packs.Select(g => g.Key));
+        targets.UnionWith(selections.Keys);
+        foreach (string race in SqueakFallbackProfileStore.SupportedRaceDefNames())
+            targets.Add(new(A.SettingsKind.Pawn, race));
+        foreach (var child in targets.Where(x => x.Child.Length != 0).ToArray()) targets.Add(child with { Child = "" });
+
+        var rows = new List<A.SettingsDomain>(targets.Count);
+        foreach (var target in targets.OrderBy(t => t.Kind).ThenBy(t => t.DefName, StringComparer.Ordinal)
+                     .ThenBy(t => t.Child, StringComparer.Ordinal))
+        {
+            selections.TryGetValue(target, out var selected);
+            rows.Add(Project(target, packs[target], selected));
+        }
+        domains = rows.AsReadOnly();
+        projected = key;
+        return domains;
+    }
+
+    private A.SettingsDomain Project(A.SettingsTarget target, IEnumerable<VoicePackInfo> candidates, List<string>? keys)
+    {
+        Def? definition = target.Kind == A.SettingsKind.WorldObject
+            ? DefDatabase<WorldObjectDef>.GetNamedSilentFail(target.DefName)
+            : DefDatabase<ThingDef>.GetNamedSilentFail(target.DefName);
+        bool available = target.Kind == A.SettingsKind.Pawn
+            ? definition is ThingDef pawn && IsRace(pawn)
+            : definition != null && candidates.Any();
+        string label = definition?.LabelCap.ToString() ?? target.DefName;
+        bool dormant = target.Child.Length != 0 && !ModsConfig.BiotechActive;
+        if (target.Child.Length != 0)
+        {
+            available &= SqueakXenotypeCatalog.Current.XenotypeByDefName.TryGetValue(target.Child, out var child);
+            available &= !dormant;
+            label += " / " + (child?.LabelCap.ToString() ?? target.Child);
+        }
+        var packs = new List<A.SettingsPack>();
+        var missing = new HashSet<string>(keys ?? Enumerable.Empty<string>(), StringComparer.Ordinal);
+        foreach (var pack in candidates)
+        {
+            if (!pack.TryGetPackKey(out var id)) continue;
+            var source = pack.modContentPack;
+            packs.Add(new(id, string.IsNullOrWhiteSpace(pack.LabelCap) ? pack.defName : pack.LabelCap,
+                missing.Remove(id), available, source?.ModMetaData?.AuthorsString ?? "", source?.Name ?? ""));
+        }
+        foreach (string id in missing) packs.Add(new(id, id, true, false));
+        string status = (dormant ? "US.B.Dormant" : !available ? "US.B.Unavailable"
+            : missing.Count != 0 ? "US.B.Orphan" : "US.Basic.Available").Translate().ToString();
+        if (keys == null || keys.Count == 0) status += " · " + "US.Basic.NoSelection".Translate();
+        status += " · " + ("US.Tuning.Mode." + settings.voicePackMode).Translate();
+        return new(target, label, status, available && persistence.WindowWritable, packs.AsReadOnly());
+    }
+
+    private static bool IsRace(ThingDef def) => def.category == ThingCategory.Pawn && def.race != null && def.thingClass != null
+        && typeof(Pawn).IsAssignableFrom(def.thingClass);
+
+    private A.SettingsResult Assign(A.SetPack change)
+    {
+        var row = Domains().FirstOrDefault(r => r.Target == change.Target && r.Editable);
+        var pack = row?.Packs.FirstOrDefault(p => p.Key == change.Key && p.Available);
+        if (pack == null) return Rejected("UnavailablePack");
+        if (pack.Selected == change.Enabled) return Unchanged;
+        var domain = Domain(change.Target).Identity;
+        var keys = settings.voicePackSelections.LastOrDefault(r => r.TryDomain(out var id) && id == domain)
+            ?.enabledPackKeys.ToList() ?? new List<string>();
+        if (change.Enabled) keys.Add(pack.Key);
+        else keys.RemoveAll(id => id == pack.Key);
+        if (domain.IsNonPawn) settings.SetObjectSelection(domain, keys);
+        else settings.SetVoicePackSelection(change.Target.Child.Length == 0 ? SqueakVoicePackScope.Race
+            : SqueakVoicePackScope.Xenotype, change.Target.DefName, change.Target.Child, keys);
+        return Unchanged;
+    }
+}

@@ -56,7 +56,8 @@ public static class BehaviorContract
     /// <summary>Only defaults applicable to this subject family enter the sparse configuration fold.</summary>
     public static BehaviorValues DeclaredDefaults(ActionPlan action, string family)
     {
-        if (family != "Pawn" && family != "NonPawn") throw new ArgumentException("Invalid subject family", nameof(family));
+        if (family is not ("Pawn" or "NonPawn" or "Thing" or "WorldObject"))
+            throw new ArgumentException("Invalid subject family", nameof(family));
         bool pawn = family == "Pawn";
         return new BehaviorValues
         {

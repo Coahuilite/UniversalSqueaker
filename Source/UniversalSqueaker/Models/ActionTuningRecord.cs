@@ -95,6 +95,12 @@ public class ActionTuningRecord : IExposable
     /// <summary>分层判定：全空=Global，仅 race=Race，race+xeno=Xenotype。非法（race 空但 xeno 非空）返回 false。</summary>
     public bool IsValidLayer(out int layer)
     {
+        if (serviceFamily is "Thing" or "WorldObject")
+        {
+            layer = objectTarget == "" ? 0 : 1;
+            return targetNamespace == "" && raceDefName == "" && xenotypeDefName == ""
+                && (objectTarget == "" || Authoring.AuthorXml.ExactKey(objectTarget));
+        }
         if (serviceFamily == "NonPawn")
         {
             layer = objectTarget == "" ? 0 : 1;

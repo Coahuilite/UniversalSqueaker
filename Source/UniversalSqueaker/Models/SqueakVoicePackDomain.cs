@@ -7,7 +7,9 @@ public enum SqueakVoicePackScope
 {
     Unspecified = 0,
     Race = 1,
-    Xenotype = 2
+    Xenotype = 2,
+    Thing = 3,
+    WorldObject = 4
 }
 
 /// <summary>Audio selection policy. It is intentionally versioned separately from retired remix settings.</summary>

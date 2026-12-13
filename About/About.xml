@@ -1,25 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Structure: docs/mod-structure-reference-zh.md. Version is the numeric tag base; rc1 belongs
-     to the release tag/asset name. The FL0.9 development line has distinct RimWorld1.6/net472 and1.7/net10 payloads. -->
+<!-- Packaging retains only the routes actually built. The split 0.7 package targets 1.7. -->
 <ModMetaData>
   <packageId>coahuilite.universalsqueaker</packageId>
   <modVersion>0.7.0</modVersion>
   <name>Universal Squeaker</name>
   <author>Coahuilite</author>
   <supportedVersions><li>1.6</li><li>1.7</li></supportedVersions>
-  <!-- Harmony is required. FerriteLib/UiKit is optional; retain load order when present. -->
+  <!-- The audio service and the basic editor require no UI library. -->
   <modDependencies>
     <li>
       <packageId>brrainz.harmony</packageId>
       <displayName>Harmony</displayName>
       <steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077</steamWorkshopUrl>
     </li>
-</modDependencies>
+  </modDependencies>
   <loadAfter>
     <li>brrainz.harmony</li>
     <li>coahuilite.ferritelib</li>
+    <li>projectcalcite.core</li>
   </loadAfter>
-  <description>为任何种族接入语音包的通用内核，本身不含语音内容。需要 Harmony。没有兼容的 FerriteLib／UiKit 时仍可供音，并从主菜单、原版 Options 或 Mod Settings 打开同一个基础设置窗：按种族和异种分配音频包、调整 US 音量。高级设置与诊断需要兼容的完整 UI；已有高级配置保留。
+  <description>为角色、物品、建筑和世界对象分配声音包。需要 Harmony，语音素材由单独的声音包提供。打开设置即可勾选声音包、调整总音量。完整界面使用可选的 Icespar UI，可搜索、调整各对象的动作条件和查看响应记录。没有匹配的界面库时，基础设置和声音服务仍可用。
 
-Universal Squeaker is a voice-pack routing kernel; it ships no audio itself. Harmony is required. Without compatible FerriteLib/UiKit, voice playback remains supported, with one native basic settings window accessible from the main menu, vanilla Options or Mod Settings. Assign packs by race or xenotype and adjust US volume. Advanced settings and diagnostics require the compatible full UI. Existing advanced configuration is retained.</description>
+Assign voice packs to pawns, items, buildings and world objects. Requires Harmony. Recordings come from separate voice packs. Open settings to assign packs or adjust volume. A matching Icespar UI adds search, per-action controls and response history. Sound and basic settings work without the UI library.</description>
 </ModMetaData>
