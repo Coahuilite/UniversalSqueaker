@@ -1,6 +1,6 @@
 # Universal Squeaker
 
-> **0.7 开发版**：声音包改用 `<subject>Human</subject>`。请先[迁移旧声明](docs/voice-packs-zh.md#从-06-换过来)。C# 作者需改用对应的 **Contracts.V07**。
+> **0.7 开发版**：声音包改用 `<subject>Human</subject>`。请先[迁移旧声明](docs/voice-packs-zh.md#从-06-换过来)。接入拆分版的 C# 作者需改用对应的 **Contracts.V07**。
 
 [English](./README.md) | **中文**
 

@@ -8,6 +8,7 @@
 <Defs>
   <UniversalSqueaker.UsVoicePackDef>
     <defName>US_MyHumanVoice</defName>
+    <label>人类选中回应</label>
     <declaration>
       <subject>Human</subject>
       <entries>
@@ -26,7 +27,7 @@
 - **什么时候？** `us.core/Select` 是选中动作的完整 ID。给受伤配音就写 `us.core/Wounded`。可以从[十五个官方动作的 XML](examples/OfficialFifteen.xml)里挑需要的条目。
 - **播什么？** 把 `MyHello` 换成实际的声音定义名，不填文件名。声音也可以来自[另一个模组](examples/ReferencedAudio.xml)，记得声明依赖。
 
-`US_MyHumanVoice` 是包的定义名，`hello` 是这条映射在包内的唯一键。加第二条时，复制整个 `<li>`，给它另一个键。即使两条都用 `MyHello`，它们仍是两条独立的映射。
+`label` 是玩家在设置里看到的包名。`US_MyHumanVoice` 是包的定义名，`hello` 是这条映射在包内的唯一键。加第二条时，复制整个 `<li>`，给它另一个键。即使两条都用 `MyHello`，它们仍是两条独立的映射。
 
 **只想给已有动作配音，写到这里就够了。** 不需要 C#、开发模式或另一份行为定义。新包不会自动选中。在设置里找到对应的种族或异种，勾选你的包。普通发行构建会自动启用[默认响应规则](openspec/specs/ordinary-policy/spec.md)。
 
@@ -88,6 +89,6 @@
 - 游戏里由 US 查表。纯 Core 没有游戏数据库，调用方给 `VoicePackDeclaration.Subject` 赋值，在 `AudioInputBuilder.AddPack` 的声明和声音绑定函数之间传入解析好的 `BehaviorDomain`。目标和子目标必须与声明一致。包选择键仍是 `packageId:DefName`。
 - 纯 Core 仍可把 `NonPawn` 的 `BehaviorDomain` 放入 `ResponseFrame`，调用 `ResponseSession.Respond(RuntimeView, ResponseFrame, policy, ...)`。持续音的 `Review` 沿用同一套默认值。旧对象域使用自己的命名空间和目标，不套用 Pawn 的指令范围、说话、进食或选中资格，也不接受这些专属设置。游戏里的通用非 Pawn 宿主尚未交付。
 - 手动查询默认值时，`BehaviorContract.DeclaredDefaults(action, family)` 和 `Defaults(action, policy, family)` 接受 `"Pawn"` 或 `"NonPawn"`。省略 family 的旧重载仍按 Pawn 处理。高层调用不用改走 `DecisionInput`。
-- RimWorld 1.6 与 1.7 共用声音包 XML。C# 模组要按游戏目标引用对应的 V07 并重新编译，不要把 V06 文件改名。
+- RimWorld 1.6 与 1.7 共用声音包 XML。接入拆分版的 C# 模组要按游戏目标引用对应的 V07 并重新编译，不要把 V06 文件改名。
 
 发布前检查完整 XML、动作 ID、继承关系、目标、参数和资源依赖。离线检查能验证声明和请求。实际听感、选包、保存重开和不同模式，要在对应游戏版本里分别确认。

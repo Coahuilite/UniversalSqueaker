@@ -374,8 +374,9 @@ After an authorized publication, reconcile the exact local ZIP with the GitHub p
 This read-only check uses the GitHub CLI and verifies the release, tag flags, asset,
 server digest, Latest pointer and version-tag coverage. US does not enforce a FerriteLib RC chain.
 
-The existing PowerShell 7 scripts still work without Node. The file-only selector,
-prebuilt stager and readiness with `-SkipVerify` still work without an SDK.
+The PowerShell 7 verifier runs without Node unless you request `-PackDev`.
+`build-dev.ps1`, `pack-dev.ps1` and `privacy-audit.ps1` call Node. The PowerShell
+file-only selector, prebuilt stager and readiness with `-SkipVerify` still work without an SDK.
 `acquire-ferritelib-carrier.ps1` accepts the same two formats and keeps its
 `-WorkDir` and `-ExpectedDigest` contracts.
 

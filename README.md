@@ -1,6 +1,6 @@
 # Universal Squeaker
 
-> **0.7 development build:** voice packs now use `<subject>Human</subject>`. [Migrate the pack](docs/voice-packs-zh.md#从-06-换过来) before loading it. C# authors need the matching **Contracts.V07**.
+> **0.7 development build:** voice packs now use `<subject>Human</subject>`. [Migrate the pack](docs/voice-packs-zh.md#从-06-换过来) before loading it. C# authors targeting the split build need the matching **Contracts.V07**.
 
 **English** | [中文](./README.zh-CN.md)
 

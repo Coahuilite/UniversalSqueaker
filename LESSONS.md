@@ -3,10 +3,10 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US project manager, split candidate only.
-- **Reviewed at:** 2026-12-13T14:48:06+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `9fe20e6` to `1d65155`, including the combined `e1ce3bb` code, [offline results and staged 1.6 author build](docs/development/specification/kernel-evolution.md#本地验证到哪里), the unused input wrapper and the revised author guide. The [native departure check](docs/development/specification/open-issues.md#despawn-被取消时的会话寿命), runtime costs, 1.7 native Kernel and embedded-only startup remain open.
+- **Reviewed at:** 2026-12-13T15:29:25+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `3c1b91b` on the split line. The [0.7 review](docs/development/specification/kernel-evolution.md#07-的声音包) covers the author grammar, 1.6 package, offline discovery, actual V07 caller and script audit. Independent readback confirmed the packaged epoch and assembly references. [Native limits and retained work](TODO.md#open-work-and-acceptance) remain open.
 
-**Start with the person who supplies the information.** For an existing action a voice pack can name a race, action and sound. Asking that author for the native root would duplicate what the adapter already knows. When two roles look alike, ask who can report that a particular worker or machine finished. The [pack author](docs/us-kernel-0.6-authoring-zh.md) can change the sound without implementing the event. **Seen:** 2026-12-13.
+**Start with the person who supplies the information.** For an existing action a voice pack can name a Def, action and sound. Asking the author for a race or building classification duplicates what the game already knows. Look up the loaded Def before checking host support; otherwise a supported candidate can mask a genuine cross-database ambiguity. When two roles look alike, ask who can report that a particular worker or machine finished. The [pack author](docs/voice-packs-zh.md) can change the sound without implementing the event. **Seen:** 2026-12-13.
 
 **Count the code that replaces the work.** We removed repeated lookups but grew the [combined production code](docs/development/specification/kernel-evolution.md#为什么每次响应少做了事代码却多了). A further wrapper avoided empty maps by forwarding each input field and copying the frame. We left it out. Before adding another representation, identify the existing value it replaces and the caller that still needs it. Compare total size, work per call and measured runtime separately. **Seen:** 2026-12-13.
 
@@ -26,7 +26,7 @@ In the isolated 1.7 Dev window, the closed controls still made 72 eligibility re
 
 ## Record what the compiler consumed and what the player gets
 
-For [external authors](docs/build-and-debug.md#compile-against-the-dll-the-author-receives), match the example to the assembly the author actually receives. The split settings example compiled while the monolithic caller still required `SqueakerMod` and `GameSettings`. Compile the original caller unchanged to claim source compatibility. Compiling a rewritten example shows how to migrate. **Seen:** 2026-12-13.
+For [external authors](docs/build-and-debug.md#compile-against-the-dll-the-author-receives), match the example to the assembly the author actually receives. The split settings example compiled while the monolithic caller still required `SqueakerMod` and `GameSettings`. Compile the original caller unchanged to claim source compatibility. Compiling a rewritten example shows how to migrate. Both full verifiers pin the monolith. For the split build, use the staged contract: the same author project accepted V07 and rejected the actual V06 DLL. **Seen:** 2026-12-13.
 
 The two targets consumed different target-matched ordinary FL Release DLLs. Read the evaluated compiler reference receipt and inspect each package: the correct version and folder name can label the wrong DLL. A candidate source commit, the FL producer commit, the archive identity, and the eventual runtime carrier answer different questions. The US archive must not acquire another FL DLL through an implicit copy or fallback.
 
