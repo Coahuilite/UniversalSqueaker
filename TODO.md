@@ -4,9 +4,10 @@
 
 ## Now: Pawn responses in the 0.7 Kernel
 
-Start with [a Human selection sound](docs/voice-packs-zh.md#给人类角色加一声选中回应) in the standalone split package. A Pawn is a Thing. Use the [shared response session](docs/development/specification/implementation.md#kernel-与-core) for decisions and playback; keep facts such as drafting and ingestion with the game adapter.
+Use the standalone RW1.6 split package first. A Pawn is a Thing. Use the [shared response session](docs/development/specification/implementation.md#kernel-与-core) for decisions and playback; keep facts such as drafting and ingestion with the game adapter.
 
-- [ ] **Hear the selected pack.** On an authorized game target, confirm the Kernel binds and admits the pack. Enable it, select an eligible Pawn with feedback and check the actual sound without Dev mode. A dispatch receipt alone cannot establish playback.
+- [ ] **Make two independent local voice packs.** Use the [0.7 XML format](docs/voice-packs-zh.md#给人类角色加一声选中回应) with `Ratkin` and `Kiiro_Race`, the exact ThingDef names in the respective 1.6 load folders. Both clip sets cover the [fifteen official actions](docs/examples/OfficialFifteen.xml). Give each pack its own SoundDefs and clips. Keep both outside Git and the US distribution.
+- [ ] **Hear the right voice.** On an authorized game target, confirm the Kernel binds and admits both packs. Enable each for its own race. With Dev mode off, select an eligible Pawn of each race and listen for the matching voice. A dispatch receipt alone cannot establish playback.
 - [ ] **Keep each Pawn independent.** Select two eligible Pawns of the same race within the first one's cooldown. The second can respond; selecting the first again inside its interval cannot replay the sound. Check continued playback and release on [confirmed departure](#open-work-and-acceptance).
 
 ## Next: other service objects and embedded US
