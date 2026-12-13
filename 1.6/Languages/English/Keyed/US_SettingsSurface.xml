@@ -44,7 +44,7 @@
   <US.Footer.SaveStatus.Dirty>Unsaved changes</US.Footer.SaveStatus.Dirty>
   <US.Panel.Actions>Actions</US.Panel.Actions>
   <US.Panel.ActivityNote>1 is the default. Higher values make future responses more frequent.</US.Panel.ActivityNote>
-  <US.Panel.AdvancedOutput>Activity, talking, Easter eggs and distance</US.Panel.AdvancedOutput>
+  <US.Panel.AdvancedOutput>Talking, Easter eggs and distance</US.Panel.AdvancedOutput>
   <US.Panel.AllKinds>All types</US.Panel.AllKinds>
   <US.Panel.AllTargets>All targets and actions</US.Panel.AllTargets>
   <US.Panel.AllTargetsNote>Keeps author sources and final fallback tables.</US.Panel.AllTargetsNote>
@@ -53,7 +53,7 @@
   <US.Panel.Search>Search</US.Panel.Search>
   <US.Panel.Assign>Assign</US.Panel.Assign>
   <US.Panel.Assigned>Assigned</US.Panel.Assigned>
-  <US.Panel.Assignments>Find a target, pack, author or source. Select Assigned to unassign.</US.Panel.Assignments>
+  <US.Panel.Assignments>Find a target, pack, author or source. Choose Unassign to remove a selection.</US.Panel.Assignments>
   <US.Panel.Retained>Unassigned rows stay here until you change the search or filters.</US.Panel.Retained>
   <US.Panel.NoAssignments>No assigned packs match these filters.</US.Panel.NoAssignments>
   <US.Panel.NoMatches>No matching targets or voice packs.</US.Panel.NoMatches>
@@ -110,4 +110,13 @@
   <US.Panel.Reason.Busy>This target already tried to respond on the same game tick.</US.Panel.Reason.Busy>
   <US.Panel.NoBoundEntries>No usable sounds</US.Panel.NoBoundEntries>
   <US.Panel.UsePacks>Use assigned packs (Fallback)</US.Panel.UsePacks>
+  <US.Ice.AssignTitle>Assign voice packs</US.Ice.AssignTitle>
+  <US.Ice.Filters>Filters</US.Ice.Filters>
+  <US.Ice.Info>Info</US.Ice.Info>
+  <US.Ice.Author>Author</US.Ice.Author>
+  <US.Ice.Source>Source</US.Ice.Source>
+  <US.Ice.Muted>US volume is zero. Use + or enter a volume to hear responses.</US.Ice.Muted>
+  <US.Ice.Inherited>Inherited</US.Ice.Inherited>
+  <US.Ice.Override>Override</US.Ice.Override>
+  <US.Ice.ModSettings>Mod settings</US.Ice.ModSettings>
 </LanguageData>

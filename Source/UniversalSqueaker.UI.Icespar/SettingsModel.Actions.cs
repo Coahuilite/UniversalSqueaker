@@ -11,13 +11,11 @@ internal sealed partial class SettingsModel
     {
         bool actions = screen is Screen.Targets or Screen.Actions or Screen.Fields or Screen.FieldChoices or Screen.Sources;
         bool fallback = screen is Screen.FallbackTargets or Screen.Fallback or Screen.Sounds;
-        Button(Click.First, Mark(actions, T("US.Panel.Actions")), () => Navigate(target == null ? Screen.Targets : Screen.Actions));
-        Button(Click.Second, Mark(screen == Screen.Output, T("US.UI.Nav.Output")), () => Navigate(Screen.Output));
-        Button(Click.Third, Mark(fallback, T("US.UI.Nav.Fallback")), () => Navigate(Screen.FallbackTargets));
-        Button(Click.Fourth, Mark(screen is Screen.Presets or Screen.PresetTargets, T("US.UI.Nav.Presets")),
-            () => Navigate(target == null ? Screen.PresetTargets : Screen.Presets));
+        Tabs(actions ? 0 : fallback ? 1 : 2,
+            T("US.Panel.Actions"), () => Navigate(target == null ? Screen.Targets : Screen.Actions),
+            T("US.UI.Nav.Fallback"), () => Navigate(Screen.FallbackTargets),
+            T("US.UI.Nav.Presets"), () => Navigate(target == null ? Screen.PresetTargets : Screen.Presets));
         if (fallback) { FallbackPage(); return; }
-        if (screen == Screen.Output) { OutputPage(); return; }
         if (screen is Screen.Targets or Screen.PresetTargets || target == null || Domain == null) { Targets(); return; }
 
         var d = Domain;
@@ -62,8 +60,9 @@ internal sealed partial class SettingsModel
 
     private void Actions(SettingsTarget t, string title, SettingsBehavior behavior)
     {
-        Heading(title, () => Navigate(Screen.Voices), search: true);
-        items.Add(new("target", T("US.UI.EditContext"), title,
+        Heading(title, () => Navigate(Screen.Voices), search: behavior.Actions.Count > 5 || Query.Length > 0);
+        items.Add(new("target", T(profile ? "US.Panel.ClassDefaults" : "US.Panel.ThisTarget"),
+            T(profile ? "US.Native.DefaultsNote" : "US.Native.ActionsNote"),
             T("US.Panel.Change"), () => Navigate(Screen.Targets),
             T(profile ? "US.Panel.ThisTarget" : "US.Panel.ClassDefaults"), () =>
             {
@@ -111,8 +110,8 @@ internal sealed partial class SettingsModel
                 () => { advanced = !advanced; Page = 0; }));
         }
         if (state.Readable && (t.DefName == "" || Domain?.Editable == true))
-            items.Add(new("reset", T("US.B.RestoreRow"), T("US.Panel.ResetActionNote"), T("US.Reset.Confirm"),
-                () => Ask(action.Label + "  ·  " + title, T("US.Panel.ResetActionNote"), new ResetAction(t, action.Id))));
+            items.Add(new("reset", T("US.B.RestoreRow"), T("US.Panel.ResetActionNote"),
+                Secondary: T("US.Reset.Confirm"), Other: () => Ask(action.Label + "  ·  " + title, T("US.Panel.ResetActionNote"), new ResetAction(t, action.Id))));
     }
 
     private void Sources(SettingsDomain d, SettingsBehavior behavior)
@@ -133,7 +132,7 @@ internal sealed partial class SettingsModel
     private void Presets(SettingsDomain d, SettingsBehavior behavior)
     {
         Heading(Name(d), () => Navigate(Screen.Actions), search: true);
-        items.Add(new("preset-target", T("US.UI.EditContext"), Name(d), T("US.Panel.Change"),
+        items.Add(new("preset-target", T("US.Panel.ThisTarget"), Name(d), T("US.Panel.Change"),
             () => Navigate(Screen.PresetTargets)));
         if (behavior.Presets.Count == 0) items.Add(new("no-presets", T("US.Panel.NoPresets")));
         foreach (var preset in behavior.Presets)

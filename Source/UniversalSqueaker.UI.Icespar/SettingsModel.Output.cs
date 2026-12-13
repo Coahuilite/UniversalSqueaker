@@ -11,20 +11,36 @@ internal sealed partial class SettingsModel
         items.Add(new(key.ToString(), T(label), state.Readable ? "" : On(current),
             On(current), Writable(() => Send(new SetSwitch(key, !current))), Selected: current));
 
+    private void VolumeControls()
+    {
+        float volume = state.Output.Volume;
+        captions[Caption.Volume] = T("US.Basic.Volume") + (state.Readable ? "" : "  " + volume.ToString("P0"));
+        captions[Caption.Level] = volume.ToString("P0");
+        flags[Flag.CanAdjust] = state.Readable;
+        if (!state.Readable) return;
+
+        // The meter reads the current setting, not the audio signal. The exact editor
+        // and the two coarse steps use the same command and keep the current route.
+        Button(Click.Level, captions[Caption.Level], () => Edit(T("US.Basic.Volume"), T("US.Panel.VolumeNote"),
+            (volume * 100f).ToString("R", CultureInfo.InvariantCulture),
+            s => Number(s, out double n) && n is >= 0 and <= 100 ? new SetVolume((float)(n / 100d)) : null,
+            "US.Panel.VolumeNote"));
+        float percent = MathF.Round(volume * 100f);
+        actions[Click.Lower] = () => { if (volume > 0) Send(new SetVolume(Math.Max(0f, percent - 10f) / 100f)); };
+        actions[Click.Raise] = () => { if (volume < 1) Send(new SetVolume(Math.Min(100f, percent + 10f) / 100f)); };
+    }
+
     private void OutputPage()
     {
         Heading(T("US.UI.Output"), () => Navigate(Screen.Voices));
         var o = state.Output;
-        items.Add(new("volume", T("US.Basic.Volume"), T("US.Panel.VolumeNote"),
-            o.Volume.ToString("P0"), Writable(() =>
-                Edit(T("US.Basic.Volume"), T("US.Panel.VolumeNote"),
-                    (o.Volume * 100f).ToString("R", CultureInfo.InvariantCulture),
-                    s => Number(s, out double n) && n is >= 0 and <= 100 ? new SetVolume((float)(n / 100d)) : null,
-                    "US.Panel.VolumeNote"))));
+        items.Add(new("activity", T("US.Native.Frequency"), T("US.Panel.ActivityNote"), FieldText.Value(o.Activity) + "×",
+            Writable(() => Edit(T("US.Native.Frequency"), T("US.Activity.Note"), FieldText.Value(o.Activity),
+                s => Number(s, out double n) && n > 0 ? new SetActivity(n) : null, "US.Activity.Invalid"))));
         foreach (var mode in new[] { SettingsMode.Fallback, SettingsMode.Remix, SettingsMode.Vanilla, SettingsMode.Disabled })
         {
             bool active = o.Mode == mode;
-            items.Add(new("mode:" + mode, Mark(active, FieldText.Value(mode)), T("US.Panel.Route." + mode),
+            items.Add(new("mode:" + mode, Mark(active && !state.Readable, FieldText.Value(mode)), T("US.Panel.Route." + mode),
                 T(active ? "US.B.Selected" : "US.Panel.Choose"), Writable(() =>
                 {
                     if (active) return;
@@ -36,9 +52,6 @@ internal sealed partial class SettingsModel
         items.Add(new("output-more", T("US.Nav.Advanced.Label"), T("US.Panel.AdvancedOutput"),
             T(moreOutput ? "US.Panel.Less" : "US.Panel.More"), () => moreOutput = !moreOutput));
         if (!moreOutput) return;
-        items.Add(new("activity", T("US.Activity.Title"), T("US.Panel.ActivityNote"), FieldText.Value(o.Activity),
-            Writable(() => Edit(T("US.Activity.Title"), T("US.Activity.Note"), FieldText.Value(o.Activity),
-                s => Number(s, out double n) && n > 0 ? new SetActivity(n) : null, "US.Activity.Invalid"))));
         Toggle(SettingsSwitch.Talking, "US.Tuning.ScaleTalking", o.Talking);
         Toggle(SettingsSwitch.EasterEggs, "US.Tuning.EasterEggs", o.EasterEggs);
         items.Add(new("distance", T("US.Nav.Distance.Label"), T("US.Panel.DistanceNote") + $"   {o.Start} → {o.End}",
@@ -67,9 +80,10 @@ internal sealed partial class SettingsModel
 
     private void SystemPage()
     {
-        Button(Click.First, Mark(screen == Screen.Entries, T("US.Panel.Entries")), () => Navigate(Screen.Entries));
-        Button(Click.Second, Mark(screen == Screen.Diagnostics, T("US.UI.Nav.Diagnostics")), () => Navigate(Screen.Diagnostics));
-        Button(Click.Third, Mark(screen == Screen.Restore, T("US.UI.Nav.Restore")), () => Navigate(Screen.Restore));
+        Tabs(screen == Screen.Entries ? 0 : screen == Screen.Diagnostics ? 1 : 2,
+            T("US.Panel.Entries"), () => Navigate(Screen.Entries),
+            T("US.UI.Nav.Diagnostics"), () => Navigate(Screen.Diagnostics),
+            T("US.UI.Nav.Restore"), () => Navigate(Screen.Restore));
         var o = state.Output;
         switch (screen)
         {
@@ -77,7 +91,7 @@ internal sealed partial class SettingsModel
                 Heading(T("US.Panel.Entries"));
                 Toggle(SettingsSwitch.MainMenu, "US.UI.MainMenuEntry", o.MainMenu);
                 Toggle(SettingsSwitch.Options, "US.UI.OptionsEntry", o.Options);
-                items.Add(new("entry-help", T("US.Panel.EntryNote")));
+                items.Add(new("entry-help", T("US.Ice.ModSettings"), T("US.Panel.EntryNote")));
                 break;
             case Screen.Diagnostics:
                 Diagnostics(o);

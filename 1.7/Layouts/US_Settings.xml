@@ -1,51 +1,187 @@
-<Window id="settings" layout="col" w="fill" h="fill" p="14" gap="10">
-  <Box key="navigation" layout="row" w="fill" h="40px" gap="8" visible="{Browsing}">
-    <Button key="voices" style="US_SettingsControl" w="158px" h="fill" text="{Voices}" onClick="GoVoices" />
-    <Button key="tuning" style="US_SettingsControl" w="132px" h="fill" text="{Tuning}" onClick="GoTuning" />
-    <Button key="system" style="US_SettingsControl" w="132px" h="fill" text="{System}" onClick="GoSystem" />
-    <Button key="mode" style="US_SettingsControl" w="fill" h="fill" text="{Mode}" onClick="GoMode" />
-  </Box>
-  <Box key="tools" layout="row" w="fill" h="36px" gap="8" visible="{Browsing}">
-    <Button key="first" style="US_SettingsControl" w="23%" h="fill" text="{First}" onClick="GoFirst" />
-    <Button key="second" style="US_SettingsControl" w="23%" h="fill" text="{Second}" onClick="GoSecond" />
-    <Button key="third" style="US_SettingsControl" w="23%" h="fill" text="{Third}" onClick="GoThird" />
-    <Button key="fourth" style="US_SettingsControl" w="fill" h="fill" visible="{HasFourth}" text="{Fourth}" onClick="GoFourth" />
-  </Box>
-  <Box key="context" layout="row" w="fill" h="34px" gap="8" visible="{Browsing}">
-    <Button key="back" style="US_SettingsControl" w="112px" h="fill" text="{Back}" visible="{HasBack}" onClick="GoBack" />
-    <Text key="heading" w="fill" h="fill" p="4" text="{Heading}" />
-    <Button key="previous" style="US_SettingsControl" w="100px" h="fill" text="{Previous}" visible="{HasPrevious}" onClick="GoPrevious" />
-    <Text key="position" w="70px" h="fill" p="6" visible="{Paged}" text="{Position}" />
-    <Button key="next" style="US_SettingsControl" w="100px" h="fill" text="{Next}" visible="{HasNext}" onClick="GoNext" />
-  </Box>
-  <Box key="search" layout="row" w="fill" h="36px" gap="8" visible="{Searchable}">
-    <Text key="searchLabel" w="100px" h="fill" p="6" text="{Search}" />
-    <Input key="searchBar" style="US_SettingsInput" w="fill" h="fill" bind="{Query}" mode="live" onChange="SetQuery" role="Panel" p="6" />
-    <Button key="clear" style="US_SettingsControl" w="114px" h="fill" text="{Clear}" onClick="GoClear" />
-  </Box>
-  <Scroll key="rows" bind="{Rows}" w="fill" h="fill" rowHeight="84" visible="{Browsing}">
-    <Box key="row" style="US_SettingsRow" layout="row" w="fill" h="80px" role="Panel" gap="8" p="10">
-      <Box key="identity" style="US_SettingsRow" layout="col" w="fill" h="fill" gap="4">
-        <Text key="label" style="US_SettingsLabel" w="fill" h="26px" text="{Label}" />
-        <Text key="detail" style="US_SettingsDetail" w="fill" h="fill" text="{Detail}" tone="Muted" />
+<Window id="settings" layout="col" w="fill" h="fill" p="12" gap="10" style="US_Cabin"
+        backdropBlurRadius="22" backdropTint="#102038C4" backdropHighlight="#93BCE73D" backdropNoise="0.018">
+  <Box key="workspace" layout="row" w="fill" h="fill" gap="16" visible="{Browsing}">
+    <Panel key="rail" style="US_Rail" w="188px" h="fill" p="12" gap="5">
+      <Image key="station" w="164px" h="108px" value="{StationArt}" />
+      <Box key="voicesLine" layout="row" w="fill" h="36px" gap="5">
+        <Box key="voicesMark" w="3px" h="fill">
+          <Box key="voicesLight" w="fill" h="fill" style="US_Signal" visible="{OnVoices}" />
+        </Box>
+        <Box key="voicesIcon" w="24px" h="fill">
+          <Box key="voicesInset" w="fill" h="6px" />
+          <Image key="voicesArt" w="24px" h="24px" value="{PacksArt}" />
+        </Box>
+        <Button key="voices" style="US_Link" w="fill" h="fill" text="{Voices}" onClick="GoVoices" />
       </Box>
-      <Button key="secondary" style="US_SettingsControl" w="140px" h="fill" visible="{HasSecondary}" text="{Secondary}" onClick="Other" />
-      <Button key="primary" tone="Accent" w="162px" h="fill" visible="{HasPrimary}" text="{Primary}" onClick="Choose" />
-      <Button key="selected" style="US_SettingsSelected" w="162px" h="fill" visible="{Selected}" text="{Primary}" onClick="Choose" tone="Positive" />
+      <Box key="tuningLine" layout="row" w="fill" h="36px" gap="5">
+        <Box key="tuningMark" w="3px" h="fill">
+          <Box key="tuningLight" w="fill" h="fill" style="US_Signal" visible="{OnTuning}" />
+        </Box>
+        <Box key="tuningIcon" w="24px" h="fill">
+          <Box key="tuningInset" w="fill" h="6px" />
+          <Image key="tuningArt" w="24px" h="24px" value="{FadersArt}" />
+        </Box>
+        <Button key="tuning" style="US_Link" w="fill" h="fill" text="{Tuning}" onClick="GoTuning" />
+      </Box>
+      <Box key="outputLine" layout="row" w="fill" h="36px" gap="5">
+        <Box key="outputMark" w="3px" h="fill">
+          <Box key="outputLight" w="fill" h="fill" style="US_Signal" visible="{OnMode}" />
+        </Box>
+        <Box key="outputIcon" w="24px" h="fill">
+          <Box key="outputInset" w="fill" h="6px" />
+          <Image key="outputArt" w="24px" h="24px" value="{SpeakerArt}" />
+        </Box>
+        <Button key="output" style="US_Link" w="fill" h="fill" text="{Mode}" onClick="GoMode" />
+      </Box>
+      <Box key="systemLine" layout="row" w="fill" h="36px" gap="5">
+        <Box key="systemMark" w="3px" h="fill">
+          <Box key="systemLight" w="fill" h="fill" style="US_Signal" visible="{OnSystem}" />
+        </Box>
+        <Box key="systemIcon" w="24px" h="fill">
+          <Box key="systemInset" w="fill" h="6px" />
+          <Image key="systemArt" w="24px" h="24px" value="{SettingsArt}" />
+        </Box>
+        <Button key="system" style="US_Link" w="fill" h="fill" text="{System}" onClick="GoSystem" />
+      </Box>
+      <Box key="space" w="fill" h="fill" />
+      <Text key="volume" style="US_Detail" w="fill" h="22px" text="{Volume}" />
+      <Box key="track" style="US_Track" w="fill" h="6px">
+        <Bar key="levelBar" style="US_Signal" w="fill" h="fill" value="{VolumeBar}" />
+      </Box>
+      <Box key="gain" layout="row" w="fill" h="34px" gap="6" visible="{CanAdjust}">
+        <Button key="lower" style="US_Control" w="36px" h="fill" p="9" text="−" onClick="GoLower" />
+        <Button key="level" style="US_Link" w="fill" h="fill" text="{Level}" onClick="GoLevel" />
+        <Button key="raise" style="US_Control" w="36px" h="fill" p="9" text="+" onClick="GoRaise" />
+      </Box>
+    </Panel>
+    <Box key="work" w="fill" h="fill" gap="10">
+      <Box key="context" layout="row" w="fill" h="44px" gap="8">
+        <Button key="back" style="US_Control" w="84px" h="36px" text="{Back}" visible="{HasBack}" onClick="GoBack" />
+        <Text key="heading" style="US_Title" w="fill" h="fill" p="3" text="{Heading}" />
+        <Box key="grouping" layout="row" w="230px" h="fill" gap="6" visible="{OnVoices}">
+          <Box key="byTargetTab" w="96px" h="38px">
+            <Button key="byTarget" style="US_Link" w="fill" h="35px" text="{First}" onClick="GoFirst" />
+            <Box key="byTargetLine" style="US_Signal" w="fill" h="3px" visible="{FirstActive}" />
+          </Box>
+          <Box key="byPackTab" w="128px" h="38px">
+            <Button key="byPack" style="US_Link" w="fill" h="35px" text="{Second}" onClick="GoSecond" />
+            <Box key="byPackLine" style="US_Signal" w="fill" h="3px" visible="{SecondActive}" />
+          </Box>
+        </Box>
+      </Box>
+      <Text key="count" style="US_Detail" w="fill" h="26px" text="{Count}" visible="{OnVoices}" />
+      <Box key="sections" layout="row" w="fill" h="38px" gap="8" visible="{HasThird}">
+          <Box key="sectionOneTab" w="138px" h="38px">
+            <Button key="sectionOne" style="US_Link" w="fill" h="35px" text="{First}" onClick="GoFirst" />
+            <Box key="sectionOneLine" style="US_Signal" w="fill" h="3px" visible="{FirstActive}" />
+          </Box>
+          <Box key="sectionTwoTab" w="136px" h="38px">
+            <Button key="sectionTwo" style="US_Link" w="fill" h="35px" text="{Second}" onClick="GoSecond" />
+            <Box key="sectionTwoLine" style="US_Signal" w="fill" h="3px" visible="{SecondActive}" />
+          </Box>
+          <Box key="sectionThreeTab" w="132px" h="38px">
+            <Button key="sectionThree" style="US_Link" w="fill" h="35px" text="{Third}" onClick="GoThird" />
+            <Box key="sectionThreeLine" style="US_Signal" w="fill" h="3px" visible="{ThirdActive}" />
+          </Box>
+      </Box>
+      <Box key="search" layout="row" w="fill" h="38px" gap="6" visible="{Searchable}">
+        <Box key="lens" w="26px" h="fill">
+          <Box key="lensInset" w="fill" h="7px" />
+          <Image key="lensArt" w="24px" h="24px" value="{SearchArt}" />
+        </Box>
+        <Text key="searchLabel" w="72px" h="fill" p="7" text="{Search}" />
+        <Input key="searchBar" style="US_Field" w="fill" h="fill" bind="{Query}" mode="live" onChange="SetQuery" role="Panel" p="8" />
+        <Button key="clear" style="US_Link" w="70px" h="fill" text="{Clear}" visible="{HasQuery}" onClick="GoClear" />
+        <Button key="filters" style="US_Control" w="104px" h="fill" text="{Filters}" visible="{OnVoices}" onClick="GoFilters" />
+      </Box>
+      <Box key="facets" layout="row" w="fill" h="36px" gap="8" visible="{FiltersOpen}">
+        <Button key="kind" style="US_Control" w="158px" h="fill" text="{Kind}" onClick="GoKind" />
+        <Button key="only" style="US_Control" w="168px" h="fill" text="{Only}" onClick="GoOnly" />
+      </Box>
+      <Text key="notice" style="US_Notice" w="fill" h="40px" p="8" text="{Notice}" visible="{HasNotice}" />
+
+      <Scroll key="channels" bind="{Rows}" w="fill" h="fill" rowHeight="104" visible="{Library}">
+        <Box key="strip" w="fill" h="104px">
+          <Box key="channel" style="US_Channel" layout="row" w="fill" h="94px" p="10" gap="10">
+            <Box key="art" w="48px" h="fill">
+              <Box key="badgeInset" w="fill" h="13px" />
+              <Image key="badge" w="48px" h="48px" value="{Glyph}" />
+            </Box>
+            <Box key="pair" layout="row" w="fill" h="fill" gap="8">
+              <Box key="firstName" w="38%" h="fill">
+                <Box key="firstInset" w="fill" h="10px" />
+                <Text key="firstTitle" style="US_Label" w="fill" h="29px" text="{Label}" />
+                <Text key="firstDetail" style="US_Detail" w="fill" h="fill" text="{Detail}" />
+              </Box>
+              <Box key="wire" w="44px" h="fill">
+                <Box key="wireInset" w="fill" h="25px" />
+                <Image key="jack" w="44px" h="24px" value="{Connection}" />
+              </Box>
+              <Box key="secondName" w="fill" h="fill">
+                <Box key="secondInset" w="fill" h="10px" />
+                <Text key="secondTitle" style="US_Label" w="fill" h="29px" text="{Partner}" />
+                <Text key="secondDetail" style="US_Detail" w="fill" h="fill" text="{PartnerNote}" />
+              </Box>
+            </Box>
+            <Box key="channelTools" w="120px" h="fill" gap="4">
+              <Button key="assign" style="US_Assign" w="fill" h="36px" visible="{HasPrimary}" text="{Primary}" onClick="Choose" />
+              <Button key="unassign" style="US_Selected" w="fill" h="36px" visible="{Selected}" text="{Primary}" onClick="Choose" />
+              <Box key="extras" layout="row" w="fill" h="34px" gap="2">
+                <Button key="inspect" style="US_Link" w="50px" h="fill" text="{Info}" onClick="Inspect" />
+                <Button key="tune" style="US_Link" w="fill" h="fill" text="{Secondary}" onClick="Other" />
+              </Box>
+            </Box>
+          </Box>
+        </Box>
+      </Scroll>
+      <Panel key="empty" style="US_Channel" w="fill" h="fill" visible="{Empty}" p="18" gap="10">
+        <Text key="emptyTitle" style="US_Label" w="fill" h="30px" text="{EmptyTitle}" />
+        <Button key="reset" style="US_Control" w="180px" h="36px" visible="{CanReset}" text="{Reset}" onClick="GoReset" />
+        <Text key="emptyHint" style="US_Detail" w="fill" h="fill" text="{Hint}" />
+      </Panel>
+
+      <Scroll key="records" bind="{Rows}" w="fill" h="fill" rowHeight="82" visible="{Records}">
+        <Box key="line" w="fill" h="82px">
+          <Box key="row" style="US_Channel" layout="row" w="fill" h="76px" gap="8" p="9">
+            <Box key="identity" w="fill" h="fill">
+              <Text key="label" style="US_Label" w="fill" h="25px" text="{Label}" />
+              <Text key="detail" style="US_Detail" w="fill" h="fill" text="{Detail}" />
+            </Box>
+            <Box key="side" w="138px" h="fill" visible="{HasSecondary}">
+              <Box key="sideInset" w="fill" h="10px" />
+              <Button key="secondary" style="US_Link" w="fill" h="38px" text="{Secondary}" onClick="Other" />
+            </Box>
+            <Box key="main" w="136px" h="fill" visible="{HasPrimary}">
+              <Box key="mainInset" w="fill" h="10px" />
+              <Button key="primary" style="US_Control" w="fill" h="38px" text="{Primary}" onClick="Choose" />
+            </Box>
+            <Box key="choice" w="136px" h="fill" visible="{Selected}">
+              <Box key="choiceInset" w="fill" h="10px" />
+              <Button key="selected" style="US_Selected" w="fill" h="38px" text="{Primary}" onClick="Choose" />
+            </Box>
+          </Box>
+        </Box>
+      </Scroll>
     </Box>
-  </Scroll>
-  <Panel key="editor" layout="col" w="fill" h="fill" visible="{Editing}" p="18" gap="14">
-    <Text key="prompt" w="fill" h="42px" text="{Prompt}" tone="Accent" />
+  </Box>
+
+  <Panel key="editor" style="US_Rail" w="fill" h="fill" visible="{Editing}" p="24" gap="14">
+    <Text key="prompt" style="US_Title" w="fill" h="50px" text="{Prompt}" />
+    <Box key="rule" style="US_Signal" w="62px" h="3px" />
     <Text key="description" w="fill" h="fill" text="{Description}" />
-    <Input key="value" style="US_SettingsInput" w="fill" h="42px" p="8" role="Card" bind="{Value}" mode="live" onChange="SetValue" visible="{HasInput}" />
-    <Box key="decision" layout="row" w="fill" h="42px" gap="10">
-      <Button key="cancel" style="US_SettingsControl" w="165px" h="fill" text="{Cancel}" onClick="GoCancel" />
-      <Button key="confirm" w="200px" h="fill" text="{Accept}" onClick="GoAccept" visible="{CanAccept}" tone="Accent" />
+    <Input key="value" style="US_Field" w="fill" h="42px" p="9" role="Card" bind="{Value}" mode="live" onChange="SetValue" visible="{HasInput}" />
+    <Box key="decision" layout="row" w="fill" h="40px" gap="10">
+      <Button key="cancel" style="US_Control" w="158px" h="fill" text="{Cancel}" onClick="GoCancel" />
+      <Button key="confirm" style="US_Assign" w="210px" h="fill" text="{Accept}" onClick="GoAccept" visible="{CanAccept}" />
     </Box>
   </Panel>
-  <Box key="footer" layout="row" w="fill" h="44px" gap="8">
-    <Text key="receipt" w="fill" h="fill" text="{Status}" />
-    <Button key="retry" style="US_SettingsControl" w="125px" h="fill" visible="{CanRetry}" text="{Retry}" onClick="GoRetry" tone="Warning" />
-    <Button key="close" style="US_SettingsControl" w="132px" h="fill" text="{Close}" onClick="GoClose" />
+  <Box key="footer" layout="row" w="fill" h="40px" gap="8">
+    <Button key="why" style="US_Link" w="188px" h="fill" text="{Why}" visible="{OnVoices}" onClick="GoWhy" />
+    <Text key="receipt" style="US_Detail" w="fill" h="fill" p="6" text="{Status}" />
+    <Button key="retry" style="US_Assign" w="120px" h="fill" visible="{CanRetry}" text="{Retry}" onClick="GoRetry" />
+    <Button key="previous" style="US_Control" w="88px" h="fill" text="{Previous}" visible="{HasPrevious}" onClick="GoPrevious" />
+    <Text key="position" w="62px" h="fill" p="8" visible="{Paged}" text="{Position}" />
+    <Button key="next" style="US_Control" w="76px" h="fill" text="{Next}" visible="{HasNext}" onClick="GoNext" />
+    <Button key="close" style="US_Control" w="104px" h="fill" text="{Close}" onClick="GoClose" />
   </Box>
 </Window>

@@ -56,10 +56,9 @@ internal sealed partial class SettingsModel
     {
         var values = field.Choices ?? choices;
         var own = field.Own;
-        string text = own.HasValue ? FieldText.Value(own.Value) : T("US.Tuning.RestoreInherit");
         if (screen != Screen.FieldChoices)
         {
-            AddField(t, action, field, label, detail, text, () =>
+            AddField(t, action, field, label, detail, () =>
             {
                 selectedField = field.Key;
                 Navigate(Screen.FieldChoices);
@@ -81,14 +80,14 @@ internal sealed partial class SettingsModel
     }
 
     private void AddField<TValue>(SettingsTarget t, SettingsAction action, ActionField<TValue> field, string label,
-        string detail, string text, Action edit) where TValue : struct
+        string detail, Action edit) where TValue : struct
     {
         bool enabled = state.Readable && (t.DefName == "" || Domain?.Editable == true);
-        var own = field.Own.HasValue;
+        string layer = field.Own is { } own ? T("US.Ice.Override") + "  " + FieldText.Value(own) : T("US.Ice.Inherited");
         items.Add(new(Address(t) + "/" + action.Id + "/" + field.Key,
-            enabled ? label : label + " · " + text, detail, text, enabled ? edit : null,
-            T("US.Tuning.RestoreInherit"), enabled && own
-                ? () => Send(new SetAction<TValue>(t, action.Id, field.Key, null)) : null, own));
+            label, detail + "   ·   " + layer,
+            T("US.Panel.Edit"), enabled ? edit : null, T("US.Tuning.RestoreInherit"), enabled && field.Own.HasValue
+                ? () => Send(new SetAction<TValue>(t, action.Id, field.Key, null)) : null));
     }
 
     private static string Detail<TValue>(ActionField<TValue> field) where TValue : struct =>
@@ -100,7 +99,6 @@ internal sealed partial class SettingsModel
         string label = FieldText.Label(field.Key);
         string title = action.Label + "   ·   " + label;
         string help = T("US.UI.SparseNote");
-        string Inherited(string? value) => string.IsNullOrEmpty(value) ? T("US.Tuning.RestoreInherit") : value;
         switch (field)
         {
             case ActionField<bool> flag:
@@ -120,7 +118,7 @@ internal sealed partial class SettingsModel
                 break;
             case ActionField<long> ticks:
                 string tickValue = ticks.Own?.ToString(CultureInfo.InvariantCulture) ?? "";
-                AddField(t, action, ticks, label, Detail(ticks), Inherited(tickValue), () =>
+                AddField(t, action, ticks, label, Detail(ticks), () =>
                     Edit(title, Detail(ticks) + "\n\n" + help, tickValue, s => s.Length == 0
                         ? new SetAction<long>(t, action.Id, ticks.Key, null)
                         : long.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out long n)
@@ -128,7 +126,7 @@ internal sealed partial class SettingsModel
                 break;
             case ActionField<double> number:
                 string value = number.Own?.ToString("R", CultureInfo.InvariantCulture) ?? "";
-                AddField(t, action, number, label, Detail(number), Inherited(value), () =>
+                AddField(t, action, number, label, Detail(number), () =>
                     Edit(title, Detail(number) + "\n\n" + help, value, s =>
                     {
                         if (s.Length == 0) return new SetAction<double>(t, action.Id, number.Key, null);

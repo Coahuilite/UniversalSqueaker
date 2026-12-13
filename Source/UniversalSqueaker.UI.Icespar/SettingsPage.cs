@@ -12,7 +12,8 @@ internal sealed class SettingsPage : IUsSettingsPage
 {
     private const string Package = "coahuilite.universalsqueaker";
     private const string Document = Package + ":settings";
-    private const string Theme = "Calcite_DefaultTheme";
+    private const string Theme = "US_RadioTheme";
+    private readonly RadioArt art = new();
     private ICalciteClient? client;
     private ICalciteWindowHandle? window;
     private IDisposable? frames;
@@ -29,7 +30,7 @@ internal sealed class SettingsPage : IUsSettingsPage
             throw new InvalidOperationException("IcesparHostUnavailable");
         this.finished = finished;
         layout = Path.Combine(root, "1.7", "Layouts", "US_Settings.xml");
-        model = new SettingsModel(queries, submit, () => closeRequested = true);
+        model = new SettingsModel(queries, submit, art, () => closeRequested = true);
         client.OwnerInvalidated += Invalidated;
         frames = client.RegisterFrame(Frame);
     }
@@ -121,6 +122,7 @@ internal sealed class SettingsPage : IUsSettingsPage
             Finish("InvalidSettingsStyle");
             return;
         }
+        art.Register(client!);
         var result = client!.Windows.Open(blueprint, model, styles, options, out var handle);
         if (handle == null || result.Status is not (WindowResultStatus.Applied or WindowResultStatus.Queued))
         {
@@ -172,7 +174,11 @@ internal sealed class SettingsPage : IUsSettingsPage
         finally
         {
             try { frames?.Dispose(); }
-            finally { client?.Dispose(); }
+            finally
+            {
+                try { art.Dispose(); }
+                finally { client?.Dispose(); }
+            }
         }
     }
 }

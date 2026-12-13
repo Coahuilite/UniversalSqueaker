@@ -13,6 +13,7 @@ internal sealed partial class SettingsModel
     private readonly IUsSettingsQueries queries;
     private readonly Func<SettingsCommand, SettingsResult> submit;
     private readonly Action close;
+    private readonly RadioArt art;
     private readonly Assignments assignments = new();
     private readonly Dictionary<Screen, string> searches = new();
     private readonly Dictionary<Screen, int> pages = new();
@@ -34,10 +35,11 @@ internal sealed partial class SettingsModel
     private bool Matches(params string[] texts) =>
         Query.Length == 0 || texts.Any(t => t.Contains(Query.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    internal SettingsModel(IUsSettingsQueries queries, Func<SettingsCommand, SettingsResult> submit, Action close)
+    internal SettingsModel(IUsSettingsQueries queries, Func<SettingsCommand, SettingsResult> submit, RadioArt art, Action close)
     {
         this.queries = queries;
         this.submit = submit;
+        this.art = art;
         this.close = close;
         state = queries.Read();
         Rebuild();
@@ -64,7 +66,7 @@ internal sealed partial class SettingsModel
     {
         screen = next;
         if (screen >= Screen.Entries) system = screen;
-        else if (screen != Screen.Voices) tuning = screen;
+        else if (screen is not (Screen.Voices or Screen.Output)) tuning = screen;
         queryOperation = null;
     }
 
@@ -94,8 +96,7 @@ internal sealed partial class SettingsModel
         string save = state.Save == SettingsSave.Idle ? "" : T("US.Footer.SaveStatus." + state.Save);
         if (state.PublicationPending) save += "  " + T("US.Panel.Applying");
         string note = !state.Readable ? T("US.Basic.ReadOnly") : failed ? state.Failure : receipt;
-        if (note == "" && screen == Screen.Voices && state.Output.Mode is SettingsMode.Disabled or SettingsMode.Vanilla)
-            note = T("US.B.SupplyRoute." + state.Output.Mode);
+        if (save.Length == 0 && note.Length == 0 && dialog == null) note = T("US.Native.Autosave");
         captions[Caption.Status] = (save + "   " + note).Trim();
         if (dialog != null)
         {
@@ -105,18 +106,26 @@ internal sealed partial class SettingsModel
 
         bool voices = screen == Screen.Voices;
         bool sys = screen >= Screen.Entries;
-        Button(Click.Voices, Mark(voices, T("US.Panel.Packs")), () => Navigate(Screen.Voices));
-        Button(Click.Tuning, Mark(!voices && !sys, T("US.B.Tuning")), () => Navigate(tuning));
-        Button(Click.System, Mark(sys, T("US.B.System")), () => Navigate(system));
-        Button(Click.Mode, T("US.UI.Nav.Output") + " · " + FieldText.Value(state.Output.Mode)
-            + "    " + state.Output.Volume.ToString("P0"), () => { Navigate(Screen.Output); Page = 0; });
+        flags[Flag.OnVoices] = voices;
+        flags[Flag.OnMode] = screen == Screen.Output;
+        flags[Flag.OnTuning] = !voices && !sys && screen != Screen.Output;
+        flags[Flag.OnSystem] = sys;
+        Button(Click.Voices, T("US.Native.Pack"), () => Navigate(Screen.Voices));
+        Button(Click.Tuning, T("US.B.Tuning"), () => Navigate(tuning));
+        Button(Click.Mode, T("US.UI.Nav.Output") + "  ·  " + FieldText.Value(state.Output.Mode),
+            () => { Navigate(Screen.Output); Page = 0; });
+        Button(Click.System, T("US.B.System"), () => Navigate(system));
+        VolumeControls();
 
         if (voices) Voices();
+        else if (screen == Screen.Output) OutputPage();
         else if (sys) SystemPage();
         else TuningPage();
 
-        if (items.Count == 0) items.Add(new Item("empty", T("US.B.NoResults")));
-        int count = (items.Count + PageSize - 1) / PageSize;
+        flags[Flag.Library] = voices && items.Count > 0;
+        flags[Flag.Records] = !voices;
+        if (!voices && items.Count == 0) items.Add(new Item("empty", T("US.B.NoResults")));
+        int count = Math.Max(1, (items.Count + PageSize - 1) / PageSize);
         Page = Math.Clamp(Page, 0, count - 1);
         flags[Flag.Paged] = count > 1;
         flags[Flag.HasPrevious] = Page > 0;
@@ -131,7 +140,18 @@ internal sealed partial class SettingsModel
     {
         captions[Enum.Parse<Caption>(key.ToString())] = caption;
         actions[key] = clicked;
-        if (key == Click.Fourth) flags[Flag.HasFourth] = true;
+    }
+
+    private void Tabs(int index, string first, Action selectFirst, string second, Action selectSecond,
+        string? third = null, Action? selectThird = null)
+    {
+        flags[Flag.FirstActive] = index == 0;
+        flags[Flag.SecondActive] = index == 1;
+        flags[Flag.ThirdActive] = index == 2;
+        Button(Click.First, first, selectFirst);
+        Button(Click.Second, second, selectSecond);
+        flags[Flag.HasThird] = selectThird != null;
+        if (selectThird != null) Button(Click.Third, third!, selectThird);
     }
 
     private void Heading(string label, Action? back = null, bool search = false)
@@ -143,53 +163,8 @@ internal sealed partial class SettingsModel
         if (!search) return;
         captions[Caption.Search] = T("US.Panel.Search");
         captions[Caption.Query] = Query;
+        flags[Flag.HasQuery] = Query.Length > 0;
         Button(Click.Clear, T("US.UI.Clear"), () => { queryOperation = null; Search(""); });
-    }
-
-    private void Voices()
-    {
-        var f = assignments.Current;
-        void Filter(Assignments.Filter next)
-        {
-            assignments.Change(next);
-            Page = 0;
-        }
-        Button(Click.First, Mark(!f.ByPack, T("US.B.ByObject")), () => Filter(f with { ByPack = false }));
-        Button(Click.Second, Mark(f.ByPack, T("US.B.ByPack")), () => Filter(f with { ByPack = true }));
-        Button(Click.Third, f.Kind is { } kind ? Kind(kind) : T("US.Panel.AllKinds"),
-            () => Filter(f with { Kind = f.Kind switch
-            {
-                null => SettingsKind.Pawn, SettingsKind.Pawn => SettingsKind.Thing,
-                SettingsKind.Thing => SettingsKind.WorldObject, _ => null
-            }}));
-        Button(Click.Fourth, Mark(f.SelectedOnly, T("US.Panel.SelectedOnly")), () => Filter(f with { SelectedOnly = !f.SelectedOnly }));
-        assignments.Update(state.Domains);
-        Heading(T(f.SelectedOnly ? "US.Panel.Retained" : "US.Panel.Assignments"), search: true);
-        foreach (var row in assignments.Rows)
-        {
-            var d = row.Domain;
-            var p = row.Pack;
-            string label = f.ByPack ? p!.Label + "   →   " + d.Label : d.Label + "   →   " + (p?.Label ?? T("US.B.NoPack"));
-            string detail = Kind(d.Target.Kind) + " · " + Id(d.Target) + (p == null ? "" : "   /   " + p.Key);
-            if (p is { Available: false } || !d.Editable) detail = d.Status + "   ·   " + detail;
-            else if (p is { HasBoundSounds: false }) detail = T("US.Panel.NoBoundEntries") + "   ·   " + detail;
-            else if (p?.Author.Length > 0) detail += "   ·   " + p.Author;
-            bool canEdit = p is { Available: true } && state.Readable && d.Editable;
-            if (!canEdit && p != null) label += "   ·   " + On(p.Selected);
-            items.Add(new("pack:" + Address(d.Target) + ":" + p?.Key, label, detail,
-                T(p?.Selected == true ? "US.Panel.Assigned" : "US.Panel.Assign"),
-                canEdit ? () => Send(new SetPack(d.Target, p!.Key, !p.Selected)) : null,
-                T("US.Panel.Actions"), () => SelectTarget(d.Target), p?.Selected == true));
-        }
-        if (state.Domains.Count == 0) items.Add(new("no-packs", T("US.Panel.NoTargets")));
-        else if (items.Count == 0)
-            items.Add(new("no-matches", T(f.SelectedOnly ? "US.Panel.NoAssignments" : "US.Panel.NoMatches"),
-                "", T("US.Panel.ClearFilters"), () =>
-                {
-                    queryOperation = null;
-                    searches.Remove(Screen.Voices);
-                    Filter(new Assignments.Filter(""));
-                }));
     }
 
     private bool Send(SettingsCommand command)

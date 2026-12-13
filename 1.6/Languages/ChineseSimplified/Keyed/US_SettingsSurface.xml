@@ -44,7 +44,7 @@
   <US.Footer.SaveStatus.Dirty>待保存</US.Footer.SaveStatus.Dirty>
   <US.Panel.Actions>动作</US.Panel.Actions>
   <US.Panel.ActivityNote>1 为默认值。数值越高，之后的回应越频繁。</US.Panel.ActivityNote>
-  <US.Panel.AdvancedOutput>活跃度、谈话能力、彩蛋和距离</US.Panel.AdvancedOutput>
+  <US.Panel.AdvancedOutput>谈话能力、彩蛋和距离</US.Panel.AdvancedOutput>
   <US.Panel.AllKinds>所有对象</US.Panel.AllKinds>
   <US.Panel.AllTargets>所有对象与动作</US.Panel.AllTargets>
   <US.Panel.AllTargetsNote>作者来源和最终回退表不会被重置。</US.Panel.AllTargetsNote>
@@ -53,7 +53,7 @@
   <US.Panel.Search>搜索</US.Panel.Search>
   <US.Panel.Assign>分配</US.Panel.Assign>
   <US.Panel.Assigned>已分配</US.Panel.Assigned>
-  <US.Panel.Assignments>可搜索对象、声音包、作者或来源。点「已分配」可取消分配。</US.Panel.Assignments>
+  <US.Panel.Assignments>可搜索对象、声音包、作者或来源。点「取消分配」可移除选择。</US.Panel.Assignments>
   <US.Panel.Retained>取消分配的行会暂时保留，直到你更改搜索或筛选。</US.Panel.Retained>
   <US.Panel.NoAssignments>当前条件下没有已分配的声音包。</US.Panel.NoAssignments>
   <US.Panel.NoMatches>没有匹配的对象或声音包。</US.Panel.NoMatches>
@@ -110,4 +110,13 @@
   <US.Panel.Reason.Busy>该对象在这个游戏刻已经尝试过回应。</US.Panel.Reason.Busy>
   <US.Panel.NoBoundEntries>没有可用声音</US.Panel.NoBoundEntries>
   <US.Panel.UsePacks>使用已分配的包（回退模式）</US.Panel.UsePacks>
+  <US.Ice.AssignTitle>分配声音包</US.Ice.AssignTitle>
+  <US.Ice.Filters>筛选</US.Ice.Filters>
+  <US.Ice.Info>详情</US.Ice.Info>
+  <US.Ice.Author>作者</US.Ice.Author>
+  <US.Ice.Source>来源</US.Ice.Source>
+  <US.Ice.Muted>US 音量为零。点左下角的「+」或输入音量即可解除总静音。</US.Ice.Muted>
+  <US.Ice.Inherited>继承</US.Ice.Inherited>
+  <US.Ice.Override>已覆盖</US.Ice.Override>
+  <US.Ice.ModSettings>模组设置</US.Ice.ModSettings>
 </LanguageData>
