@@ -3,8 +3,10 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US project manager, split candidate only.
-- **Reviewed at:** 2026-12-13T17:48:42+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `6734440` on RW1.7.5028 rev893. Reviewed the [Waylith boundary](docs/development/specification/implementation.md#17-的时钟和发声由谁负责), packaged references, V07 author builds, both local declarations and [native startup through Quick Test dispatch](docs/development/specification/kernel-evolution.md#07-的声音包). Existing adapter checks passed with doubles; SettingsMigration was compiled only. Reviewed the local pack instructions after the run. Audible output and within-window per-Pawn isolation remain open.
+- **Reviewed at:** 2026-12-13T19:07:01+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `6734440` on RW1.7.5028 rev893. Reviewed the [Waylith boundary](docs/development/specification/implementation.md#17-的时钟和发声由谁负责), packaged references, V07 author builds, both local declarations and [native selection through Ratkin cooldown and voice capture](docs/development/specification/kernel-evolution.md#07-的声音包). Existing adapter checks passed with doubles; SettingsMigration was compiled only. The final game mix remains open. Kiiro evidence ends at dispatch.
+
+**A selection click can survive a suppressed response.** Inside A's deadline the native selection sound advanced even though US did not request a voice. Match the Pawn, decision and exact pack clip to the playing instance before attributing audio. Check the deadline against the game-side monotonic clock, not input receipt times. **Seen:** 2026-12-13.
 
 **Separate the game tools from US policy and logging.** Escape cleared the selection but left Spawn Pawn active, so clicking a portrait placed another colonist. Right-click to cancel the tool before interpreting a click. Keep RimWorld Dev mode on for Quick Test and the ordinary US policy for responses. In Release, enable US diagnostic logging separately. The [logging facade](Source/UniversalSqueaker/Logging/SqueakLog.cs) then appends structured fields to startup messages; matching only the final words of the plain message missed a real startup. Reviewing the [same run](docs/development/specification/kernel-evolution.md#07-的声音包) confirmed readiness without another launch. Use selection IDs and new response lines rather than fetching a full frame per click. **Seen:** 2026-12-13.
 
