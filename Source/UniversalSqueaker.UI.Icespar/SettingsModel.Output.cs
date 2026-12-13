@@ -104,51 +104,15 @@ internal sealed partial class SettingsModel
             string label = entry.Label + "  ·  " + entry.Id;
             var preferred = entry.LastEvent ?? entry.Latest;
             bool hasState = entry.LastEvent != null && entry.LastEvent != entry.Latest;
-            items.Add(new("instance:" + entry.Id, label, Id(preferred.Target) + "   ·   " + Summary(preferred),
+            items.Add(new("instance:" + entry.Id, label, Id(preferred.Target) + "   ·   " + DecisionText.Summary(preferred),
                 T(entry.LastEvent != null ? "US.Panel.LastEvent" : "US.Panel.Details"),
-                () => dialog = new(label, DecisionDetail(preferred)),
-                T("US.Panel.LastState"), hasState ? () => dialog = new(label, DecisionDetail(entry.Latest)) : null));
+                () => dialog = new(label, DecisionText.Detail(preferred)),
+                T("US.Panel.LastState"), hasState ? () => dialog = new(label, DecisionText.Detail(entry.Latest)) : null));
         }
         foreach (var d in state.Domains)
             foreach (var p in d.Packs)
                 if (!p.Available && p.Selected && Matches(Name(d), p.Key))
                     items.Add(new("missing:" + Address(d.Target) + "/" + p.Key, d.Label + " · " + T("US.Basic.Missing"), p.Key));
-    }
-
-    private static string Summary(SettingsDecision d)
-    {
-        string result = T("US.Diagnostics.Capture.State." + d.Result);
-        return (d.Action.Length == 0 ? "" : d.Action + "   ·   ") + result;
-    }
-
-    private static string DecisionDetail(SettingsDecision d)
-    {
-        string reason = d.Reason switch
-        {
-            "InteractionDeadline" or "HardDeadline" => T("US.Panel.Reason.Cooldown"),
-            "NoBoundAudio" => T("US.Panel.Reason.NoAudio"),
-            "NoTrueAction" => T("US.Panel.Reason.NoAction"),
-            "Ineligible" => T("US.Panel.Reason.Ineligible"),
-            "ActionOrScopeRejected" => T("US.Panel.Reason.Scope"),
-            "ChanceRejected" => T("US.Panel.Reason.Chance"),
-            _ => ""
-        };
-        var lines = new List<string> { Summary(d), $"{Id(d.Target)}   ·   tick {d.Tick}" };
-        if (reason.Length != 0) lines.Add(reason);
-        string codes = string.Join(" · ", new[] { d.Reason, d.ReceiptReason }.Where(x => x != "").Distinct());
-        if (codes.Length != 0) lines.Add(codes);
-        if (d.Seconds is > 0 || d.Ticks is > 0)
-            lines.Add(T("US.Panel.Remaining") + "   " + (d.Seconds.HasValue ? $"{d.Seconds:0.###} s" : $"{d.Ticks} ticks"));
-        if (d.Sound.Length != 0)
-        {
-            lines.Add("");
-            lines.Add(string.Join("   ·   ", new[] { d.Tier, d.Pack }.Where(x => x.Length != 0)));
-            lines.Add(d.Sound);
-        }
-        if (d.IntervalSource != "" || d.VolumeSource != "") lines.Add("");
-        if (d.IntervalSource != "") lines.Add(T("US.Diagnostics.Gate.ActionCooldown") + "   ·   " + FieldText.Source(d.IntervalSource));
-        if (d.VolumeSource != "") lines.Add(T("US.Tuning.Factor.Volume") + "   ·   " + FieldText.Source(d.VolumeSource));
-        return string.Join("\n", lines);
     }
 
     private void Restore()

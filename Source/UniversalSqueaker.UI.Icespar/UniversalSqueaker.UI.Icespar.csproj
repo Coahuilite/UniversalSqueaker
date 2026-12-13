@@ -11,6 +11,7 @@
   </PropertyGroup>
   <Import Project="../UsNativeReferences.props" />
   <ItemGroup>
+    <Compile Include="../UniversalSqueaker.UI/*.cs" />
     <ProjectReference Include="../UniversalSqueaker.Contracts/UniversalSqueaker.Contracts.csproj" Private="false" />
     <Reference Include="ProjectCalcite.Core" HintPath="$(CalciteSdkRoot)/1.7/Assemblies/ProjectCalcite.Core.dll" Private="false" />
     <Reference Include="ProjectCalcite.RimWorld" HintPath="$(CalciteSdkRoot)/1.7/Assemblies/ProjectCalcite.RimWorld.dll" Private="false" />

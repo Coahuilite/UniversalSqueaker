@@ -2,10 +2,12 @@ using System;
 using System.Globalization;
 using Verse;
 
-namespace UniversalSqueaker.UI.Icespar;
+namespace UniversalSqueaker.UI;
 
 internal static class FieldText
 {
+    internal static string Id(SettingsTarget t) => t.DefName + (t.Child == "" ? "" : " / " + t.Child);
+
     internal static string Source(string value)
     {
         if (value.StartsWith("package:", StringComparison.Ordinal)) return "US.Panel.Source.Default".Translate();

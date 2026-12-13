@@ -19,6 +19,7 @@
     <AssemblyMetadata Include="US.IcesparHostMvid" Value="$(UsIcesparHostMvid)" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../UniversalSqueaker.UI/*.cs" />
     <ProjectReference Include="../UniversalSqueaker.Bootstrap/UniversalSqueaker.Bootstrap.csproj" />
     <ProjectReference Include="../UniversalSqueaker.Contracts/UniversalSqueaker.Contracts.csproj" />
     <Compile Include="../UniversalSqueaker/Patches/Patch_SettingsEntries.cs"/>

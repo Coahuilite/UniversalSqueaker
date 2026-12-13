@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace UniversalSqueaker.UI.Icespar;
+namespace UniversalSqueaker.UI;
 
 // A row's address is always the target plus the pack key. Grouping changes only the order
 // and heading. A filtering operation must never write a selection or choose an editing target.

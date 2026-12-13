@@ -27,7 +27,7 @@ internal sealed partial class SettingsModel
     private static string Mark(bool active, string text) => active ? "•  " + text : text;
     private static string On(bool on) => FieldText.Value(on);
     private static string Kind(SettingsKind kind) => T("US.Panel.Kind." + kind);
-    private static string Id(SettingsTarget t) => t.DefName + (t.Child == "" ? "" : " / " + t.Child);
+    private static string Id(SettingsTarget t) => FieldText.Id(t);
     private static string Address(SettingsTarget t) => t.Kind + ":" + t.DefName + ":" + t.Child;
     private static string Name(SettingsDomain d) => d.Label + "  ·  " + Kind(d.Target.Kind) + "  ·  " + Id(d.Target);
     private SettingsDomain? Domain => state.Domains.FirstOrDefault(d => d.Target == target);
