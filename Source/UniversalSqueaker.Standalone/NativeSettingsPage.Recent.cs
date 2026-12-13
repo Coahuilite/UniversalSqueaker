@@ -25,8 +25,9 @@ internal sealed partial class NativeSettingsPage
             + "  ·  " + T("US.Diagnostics.Capture.State." + last.Result);
         string reason = DecisionText.Reason(last);
         if (reason != "") title += "\n" + reason;
-        return new(last, title, T(instance.LastEvent == null ? "US.Panel.LastState" : "US.Panel.LastEvent")
-            + "  ·  " + instance.Id);
+        string context = T(instance.LastEvent == null ? "US.Panel.LastState" : "US.Panel.LastEvent") + "  ·  " + instance.Id;
+        if (last.Target.Child != "") context += "  ·  " + FieldText.Id(last.Target);
+        return new(last, title, context);
     }
 
     private void Recent(Rect area, SettingsSnapshot state, IUsSettingsQueries queries)
@@ -70,9 +71,10 @@ internal sealed partial class NativeSettingsPage
                 var at = item.Decision.Target;
                 if (at.DefName != "" && Widgets.ButtonText(new Rect(row.xMax - 121f, y, 113f, 32f), T("US.Native.FindPacks")))
                 {
-                    // Search the declared target, never the selected instance or a guessed pack.
+                    // A child-only query would hide the parent race's packs. The root name
+                    // matches both levels; the player still chooses the exact target and pack.
                     Navigate(Page.Packs);
-                    search.filter.Text = at.Child == "" ? at.DefName : at.Child;
+                    search.filter.Text = at.DefName;
                     Filter(new Assignments.Filter(search.filter.Text));
                     return;
                 }
