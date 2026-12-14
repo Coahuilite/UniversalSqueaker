@@ -228,6 +228,8 @@ internal sealed class GameSettingsPersistence
         if (carriedExternalChanges && !basicOnly)
             throw new InvalidDataException("ConfigDocumentChangedSinceLoad");
         bool carry = false;
+#else
+        const bool basicOnly = false;
 #endif
         if (committedDocument != null && !UsConfigFormat.SameDocument(committedDocument, verified))
         {
@@ -241,6 +243,9 @@ internal sealed class GameSettingsPersistence
 #endif
         }
         committedDocument ??= verified;
+        // A narrow merge already retains the original wrapper and untouched subtrees.
+        string? settingsClass = !basicOnly && verified.State == UsConfigFormat.DiskState.Current
+            ? UsConfigFormat.ValidateAndReadSettingsClass(verified) : null;
         UsConfigFormat.Snapshot? candidate = null;
         UsAtomicConfigFile.Write(target, staging =>
         {
@@ -253,7 +258,11 @@ internal sealed class GameSettingsPersistence
                 // settings element. This exact known root must propagate the real failure.
                 if (!Scribe.EnterNode(UsConfigFormat.SettingsKey))
                     throw new IOException("SettingsNodeUnavailable");
-                try { settings.ExposeData(); }
+                try
+                {
+                    if (settingsClass != null) Scribe.saver.WriteAttribute("Class", settingsClass);
+                    settings.ExposeData();
+                }
                 finally { Scribe.ExitNode(); }
             }
             finally
@@ -263,21 +272,19 @@ internal sealed class GameSettingsPersistence
             candidate = UsConfigFormat.ProveForCommit(staging);
             if (candidate.State != UsConfigFormat.DiskState.Current)
                 throw new InvalidDataException("ConfigStagedDocumentInvalid");
+            if (UsConfigFormat.ValidateAndReadSettingsClass(candidate) != settingsClass)
+                throw new InvalidDataException("ConfigStagedSettingsClassMismatch");
 #if US_SPLIT_KERNEL
             SettingsJournal.RequireWrittenBasic(candidate.Bytes!, writtenBasic);
             if (basicOnly
                 && verified.State == UsConfigFormat.DiskState.Current && verified.Bytes != null)
             {
-                // Validate what the serializer generated before carrying unchanged opaque subtrees.
-                UsConfigFormat.RequirePreservableStructure(new UsConfigFormat.Snapshot(UsConfigFormat.DiskState.NewFile, 0, null), candidate);
                 journal.PreserveUnedited(staging, verified.Bytes, writtenGeneration);
                 candidate = UsConfigFormat.ProveForCommit(staging);
                 if (candidate.State != UsConfigFormat.DiskState.Current)
                     throw new InvalidDataException("ConfigMergedDocumentInvalid");
             }
-            else
 #endif
-            UsConfigFormat.RequirePreservableStructure(verified, candidate);
         }, () =>
         {
             var now = UsConfigFormat.ProveForCommit(target);

@@ -42,6 +42,8 @@ internal static class UsConfigFormat
     // wraps the settings object in: the two shapes both of US's writers reproduce.
     internal const string RootKey = "SettingsBlock";
     internal const string SettingsKey = "ModSettings";
+    // Persisted v1 identity, not a type lookup or a dynamically selected serializer.
+    private const string SettingsClass = "UniversalSqueaker.GameSettings";
     /// <summary>
     /// Largest document whose verified bytes are kept for a later byte-for-byte re-proof. Above it the
     /// verdict is returned and honoured as usual, it simply cannot be reused without a fresh pass.
@@ -189,13 +191,9 @@ internal static class UsConfigFormat
         "selectRequireAwake", "hasSelectRequireNotDowned", "selectRequireNotDowned", "responses", "responseParameters",
     };
 
-    internal static void RequirePreservableStructure(Snapshot previous, Snapshot staged)
-    {
-        if (previous.State == DiskState.Current) RequireKnownDocument(previous);
-        RequireKnownDocument(staged);
-    }
-
-    private static void RequireKnownDocument(Snapshot snapshot)
+    // Return the optional type marker so a whole-document write preserves the original
+    // wrapper. Never resolve a type from player-provided text.
+    internal static string? ValidateAndReadSettingsClass(Snapshot snapshot)
     {
         if (snapshot.State != DiskState.Current || snapshot.Bytes == null)
             throw new InvalidDataException("ConfigDocumentNotProven");
@@ -206,6 +204,12 @@ internal static class UsConfigFormat
         var root = document.DocumentElement!;
         RequireAttributes(root);
         var settings = root[SettingsKey]!;
+        // Verse writes through ModSettings, while the split reader already knows the
+        // concrete GameSettings type. Consume only that exact marker on this validation
+        // copy. RequireFields still rejects every other attribute, including siblings.
+        var marker = settings.GetAttributeNode("Class");
+        if (marker != null && marker.Value == SettingsClass)
+            settings.RemoveAttributeNode(marker);
         RequireFields(settings, V1Fields, field =>
         {
             if (field.Name == "audioSelections") RequireList(field, row => RequireFields(row, SelectionFields,
@@ -219,6 +223,7 @@ internal static class UsConfigFormat
                 }));
             else RequireScalar(field);
         });
+        return marker?.Value;
     }
 
     private static void RequireFields(XmlElement node, string[] fields, Action<XmlElement> visit)
