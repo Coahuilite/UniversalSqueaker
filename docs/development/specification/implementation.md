@@ -73,7 +73,9 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 按对象搜索时，名称、定义名、来源名称和包 ID 都能匹配加载的定义，默认先列有包的结果。主动开启“显示无包对象”时，两种界面在分页或滚动前先把无包对象排到前面。也可以只展开一个已有声音包的种族。定义行只读；已有回退表的种族仍按原资格打开动作。保留的选包记录即使缺包也不按无包行隐藏。
 
-[异种分组](../../../Source/UniversalSqueaker.Kernel/VerseDefinitionCollector.Groups.cs)只决定浏览位置。启用 Biotech 时，采集器从补丁生效后的 `PawnKindDef` 和采用派系异种表的基本成员反查正权重条目。原版及官方 DLC 异种归入 Human。模组异种有唯一关联时归入对应类人种族；多族冲突或没有关联时仍可单独检索。不按包名、共同基因或默认剩余概率猜测。已声明的种族与异种配对始终在自己的准确目标下操作，不用分组结果改写。
+[异种分组](../../../Source/UniversalSqueaker.Kernel/VerseDefinitionCollector.Groups.cs)只决定浏览位置。启用 Biotech 时，原版与官方 DLC 异种归入 Human。模组异种先查补丁生效后的角色类型生成表，以及基本成员采用的派系生成表。只看显式正权重；多个种族都声明时保留独立条目，不按包名、共同基因或默认剩余概率猜测。
+
+只有生成表里找不到关联的模组异种才查 HAR。采集器只读已加载种族的公开限制字段：要求 `onlyUseRaceRestrictedXenotypes` 为真，合并 `xenotypeList` 与 `whiteXenotypeList`，排除 `blackXenotypeList`。只归入唯一声明它的种族。没有 HAR、证据不足或声明冲突时仍能独立搜索。结果只随定义快照交给设置目录，不写入声音目录的 HAR 提示表，也不改变任何种族和异种配对的操作资格。
 
 未启用 Biotech 时，原版人类只显示 Human。启用后，`Baseliner` 和 `Human` 共用一个标题，两套名称、定义名和来源都能搜到。如果存在真正的 `Human / Baseliner` 子域，仍给它单独一行，避免把种族通用设置错当成子域设置。按包视图继续平列真实配对。
 

@@ -108,7 +108,7 @@
 
 #### 图标和实际搜索
 
-**发现机制和随包数据。** 六个种族名是本轮核对实载的输入，不是 US 的发现名单。启动时[采集器](../../../Source/UniversalSqueaker/Catalog/VerseDefinitionCollector.cs)遍历加载的定义，要求种族有 `race` 数据、类别为 Pawn、实例类型能赋给 `Verse.Pawn`。HAR 类型只提供分类信息。成品仍带有既有的[鼠族回退表](../../../1.6/Defs/VF1_Ratkin_FallbackProfile.xml)，与其他维护者数据一样经[回退表入口](../../../Source/UniversalSqueaker/Runtime/SqueakKernelAdapter.cs)参与声音供给和可编辑域。判断发现是否独立，应同时看没有声音包和回退表的种族。
+**发现机制和随包数据。** 六个种族名是本轮核对实载的输入，不是 US 的发现名单。启动时[采集器](../../../Source/UniversalSqueaker/Catalog/VerseDefinitionCollector.cs)遍历加载的定义，要求种族有 `race` 数据、类别为 Pawn、实例类型能赋给 `Verse.Pawn`。在这一轮，HAR 类型只提供分类信息。成品仍带有既有的[鼠族回退表](../../../1.6/Defs/VF1_Ratkin_FallbackProfile.xml)，与其他维护者数据一样经[回退表入口](../../../Source/UniversalSqueaker/Runtime/SqueakKernelAdapter.cs)参与声音供给和可编辑域。判断发现是否独立，应同时看没有声音包和回退表的种族。
 
 **无包首屏和图标。** `4bc9977` 用同一组 23 项、同一 SDK 在英文主菜单复查。1280 × 800 下，两种界面开启“显示无包对象”后都直接列出 Core 的 Human、Miho、Anomaly 的 Human（`CreepJoiner`）和 Nivarian。六族都有各自的图像：Kiiro 和 Ratkin 的配对行、Miho 和 Nivarian 的目录行，以及检索到的 Wolfein 和 Raven。人类用通用角色图，Biotech 的 `Baseliner` 是白色圆脸，Odyssey 的 `Starjack` 是尖耳面具。
 
@@ -132,9 +132,11 @@
 | --- | --- |
 | 涅瓦莲 | 角色类型和玩家派系都列出 `AegisNivarian`、`LuminNivarian`、`PulsarNivarian`。同包的假人和机体不能仅因同源就成为子项。 |
 | 绮罗 | Kiiro Race Gene Patch 和绮罗暹罗扩展分别向绮罗的生成表写入 `KiiroXenotype`、`KiiroXenotype_Siamese`。前者未声明支持 1.7，需看实际加载的目录和补丁。 |
-| OA 鼠族基因扩展 | 11 个异种中，9 个有正生成权重。`OAGene_RatkinBase` 和 `OAGene_PrimordialRatkin` 在鼠族的 HAR 允许名单中，但没有相应的正常生成权重。仅凭这份生成表不能给这两项归族。 |
+| OA 鼠族基因扩展 | 11 个异种中，9 个有正生成权重。`OAGene_RatkinBase` 和 `OAGene_PrimordialRatkin` 由补丁加入鼠族的 HAR 允许名单，预期靠目录补缺归入鼠族。另有 `OAGene_BatRatkin` 图标，但对应异种定义已注释，不计入 11 项。 |
 
-**离线检查。** RW1.7.5028 rev893、net10.0，US 同包成品配 Icespar UI `0.2.0+2a121e42`。SDK 校验 `effective / Valid`，无诊断项。两份作者示例针对成品 V07 编译通过。现有准确域检查通过 9 项，使用调用方提供的身份快照，不验证目录采集。RwHarness 审阅了 26 项：在前一轮全 DLC 选单中暂去 Miho，加入 OA 框架、OA 鼠族基因扩展、绮罗基因补丁和暹罗扩展。改动前后选单顺序相同，仅替换 US。
+**补缺范围。** `a50f77f` 只在[定义采集器](../../../Source/UniversalSqueaker.Kernel/VerseDefinitionCollector.Groups.cs)补充缺失的关联。核对了配对 HAR 1.7 程序集的公开字段类型、鼠族的限制开关和 OA 对允许及排除名单的改动。鼠族原本允许的吸血鬼仍归 Human。US 成品不引用或捆绑 HAR 程序集。
+
+**离线检查。** RW1.7.5028 rev893、net10.0，`16edac5` 和 `a50f77f` 同包成品均配 Icespar UI `0.2.0+2a121e42`。SDK 校验 `effective / Valid`，无诊断项。两份作者示例针对各自成品 V07 编译通过。`16edac5` 的准确域检查通过 9 项，使用调用方提供的身份快照，不验证目录采集。RwHarness 审阅了 26 项：在前一轮全 DLC 选单中暂去 Miho，加入 OA 框架、OA 鼠族基因扩展、绮罗基因补丁和暹罗扩展。改动前后选单顺序相同，仅替换 US。
 
 **启动阻塞。** 改动前的 `a19dff5` 在游戏枚举 Steam 订阅时遇到设备不可用，未到 US 加载，测试进程已回收。只核对选单中的文件齐全，不能排除游戏启动时另读未启用的订阅。上节的 23 项实机证据不能替代本轮[展开和搜索检查](../../../TODO.md#now-native-objects-and-pack-assignment)。
 
