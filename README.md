@@ -27,7 +27,7 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 
 ### Fine-tune a response
 
-One US package includes the native window and an optional adapter. For the advanced tools below, load a matching **Icespar UI** (`projectcalcite.core`) separately, before US. Both windows use the same settings.
+One US package includes the native window and an optional adapter. For the advanced tools below, load the matching **Icespar UI 0.2.0** build (`projectcalcite.core`) separately, before US. Both windows use the same settings.
 
 - Open **Info** for the source and author. Use **Show IDs** to check the exact target and pack, or **Filters** to narrow the list by type or assignment.
 - **Tuning** on a pack row opens that target's actions. Choose **Edit** to change a field. Inheriting again removes only that override. Pawn conditions such as drafting and eating don't apply to items.
@@ -35,7 +35,7 @@ One US package includes the native window and an optional adapter. For the advan
 - **Tuning → Fallback or Presets** lets you set a race's fallback sounds or import action parameters. Fallback tables save separately.
 - **System → Diagnostics** shows the last event for a name or instance ID, separately from any later state check. A selection click is distinct from a US voice dispatch.
 
-If Icespar is missing, mismatched or fails to open, US uses the native window. If the window opens without showing content, close it and **hold Shift while opening US** to use the native page for this visit.
+US uses the native window if Icespar is missing, mismatched or reports a failure opening or drawing the page. If a blank window stays open, close it and **hold Shift while opening US** to use the native page for this visit.
 
 After a save failure, retry or discard this window's unsaved changes. Discard never undoes a completed write.
 

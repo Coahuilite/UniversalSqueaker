@@ -41,8 +41,12 @@ dotnet build Source/UniversalSqueaker.Kernel -c Release -p:UsRimWorldTarget=RimW
 ```
 
 For a loadable candidate, choose a fresh directory under `dist`. Set `$icespar` to the matching
-**ProjectCalcite Mod root**, the directory with `About/` and `1.7/Assemblies/`. The player package
-includes both the native window and the optional adapter. Test it without Icespar by leaving the
+**ProjectCalcite Mod root** from Icespar UI 0.2.0, the directory with `About/` and `1.7/Assemblies/`.
+Check the DLL product version: the preview still uses assembly version `0.1.0.0`. Compile, validate
+and load with the same SDK build. To roll back, restore the previous US package (including its
+layout) and its matching provider together, then restart the game.
+
+The player package includes both the native window and the optional adapter. Test it without Icespar by leaving the
 provider out of the load order, not by rebuilding US. Omitting the last argument pair produces a
 native-only engineering build. Use either entry point, not both for the same directory.
 

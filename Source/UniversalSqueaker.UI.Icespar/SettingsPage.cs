@@ -21,6 +21,7 @@ internal sealed class SettingsPage : IUsSettingsPage
     private SettingsModel model = null!;
     private string layout = "";
     private bool focusRequested, closeRequested, closing;
+    private WindowContentFailure contentFailure;
     private string? failure;
 
     public void Open(string root, IUsSettingsQueries queries, Func<SettingsCommand, SettingsResult> submit,
@@ -59,6 +60,15 @@ internal sealed class SettingsPage : IUsSettingsPage
         }
         try
         {
+            // Queued, folded or waiting for a shader is not a broken page. A reported
+            // failure can clear on the next successful draw; keep it until this handle closes.
+            var reported = window.ContentFailure;
+            if (reported is WindowContentFailure.Update or WindowContentFailure.Draw)
+            {
+                contentFailure = reported;
+                CloseAtHostFrame();
+                return;
+            }
             if (focusRequested)
             {
                 focusRequested = false;
@@ -147,9 +157,15 @@ internal sealed class SettingsPage : IUsSettingsPage
             closing = true;
             model.Stop();
         }
-        if (change.Kind == WindowChangeKind.Closed)
-            Finish(change.CloseReason is WindowCloseReason.AttachFailed or WindowCloseReason.Invalid
-                ? change.CloseReason.ToString() : null);
+        if (change.Kind != WindowChangeKind.Closed) return;
+        // Do not reopen a failed view in a different scene or on a replacement owner.
+        Finish(change.CloseReason switch
+        {
+            WindowCloseReason.AttachFailed or WindowCloseReason.Invalid => change.CloseReason.ToString(),
+            WindowCloseReason.Closed or WindowCloseReason.NativeClose or null
+                when contentFailure != WindowContentFailure.None => "Content:" + contentFailure,
+            _ => null
+        });
     }
 
     private void Invalidated(OwnerInvalidation reason) => Finish(null);
