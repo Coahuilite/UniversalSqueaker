@@ -16,16 +16,16 @@
         <density>regular</density>
         <colors>
           <li><name>@color.text</name><value>#F0F5FF</value></li>
-          <li><name>@color.muted</name><value>#ADC1D9</value></li>
-          <li><name>@color.sun</name><value>#FFD28C</value></li>
-          <li><name>@color.mint</name><value>#8EEAD0</value></li>
-          <li><name>@color.ink</name><value>#111E2F</value></li>
-          <li><name>@color.surface</name><value>#15263B</value></li>
-          <li><name>@color.line</name><value>#435B76</value></li>
-          <li><name>@color.hover</name><value>#354B65</value></li>
+          <li><name>@color.muted</name><value>#ADC3DA</value></li>
+          <li><name>@color.sun</name><value>#FFD186</value></li>
+          <li><name>@color.mint</name><value>#82EFD4</value></li>
+          <li><name>@color.ink</name><value>#142137</value></li>
+          <li><name>@color.surface</name><value>#101F35</value></li>
+          <li><name>@color.line</name><value>#435E80</value></li>
+          <li><name>@color.hover</name><value>#365574</value></li>
           <li><name>@color.press</name><value>#182C44</value></li>
-          <li><name>@color.chromeBorder</name><value>#516B86</value></li>
-          <li><name>@color.chromeTitle</name><value>#15263BF0</value></li>
+          <li><name>@color.chromeBorder</name><value>#415B79</value></li>
+          <li><name>@color.chromeTitle</name><value>#0B182DF5</value></li>
           <li><name>@color.chromeTitleHover</name><value>#213654</value></li>
           <li><name>@color.chromeTitleActive</name><value>#294064</value></li>
           <li><name>@color.chromeClose</name><value>#273B53</value></li>
@@ -34,8 +34,9 @@
         </colors>
         <fonts>
           <li><name>@font.body</name><value><fontIndex>1</fontIndex><fontSize>15</fontSize><fontStyle>Normal</fontStyle></value></li>
+          <li><name>@font.action</name><value><fontIndex>1</fontIndex><fontSize>16</fontSize><fontStyle>Bold</fontStyle></value></li>
           <li><name>@font.label</name><value><fontIndex>1</fontIndex><fontSize>18</fontSize><fontStyle>Bold</fontStyle></value></li>
-          <li><name>@font.title</name><value><fontIndex>1</fontIndex><fontSize>24</fontSize><fontStyle>Bold</fontStyle></value></li>
+          <li><name>@font.title</name><value><fontIndex>1</fontIndex><fontSize>26</fontSize><fontStyle>Bold</fontStyle></value></li>
         </fonts>
       </li>
     </environments>
@@ -43,15 +44,23 @@
 
   <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
     <defName>US_Cabin</defName>
-    <values><fill>#0E1C308C</fill></values>
+    <values><fill>#08132984</fill></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
     <defName>US_Rail</defName>
-    <values><fill>#0B192CE8</fill><radius>12</radius></values>
+    <values><fill>#09162AF2</fill><radius>12</radius><border>#355574BD</border><borderWidth>1</borderWidth></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
     <defName>US_Channel</defName>
-    <values><fill>#1C2F47EB</fill><radius>10</radius></values>
+    <values><fill>#1B304CDD</fill><radius>11</radius><border>#49729878</border><borderWidth>1</borderWidth></values>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
+    <defName>US_Tabs</defName>
+    <values><fill>#0A162ACC</fill><radius>8</radius><border>#314D6B</border><borderWidth>1</borderWidth></values>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
+    <defName>US_Count</defName>
+    <values><textColor>@color.mint</textColor></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
     <defName>US_Signal</defName>
@@ -59,7 +68,7 @@
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
     <defName>US_Track</defName>
-    <values><fill>#31455E</fill><radius>3</radius></values>
+    <values><fill>#243C58</fill><radius>3</radius></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
     <defName>US_Title</defName>
@@ -83,7 +92,7 @@
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
     <defName>US_Field</defName>
-    <values><fill>#0A1627D9</fill><border>@color.line</border><borderWidth>1</borderWidth><radius>7</radius></values>
+    <values><fill>#071427C9</fill><border>@color.line</border><borderWidth>1</borderWidth><radius>7</radius></values>
     <states>
       <li><state>Hovered</state><values><border>@color.sun</border></values></li>
     </states>
@@ -97,19 +106,27 @@
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="projectcalcite.core">
     <defName>US_Link</defName>
-    <values><textColor>#C1D6F0</textColor></values>
+    <values><textColor>#C5DBED</textColor></values>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="projectcalcite.core">
+    <defName>US_Menu</defName>
+    <values><font><token>@font.action</token></font><textColor>#E4F0FF</textColor></values>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="projectcalcite.core">
+    <defName>US_Level</defName>
+    <values><font><token>@font.label</token></font><textColor>@color.sun</textColor></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="projectcalcite.core">
     <defName>US_Control</defName>
-    <values><fill>#293F59</fill><border>@color.line</border><borderWidth>1</borderWidth></values>
+    <values><fill>#233C59</fill><border>@color.line</border><borderWidth>1</borderWidth></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="projectcalcite.core">
     <defName>US_Selected</defName>
-    <values><fill>#173E44</fill><textColor>@color.mint</textColor><border>#3E897F</border><borderWidth>1</borderWidth></values>
+    <values><fill>#113942</fill><textColor>@color.mint</textColor><border>#40958D</border><borderWidth>1</borderWidth></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
     <defName>US_Assign</defName>
-    <values><fill>@color.sun</fill><textColor>@color.ink</textColor><radius>7</radius><padding>8</padding></values>
+    <values><font><token>@font.action</token></font><fill>@color.sun</fill><textColor>@color.ink</textColor><radius>7</radius><padding>6</padding></values>
     <states>
       <li><state>Hovered</state><values><fill>#FFE3AD</fill></values></li>
       <li><state>Pressed</state><values><fill>#EFB46E</fill></values></li>

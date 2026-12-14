@@ -40,14 +40,18 @@ internal sealed partial class SettingsModel
                 s => Number(s, out double n) && n > 0 ? new SetActivity(n) : null, "US.Activity.Invalid"))));
         foreach (var mode in new[] { SettingsMode.Fallback, SettingsMode.Remix, SettingsMode.Vanilla, SettingsMode.Disabled })
         {
-            bool active = o.Mode == mode;
-            items.Add(new("mode:" + mode, Mark(active && !state.Readable, FieldText.Value(mode)), T("US.Panel.Route." + mode),
-                T(active ? "US.B.Selected" : "US.Panel.Choose"), Writable(() =>
+            if (o.Mode == mode)
+            {
+                items.Add(new("mode:" + mode, FieldText.Value(mode), T("US.Panel.Route." + mode),
+                    T("US.B.Selected"), Indicator: true));
+                continue;
+            }
+            items.Add(new("mode:" + mode, FieldText.Value(mode), T("US.Panel.Route." + mode),
+                T("US.Panel.Choose"), Writable(() =>
                 {
-                    if (active) return;
                     if (mode == SettingsMode.Remix) ReviewRemix();
                     else Send(new SetMode(mode));
-                }), Selected: active));
+                })));
         }
 
         items.Add(new("output-more", T("US.Nav.Advanced.Label"), T("US.Panel.AdvancedOutput"),

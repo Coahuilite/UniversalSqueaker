@@ -81,8 +81,8 @@ internal sealed partial class SettingsModel
             ChannelRow(domain, pack, f.ByPack, duplicates.Contains((domain.Label, pack?.Label)));
         }
 
-        var count = "US.Native.AssignedCount".Translate(assigned, pairs).ToString();
-        captions[Caption.Count] = count + "    ·    " + T(f.SelectedOnly ? "US.Panel.Retained" : "US.Native.SearchHint");
+        captions[Caption.Count] = "US.Native.AssignedCount".Translate(assigned, pairs);
+        captions[Caption.SearchNote] = T(f.SelectedOnly ? "US.Panel.Retained" : "US.Native.SearchHint");
         var output = state.Output;
         if (output.Mode is SettingsMode.Disabled or SettingsMode.Vanilla || output.Volume == 0f)
         {
@@ -130,7 +130,7 @@ internal sealed partial class SettingsModel
             SettingsKind.WorldObject => RadioArt.Icon.World,
             _ => RadioArt.Icon.Thing
         };
-        var channel = new Channel(byPack ? RadioArt.Icon.Packs : glyph, byPack ? name : pack,
+        var channel = new Channel(byPack ? RadioArt.Icon.Tape : glyph, byPack ? name : pack,
             byPack ? kind : status, d, p, expanded == key);
         items.Add(new(key, byPack ? pack : name, byPack ? status : kind,
             T(assigned ? "US.Native.Unassign" : "US.Panel.Assign"),

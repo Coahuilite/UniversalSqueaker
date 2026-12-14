@@ -78,6 +78,7 @@ internal sealed class SettingsPage : IUsSettingsPage
                 if (result.Status is not (WindowResultStatus.Applied or WindowResultStatus.Queued))
                     model.HostFailure(result.Status.ToString());
             }
+            if (window.TryGetContentRect(out var rect)) model.Fit(rect.Width, rect.Height);
             model.Refresh();
         }
         catch (Exception error) when (finished != null)
@@ -132,6 +133,7 @@ internal sealed class SettingsPage : IUsSettingsPage
             Finish("InvalidSettingsStyle");
             return;
         }
+        model.Fit(content.Width, content.Height);
         art.Register(client!);
         var result = client!.Windows.Open(blueprint, model, styles, options, out var handle);
         if (handle == null || result.Status is not (WindowResultStatus.Applied or WindowResultStatus.Queued))

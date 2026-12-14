@@ -11,20 +11,20 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
     {
         Voices, Tuning, Mode, System, Volume, Level, First, Second, Third, Filters, Kind, Only,
         Back, Heading, Count, Notice, Previous, Position, Next, Search, Query, Clear, EmptyTitle, Hint, Reset,
-        Prompt, Description, Value, Cancel, Accept, Status, Retry, Why, Close
+        Prompt, Description, Value, Cancel, Accept, Status, Retry, Why, Close, SearchNote
     }
     private enum Flag
     {
         Browsing, OnVoices, OnTuning, OnMode, OnSystem, CanAdjust, FirstActive, SecondActive, ThirdActive,
         HasThird, FiltersOpen, HasNotice, HasBack, HasPrevious, Paged, HasNext, Searchable, HasQuery, Library, Records,
-        Empty, CanReset, Message, HasInput, CanAccept, CanRetry
+        Empty, CanReset, Message, HasInput, CanAccept, CanRetry, ShowStation, Horizon
     }
     private enum Click
     {
         Voices, Tuning, Mode, System, Level, Lower, Raise, First, Second, Third, Filters, Kind, Only,
         Back, Previous, Next, Clear, Reset, Cancel, Accept, Retry, Why, Close
     }
-    private enum Picture { Station, Packs, Faders, Speaker, Settings, Search }
+    private enum Picture { Station, Packs, Faders, Speaker, Settings, Search, Ruler, West, East }
     private enum Write { SetQuery, SetValue }
     private static readonly BindingSourceId RootId = new("coahuilite.universalsqueaker:settings");
 
@@ -48,7 +48,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 new("HasSecondary", BindingValueType.Boolean), new("Selected", BindingValueType.Boolean),
                 new("Pair", BindingValueType.Boolean), new("Provenance", BindingValueType.Boolean),
                 new("Parameter", BindingValueType.Boolean), new("CanInherit", BindingValueType.Boolean),
-                new("Effective", BindingValueType.Boolean),
+                new("Effective", BindingValueType.Boolean), new("Indicator", BindingValueType.Boolean),
                 new("Glyph", BindingValueType.Image), new("Connection", BindingValueType.Image)],
                 [new("Choose", []), new("Other", []), new("Inspect", [])])
         };
@@ -76,6 +76,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
             Picture.Station => RadioArt.Icon.Station, Picture.Packs => RadioArt.Icon.Packs,
             Picture.Faders => RadioArt.Icon.Faders, Picture.Speaker => RadioArt.Icon.Speaker,
             Picture.Settings => RadioArt.Icon.Settings, Picture.Search => RadioArt.Icon.Search,
+            Picture.Ruler => RadioArt.Icon.Ruler, Picture.West => RadioArt.Icon.West, Picture.East => RadioArt.Icon.East,
             _ => throw new ArgumentOutOfRangeException(nameof(slot))
         }]);
     public BindingReadResult<float> Read(BindingSlot<float> slot) =>
@@ -156,7 +157,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
 
     private sealed record Item(string Key, string Label, string Detail = "", string Primary = "",
         Action? Choose = null, string Secondary = "", Action? Other = null, bool Selected = false,
-        Channel? Patch = null, Parameter? Dial = null);
+        Channel? Patch = null, Parameter? Dial = null, bool Indicator = false);
 
     private sealed class Row(SettingsModel model, Item item) : IBindingSource, IValueReader<UiImageSource>
     {
@@ -168,7 +169,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         {
             if (value.Label != next.Label || value.Detail != next.Detail || value.Primary != next.Primary ||
                 value.Secondary != next.Secondary || value.Selected != next.Selected ||
-                value.Patch != next.Patch || value.Dial != next.Dial ||
+                value.Patch != next.Patch || value.Dial != next.Dial || value.Indicator != next.Indicator ||
                 (value.Choose == null) != (next.Choose == null) || (value.Other == null) != (next.Other == null))
                 stamp++;
             value = next;
@@ -190,6 +191,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 2 => value.Choose != null && value.Selected, 3 => value.Patch != null,
                 4 => value.Patch == null, 5 => value.Dial != null,
                 6 => value.Dial != null && value.Other != null, 7 => value.Dial != null && value.Other == null,
+                8 => value.Indicator,
                 _ => false
             });
 

@@ -21,6 +21,7 @@ internal sealed partial class SettingsModel
     private Screen screen, tuning = Screen.Targets, system = Screen.Entries;
     private SettingsTarget? target;
     private string receipt = "";
+    private bool showBadge, wide;
     private string Query => searches.GetValueOrDefault(screen, "");
     private int Page { get => pages.GetValueOrDefault(screen); set => pages[screen] = value; }
     private const int PageSize = 10;
@@ -48,6 +49,27 @@ internal sealed partial class SettingsModel
         this.close = close;
         state = queries.Read();
         Rebuild();
+    }
+
+    internal void Fit(float width, float height)
+    {
+        // Host dimensions are logical content units, not desktop pixels. A resize
+        // changes only presentation: don't replace the input draft or list snapshot.
+        bool badge = height >= 540;
+        bool panorama = width >= 948 && height >= 640;
+        if (badge == showBadge && panorama == wide) return;
+        showBadge = badge;
+        wide = panorama;
+        UpdateArt();
+        revision++;
+    }
+
+    private void UpdateArt()
+    {
+        flags[Flag.ShowStation] = showBadge;
+        // Leave all the scroll space to the player as soon as it is needed for controls.
+        flags[Flag.Horizon] = wide && screen == Screen.Voices && dialog == null &&
+            rows.Count <= 2 && !filtersOpen && !flags.GetValueOrDefault(Flag.HasNotice);
     }
 
     internal void Refresh()
@@ -143,6 +165,7 @@ internal sealed partial class SettingsModel
         captions[Caption.Position] = $"{Page + 1}/{count}";
         var visible = items.Skip(Page * PageSize).Take(PageSize);
         PublishRows(voices && expanded != null ? WithInfo(visible) : visible);
+        UpdateArt();
     }
 
     private void Button(Click key, string caption, Action clicked)
