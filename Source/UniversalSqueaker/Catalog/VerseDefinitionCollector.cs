@@ -31,9 +31,8 @@ namespace UniversalSqueaker;
 /// </summary>
 public static partial class VerseDefinitionCollector
 {
-    /// <summary>The real AlienRace base type's full name - the ONE string this class knows about
-    /// HAR, used only to recognise a loaded def's own inheritance chain (never a defName/label
-    /// heuristic, never a package-id proxy).</summary>
+    /// <summary>The only HAR type name used to recognise a loaded definition's inheritance
+    /// chain. Optional directory grouping reads restrictions only after this check.</summary>
     private const string HarBaseTypeName = "AlienRace.ThingDef_AlienRace";
 
     private static readonly Dictionary<Type, bool> HarTypeCache = new Dictionary<Type, bool>();

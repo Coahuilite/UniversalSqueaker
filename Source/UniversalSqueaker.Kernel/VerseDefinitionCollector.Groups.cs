@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using RimWorld;
 using Verse;
 
@@ -36,16 +37,52 @@ public static partial class VerseDefinitionCollector
             if (faction.basicMemberKind is { useFactionXenotypes: true } member)
                 CollectSet(member.race, faction.xenotypeSet);
 
+        Dictionary<XenotypeDef, ThingDef?>? restricted = null;
         foreach (var entry in xenotypes)
         {
             var child = DefDatabase<XenotypeDef>.GetNamedSilentFail(entry.DefName);
             if (child == null) continue;
             // Vanilla variants stay with Human even when a mod also generates them.
-            var parent = entry.Source is UsRaceSourceKind.Core or UsRaceSourceKind.OfficialDlc
-                ? ThingDefOf.Human : generated.GetValueOrDefault(child);
+            ThingDef? parent;
+            if (entry.Source is UsRaceSourceKind.Core or UsRaceSourceKind.OfficialDlc)
+                parent = ThingDefOf.Human;
+            else if (!generated.TryGetValue(child, out parent) && entry.Source == UsRaceSourceKind.ThirdParty)
+            {
+                // A conflict is a present key with a null value, not a missing link.
+                restricted ??= RestrictedGroups(roots);
+                restricted.TryGetValue(child, out parent);
+            }
             if (parent != null && roots.Contains(parent)) groups[entry.DefName] = parent.defName;
         }
         return groups;
+    }
+
+    // HAR is optional. Read public data on already loaded races, never invoke
+    // generation or ask which races could use every xenotype in the game.
+    private static Dictionary<XenotypeDef, ThingDef?> RestrictedGroups(HashSet<ThingDef> roots)
+    {
+        static object? Read(object? owner, string field) => owner?.GetType()
+            .GetField(field, BindingFlags.Public | BindingFlags.Instance)?.GetValue(owner);
+
+        var result = new Dictionary<XenotypeDef, ThingDef?>();
+        foreach (var race in roots)
+        {
+            if (!IsHarType(race.GetType())) continue;
+            var rules = Read(Read(race, "alienRace"), "raceRestriction");
+            if (Read(rules, "onlyUseRaceRestrictedXenotypes") is not true ||
+                Read(rules, "blackXenotypeList") is not List<XenotypeDef> excluded) continue;
+
+            void Add(string field)
+            {
+                if (Read(rules, field) is not List<XenotypeDef> entries) return;
+                foreach (var child in entries)
+                    if (child != null && !excluded.Contains(child)) Associate(result, child, race);
+            }
+
+            Add("xenotypeList");
+            Add("whiteXenotypeList");
+        }
+        return result;
     }
 
     // Null marks conflicting declarations; the next occurrence cannot break a tie.
