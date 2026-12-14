@@ -73,6 +73,8 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 按对象搜索时，名称、定义名、来源名称和包 ID 都能匹配加载的定义，默认先列有包的结果。主动开启“显示无包对象”时，两种界面在分页或滚动前先把无包对象排到前面。也可以只展开一个已有声音包的种族。定义行只读；已有回退表的种族仍按原资格打开动作。保留的选包记录即使缺包也不按无包行隐藏。
 
+**为什么旧分配看得见却不能移除？** 在 `a3cbad6`，[设置会话](../../../Source/UniversalSqueaker.Kernel/SettingsSession.cs)的 `Project` 把目录里找不到的已选键补成不可用行，而 `Assign` 连取消分配也要求当前包可用。仅凭不可用标记不能认定缺包：对象未加载、异种休眠也可能导致不可用。[旧版的清理命令](../../../Source/UniversalSqueaker/UI/Model/VoicePacksPageModel.cs)按整个目标保留仍在目录里的键，不能直接复用为逐条移除。
+
 [异种分组](../../../Source/UniversalSqueaker.Kernel/VerseDefinitionCollector.Groups.cs)只决定浏览位置。启用 Biotech 时，原版与官方 DLC 异种归入 Human。模组异种先查补丁生效后的角色类型生成表，以及基本成员采用的派系生成表。只看显式正权重；多个种族都声明时保留独立条目，不按包名、共同基因或默认剩余概率猜测。
 
 只有生成表里找不到关联的模组异种才查 HAR。采集器只读已加载种族的公开限制字段：要求 `onlyUseRaceRestrictedXenotypes` 为真，合并 `xenotypeList` 与 `whiteXenotypeList`，排除 `blackXenotypeList`。只归入唯一声明它的种族。没有 HAR、证据不足或声明冲突时仍能独立搜索。结果只随定义快照交给设置目录，不写入声音目录的 HAR 提示表，也不改变任何种族和异种配对的操作资格。
@@ -91,13 +93,19 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 [可选适配器](../../../Source/UniversalSqueaker.Standalone/OptionalSettingsPage.cs)只在开窗时核对活动的 `projectcalcite.core` 和打包时的模块标识，验证后加载 `UsUI` 下的界面。缺失、版本不符、挂载失败或 US 捕获页面故障时，原版页接续同一会话，不重放命令。
 
-Icespar UI 0.2.0 的[窗口回调](../../../Source/UniversalSqueaker.UI.Icespar/SettingsPage.cs)读取当前句柄的 `ContentFailure`。收到 `Update` 或 `Draw` 就停止接受操作，请求关闭一次，等该窗口的 `Closed` 才交回原版页。排队不是退出，缺少呈现回执也不是故障。转场或失主时不靠旧故障打开新窗口。
-
-按住 Shift 打开时跳过可选适配器。若已有托管窗，同一入口要求它先退出，在原窗口栈上把会话交给原版页。用标题栏关窗后若提交失败，回原版页处理重试或放弃。后台重试一旦写完本窗口的修改，不再显示过期的放弃按钮。
-
-[界面契约](../../../Source/UniversalSqueaker.Contracts/SettingsSurface.cs)是内部接口。两套界面向 [SettingsSession](../../../Source/UniversalSqueaker.Kernel/SettingsSession.cs)发命令、读不可变投影。设置代次决定勾选状态。已准入的条目可以没有声音；两页都根据实际绑定的声音列表标注空包，启动时不提示玩家去分配只有空包的对象。实际响应使用已发布的配置。两者不一致时标明等待应用。[SettingsJournal](../../../Source/UniversalSqueaker.Kernel/SettingsJournal.cs)保留窗口与外部命令各自的未提交修改。普通音量和选包可窄写；带过外部修改的文件不能再用旧内存整份覆盖。行为来源先提交后采用；VF1 是独立事务。
+[开窗参数](../../../Source/UniversalSqueaker.UI.Icespar/SettingsPage.cs)已给出稳定的窗口键，但 `a3cbad6` 传入的默认策略在 Icespar UI 0.2.0 下没有启用 `Persist`。模态窗口本身不禁止恢复。右上角关闭按钮、拖动与缩放由库绘制和处理，不在 US 的页面布局里。
 
 [响应诊断](../../../Source/UniversalSqueaker.Kernel/NativeDiagnostics.cs)保留每个在场会话最近的决定和事件，按最近评估排序，最多返回 100 个匹配实例。剩余冷却是该次判定后的值，声音字段是当次请求，不是混音结果。原版页优先显示最近事件，可展开详情或按记录中的定义名搜索包。异种记录保留种族和异种标识，搜索用种族定义名，以便同时找到种族包和异种包；这仍是文本搜索，不替玩家选择。只读浏览不会选中对象、创建会话、抽音或占用机会。
+
+### 关窗前还有哪些修改
+
+**输入框和保存队列要分开看。** 在 `a3cbad6`，修改音量时，[文本绑定](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Bindings.cs)先更新 `draft`。玩家点“应用”后，[输入页](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Editor.cs)才解析并发送命令。如果玩家直接点标题栏关闭，[会话](../../../Source/UniversalSqueaker.Kernel/SettingsSession.cs)的 `HasPendingEdits` 即使为假也不能证明输入框没改过。搜索词只影响浏览，不属于待保存设置。
+
+Icespar UI 0.2.0 的[窗口回调](../../../Source/UniversalSqueaker.UI.Icespar/SettingsPage.cs)读取当前句柄的 `ContentFailure`。收到 `Update` 或 `Draw` 就停止接受操作，请求关闭一次，等该窗口的 `Closed` 才交回原版页。排队不是退出，缺少呈现回执也不是故障。转场或失主时不靠旧故障打开新窗口。
+
+按住 Shift 打开时跳过可选适配器。若已有托管窗，同一入口要求它先退出，在原窗口栈上把会话交给原版页。0.2.0 的 `Closing` 只是通知，不能否决关闭。[窗口所有者](../../../Source/UniversalSqueaker.Standalone/SettingsWindowOwner.cs)收到退出回调才尝试提交，失败时在原版页提供重试或放弃。后台重试一旦写完本窗口的修改，不再显示过期的放弃按钮。
+
+[界面契约](../../../Source/UniversalSqueaker.Contracts/SettingsSurface.cs)是内部接口。两套界面向 [SettingsSession](../../../Source/UniversalSqueaker.Kernel/SettingsSession.cs)发命令、读不可变投影。设置代次决定勾选状态。已准入的条目可以没有声音；两页都根据实际绑定的声音列表标注空包，启动时不提示玩家去分配只有空包的对象。实际响应使用已发布的配置。两者不一致时标明等待应用。[SettingsJournal](../../../Source/UniversalSqueaker.Kernel/SettingsJournal.cs)保留窗口与外部命令各自的未提交修改。普通音量和选包可窄写；带过外部修改的文件不能再用旧内存整份覆盖。行为来源先提交后采用；VF1 是独立事务。
 
 ### 改了设置，下一次读什么
 

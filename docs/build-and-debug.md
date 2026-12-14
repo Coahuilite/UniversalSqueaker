@@ -75,9 +75,20 @@ Harmony compiler reference. Keep the whole `$out/UniversalSqueaker` directory to
 For a UI change, use the provider's `Validate-Mod.ps1` from a writable copy of the SDK tools.
 The script copies game references into its own worker directory. Pass the staged Mod root and
 an ordered manifest of Harmony, the game's `Data/Core`, the paired ProjectCalcite Mod and US.
-Check for `effective / Valid` rather than a raw XML result. Open the settings via a game entry. Assign and unassign a pack on the first page, reopen and
-verify the same target, then follow a real selection through its receipt. Verify the native window
-without the provider separately. See [what a packaged pair proves](development/bootstrap-preflight.md).
+Check for `effective / Valid` rather than a raw XML result. This checks the resolved layout, not
+whether a player can read or operate it. See [what a packaged pair proves](development/bootstrap-preflight.md).
+
+### Read the pack list in game
+
+When a game check is authorized, open settings through a player entry on the packaged pair.
+Check the widest output label, a long translated pack name and a missing assignment whose
+only label is a technical key. Inspect both assignment states and both list orders. Narrow the
+window with the mixer open, then expand details. Names, identifiers, status and actions must
+remain distinct at normal text size. Check that the full key is reachable even if the summary
+is short. A long unbroken key can overlap the status when an ordinary name still fits.
+
+Assign and unassign a pack, reopen and verify the same target, then follow a real selection
+through its receipt. Check the native window separately without the provider.
 
 ### Compile against the DLL the author receives
 
@@ -486,7 +497,8 @@ For immutable local delivery, pass `--ferritelib-source-root <fixed-checkout>` (
 
 ## Focused game verification
 
-Install the paired candidate only when game testing is authorized. Install and enable Harmony and the paired FerriteLib package separately, with both before Universal Squeaker in the mod list. Restart after replacing loaded DLLs; keep one external provider for each prerequisite.
+Install the paired candidate only when installation and game testing are authorized. For the
+[0.7 split package](#split-standalone-release-candidate-without-ferritelib), use Harmony and the intended optional UI route. For the FL monolith, install and enable Harmony and the paired FerriteLib package separately, with both before Universal Squeaker in the mod list. Restart after replacing loaded DLLs; keep one external provider for each prerequisite.
 
 Choose scenarios for the changed behavior: accurate Race/Xenotype selection and enablement, the original failing interaction, adjacent popup/scroll/cancel paths, settings save/reopen, or the affected sound action. Record candidate identity, game build, dependencies, language, screen/UI scale and expected/observed result without publishing personal paths or raw logs.
 

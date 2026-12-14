@@ -3,8 +3,10 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US project manager, split candidate only.
-- **Reviewed at:** 2026-12-15T00:37:41+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `a3cbad6` on RW1.7.5028 rev893: settings compatibility and failure reporting, SettingsMigration ordinary and commit-contract checks, Release and Dev log checks, split package with Icespar UI 0.2.0 and both staged V07 callers. Native upgrade and failure readback remain [open](TODO.md#now-native-objects-and-pack-assignment). The earlier [grouped directory](docs/development/specification/kernel-evolution.md#主种族和跨包异种) review at `a50f77f` stopped at Workshop discovery for the expanded profile.
+- **Reviewed at:** 2026-12-15T02:41:40+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `1538622` and the [settings handoff](TODO.md#settings-work-on-07x) on `0.7.x`. Compared the player report on `a50f77f` with the assignment, draft and close paths in `a3cbad6` and Icespar UI 0.2.0. For RW1.7.5028 rev893, the latter US build passed both SettingsMigration runs, Release and Dev log checks, split packaging and compilation of both staged V07 callers. The [native upgrade, recovery and grouped directory](TODO.md#in-game-checks-still-open) remain open.
+
+**Find the last edit before judging whether a window can close.** The Icespar numeric editor in `a3cbad6` can hold a [draft outside the save journal](docs/development/specification/implementation.md#关窗前还有哪些修改). Checking the journal alone would miss it. Follow the typed value through focus loss and the actual close request, not just the Apply button. **Seen:** 2026-12-15 (source review).
 
 **Exercise the previous writer, not just a new file.** The native base-type writer can include a concrete class on the settings node. The Scribe double omits it. On `a50f77f`, loading and editing assignments did not expose the [full writer's refusal](docs/development/specification/implementation.md#改了设置下一次读什么). Change an option that requires the entire document, then verify it after a restart. For a refusal, keep the stable reason distinct from path-bearing exception text. **Seen:** 2026-12-15.
 
@@ -26,7 +28,7 @@
 
 **A recorded subject is not the sound source.** A Pawn event may carry a xenotype even when only a race pack supplies the action. The initial shortcut searched just the child name, excluding that pack. Search by the root definition to show both levels, keep the child visible on the event, and require a separate row choice. This follows the [recorded domain](Source/UniversalSqueaker.Kernel/NativeDiagnostics.cs) and the [list matcher](Source/UniversalSqueaker.UI/Assignments.cs); the Steel and Settlement clicks did not exercise a child domain. **Seen:** 2026-12-14.
 
-**SDK validation does not establish what players can read.** With Icespar 0.1, `e3921ec` cut off the English mode after “Output ·”. With 0.2, `81d5fb9` clipped a bilingual pack name and crowded its ID against the status when the mixer narrowed the list. Check both assignment states, the longest mode and expanded IDs at game size. Give long names and IDs their own width in the [layout](1.7/Layouts/US_Settings.xml); use [named styles](1.7/Defs/US_SettingsStyles.xml) for local emphasis. **Seen:** 2026-12-13, 2026-12-14.
+**SDK validation does not establish what players can read.** A clipped mode in `e3921ec`, a crowded bilingual title in `81d5fb9` and a missing pack key overlapping its status in `a50f77f` led to the [in-game layout check](docs/build-and-debug.md#read-the-pack-list-in-game). **Seen:** 2026-12-13, 2026-12-14, 2026-12-15.
 
 **An identical edit can have a different owner.** A window edit followed by an external override of the same value leaves no value difference. If the caller received a queued receipt, the [journal](Source/UniversalSqueaker.Kernel/SettingsJournal.cs) must keep that caller's row when the window discards its own edits. Check pending work by window token, not the global dirty flag: a background retry can also commit a refused close before the player returns. **Seen:** 2026-12-13.
 
