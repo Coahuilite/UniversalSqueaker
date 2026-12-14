@@ -19,15 +19,17 @@ internal sealed class Assignments
         internal Filter OnlyAssigned(bool on) => this with { SelectedOnly = on, ShowPackless = null };
         internal Filter WithPackless(bool on) => this with { ShowPackless = on, SelectedOnly = false };
     }
-    internal readonly record struct Row(SettingsDomain Domain, SettingsPack? Pack, SettingsDefinition? Definition);
+    // A directory-only row carries its own identity, never a synthetic domain.
+    internal readonly record struct Row(SettingsDomain? Domain, SettingsPack? Pack, SettingsDefinition? Definition);
     private readonly HashSet<(SettingsTarget, string)> selected = new();
+    private readonly HashSet<(string, string?)> duplicates = new();
     private IReadOnlyList<SettingsDomain>? inventory;
     private IReadOnlyList<SettingsDefinition>? roster;
     private bool refreshed;
     private Row[] rows = Array.Empty<Row>();
     internal Filter Current { get; private set; } = new("");
     internal IReadOnlyList<Row> Rows => rows;
-    internal IReadOnlyList<SettingsDefinition> Packless { get; private set; } = Array.Empty<SettingsDefinition>();
+    internal bool Duplicate(SettingsDomain domain, SettingsPack? pack) => duplicates.Contains((domain.Label, pack?.Label));
 
     internal void Change(Filter next)
     {
@@ -82,18 +84,24 @@ internal sealed class Assignments
                     matches.Add(new(domain, pack, definition));
             }
         }
+        duplicates.Clear();
+        foreach (var group in matches.GroupBy(r => (r.Domain!.Label, r.Pack?.Label)))
+            if (group.Count() > 1) duplicates.Add(group.Key);
         if (Current.IncludePackless)
         {
             var represented = matches.Select(row => row.Definition).ToHashSet();
-            Packless = identities.Values.Where(d => !represented.Contains(d) && MatchesDefinition(d))
+            var directory = identities.Values.Where(d => !represented.Contains(d) && MatchesDefinition(d))
                 .OrderBy(d => d.IsXenotype ? 3 : d.IsHuman ? 0 : d.IsHar ? 1 : 2)
-                .ThenBy(d => d.DefName, StringComparer.Ordinal).ToArray();
+                .ThenBy(d => d.DefName, StringComparer.Ordinal);
+            foreach (var definition in directory) matches.Add(new(null, null, definition));
         }
-        else Packless = Array.Empty<SettingsDefinition>();
+        // Opening the directory should reveal new rows above the fold. An ordinary
+        // search still puts assignable matches first. Order before either host pages.
+        int withoutPack = Current.ShowPackless == true ? 0 : 3;
         rows = (Current.ByPack
             ? matches.OrderBy(r => r.Pack!.Label, StringComparer.CurrentCultureIgnoreCase)
                 .ThenBy(r => r.Pack!.Key, StringComparer.Ordinal)
-            : matches.OrderBy(r => r.Pack == null ? 2 : r.Pack.Available ? 0 : 1))
+            : matches.OrderBy(r => r.Pack == null ? withoutPack : r.Pack.Available ? 1 : 2))
             .ToArray();
         inventory = domains;
         roster = state.PawnDefinitions;

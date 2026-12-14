@@ -19,14 +19,26 @@ internal sealed class RadioArt : IImageProvider, IDisposable
     private const long Revision = 4;
     private readonly Dictionary<Icon, UiImageSource> sources = new();
     private readonly Dictionary<string, Texture2D> icons = new(StringComparer.Ordinal);
+    private readonly PawnIcons pawnIcons = new();
     private readonly List<IDisposable> leases = new();
     private string subjects = "";
     internal UiImageSource this[Icon icon] => sources[icon];
 
     internal UiImageSource Thumbnail(SettingsTarget target)
     {
+        if (target.Kind == SettingsKind.Pawn)
+            return target.Child.Length == 0 ? Portrait(target.DefName, false) : Portrait(target.Child, true);
         string key = target.Kind + "." + target.DefName;
         if (!icons.ContainsKey(key)) icons.Add(key, ResolveIcon(target));
+        return new(ImageKind.Bitmap, subjects, key, 1, Refresh.WhileVisible);
+    }
+
+    internal UiImageSource Thumbnail(SettingsDefinition d) => Portrait(d.DefName, d.IsXenotype);
+
+    private UiImageSource Portrait(string name, bool xenotype)
+    {
+        string key = (xenotype ? "Xenotype." : "Pawn.") + name;
+        if (!icons.ContainsKey(key)) icons.Add(key, pawnIcons.Get(name, xenotype));
         return new(ImageKind.Bitmap, subjects, key, 1, Refresh.WhileVisible);
     }
 
@@ -39,7 +51,6 @@ internal sealed class RadioArt : IImageProvider, IDisposable
             var map = string.IsNullOrEmpty(path) ? null : ContentFinder<Texture2D>.Get(path, false);
             return map != null && map != BaseContent.BadTex ? map : TexButton.ShowOtherFactionBases;
         }
-        if (target.Kind == SettingsKind.Pawn) return TexButton.ShowColonistBar;
         var icon = DefDatabase<ThingDef>.GetNamedSilentFail(target.DefName)?.uiIcon;
         return icon != null && icon != BaseContent.BadTex ? icon : TexButton.CategorizedResourceReadout;
     }

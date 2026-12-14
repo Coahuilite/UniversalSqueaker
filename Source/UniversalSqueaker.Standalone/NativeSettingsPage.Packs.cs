@@ -91,7 +91,7 @@ internal sealed partial class NativeSettingsPage
         {
             var rect = list.Take(row.Height);
             if (!list.Visible(rect)) continue;
-            var pack = row.Item?.Pack;
+            var pack = row.Item.Pack;
             bool assigned = pack?.Selected == true;
             bool hasAudio = pack is { Available: true, HasBoundSounds: true };
             var ink = hasAudio ? ColoredText.ExpectationsColor : Gold;
@@ -114,7 +114,7 @@ internal sealed partial class NativeSettingsPage
             if (pack != null) Link(columns.LinkX, rect.center.y, assigned ? ink : new Color32(113, 129, 136, 255));
             TooltipHandler.TipRegion(new Rect(0f, rect.y, rect.width - Columns.Controls, rect.height), row.Tip);
 
-            if (row.Item is not { Domain: var domain }) continue;
+            if (row.Item.Domain is not { } domain) continue;
             if (pack != null)
             {
                 var toggle = new Rect(rect.xMax - 222f, rect.center.y - 17f, 118f, 34f);
@@ -128,10 +128,11 @@ internal sealed partial class NativeSettingsPage
     }
 
     // Resolve artwork only for this window. A missing icon has no bearing on eligibility.
-    private static Texture2D Thumbnail(SettingsTarget target)
+    private readonly PawnIcons pawnIcons = new();
+    private Texture2D Thumbnail(SettingsTarget target)
     {
         if (target.Kind == SettingsKind.WorldObject) return TexButton.ShowOtherFactionBases;
-        if (target.Kind == SettingsKind.Pawn) return TexButton.ShowColonistBar;
+        if (target.Kind == SettingsKind.Pawn) return pawnIcons.Get(target);
         var icon = DefDatabase<ThingDef>.GetNamedSilentFail(target.DefName)?.uiIcon;
         return icon != null && icon != BaseContent.BadTex ? icon : TexButton.CategorizedResourceReadout;
     }
@@ -189,31 +190,31 @@ internal sealed partial class NativeSettingsPage
         }
     }
 
-    private sealed record Line(Assignments.Row? Item, Texture2D Icon, Cell Target, Cell Pack, string Tip, bool Shaded)
+    private sealed record Line(Assignments.Row Item, Texture2D Icon, Cell Target, Cell Pack, string Tip, bool Shaded)
     {
         internal float Height => Math.Max(70f, Math.Max(Target.Height, Pack.Height) + 18f);
     }
     private readonly List<Line> lines = new();
     private IReadOnlyList<Assignments.Row>? measured;
-    private IReadOnlyList<SettingsDefinition>? measuredPackless;
     private Columns measuredColumns;
     private int assignedCount, pairCount;
 
     private void PrepareRows(Columns columns)
     {
-        if (ReferenceEquals(measured, assignments.Rows) && ReferenceEquals(measuredPackless, assignments.Packless)
-            && measuredColumns == columns) return;
+        if (ReferenceEquals(measured, assignments.Rows) && measuredColumns == columns) return;
         lines.Clear();
         assignedCount = pairCount = 0;
-        // Keep exact identities visible when a display-name pair is ambiguous.
-        var duplicates = assignments.Rows.GroupBy(r => (r.Domain.Label, r.Pack?.Label))
-            .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
         foreach (var item in assignments.Rows)
         {
             var (d, p, definition) = item;
+            if (d == null)
+            {
+                AddDefinition(item, definition!, columns);
+                continue;
+            }
             if (p != null) pairCount++;
             if (p?.Selected == true) assignedCount++;
-            bool duplicate = duplicates.Contains((d.Label, p?.Label));
+            bool duplicate = assignments.Duplicate(d, p);
             string kind = definition == null ? T("US.Panel.Kind." + d.Target.Kind) : FieldText.DefinitionKind(definition);
             string identity = kind + " · " + FieldText.Id(d.Target);
             string status = !d.Editable ? d.Status : p == null ? T("US.B.NoPackHelp")
@@ -227,16 +228,16 @@ internal sealed partial class NativeSettingsPage
                 .Where(s => !string.IsNullOrWhiteSpace(s)));
             lines.Add(new(item, Thumbnail(d.Target), targetCell, packCell, tip, lines.Count % 2 != 0));
         }
-        foreach (var d in assignments.Packless)
-        {
-            string identity = FieldText.DefinitionKind(d) + " · " + d.DefName;
-            var target = new Cell(d.Label, identity, columns.TargetWidth - Columns.IconSpace);
-            var pack = new Cell(T("US.Native.NoPack"), FieldText.DefinitionSource(d), columns.PackWidth);
-            string tip = string.Join("\n", d.Label, identity, d.Source, d.PackageId);
-            lines.Add(new(null, TexButton.ShowColonistBar, target, pack, tip, lines.Count % 2 != 0));
-        }
         measured = assignments.Rows;
-        measuredPackless = assignments.Packless;
         measuredColumns = columns;
+    }
+
+    private void AddDefinition(Assignments.Row item, SettingsDefinition d, Columns columns)
+    {
+        string identity = FieldText.DefinitionKind(d) + " · " + d.DefName;
+        var target = new Cell(d.Label, identity, columns.TargetWidth - Columns.IconSpace);
+        var pack = new Cell(T("US.Native.NoPack"), FieldText.DefinitionSource(d), columns.PackWidth);
+        string tip = string.Join("\n", d.Label, identity, d.Source, d.PackageId);
+        lines.Add(new(item, pawnIcons.Get(d.DefName, d.IsXenotype), target, pack, tip, lines.Count % 2 != 0));
     }
 }

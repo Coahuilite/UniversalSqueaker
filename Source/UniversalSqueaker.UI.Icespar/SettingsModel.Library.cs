@@ -72,21 +72,20 @@ internal sealed partial class SettingsModel
         }
 
         assignments.Update(state);
-        var rows = assignments.Rows;
-        var duplicates = rows.GroupBy(r => (r.Domain.Label, r.Pack?.Label))
-            .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
         int assigned = 0, pairs = 0;
-        foreach (var (domain, pack, definition) in rows)
+        foreach (var (domain, pack, definition) in assignments.Rows)
         {
+            if (domain == null)
+            {
+                var d = definition!;
+                string key = (d.IsXenotype ? "xenotype:" : "race:") + d.DefName;
+                items.Add(new(key, d.Label, FieldText.DefinitionKind(d) + "  ·  " + d.DefName,
+                    T("US.Native.NoPack"), InfoContext: FieldText.DefinitionSource(d), Definition: d));
+                continue;
+            }
             if (pack != null) pairs++;
             if (pack?.Selected == true) assigned++;
-            ChannelRow(domain, pack, definition, f.ByPack, duplicates.Contains((domain.Label, pack?.Label)));
-        }
-        foreach (var d in assignments.Packless)
-        {
-            string key = (d.IsXenotype ? "xenotype:" : "race:") + d.DefName;
-            items.Add(new(key, d.Label, FieldText.DefinitionKind(d) + "  ·  " + d.DefName,
-                T("US.Native.NoPack"), InfoContext: FieldText.DefinitionSource(d), Definition: true));
+            ChannelRow(domain, pack, definition, f.ByPack, assignments.Duplicate(domain, pack));
         }
 
         captions[Caption.Count] = pairs == 0 && items.Count != 0

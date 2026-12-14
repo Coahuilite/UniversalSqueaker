@@ -113,11 +113,18 @@
       <Scroll key="channels" bind="{Rows}" visible="{Library}" w="fill" h="fill" rowHeight="102">
         <Box key="strip" w="fill" h="102px">
           <Box key="definition" style="US_Tabs" w="fill" h="92px" p="10" visible="{Definition}">
-            <Box key="definitionHead" layout="row" w="fill" h="26px" gap="6">
-              <Text key="definitionLabel" w="fill" h="fill" textVAlign="Center" text="{Label}" />
-              <Text key="unbound" style="US_Detail" w="116px" h="fill" textAlign="Right" textVAlign="Center" text="{Primary}" />
+            <Box key="definitionHead" layout="row" w="fill" h="48px" gap="10">
+              <Box key="definitionWell" style="US_Thumbnail" w="48px" h="48px" p="2">
+                <Image key="definitionBadge" w="44px" h="44px" value="{Glyph}" />
+              </Box>
+              <Box key="definitionIdentity" w="fill" h="fill">
+                <Box key="definitionTitle" layout="row" w="fill" h="25px" gap="6">
+                  <Text key="definitionLabel" style="US_Label" w="fill" h="fill" textVAlign="Center" text="{Label}" />
+                  <Text key="unbound" style="US_Detail" w="116px" h="fill" textAlign="Right" textVAlign="Center" text="{Primary}" />
+                </Box>
+                <Text key="definitionId" style="US_Detail" w="fill" h="fill" textVAlign="Center" text="{Detail}" />
+              </Box>
             </Box>
-            <Text key="definitionId" style="US_Detail" w="fill" h="23px" textVAlign="Center" text="{Detail}" />
             <Text key="definitionMod" style="US_Detail" w="fill" h="fill" textVAlign="Center" text="{InfoContext}" />
           </Box>
           <Box key="channel" style="US_Channel" layout="row" w="fill" h="92px" p="8" gap="8" visible="{Spread}">

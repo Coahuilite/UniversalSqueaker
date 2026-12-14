@@ -177,7 +177,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
     private sealed record Item(string Key, string Label, string Detail = "", string Primary = "",
         Action? Choose = null, string Secondary = "", Action? Other = null, bool Selected = false,
         Channel? Patch = null, Parameter? Dial = null, bool Indicator = false, Impact Tone = Impact.Normal,
-        string InfoContext = "", bool Definition = false);
+        string InfoContext = "", SettingsDefinition? Definition = null);
 
     private sealed class Row(SettingsModel model, Item item) : IBindingSource, IValueReader<UiImageSource>
     {
@@ -212,7 +212,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 1 => value.Other != null && value.Dial == null,
                 2 => value.Choose != null && value.Selected,
                 3 => value.Patch is { Expanded: true, Focused: false },
-                4 => value.Patch == null && !value.Definition, 5 => value.Dial != null,
+                4 => value.Patch == null && value.Definition == null, 5 => value.Dial != null,
                 6 => value.Dial != null && value.Other != null, 7 => value.Dial != null && value.Other == null,
                 8 => value.Indicator,
                 9 => value.Patch is { ByPack: false, Compact: false },
@@ -222,15 +222,18 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 14 => value.Choose != null && value.Tone == Impact.Review,
                 15 => value.Choose != null && value.Tone == Impact.Destructive,
                 16 => value.InfoContext.Length > 0,
-                17 => value.Definition,
+                17 => value.Definition != null,
                 _ => false
             });
 
         public BindingReadResult<UiImageSource> Read(BindingSlot<UiImageSource> slot) =>
-            BindingReadResult<UiImageSource>.Success(slot.Index == 0 && value.Patch is { } pair
-                ? model.art.Thumbnail(pair.Domain.Target)
-                : model.art[slot.Index == 0 ? value.Dial?.Glyph ?? RadioArt.Icon.Packs
-                    : value.Selected ? RadioArt.Icon.Linked : RadioArt.Icon.Open]);
+            BindingReadResult<UiImageSource>.Success(slot.Index switch
+            {
+                0 when value.Patch is { } pair => model.art.Thumbnail(pair.Domain.Target),
+                0 when value.Definition is { } d => model.art.Thumbnail(d),
+                0 => model.art[value.Dial?.Glyph ?? RadioArt.Icon.Packs],
+                _ => model.art[value.Selected ? RadioArt.Icon.Linked : RadioArt.Icon.Open]
+            });
 
         public BindingProviderOutcome Request(in BindingInvocation invocation)
         {
