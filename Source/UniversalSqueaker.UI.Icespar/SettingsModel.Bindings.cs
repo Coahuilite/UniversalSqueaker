@@ -47,16 +47,16 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 new("Primary", BindingValueType.String), new("Secondary", BindingValueType.String),
                 new("Partner", BindingValueType.String), new("PartnerNote", BindingValueType.String),
                 new("Info", BindingValueType.String), new("Reading", BindingValueType.String), new("State", BindingValueType.String),
-                new("Comparison", BindingValueType.String),
+                new("InfoContext", BindingValueType.String),
                 new("HasPrimary", BindingValueType.Boolean),
                 new("HasSecondary", BindingValueType.Boolean), new("Selected", BindingValueType.Boolean),
-                new("Pair", BindingValueType.Boolean), new("Provenance", BindingValueType.Boolean),
+                new("Inspecting", BindingValueType.Boolean), new("Provenance", BindingValueType.Boolean),
                 new("Parameter", BindingValueType.Boolean), new("CanInherit", BindingValueType.Boolean),
                 new("Effective", BindingValueType.Boolean), new("Indicator", BindingValueType.Boolean),
                 new("Leading", BindingValueType.Boolean), new("Trailing", BindingValueType.Boolean),
                 new("Spread", BindingValueType.Boolean), new("Compact", BindingValueType.Boolean),
                 new("Focused", BindingValueType.Boolean), new("Review", BindingValueType.Boolean),
-                new("Danger", BindingValueType.Boolean), new("Comparing", BindingValueType.Boolean),
+                new("Danger", BindingValueType.Boolean), new("HasContext", BindingValueType.Boolean),
                 new("Glyph", BindingValueType.Image), new("Connection", BindingValueType.Image)],
                 [new("Choose", []), new("Other", []), new("Inspect", [])])
         };
@@ -176,7 +176,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
     private sealed record Item(string Key, string Label, string Detail = "", string Primary = "",
         Action? Choose = null, string Secondary = "", Action? Other = null, bool Selected = false,
         Channel? Patch = null, Parameter? Dial = null, bool Indicator = false, Impact Tone = Impact.Normal,
-        string Comparison = "");
+        string InfoContext = "");
 
     private sealed class Row(SettingsModel model, Item item) : IBindingSource, IValueReader<UiImageSource>
     {
@@ -189,7 +189,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
             if (value.Label != next.Label || value.Detail != next.Detail || value.Primary != next.Primary ||
                 value.Secondary != next.Secondary || value.Selected != next.Selected ||
                 value.Patch != next.Patch || value.Dial != next.Dial || value.Indicator != next.Indicator || value.Tone != next.Tone ||
-                value.Comparison != next.Comparison ||
+                value.InfoContext != next.InfoContext ||
                 (value.Choose == null) != (next.Choose == null) || (value.Other == null) != (next.Other == null))
                 stamp++;
             value = next;
@@ -202,24 +202,25 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 0 => value.Label, 1 => value.Detail, 2 => value.Primary, 3 => value.Secondary,
                 4 => value.Patch?.Partner ?? "", 5 => value.Patch?.Note ?? "",
                 6 => T(value.Patch?.Expanded == true ? "US.Ice.Hide" : "US.Ice.Info"),
-                7 => value.Dial?.Value ?? "", 8 => value.Patch?.State ?? "", 9 => value.Comparison, _ => ""
+                7 => value.Dial?.Value ?? "", 8 => value.Patch?.State ?? "", 9 => value.InfoContext, _ => ""
             });
         public BindingReadResult<bool> Read(BindingSlot<bool> slot) =>
             BindingReadResult<bool>.Success(slot.Index switch
             {
                 0 => value.Choose != null && !value.Selected && value.Tone == Impact.Normal,
                 1 => value.Other != null && value.Dial == null,
-                2 => value.Choose != null && value.Selected, 3 => value.Patch != null,
+                2 => value.Choose != null && value.Selected,
+                3 => value.Patch is { Expanded: true, Focused: false },
                 4 => value.Patch == null, 5 => value.Dial != null,
                 6 => value.Dial != null && value.Other != null, 7 => value.Dial != null && value.Other == null,
                 8 => value.Indicator,
-                9 => value.Patch is { ByPack: false } or { Compact: true },
+                9 => value.Patch is { ByPack: false, Compact: false },
                 10 => value.Patch is { ByPack: true, Compact: false },
                 11 => value.Patch is { Compact: false }, 12 => value.Patch is { Compact: true },
                 13 => value.Patch is { Focused: true },
                 14 => value.Choose != null && value.Tone == Impact.Review,
                 15 => value.Choose != null && value.Tone == Impact.Destructive,
-                16 => value.Comparison.Length > 0,
+                16 => value.InfoContext.Length > 0,
                 _ => false
             });
 

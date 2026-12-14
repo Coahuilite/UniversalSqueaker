@@ -29,7 +29,7 @@ internal sealed partial class SettingsModel
         foreach (var field in action.Fields)
         {
             if (field is ActionField<bool> { Key: SettingsField.Enabled, Effective: { } enabled })
-                parts.Add(action.Label + "  " + On(enabled));
+                parts.Add(T("US.Ice.Dial.Enabled") + "  " + On(enabled));
             if (field is ActionField<double> { Key: SettingsField.Volume or SettingsField.Pitch, Effective: not null } number)
                 parts.Add(T("US.Ice.Dial." + number.Key) + "  " + Reading(number));
         }
@@ -58,7 +58,7 @@ internal sealed partial class SettingsModel
             if (state.Domains.Any(d => d.Target != subject && d.Label == domain.Label))
                 captions[Caption.MixAction] += "  ·  " + Id(subject);
             captions[Caption.MixNote] = T("US.Ice.MixNote");
-            Button(Click.Done, T("US.Ice.Hide"), () => mixing = null);
+            Button(Click.Done, T("US.Ice.HideMixer"), () => mixing = null);
             Button(Click.FullTuning, T("US.Ice.FullTuning"), () => SelectTarget(domain.Target));
         }
         mixer = next;

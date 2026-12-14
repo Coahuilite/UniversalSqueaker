@@ -26,11 +26,12 @@ internal sealed partial class SettingsModel
             var p = patch.Pack;
             bool credits = p != null && (p.Source.Length > 0 || p.Author.Length > 0);
             bool ids = identifiers || !credits;
-            string label = ids ? Kind(d.Target.Kind) + "  ·  " + Id(d.Target) + (p == null ? "" : "    /    " + d.Status)
+            string label = ids ? Kind(d.Target.Kind) + "  ·  " + Id(d.Target)
                 : T("US.Ice.Source") + "    " + (p!.Source == "" ? "—" : p.Source);
             string note = ids ? p?.Key ?? d.Status : T("US.Ice.Author") + "    " + (p!.Author == "" ? "—" : p.Author);
+            string context = ids && p != null && mixing == null ? d.Status : CompareSelection(d);
             yield return new Item("info:" + item.Key, label, note, T(ids ? "US.Ice.Credits" : "US.Ice.Ids"),
-                credits ? () => identifiers = !identifiers : null, Comparison: CompareSelection(d));
+                credits ? () => identifiers = !identifiers : null, InfoContext: context);
         }
     }
 

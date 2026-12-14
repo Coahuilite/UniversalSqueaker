@@ -56,7 +56,11 @@
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
     <defName>US_Peek</defName>
-    <values><fill>#122841E8</fill><radius>9</radius><border>#8FB9E792</border><borderWidth>1</borderWidth></values>
+    <values><fill>#122841ED</fill><radius>8</radius><border>#8FB9E792</border><borderWidth>1</borderWidth></values>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
+    <defName>US_IceLine</defName>
+    <values><fill>#A2CFF1</fill><radius>2</radius></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
     <defName>US_Mixer</defName>
@@ -139,6 +143,10 @@
   <ProjectCalcite.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="projectcalcite.core">
     <defName>US_Level</defName>
     <values><font><token>@font.label</token></font><textColor>@color.sun</textColor></values>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="projectcalcite.core">
+    <defName>US_DefaultLevel</defName>
+    <values><font><token>@font.label</token></font><textColor>#D0E4F6</textColor></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="projectcalcite.core">
     <defName>US_Control</defName>
