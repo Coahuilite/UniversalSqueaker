@@ -74,7 +74,11 @@ internal sealed class SettingsWindowOwner(string root)
             }
             catch (Exception error)
             {
-                UsLocatorEntry.Report(1, "SettingsPageUnavailable:" + error.GetBaseException().GetType().Name);
+                var cause = error.GetBaseException();
+                // Report only the adapter's fixed refusal, never an arbitrary host message.
+                string stage = cause.GetType() == typeof(InvalidOperationException) && cause.Message == "IcesparHostUnavailable"
+                    ? "IcesparHostUnavailable" : "Open";
+                UsLocatorEntry.Report(1, "SettingsPageUnavailable:" + cause.GetType().Name + ":" + stage);
                 ReleasePanel();
                 return OpenNative(true);
             }

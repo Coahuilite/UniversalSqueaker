@@ -364,7 +364,30 @@ internal static class SqueakLogFormatter
 internal static class SqueakLogText
 {
     private static readonly Regex Path = new(@"(?ix)(?:\\\\[?.][\\/][^\s]+|\\\\[^\\/\s]+[\\/][^\s]+|[a-z]:[\\/][^\s]+|[a-z]:(?![\\/])[^\s:]+|(?<![\\\w])\\(?![\\?.])[^\\\s]+(?:\\[^\s]+)*|file:(?://)?[^\s]+|(?<!\w)/(?:[^\s]+)|(?<!\w)\.\.?[\\/][^\s]+)", RegexOptions.Compiled);
-    internal static string SanitizeExceptionMessage(string? text) { if (string.IsNullOrEmpty(text)) return "-"; string clean = new string(Array.FindAll(text!.Replace('\r', ' ').Replace('\n', ' ').ToCharArray(), c => !char.IsControl(c))); clean = Path.Replace(clean, "<path>"); return clean.Length > 256 ? clean.Substring(0, 256) : clean; }
+    internal static string SanitizeExceptionMessage(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return "-";
+        string clean = new string(Array.FindAll(text!.Replace('\r', ' ').Replace('\n', ' ').ToCharArray(), c => !char.IsControl(c)));
+        return Limit(Path.Replace(clean, "<path>"));
+    }
+
+    // SettingsSaveOwner joins type and message with ':'. The last letter of
+    // "Exception:" otherwise looks like the start of a drive-relative path.
+    internal static string SanitizeSaveFailure(string? reason)
+    {
+        if (reason == "ScribeBusyAtClose:RetryDeferredToNextSafeFrame") return reason;
+        int separator = reason?.IndexOf(':') ?? -1;
+        if (separator > 0)
+        {
+            string type = reason!.Substring(0, separator);
+            if (type is nameof(System.IO.InvalidDataException) or nameof(System.IO.IOException)
+                or nameof(UnauthorizedAccessException) or nameof(TimeoutException))
+                return Limit(type + ":" + SanitizeExceptionMessage(reason.Substring(separator + 1)));
+        }
+        return SanitizeExceptionMessage(reason);
+    }
+
+    private static string Limit(string text) => text.Length > 256 ? text.Substring(0, 256) : text;
     internal static string PercentEncode(string? text) { if (string.IsNullOrEmpty(text) || text == "N/A") return "-"; byte[] bytes = Encoding.UTF8.GetBytes(text); StringBuilder builder = new(); foreach (byte value in bytes) { bool safe = value >= 'A' && value <= 'Z' || value >= 'a' && value <= 'z' || value >= '0' && value <= '9' || value == '.' || value == '_' || value == '~' || value == ':' || value == '/' || value == '@' || value == '+' || value == '-'; if (safe) builder.Append((char)value); else builder.Append('%').Append(value.ToString("X2", CultureInfo.InvariantCulture)); } return builder.ToString(); }
 }
 
@@ -440,9 +463,13 @@ internal static class SqueakProductionProtocol
     }
     // Native missing-target reasons contain fixed colon-separated identities, not exception prose.
     // Use the same reason for the once key and emitted record so distinct targets cannot collapse.
-    private static string Reason(SqueakProductionEvent evt, SqueakLogData data)
-        => evt == SqueakProductionEvent.CapabilityUnavailable && data.CapabilityReasonKnown
-            ? data.Reason ?? "-" : SqueakLogText.SanitizeExceptionMessage(data.Reason);
+    private static string Reason(SqueakProductionEvent evt, SqueakLogData data) => evt switch
+    {
+        SqueakProductionEvent.CapabilityUnavailable when data.CapabilityReasonKnown => data.Reason ?? "-",
+        SqueakProductionEvent.SettingsSaveFailed or SqueakProductionEvent.BehaviorCandidateFailed
+            => SqueakLogText.SanitizeSaveFailure(data.Reason),
+        _ => SqueakLogText.SanitizeExceptionMessage(data.Reason)
+    };
     private static string ClaimPart(string? value) => value == null ? "-:" : value.Length.ToString(CultureInfo.InvariantCulture) + ":" + value;
     internal static SqueakLogLevel Level(SqueakProductionEvent evt) => evt is SqueakProductionEvent.PrerequisiteUnverified
         or SqueakProductionEvent.AudioObservationFailed or SqueakProductionEvent.ThemeFallback or SqueakProductionEvent.SaveStatusUnknown

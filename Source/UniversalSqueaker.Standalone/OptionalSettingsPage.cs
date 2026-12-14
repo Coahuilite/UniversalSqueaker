@@ -22,7 +22,7 @@ internal static class OptionalSettingsPage
         try { return ResolvePaired(root); }
         catch (Exception error)
         {
-            UsLocatorEntry.Report(1, "SettingsPageUnavailable:" + error.GetBaseException().GetType().Name);
+            UsLocatorEntry.Report(1, "SettingsPageUnavailable:" + error.GetBaseException().GetType().Name + ":Resolve");
         }
 #endif
         return null;
