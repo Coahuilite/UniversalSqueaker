@@ -106,6 +106,14 @@
 
 **整轮判定为失败。** US 就绪，游戏正常退出，但有七条错误：生成初始健康状态时两条 `RemoteRepairerImplant` 缺少身体部位，四条身体或头部贴图缺失，生成 Miho 后一条 HAR 附件渲染路径除零。调用栈涉及 HAR，尚未定位到单一模组。能读取种族定义不代表这组模组在 1.7 完全兼容。
 
+**发现机制和随包数据。** 六个种族名是本轮核对实载的输入，不是 US 的发现名单。启动时[采集器](../../../Source/UniversalSqueaker/Catalog/VerseDefinitionCollector.cs)遍历加载的定义，要求种族有 `race` 数据、类别为 Pawn、实例类型能赋给 `Verse.Pawn`。HAR 类型只提供分类信息。成品仍带有既有的[鼠族回退表](../../../1.6/Defs/VF1_Ratkin_FallbackProfile.xml)，与其他维护者数据一样经[回退表入口](../../../Source/UniversalSqueaker/Runtime/SqueakKernelAdapter.cs)参与声音供给和可编辑域。判断发现是否独立，应同时看没有声音包和回退表的种族。
+
+**无包首屏和图标。** `4bc9977` 用同一组 23 项、同一 SDK 在英文主菜单复查。1280 × 800 下，两种界面开启“显示无包对象”后都直接列出 Core 的 Human、Miho、Anomaly 的 Human（`CreepJoiner`）和 Nivarian。六族都有各自的图像：Kiiro 和 Ratkin 的配对行、Miho 和 Nivarian 的目录行，以及检索到的 Wolfein 和 Raven。人类用通用角色图，Biotech 的 `Baseliner` 是白色圆脸，Odyssey 的 `Starjack` 是尖耳面具。
+
+**实际键入。** Icespar 和 Shift 打开的原版页都用来源包 ID 片段 `MelonDove` 找到 Wolfein，用定义名 `Raven_Race` 找到 Raven，用显示名 Human 同时找到两个不同来源的种族。原版页输入 `Nira mech` 还能找到 `Nivarian_MechUnit`。Icespar 的调音对象始终是 Ratkin，隔离配置只有手动分配的 Ratkin，没有动作改写。该轮 Watch 正常结束，限主菜单，未重跑上述地图场景。
+
+**首字失焦。** 整段输入能命中结果，却不能证明能连续打字。`4bc9977` 的 Icespar 搜索框在出现或隐藏“清除”时失去焦点，重新点击后可继续输入。原版也有编辑未确认的回执，但焦点仍在，`K` 后直接输入 `iiro` 得到 Kiiro。
+
 ### 不装 Icespar 的原版窗口
 
 **检查条件。** 下列候选均按[同包构建](../../build-and-debug.md#split-standalone-release-candidate-without-ferritelib)保留 `UsUI`，不带 Icespar。配对 SDK 校验均为 `effective / Valid`，无诊断项；两份作者示例针对各自成品中的 V07 编译通过。RwHarness Watch 使用 1.7.5028 rev893，不加载界面库，私有输入、静音运行。实载 Core 和 Kernel 模块标识与当轮成品一致，正常退出。部分宿主光标或前台采样不一致，不能据此确认宿主未受干扰。
