@@ -3,8 +3,10 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US project manager, split candidate only.
-- **Reviewed at:** 2026-12-14T16:57:39+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `a50f77f` on RW1.7.5028 rev893: [race groups and directory-only HAR fallback](docs/development/specification/kernel-evolution.md#主种族和跨包异种), field metadata, add-on definitions, split packaging, staged V07 callers, SDK validation and 26-entry profile review. The expanded baseline stopped in the Workshop scan before US loaded. The [last live check of both windows and Steel](docs/development/specification/kernel-evolution.md#图标和实际搜索) remains at `a19dff5`, the [mixer and confirmation run](docs/development/specification/kernel-evolution.md#icespar-双栏调音) at `991f9d7`, [provider-free runs](docs/development/specification/kernel-evolution.md#不装-icespar-的原版窗口) at `73dbfea` and the [Pawn baseline](docs/development/specification/kernel-evolution.md#07-的声音包) at `6734440`. See [remaining checks](TODO.md#now-native-objects-and-pack-assignment).
+- **Reviewed at:** 2026-12-15T00:37:41+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `a3cbad6` on RW1.7.5028 rev893: settings compatibility and failure reporting, SettingsMigration ordinary and commit-contract checks, Release and Dev log checks, split package with Icespar UI 0.2.0 and both staged V07 callers. Native upgrade and failure readback remain [open](TODO.md#now-native-objects-and-pack-assignment). The earlier [grouped directory](docs/development/specification/kernel-evolution.md#主种族和跨包异种) review at `a50f77f` stopped at Workshop discovery for the expanded profile.
+
+**Exercise the previous writer, not just a new file.** The native base-type writer can include a concrete class on the settings node. The Scribe double omits it. On `a50f77f`, loading and editing assignments did not expose the [full writer's refusal](docs/development/specification/implementation.md#改了设置下一次读什么). Change an option that requires the entire document, then verify it after a restart. For a refusal, keep the stable reason distinct from path-bearing exception text. **Seen:** 2026-12-15.
 
 **A local profile does not isolate Workshop discovery.** The expanded profile used local copies throughout, yet the game failed while enumerating subscriptions on an unavailable device. Check the first initialization failure before attributing later UI errors to a mod. Restore access or arrange an offline client before retrying. **Seen:** 2026-12-14.
 

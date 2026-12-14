@@ -101,6 +101,10 @@ Icespar UI 0.2.0 的[窗口回调](../../../Source/UniversalSqueaker.UI.Icespar/
 
 ### 改了设置，下一次读什么
 
+**从原生设置升级。** Verse 用基类写入时，可能在 `SettingsBlock/ModSettings` 上标明 `Class="UniversalSqueaker.GameSettings"`。拆分版也能读取不带该属性的 v1 文档。[整份保存](../../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs)在暂存前[核对原文档](../../../Source/UniversalSqueaker/Settings/UsConfigFormat.cs)，只认可这个位置和类型，写后再核对标记有无及其值。未知类型或额外属性仍会阻止整份替换。只改音量或分配时，局部合并保留原外层，不能用这条路径证明整份保存成功。
+
+**区分保存与开窗失败。** [保存诊断](../../../Source/UniversalSqueaker/Logging/SqueakLogProtocol.cs)先分开已知的异常类型和消息，再对消息做路径脱敏。开窗诊断区分适配器解析、宿主不可用和其他打开失败；宿主不可用本身不能说明当时处于哪张地图。
+
 | 入口与条款 | 实际写入或发布 | 最后查哪一跳 |
 | --- | --- | --- |
 | [GAME-02](../../openspec/specs/game-facts/spec.md) 准入与准确域 | [AudioInputBuilder.AddPack](../../../Source/UniversalSqueaker/Core/Definitions/AudioInputBuilder.cs) 分开产出有效声明 `Packs` 和声音 `Entries`。目录启动用 `RefreshWithAdmissions`，保留[按名反射](../../../tools/UniversalSqueakerDefinitionDirectoryTests/Program.cs)的单参数 `Refresh`。条目全关的有效声明仍可使 Race 准入。 | `VoicePackCompAttach.Apply` 取声明与最终表种族并集，保留作者 comp。浏览不授资格。[GameRuntimeView.ResolveContext](../../../Source/UniversalSqueaker/Game/GameRuntime.cs) 还要 Biotech、无歧义的同一 Xenotype 对象、本 Race 的准确配置／音频／来源域。 |
