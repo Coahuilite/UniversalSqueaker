@@ -69,7 +69,11 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 [原版分配行](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.Packs.cs)和 [Icespar 分配行](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Library.cs)把对象和声音包分列。“分配”和“取消分配”都提交 `SetPack`。计数只含当前筛选下的配对，没有包的对象不计入分母。未安装且只有随附回退表的目标平时隐藏，仍可按名称搜索。保留的选包记录不会因此隐藏。原版的声波和 Icespar 的连线表示配对关系，不代表试听或派发。
 
-Icespar 的[工作台](../../../1.7/Layouts/US_Settings.xml)把来源和标识展开在对应行下方。先分页再插入详情，展开不影响配对数和分页。[矢量图](../../../Source/UniversalSqueaker.UI.Icespar/RadioArt.cs)按窗口注册、释放；音量条读取设置值。[调音](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Editor.cs)把生效值与覆盖来源分开显示，只对已有覆盖的可写项提供“恢复继承”。这些呈现状态归适配器，不写入设置。
+Icespar 的[分配页](../../../1.7/Layouts/US_Settings.xml)先分页，再把详情插在对应行下方。详情跟着对象与包的配对，不计入配对数。[快速调音](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Mixer.cs)记住的是对象 `SettingsTarget`（类别、定义名、子项），每次从最新目录核对它是否仍可编辑。分组、搜索和翻页只改变左栏。展开另一行时，另读该对象的选中设置作对照，不触发分配、选中事件或播放。展开哪一行、正在调谁都只在窗口内有效。
+
+[调音控件](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Bindings.cs)按目标、动作和字段寻址。开关的三项表示玩家选择，旁边另列当前生效值。数字步进与[精确输入](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Editor.cs)都只改一项。覆盖用 `SetAction<T>` 提交，`null` 才表示继承。确认页按命令区分普通操作、复核和破坏性操作。输入页突出“应用”；清除整行动作覆盖、重置设置、删除或还原回退表时突出“取消”。警示放在标题旁，执行键写明要改什么。
+
+[图像资源](../../../Source/UniversalSqueaker.UI.Icespar/RadioArt.cs)按窗口注册、释放。标志读内嵌的 [SVG](../../../Source/UniversalSqueaker.UI.Icespar/UniversalSqueaker.svg)，物品与世界对象的缩略图借用游戏资源，缺图不改变可用性。[远景](../../../Source/UniversalSqueaker.UI.Icespar/Horizon.cs)跟随窗口位置和尺寸对齐，仍有绘制引用时延后释放。音量与参数条显示设置读数，不代表播放进度。
 
 原版页用同一组查询和命令调整输出、入口和常用动作。动作开关、音量与适用范围分别继承；恢复开关不会顺带清除静音或其他覆盖。只有主动查看种族的回退静音时才查询 VF1，确认后用 `SetFallback` 把单个显式空值改回继承，不重置整表。精细参数、预设和完整回退表编辑留在可选适配器中。两种呈现都不决定准入、选音、写入或何时生效。
 

@@ -29,8 +29,10 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 
 One US package includes the native window and an optional adapter. For the advanced tools below, load the matching **Icespar UI 0.2.0** build (`projectcalcite.core`) separately, before US. Both windows use the same settings.
 
-- Open **Info** for the source and author. Use **Show IDs** to check the exact target and pack, or **Filters** to narrow the list by type or assignment.
-- **Tuning** on a pack row opens that target's actions. Choose **Edit** to change a field. Inheriting again removes only that override. Pawn conditions such as drafting and eating don't apply to items.
+- Open **Info** for the source and author or **Show IDs** for the exact target and pack. Use **Filters** to narrow the list by type or assignment.
+- For example, after assigning a pack to Steel, click **Tuning** on that row to adjust the selection response for all steel. **Inherit** follows the parent setting. **Off** or **On** overrides only the switch. Click a number to enter an exact value or clear it to inherit.
+- To compare another target, open **Info** on its row. The mixer stays on Steel, even if you regroup or filter the list. Click **Tune this** to switch targets.
+- For other actions, open **All actions and advanced settings** and choose **Edit** beside an action. Targets without quick controls open the action list directly. Pawn conditions such as drafting and eating don't apply to items.
 - Use **−** or **+** in the sidebar, or click the percentage to enter an exact volume. Expand **Advanced** under **Output** to adjust distance.
 - **Tuning → Fallback or Presets** lets you set a race's fallback sounds or import action parameters. Fallback tables save separately.
 - **System → Diagnostics** shows the last event for a name or instance ID, separately from any later state check. A selection click is distinct from a US voice dispatch.
