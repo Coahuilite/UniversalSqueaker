@@ -38,7 +38,7 @@ internal sealed partial class SettingsModel
     private void Voices()
     {
         var f = assignments.Current;
-        bool narrowed = f.Kind != null || f.SelectedOnly;
+        bool narrowed = f.Kind != null || f.SelectedOnly || f.CanShowPackless && f.ShowPackless.HasValue;
         bool searched = !string.IsNullOrWhiteSpace(f.Query);
         void Filter(Assignments.Filter next)
         {
@@ -64,25 +64,34 @@ internal sealed partial class SettingsModel
                     SettingsKind.Thing => SettingsKind.WorldObject, _ => null
                 }}));
             Button(Click.Only, Mark(f.SelectedOnly, T("US.Panel.SelectedOnly")),
-                () => Filter(f with { SelectedOnly = !f.SelectedOnly }));
+                () => Filter(f.OnlyAssigned(!f.SelectedOnly)));
+            flags[Flag.CanShowPackless] = f.CanShowPackless;
+            if (f.CanShowPackless)
+                Button(Click.Packless, Mark(f.IncludePackless, T("US.Panel.ShowPackless")),
+                    () => Filter(f.WithPackless(!f.IncludePackless)));
         }
 
-        assignments.Update(state.Domains);
+        assignments.Update(state);
         var rows = assignments.Rows;
         var duplicates = rows.GroupBy(r => (r.Domain.Label, r.Pack?.Label))
             .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
         int assigned = 0, pairs = 0;
-        foreach (var (domain, pack) in rows)
+        foreach (var (domain, pack, definition) in rows)
         {
-            // A shipped table may refer to a mod the player has never installed.
-            // Keep it searchable. Never suppress a stored pack, even if unavailable.
-            if (pack == null && !domain.Editable && state.Readable && !searched) continue;
             if (pack != null) pairs++;
             if (pack?.Selected == true) assigned++;
-            ChannelRow(domain, pack, f.ByPack, duplicates.Contains((domain.Label, pack?.Label)));
+            ChannelRow(domain, pack, definition, f.ByPack, duplicates.Contains((domain.Label, pack?.Label)));
+        }
+        foreach (var d in assignments.Packless)
+        {
+            string key = (d.IsXenotype ? "xenotype:" : "race:") + d.DefName;
+            items.Add(new(key, d.Label, FieldText.DefinitionKind(d) + "  ·  " + d.DefName,
+                T("US.Native.NoPack"), InfoContext: FieldText.DefinitionSource(d), Definition: true));
         }
 
-        captions[Caption.Count] = "US.Native.AssignedCount".Translate(assigned, pairs);
+        captions[Caption.Count] = pairs == 0 && items.Count != 0
+            ? "US.Panel.PacklessCount".Translate(items.Count)
+            : "US.Native.AssignedCount".Translate(assigned, pairs);
         captions[Caption.SearchNote] = T(f.SelectedOnly ? "US.Panel.Retained" : "US.Native.SearchHint");
         var output = state.Output;
         if (output.Mode is SettingsMode.Disabled or SettingsMode.Vanilla || output.Volume == 0f)
@@ -108,14 +117,15 @@ internal sealed partial class SettingsModel
             });
     }
 
-    private void ChannelRow(SettingsDomain d, SettingsPack? p, bool byPack, bool duplicate)
+    private void ChannelRow(SettingsDomain d, SettingsPack? p, SettingsDefinition? definition, bool byPack, bool duplicate)
     {
         var target = d.Target;
         bool assigned = p?.Selected == true;
         bool editable = p is { Available: true } && state.Readable && d.Editable;
-        string kind = Kind(target.Kind);
+        string kind = definition == null ? Kind(target.Kind) : FieldText.DefinitionKind(definition);
         string pack = p?.Label ?? T("US.Native.NoPack");
-        string status = p == null ? d.Status : T(assigned ? "US.Panel.Assigned" : "US.Native.Unassigned") +
+        string status = p == null ? d.Editable ? T("US.B.NoPackHelp") : d.Status
+            : T(assigned ? "US.Panel.Assigned" : "US.Native.Unassigned") +
             " · " + T(!p.Available ? "US.Basic.Missing" : p.HasBoundSounds ? "US.Native.HasSounds" : "US.Panel.NoBoundEntries");
         string name = d.Label;
         if (duplicate)
@@ -129,6 +139,6 @@ internal sealed partial class SettingsModel
         items.Add(new(key, byPack ? pack : name, byPack ? status : kind,
             T(assigned ? "US.Native.Unassign" : "US.Panel.Assign"),
             editable ? () => Send(new SetPack(target, p!.Key, !assigned)) : null,
-            T("US.B.Tuning"), () => Tune(d), assigned, channel));
+            T("US.B.Tuning"), p != null || d.Editable ? () => Tune(d) : null, assigned, channel));
     }
 }

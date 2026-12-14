@@ -91,6 +91,9 @@
   <US.Panel.Route.Vanilla>只使用最终回退表，保留声音包选择。</US.Panel.Route.Vanilla>
   <US.Panel.Route.Disabled>不播放 US 声音，保留声音包选择。</US.Panel.Route.Disabled>
   <US.Panel.SelectedOnly>只看已分配</US.Panel.SelectedOnly>
+  <US.Panel.ShowPackless>显示无包对象</US.Panel.ShowPackless>
+  <US.Panel.PacklessCount>无包对象 {0}</US.Panel.PacklessCount>
+  <US.Panel.HumanRace>原版智人 · 种族</US.Panel.HumanRace>
   <US.Panel.TableRestart>首次接入的种族需重启游戏。</US.Panel.TableRestart>
   <US.Panel.ThisTarget>仅此对象</US.Panel.ThisTarget>
   <US.Panel.VolumeNote>输入 0 到 100 之间的百分数，0 为静音。</US.Panel.VolumeNote>

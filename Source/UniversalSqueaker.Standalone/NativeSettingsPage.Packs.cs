@@ -18,7 +18,8 @@ internal sealed partial class NativeSettingsPage
     private SettingsCommand? Packs(Rect area, SettingsSnapshot state)
     {
         var f = assignments.Current;
-        float x = area.width - 386f;
+        bool wrap = area.width < 730f;
+        float x = area.width - (wrap ? 386f : 564f);
         var field = new Rect(0f, area.y + 2f, x - 16f, 30f);
         search.OnGUI(field);
         if (!search.filter.Active && !search.CurrentlyFocused())
@@ -33,13 +34,17 @@ internal sealed partial class NativeSettingsPage
         if (Option(new Rect(x + 100f, area.y + 1f, 126f, 32f), T("US.Native.ByPack"), f.ByPack))
             f = f with { ByPack = true };
         var only = new Rect(x + 244f, area.y, 142f, 34f);
-        f = f with { SelectedOnly = Check(only, T("US.Panel.SelectedOnly"), f.SelectedOnly) };
+        bool selected = Check(only, T("US.Panel.SelectedOnly"), f.SelectedOnly);
+        if (selected != f.SelectedOnly) f = f.OnlyAssigned(selected);
+        var include = new Rect(wrap ? 0f : only.xMax, area.y + (wrap ? 38f : 0f), 178f, 34f);
+        bool packless = Check(include, T("US.Panel.ShowPackless"), f.IncludePackless, f.CanShowPackless);
+        if (packless != f.IncludePackless) f = f.WithPackless(packless);
         if (f != assignments.Current) Filter(f);
-        assignments.Update(state.Domains);
+        assignments.Update(state);
         var columns = new Columns(roster.ContentWidth(area.width), f.ByPack);
-        PrepareRows(columns, state.Readable);
+        PrepareRows(columns);
         search.noResultsMatched = lines.Count == 0;
-        area.yMin += 48f;
+        area.yMin += wrap ? 86f : 48f;
 
         if (state.Output.Mode is SettingsMode.Disabled or SettingsMode.Vanilla)
         {
@@ -55,7 +60,7 @@ internal sealed partial class NativeSettingsPage
 
         if (lines.Count == 0)
         {
-            bool filtered = state.Domains.Count != 0 && (search.filter.Active || f.SelectedOnly || f.ByPack);
+            bool filtered = search.filter.Active || f.SelectedOnly || f.ByPack;
             string title = !filtered || (f.ByPack && !f.SelectedOnly && !search.filter.Active)
                 ? T("US.Native.NoPack") : T(f.SelectedOnly ? "US.Panel.NoAssignments" : "US.Panel.NoMatches");
             string help = filtered ? "" : T("US.Native.NoPacks");
@@ -86,7 +91,7 @@ internal sealed partial class NativeSettingsPage
         {
             var rect = list.Take(row.Height);
             if (!list.Visible(rect)) continue;
-            var (domain, pack) = row.Item;
+            var pack = row.Item?.Pack;
             bool assigned = pack?.Selected == true;
             bool hasAudio = pack is { Available: true, HasBoundSounds: true };
             var ink = hasAudio ? ColoredText.ExpectationsColor : Gold;
@@ -109,6 +114,7 @@ internal sealed partial class NativeSettingsPage
             if (pack != null) Link(columns.LinkX, rect.center.y, assigned ? ink : new Color32(113, 129, 136, 255));
             TooltipHandler.TipRegion(new Rect(0f, rect.y, rect.width - Columns.Controls, rect.height), row.Tip);
 
+            if (row.Item is not { Domain: var domain }) continue;
             if (pack != null)
             {
                 var toggle = new Rect(rect.xMax - 222f, rect.center.y - 17f, 118f, 34f);
@@ -183,18 +189,20 @@ internal sealed partial class NativeSettingsPage
         }
     }
 
-    private sealed record Line(Assignments.Row Item, Texture2D Icon, Cell Target, Cell Pack, string Tip, bool Shaded)
+    private sealed record Line(Assignments.Row? Item, Texture2D Icon, Cell Target, Cell Pack, string Tip, bool Shaded)
     {
         internal float Height => Math.Max(70f, Math.Max(Target.Height, Pack.Height) + 18f);
     }
     private readonly List<Line> lines = new();
     private IReadOnlyList<Assignments.Row>? measured;
+    private IReadOnlyList<SettingsDefinition>? measuredPackless;
     private Columns measuredColumns;
     private int assignedCount, pairCount;
 
-    private void PrepareRows(Columns columns, bool readable)
+    private void PrepareRows(Columns columns)
     {
-        if (ReferenceEquals(measured, assignments.Rows) && measuredColumns == columns) return;
+        if (ReferenceEquals(measured, assignments.Rows) && ReferenceEquals(measuredPackless, assignments.Packless)
+            && measuredColumns == columns) return;
         lines.Clear();
         assignedCount = pairCount = 0;
         // Keep exact identities visible when a display-name pair is ambiguous.
@@ -202,14 +210,11 @@ internal sealed partial class NativeSettingsPage
             .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
         foreach (var item in assignments.Rows)
         {
-            var (d, p) = item;
-            // An uninstalled race can have a shipped table but no action or pack to manage.
-            // It remains searchable. Never hide a saved choice, including an orphan.
-            if (p == null && readable && !d.Editable && !search.filter.Active) continue;
+            var (d, p, definition) = item;
             if (p != null) pairCount++;
             if (p?.Selected == true) assignedCount++;
             bool duplicate = duplicates.Contains((d.Label, p?.Label));
-            string kind = T("US.Panel.Kind." + d.Target.Kind);
+            string kind = definition == null ? T("US.Panel.Kind." + d.Target.Kind) : FieldText.DefinitionKind(definition);
             string identity = kind + " · " + FieldText.Id(d.Target);
             string status = !d.Editable ? d.Status : p == null ? T("US.B.NoPackHelp")
                 : !p.Available ? T("US.Basic.Missing") : T(p.HasBoundSounds ? "US.Native.HasSounds" : "US.Panel.NoBoundEntries");
@@ -222,7 +227,16 @@ internal sealed partial class NativeSettingsPage
                 .Where(s => !string.IsNullOrWhiteSpace(s)));
             lines.Add(new(item, Thumbnail(d.Target), targetCell, packCell, tip, lines.Count % 2 != 0));
         }
+        foreach (var d in assignments.Packless)
+        {
+            string identity = FieldText.DefinitionKind(d) + " · " + d.DefName;
+            var target = new Cell(d.Label, identity, columns.TargetWidth - Columns.IconSpace);
+            var pack = new Cell(T("US.Native.NoPack"), FieldText.DefinitionSource(d), columns.PackWidth);
+            string tip = string.Join("\n", d.Label, identity, d.Source, d.PackageId);
+            lines.Add(new(null, TexButton.ShowColonistBar, target, pack, tip, lines.Count % 2 != 0));
+        }
         measured = assignments.Rows;
+        measuredPackless = assignments.Packless;
         measuredColumns = columns;
     }
 }

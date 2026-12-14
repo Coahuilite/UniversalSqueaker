@@ -104,13 +104,22 @@
         <Button key="filters" style="US_Control" w="104px" h="fill" textAlign="Center" textVAlign="Center" text="{Filters}" visible="{OnVoices}" onClick="GoFilters" />
       </Box>
       <Box key="facets" layout="row" w="fill" h="36px" gap="8" visible="{FiltersOpen}">
-        <Button key="kind" style="US_Control" w="158px" h="fill" textAlign="Center" textVAlign="Center" text="{Kind}" onClick="GoKind" />
-        <Button key="only" style="US_Control" w="168px" h="fill" textAlign="Center" textVAlign="Center" text="{Only}" onClick="GoOnly" />
+        <Button key="kind" style="US_Control" w="fill" h="fill" p="2" textAlign="Center" textVAlign="Center" text="{Kind}" onClick="GoKind" />
+        <Button key="only" style="US_Control" w="fill" h="fill" p="2" textAlign="Center" textVAlign="Center" text="{Only}" onClick="GoOnly" />
+        <Button key="packless" style="US_Control" w="148px" h="fill" p="2" textAlign="Center" textVAlign="Center" text="{Packless}" visible="{CanShowPackless}" onClick="GoPackless" />
       </Box>
       <Text key="notice" style="US_Notice" w="fill" h="52px" p="6" textVAlign="Center" text="{Notice}" visible="{HasNotice}" />
 
       <Scroll key="channels" bind="{Rows}" visible="{Library}" w="fill" h="fill" rowHeight="102">
         <Box key="strip" w="fill" h="102px">
+          <Box key="definition" style="US_Tabs" w="fill" h="92px" p="10" visible="{Definition}">
+            <Box key="definitionHead" layout="row" w="fill" h="26px" gap="6">
+              <Text key="definitionLabel" w="fill" h="fill" textVAlign="Center" text="{Label}" />
+              <Text key="unbound" style="US_Detail" w="116px" h="fill" textAlign="Right" textVAlign="Center" text="{Primary}" />
+            </Box>
+            <Text key="definitionId" style="US_Detail" w="fill" h="23px" textVAlign="Center" text="{Detail}" />
+            <Text key="definitionMod" style="US_Detail" w="fill" h="fill" textVAlign="Center" text="{InfoContext}" />
+          </Box>
           <Box key="channel" style="US_Channel" layout="row" w="fill" h="92px" p="8" gap="8" visible="{Spread}">
             <Box key="art" w="50px" h="fill" visible="{Leading}">
               <Box key="badgeInset" w="fill" h="13px" />

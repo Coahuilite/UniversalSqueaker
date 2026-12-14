@@ -91,6 +91,9 @@
   <US.Panel.Route.Vanilla>Use only the final fallback table. Keep pack choices.</US.Panel.Route.Vanilla>
   <US.Panel.Route.Disabled>Silence US without clearing pack choices.</US.Panel.Route.Disabled>
   <US.Panel.SelectedOnly>Assigned only</US.Panel.SelectedOnly>
+  <US.Panel.ShowPackless>Show without packs</US.Panel.ShowPackless>
+  <US.Panel.PacklessCount>{0} without packs</US.Panel.PacklessCount>
+  <US.Panel.HumanRace>Human race</US.Panel.HumanRace>
   <US.Panel.TableRestart>Newly supported races require a full game restart.</US.Panel.TableRestart>
   <US.Panel.ThisTarget>This target</US.Panel.ThisTarget>
   <US.Panel.VolumeNote>Enter a percentage from 0 to 100. Zero mutes US.</US.Panel.VolumeNote>

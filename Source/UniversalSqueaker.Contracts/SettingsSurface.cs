@@ -29,6 +29,11 @@ namespace UniversalSqueaker
     internal sealed record SettingsDomain(SettingsTarget Target, string Label, string Status,
         bool Editable, IReadOnlyList<SettingsPack> Packs);
 
+    // A loaded definition is a browsing fact, not an editable target. In particular a
+    // XenotypeDef has no parent race until a real domain supplies one.
+    internal sealed record SettingsDefinition(string DefName, string Label, string Source, string PackageId,
+        bool IsXenotype, bool IsHuman = false, bool IsHar = false);
+
     internal enum SettingsMode { Vanilla, Fallback, Remix, Disabled }
     internal enum SettingsDistance { Conservative, Balanced, Strong, Custom }
     internal enum SettingsLogging { Auto, Enabled, Disabled }
@@ -39,7 +44,10 @@ namespace UniversalSqueaker
     internal enum SettingsSave { Idle, Dirty, Saving, Saved, Failed }
     internal sealed record SettingsSnapshot(bool Readable, SettingsOutput Output,
         IReadOnlyList<SettingsDomain> Domains, SettingsSave Save, bool PublicationPending,
-        string Failure = "");
+        string Failure = "")
+    {
+        internal IReadOnlyList<SettingsDefinition> PawnDefinitions { get; init; } = System.Array.Empty<SettingsDefinition>();
+    }
 
     // A command receipt describes only this operation. Read back current state after editing.
     internal enum SettingsOutcome { Rejected, Unchanged, Queued, Committed, CommittedPending }

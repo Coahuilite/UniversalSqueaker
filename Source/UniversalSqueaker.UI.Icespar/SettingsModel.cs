@@ -78,7 +78,7 @@ internal sealed partial class SettingsModel
         var next = queries.Read();
         if (next == state) return;
         bool statusOnly = next.Readable == state.Readable && next.Output == state.Output &&
-            ReferenceEquals(next.Domains, state.Domains);
+            ReferenceEquals(next.Domains, state.Domains) && ReferenceEquals(next.PawnDefinitions, state.PawnDefinitions);
         if (state.PublicationPending && !next.PublicationPending) receipt = "";
         state = next;
         Rebuild(statusOnly);

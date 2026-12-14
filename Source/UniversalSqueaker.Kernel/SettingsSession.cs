@@ -42,7 +42,10 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
             settings.distanceRange.max, settings.scaleFrequencyWithTalking, settings.allowEasterEggSounds,
             settings.showMainMenuEntry, settings.showOptionsEntry, (A.SettingsLogging)settings.devLoggingMode);
         return new A.SettingsSnapshot(!closed && persistence.WindowWritable, output, Domains(), save,
-            owner.PublicationPending, save == A.SettingsSave.Failed ? owner.Failure : "");
+            owner.PublicationPending, save == A.SettingsSave.Failed ? owner.Failure : "")
+        {
+            PawnDefinitions = PawnDefinitions()
+        };
     }
 
     public A.SettingsResult Execute(A.SettingsCommand command)
@@ -105,6 +108,36 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
             ? persistence.TryDiscardWindow(token, out var detail)
             : persistence.TryCommitForClose(token, intent == A.SettingsClose.Retry, out detail);
         return new(closed, persistence.Owner.PublicationPending, detail);
+    }
+
+    private (object? Definitions, object? Language, bool Biotech) definitionKey;
+    private IReadOnlyList<A.SettingsDefinition> definitions = Array.Empty<A.SettingsDefinition>();
+
+    // Keep the definition index out of Domains(): its membership is used to authorize
+    // edits. Re-read localized labels after a language change, not on every repaint.
+    private IReadOnlyList<A.SettingsDefinition> PawnDefinitions()
+    {
+        var directory = RaceDefinitionCatalog.Current;
+        var key = (directory, LanguageDatabase.activeLanguage, ModsConfig.BiotechActive);
+        if (definitionKey == key) return definitions;
+
+        static string Label(Def? def, string fallback) =>
+            string.IsNullOrWhiteSpace(def?.label) ? fallback : def.LabelCap.ToString();
+
+        var rows = new List<A.SettingsDefinition>();
+        foreach (var race in directory.Races)
+        {
+            if (!race.IsHumanlike && !race.IsHuman) continue;
+            rows.Add(new(race.DefName, Label(DefDatabase<ThingDef>.GetNamedSilentFail(race.DefName), race.DefName),
+                race.SourcePackageName, race.SourcePackageId, false, race.IsHuman, race.IsHar));
+        }
+        if (ModsConfig.BiotechActive)
+            foreach (var xeno in directory.Xenotypes)
+                rows.Add(new(xeno.DefName, Label(DefDatabase<XenotypeDef>.GetNamedSilentFail(xeno.DefName), xeno.DefName),
+                    xeno.SourcePackageName, xeno.SourcePackageId, true));
+        definitions = rows.AsReadOnly();
+        definitionKey = key;
+        return definitions;
     }
 
     private (object? Directory, object? Catalog, object? Fallback, object? Language, long Generation, bool Biotech) projected;

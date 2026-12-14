@@ -55,6 +55,7 @@
           { "name": "Done", "type": "String" },
           { "name": "FullTuning", "type": "String" },
           { "name": "MixAction", "type": "String" },
+          { "name": "Packless", "type": "String" },
           { "name": "Browsing", "type": "Boolean" },
           { "name": "OnVoices", "type": "Boolean" },
           { "name": "OnTuning", "type": "Boolean" },
@@ -90,6 +91,7 @@
           { "name": "AcceptDanger", "type": "Boolean" },
           { "name": "ShowHeading", "type": "Boolean" },
           { "name": "QuietCancel", "type": "Boolean" },
+          { "name": "CanShowPackless", "type": "Boolean" },
           { "name": "StationArt", "type": "Image" },
           { "name": "PacksArt", "type": "Image" },
           { "name": "FadersArt", "type": "Image" },
@@ -126,7 +128,8 @@
           { "name": "GoWhy", "dependencies": [] },
           { "name": "GoClose", "dependencies": [] },
           { "name": "GoDone", "dependencies": [] },
-          { "name": "GoFullTuning", "dependencies": [] }
+          { "name": "GoFullTuning", "dependencies": [] },
+          { "name": "GoPackless", "dependencies": [] }
         ],
         "textWrites": [
           "SetQuery",
@@ -163,6 +166,7 @@
             { "name": "Review", "type": "Boolean" },
             { "name": "Danger", "type": "Boolean" },
             { "name": "HasContext", "type": "Boolean" },
+            { "name": "Definition", "type": "Boolean" },
             { "name": "Glyph", "type": "Image" },
             { "name": "Connection", "type": "Image" }
           ],

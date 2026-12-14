@@ -8,6 +8,15 @@ internal static class FieldText
 {
     internal static string Id(SettingsTarget t) => t.DefName + (t.Child == "" ? "" : " / " + t.Child);
 
+    // HAR can also replace the native Human's Def class. Native identity takes
+    // precedence over that framework tag, independently of the localized label.
+    internal static string DefinitionKind(SettingsDefinition d) => d.IsXenotype ? "US.B.XenoKind".Translate()
+        : d.IsHuman ? "US.Panel.HumanRace".Translate()
+        : d.IsHar ? "HAR · " + "US.B.RaceKind".Translate() : "US.B.RaceKind".Translate();
+
+    internal static string DefinitionSource(SettingsDefinition d) =>
+        string.IsNullOrWhiteSpace(d.Source) ? d.PackageId : d.Source;
+
     internal static string Source(string value)
     {
         if (value.StartsWith("package:", StringComparison.Ordinal)) return "US.Panel.Source.Default".Translate();

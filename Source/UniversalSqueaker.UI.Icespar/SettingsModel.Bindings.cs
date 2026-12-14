@@ -12,19 +12,19 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         Voices, Tuning, Mode, System, Volume, Level, First, Second, Third, Filters, Kind, Only,
         Back, Heading, Count, Notice, Previous, Position, Next, Search, Query, Clear, EmptyTitle, Hint, Reset,
         Prompt, Description, Value, Cancel, Accept, Status, Retry, Why, Close, SearchNote,
-        MixTitle, MixNote, Done, FullTuning, MixAction
+        MixTitle, MixNote, Done, FullTuning, MixAction, Packless
     }
     private enum Flag
     {
         Browsing, OnVoices, OnTuning, OnMode, OnSystem, CanAdjust, FirstActive, SecondActive, ThirdActive,
         HasThird, FiltersOpen, HasNotice, HasBack, HasPrevious, Paged, HasNext, Searchable, HasQuery, Library, Records,
         Empty, CanReset, Message, HasInput, Confirmation, CanRetry, ShowStation, ShowRail, ShowMixer, Summary,
-        AcceptPrimary, AcceptReview, AcceptDanger, ShowHeading, QuietCancel
+        AcceptPrimary, AcceptReview, AcceptDanger, ShowHeading, QuietCancel, CanShowPackless
     }
     private enum Click
     {
         Voices, Tuning, Mode, System, Level, Lower, Raise, First, Second, Third, Filters, Kind, Only,
-        Back, Previous, Next, Clear, Reset, Cancel, Accept, Retry, Why, Close, Done, FullTuning
+        Back, Previous, Next, Clear, Reset, Cancel, Accept, Retry, Why, Close, Done, FullTuning, Packless
     }
     private enum Picture { Station, Packs, Faders, Speaker, Settings, Ruler, MixTarget }
     private enum Write { SetQuery, SetValue }
@@ -57,6 +57,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 new("Spread", BindingValueType.Boolean), new("Compact", BindingValueType.Boolean),
                 new("Focused", BindingValueType.Boolean), new("Review", BindingValueType.Boolean),
                 new("Danger", BindingValueType.Boolean), new("HasContext", BindingValueType.Boolean),
+                new("Definition", BindingValueType.Boolean),
                 new("Glyph", BindingValueType.Image), new("Connection", BindingValueType.Image)],
                 [new("Choose", []), new("Other", []), new("Inspect", [])])
         };
@@ -176,7 +177,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
     private sealed record Item(string Key, string Label, string Detail = "", string Primary = "",
         Action? Choose = null, string Secondary = "", Action? Other = null, bool Selected = false,
         Channel? Patch = null, Parameter? Dial = null, bool Indicator = false, Impact Tone = Impact.Normal,
-        string InfoContext = "");
+        string InfoContext = "", bool Definition = false);
 
     private sealed class Row(SettingsModel model, Item item) : IBindingSource, IValueReader<UiImageSource>
     {
@@ -189,7 +190,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
             if (value.Label != next.Label || value.Detail != next.Detail || value.Primary != next.Primary ||
                 value.Secondary != next.Secondary || value.Selected != next.Selected ||
                 value.Patch != next.Patch || value.Dial != next.Dial || value.Indicator != next.Indicator || value.Tone != next.Tone ||
-                value.InfoContext != next.InfoContext ||
+                value.InfoContext != next.InfoContext || value.Definition != next.Definition ||
                 (value.Choose == null) != (next.Choose == null) || (value.Other == null) != (next.Other == null))
                 stamp++;
             value = next;
@@ -211,7 +212,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 1 => value.Other != null && value.Dial == null,
                 2 => value.Choose != null && value.Selected,
                 3 => value.Patch is { Expanded: true, Focused: false },
-                4 => value.Patch == null, 5 => value.Dial != null,
+                4 => value.Patch == null && !value.Definition, 5 => value.Dial != null,
                 6 => value.Dial != null && value.Other != null, 7 => value.Dial != null && value.Other == null,
                 8 => value.Indicator,
                 9 => value.Patch is { ByPack: false, Compact: false },
@@ -221,6 +222,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 14 => value.Choose != null && value.Tone == Impact.Review,
                 15 => value.Choose != null && value.Tone == Impact.Destructive,
                 16 => value.InfoContext.Length > 0,
+                17 => value.Definition,
                 _ => false
             });
 
