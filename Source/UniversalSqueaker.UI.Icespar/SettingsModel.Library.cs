@@ -10,7 +10,6 @@ internal sealed partial class SettingsModel
 
     private void Inspect(string key)
     {
-        mixing = null;
         expanded = expanded == key ? null : key;
         identifiers = false;
     }
@@ -31,7 +30,7 @@ internal sealed partial class SettingsModel
                 : T("US.Ice.Source") + "    " + (p!.Source == "" ? "—" : p.Source);
             string note = ids ? p?.Key ?? d.Status : T("US.Ice.Author") + "    " + (p!.Author == "" ? "—" : p.Author);
             yield return new Item("info:" + item.Key, label, note, T(ids ? "US.Ice.Credits" : "US.Ice.Ids"),
-                credits ? () => identifiers = !identifiers : null);
+                credits ? () => identifiers = !identifiers : null, Comparison: CompareSelection(d));
         }
     }
 
@@ -42,7 +41,7 @@ internal sealed partial class SettingsModel
         bool searched = !string.IsNullOrWhiteSpace(f.Query);
         void Filter(Assignments.Filter next)
         {
-            expanded = mixing = null;
+            expanded = null;
             assignments.Change(next);
             Page = 0;
         }
@@ -129,6 +128,6 @@ internal sealed partial class SettingsModel
         items.Add(new(key, byPack ? pack : name, byPack ? status : kind,
             T(assigned ? "US.Native.Unassign" : "US.Panel.Assign"),
             editable ? () => Send(new SetPack(target, p!.Key, !assigned)) : null,
-            T("US.B.Tuning"), () => Tune(key, d), assigned, channel));
+            T("US.B.Tuning"), () => Tune(d), assigned, channel));
     }
 }

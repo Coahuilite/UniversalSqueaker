@@ -118,8 +118,9 @@
   <US.Ice.Ids>Show IDs</US.Ice.Ids>
   <US.Ice.Target>Target settings</US.Ice.Target>
   <US.Ice.TargetNote>Applies to every instance of this target. Other targets keep their settings.</US.Ice.TargetNote>
-  <US.Ice.MixNote>Tunes the target, not the pack. Click a value for precise input.</US.Ice.MixNote>
-  <US.Ice.Mixing>Tuning</US.Ice.Mixing>
+  <US.Ice.MixNote>Tunes this target, not the pack. Click a value for precise input.</US.Ice.MixNote>
+  <US.Ice.Mixing>Editing</US.Ice.Mixing>
+  <US.Ice.SwitchMix>Tune this</US.Ice.SwitchMix>
   <US.Ice.FullTuning>All actions and advanced settings</US.Ice.FullTuning>
   <US.Ice.Dial.Enabled>Response</US.Ice.Dial.Enabled>
   <US.Ice.Dial.Volume>Volume</US.Ice.Dial.Volume>

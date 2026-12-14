@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-labelledby="title">
   <title id="title">Universal Squeaker</title>
   <desc>An open U holds a winding S. One small amber note has just escaped.</desc>
-  <path id="receiver" fill="#92ECDE" d="M6 10C16 10 23 17 23 27V50C23 64 33 74 48 74C63 74 73 64 73 50V43L90 34V50C90 74 72 90 48 90C24 90 6 74 6 50Z"/>
-  <path id="voice" fill="#92ECDE" d="M61 7V22C53 19 46 20 46 25C46 31 65 30 65 46C65 60 51 67 33 62V47C41 51 50 51 50 47C50 42 31 42 31 26C31 12 44 3 61 7Z"/>
+  <path id="receiver" fill="#92ECDE" d="M6 10C16 10 23 17 23 27V50C23 65 33 75 48 75C63 75 73 65 73 50V43L90 34V50C90 74 72 90 48 90C24 90 6 74 6 50Z"/>
+  <path id="voice" fill="#92ECDE" d="M61 7V22C53 19 46 20 46 25C46 31 65 30 65 45C65 59 51 65 33 60V45C41 49 50 49 50 45C50 40 31 41 31 26C31 12 44 3 61 7Z"/>
   <path id="reply" fill="#FFCC80" d="M89 16C89 29.25 69 29.25 69 16C69 2.75 89 2.75 89 16Z"/>
 </svg>

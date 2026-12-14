@@ -16,7 +16,7 @@ internal sealed class RadioArt : IImageProvider, IDisposable
 
     private const string Provider = "radio";
     private const string Objects = "subjects";
-    private const long Revision = 3;
+    private const long Revision = 4;
     private readonly Dictionary<Icon, UiImageSource> sources = new();
     private readonly Dictionary<string, Texture2D> icons = new(StringComparer.Ordinal);
     private readonly List<IDisposable> leases = new();

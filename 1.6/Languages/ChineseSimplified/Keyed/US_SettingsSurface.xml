@@ -118,8 +118,9 @@
   <US.Ice.Ids>查看标识</US.Ice.Ids>
   <US.Ice.Target>对象设置</US.Ice.Target>
   <US.Ice.TargetNote>适用于这个定义的所有实例，不影响其他对象。</US.Ice.TargetNote>
-  <US.Ice.MixNote>按对象类型调音，不改分配。点数值可精确输入。</US.Ice.MixNote>
+  <US.Ice.MixNote>只调这类对象，不改分配。点数值精调。</US.Ice.MixNote>
   <US.Ice.Mixing>调音中</US.Ice.Mixing>
+  <US.Ice.SwitchMix>切换调音</US.Ice.SwitchMix>
   <US.Ice.FullTuning>全部动作与高级设置</US.Ice.FullTuning>
   <US.Ice.Dial.Enabled>选中回应</US.Ice.Dial.Enabled>
   <US.Ice.Dial.Volume>音量</US.Ice.Dial.Volume>

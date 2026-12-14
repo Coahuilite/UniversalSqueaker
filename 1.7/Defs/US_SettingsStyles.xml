@@ -55,6 +55,18 @@
     <values><fill>#192F49E6</fill><radius>9</radius><border>#668EB35F</border><borderWidth>1</borderWidth></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
+    <defName>US_Peek</defName>
+    <values><fill>#122841E8</fill><radius>9</radius><border>#8FB9E792</border><borderWidth>1</borderWidth></values>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
+    <defName>US_Mixer</defName>
+    <values><fill>#09192EF7</fill><radius>12</radius><border>#4C6989</border><borderWidth>1</borderWidth></values>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
+    <defName>US_Focus</defName>
+    <values><textColor>@color.sun</textColor></values>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
     <defName>US_Thumbnail</defName>
     <values><fill>#A6C5D874</fill><radius>8</radius></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
@@ -118,7 +130,7 @@
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="projectcalcite.core">
     <defName>US_Revert</defName>
-    <values><textColor>#C6DDF4</textColor></values>
+    <values><textColor>#D0E6FC</textColor><fill>#21406196</fill><border>#6386A9AA</border><borderWidth>1</borderWidth></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="projectcalcite.core">
     <defName>US_Menu</defName>
@@ -140,9 +152,9 @@
     <defName>US_Unassign</defName>
     <values><textColor>#D5E5F1</textColor><border>#6886A3</border><borderWidth>1</borderWidth></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
-  <ProjectCalcite.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="projectcalcite.core">
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
     <defName>US_Selected</defName>
-    <values><fill>#113942</fill><textColor>@color.mint</textColor><border>#40958D</border><borderWidth>1</borderWidth></values>
+    <values><fill>#113942</fill><radius>6</radius><border>#40958D</border><borderWidth>1</borderWidth></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
     <defName>US_Primary</defName>

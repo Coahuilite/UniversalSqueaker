@@ -12,21 +12,21 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         Voices, Tuning, Mode, System, Volume, Level, First, Second, Third, Filters, Kind, Only,
         Back, Heading, Count, Notice, Previous, Position, Next, Search, Query, Clear, EmptyTitle, Hint, Reset,
         Prompt, Description, Value, Cancel, Accept, Status, Retry, Why, Close, SearchNote,
-        MixTitle, MixNote, Done, FullTuning
+        MixTitle, MixNote, Done, FullTuning, MixAction
     }
     private enum Flag
     {
         Browsing, OnVoices, OnTuning, OnMode, OnSystem, CanAdjust, FirstActive, SecondActive, ThirdActive,
         HasThird, FiltersOpen, HasNotice, HasBack, HasPrevious, Paged, HasNext, Searchable, HasQuery, Library, Records,
         Empty, CanReset, Message, HasInput, CanAccept, CanRetry, ShowStation, ShowRail, ShowMixer, Summary,
-        AcceptPrimary, AcceptReview, AcceptDanger
+        AcceptPrimary, AcceptReview, AcceptDanger, ShowHeading
     }
     private enum Click
     {
         Voices, Tuning, Mode, System, Level, Lower, Raise, First, Second, Third, Filters, Kind, Only,
         Back, Previous, Next, Clear, Reset, Cancel, Accept, Retry, Why, Close, Done, FullTuning
     }
-    private enum Picture { Station, Packs, Faders, Speaker, Settings, Ruler }
+    private enum Picture { Station, Packs, Faders, Speaker, Settings, Ruler, MixTarget }
     private enum Write { SetQuery, SetValue }
     private static readonly BindingSourceId RootId = new("coahuilite.universalsqueaker:settings");
 
@@ -47,6 +47,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 new("Primary", BindingValueType.String), new("Secondary", BindingValueType.String),
                 new("Partner", BindingValueType.String), new("PartnerNote", BindingValueType.String),
                 new("Info", BindingValueType.String), new("Reading", BindingValueType.String), new("State", BindingValueType.String),
+                new("Comparison", BindingValueType.String),
                 new("HasPrimary", BindingValueType.Boolean),
                 new("HasSecondary", BindingValueType.Boolean), new("Selected", BindingValueType.Boolean),
                 new("Pair", BindingValueType.Boolean), new("Provenance", BindingValueType.Boolean),
@@ -55,7 +56,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 new("Leading", BindingValueType.Boolean), new("Trailing", BindingValueType.Boolean),
                 new("Spread", BindingValueType.Boolean), new("Compact", BindingValueType.Boolean),
                 new("Focused", BindingValueType.Boolean), new("Review", BindingValueType.Boolean),
-                new("Danger", BindingValueType.Boolean),
+                new("Danger", BindingValueType.Boolean), new("Comparing", BindingValueType.Boolean),
                 new("Glyph", BindingValueType.Image), new("Connection", BindingValueType.Image)],
                 [new("Choose", []), new("Other", []), new("Inspect", [])])
         };
@@ -77,14 +78,19 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         BindingReadResult<string>.Success(captions.GetValueOrDefault((Caption)slot.Index, ""));
     public BindingReadResult<bool> Read(BindingSlot<bool> slot) =>
         BindingReadResult<bool>.Success(flags.GetValueOrDefault((Flag)slot.Index));
-    public BindingReadResult<UiImageSource> Read(BindingSlot<UiImageSource> slot) =>
-        BindingReadResult<UiImageSource>.Success(art[(Picture)slot.Index switch
+    public BindingReadResult<UiImageSource> Read(BindingSlot<UiImageSource> slot)
+    {
+        if ((Picture)slot.Index == Picture.MixTarget)
+            return BindingReadResult<UiImageSource>.Success(mixing is { } subject
+                ? art.Thumbnail(subject) : art[RadioArt.Icon.Faders]);
+        return BindingReadResult<UiImageSource>.Success(art[(Picture)slot.Index switch
         {
             Picture.Station => RadioArt.Icon.Station, Picture.Packs => RadioArt.Icon.Packs,
             Picture.Faders => RadioArt.Icon.Faders, Picture.Speaker => RadioArt.Icon.Speaker,
             Picture.Settings => RadioArt.Icon.Settings, Picture.Ruler => RadioArt.Icon.Ruler,
             _ => throw new ArgumentOutOfRangeException(nameof(slot))
         }]);
+    }
     public BindingReadResult<float> Read(BindingSlot<float> slot) =>
         BindingReadResult<float>.Success(state.Output.Volume);
     public BindingReadResult<BindingListSnapshot> Read(BindingSlot<BindingListSnapshot> slot) =>
@@ -169,7 +175,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
 
     private sealed record Item(string Key, string Label, string Detail = "", string Primary = "",
         Action? Choose = null, string Secondary = "", Action? Other = null, bool Selected = false,
-        Channel? Patch = null, Parameter? Dial = null, bool Indicator = false, Impact Tone = Impact.Normal);
+        Channel? Patch = null, Parameter? Dial = null, bool Indicator = false, Impact Tone = Impact.Normal,
+        string Comparison = "");
 
     private sealed class Row(SettingsModel model, Item item) : IBindingSource, IValueReader<UiImageSource>
     {
@@ -182,6 +189,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
             if (value.Label != next.Label || value.Detail != next.Detail || value.Primary != next.Primary ||
                 value.Secondary != next.Secondary || value.Selected != next.Selected ||
                 value.Patch != next.Patch || value.Dial != next.Dial || value.Indicator != next.Indicator || value.Tone != next.Tone ||
+                value.Comparison != next.Comparison ||
                 (value.Choose == null) != (next.Choose == null) || (value.Other == null) != (next.Other == null))
                 stamp++;
             value = next;
@@ -194,7 +202,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 0 => value.Label, 1 => value.Detail, 2 => value.Primary, 3 => value.Secondary,
                 4 => value.Patch?.Partner ?? "", 5 => value.Patch?.Note ?? "",
                 6 => T(value.Patch?.Expanded == true ? "US.Ice.Hide" : "US.Ice.Info"),
-                7 => value.Dial?.Value ?? "", 8 => value.Patch?.State ?? "", _ => ""
+                7 => value.Dial?.Value ?? "", 8 => value.Patch?.State ?? "", 9 => value.Comparison, _ => ""
             });
         public BindingReadResult<bool> Read(BindingSlot<bool> slot) =>
             BindingReadResult<bool>.Success(slot.Index switch
@@ -211,6 +219,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 13 => value.Patch is { Focused: true },
                 14 => value.Choose != null && value.Tone == Impact.Review,
                 15 => value.Choose != null && value.Tone == Impact.Destructive,
+                16 => value.Comparison.Length > 0,
                 _ => false
             });
 
@@ -240,11 +249,11 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
             var item = entry;
             if (flags.GetValueOrDefault(Flag.ShowMixer) && entry.Patch is { } channel)
             {
-                bool focused = entry.Key == mixing;
+                bool focused = channel.Domain.Target == mixing;
                 item = entry with
                 {
                     Patch = channel with { Compact = true, Focused = focused },
-                    Secondary = focused ? T("US.Ice.Mixing") : entry.Secondary,
+                    Secondary = T(focused ? "US.Ice.Mixing" : "US.Ice.SwitchMix"),
                     Other = focused ? null : entry.Other
                 };
             }

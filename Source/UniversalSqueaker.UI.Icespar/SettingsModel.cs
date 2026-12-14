@@ -66,9 +66,11 @@ internal sealed partial class SettingsModel
 
     private void Arrange()
     {
+        bool mixingHere = flags.GetValueOrDefault(Flag.ShowMixer);
         flags[Flag.ShowStation] = tall;
-        flags[Flag.ShowRail] = wide || !flags.GetValueOrDefault(Flag.ShowMixer);
-        flags[Flag.Summary] = tall && screen == Screen.Voices && dialog == null;
+        flags[Flag.ShowRail] = wide || !mixingHere;
+        flags[Flag.ShowHeading] = !mixingHere;
+        flags[Flag.Summary] = tall && screen == Screen.Voices && !mixingHere && dialog == null;
     }
 
     internal void Refresh()
@@ -102,7 +104,7 @@ internal sealed partial class SettingsModel
         Page = 0;
         if (screen == Screen.Voices)
         {
-            expanded = mixing = null;
+            expanded = null;
             assignments.Change(assignments.Current with { Query = query });
         }
     }
@@ -163,7 +165,7 @@ internal sealed partial class SettingsModel
         if (Page + 1 < count) Button(Click.Next, T("US.UI.Next"), () => Page++);
         captions[Caption.Position] = $"{Page + 1}/{count}";
         var visible = items.Skip(Page * PageSize).Take(PageSize).ToArray();
-        BindMixer(voices ? visible : []);
+        BindMixer();
         PublishRows(voices && expanded != null ? WithInfo(visible) : visible);
         Arrange();
     }

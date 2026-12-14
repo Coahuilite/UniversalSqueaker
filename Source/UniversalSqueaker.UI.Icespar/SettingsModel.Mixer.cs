@@ -4,9 +4,9 @@ namespace UniversalSqueaker.UI.Icespar;
 
 internal sealed partial class SettingsModel
 {
-    // The inspector follows a visible pair; the edits belong to its target, never to
-    // a pack or a row number. It doesn't replace the full action browser's selection.
-    private string? mixing;
+    // A filter can hide the target, but cannot retarget an edit. The temporary
+    // pack details and the full action browser own separate selections.
+    private SettingsTarget? mixing;
     private Dictionary<string, MixerRow> mixer = new(StringComparer.Ordinal);
     private BindingListSnapshot mixerList;
 
@@ -14,22 +14,37 @@ internal sealed partial class SettingsModel
         ? queries.Behavior(d.Target).Actions.FirstOrDefault(a => a.Id == CoreActions.Select)
         : null;
 
-    private void Tune(string key, SettingsDomain d)
+    private void Tune(SettingsDomain d)
     {
-        expanded = null;
-        if (Selection(d)?.Fields.Any(QuickField) == true) mixing = key;
+        if (Selection(d)?.Fields.Any(QuickField) == true) mixing = d.Target;
         else SelectTarget(d.Target);
+    }
+
+    // A peek describes the other target's settings, not playback or a pack preview.
+    private string CompareSelection(SettingsDomain other)
+    {
+        if (mixing == null || mixing == other.Target || Selection(other) is not { Status.Length: 0 } action)
+            return "";
+        var parts = new List<string>();
+        foreach (var field in action.Fields)
+        {
+            if (field is ActionField<bool> { Key: SettingsField.Enabled, Effective: { } enabled })
+                parts.Add(action.Label + "  " + On(enabled));
+            if (field is ActionField<double> { Key: SettingsField.Volume or SettingsField.Pitch, Effective: not null } number)
+                parts.Add(T("US.Ice.Dial." + number.Key) + "  " + Reading(number));
+        }
+        return string.Join("   ·   ", parts);
     }
 
     private static bool QuickField(ActionField field) =>
         field is ActionField<bool> { Key: SettingsField.Enabled }
             or ActionField<double> { Key: SettingsField.Volume or SettingsField.Pitch or SettingsField.InteractionIntervalSeconds };
 
-    private void BindMixer(Item[] visible)
+    private void BindMixer()
     {
         var next = new Dictionary<string, MixerRow>(StringComparer.Ordinal);
-        if (mixing != null && visible.FirstOrDefault(i => i.Key == mixing)?.Patch?.Domain is { } domain &&
-            Selection(domain) is { } action)
+        if (screen == Screen.Voices && mixing is { } subject &&
+            state.Domains.FirstOrDefault(d => d.Target == subject) is { } domain && Selection(domain) is { } action)
         {
             foreach (var field in action.Fields.Where(QuickField))
             {
@@ -38,7 +53,10 @@ internal sealed partial class SettingsModel
                 row.Update(domain, action, field);
                 next.Add(key, row);
             }
-            captions[Caption.MixTitle] = domain.Label + "  ·  " + action.Label;
+            captions[Caption.MixTitle] = domain.Label;
+            captions[Caption.MixAction] = Kind(subject.Kind) + "  ·  " + action.Label;
+            if (state.Domains.Any(d => d.Target != subject && d.Label == domain.Label))
+                captions[Caption.MixAction] += "  ·  " + Id(subject);
             captions[Caption.MixNote] = T("US.Ice.MixNote");
             Button(Click.Done, T("US.Ice.Hide"), () => mixing = null);
             Button(Click.FullTuning, T("US.Ice.FullTuning"), () => SelectTarget(domain.Target));
@@ -59,9 +77,8 @@ internal sealed partial class SettingsModel
             new("Inherited", BindingValueType.Boolean), new("Numeric", BindingValueType.Boolean),
             new("CanDown", BindingValueType.Boolean), new("NoDown", BindingValueType.Boolean),
             new("CanUp", BindingValueType.Boolean), new("NoUp", BindingValueType.Boolean),
-            new("Switch", BindingValueType.Boolean), new("OfferOff", BindingValueType.Boolean),
-            new("OfferOn", BindingValueType.Boolean), new("PinOff", BindingValueType.Boolean),
-            new("PinOn", BindingValueType.Boolean), new("Meter", BindingValueType.Boolean),
+            new("Switch", BindingValueType.Boolean), new("IsOff", BindingValueType.Boolean),
+            new("IsOn", BindingValueType.Boolean), new("Meter", BindingValueType.Boolean),
             new("Level", BindingValueType.Number)],
             [new("Lower", []), new("Raise", []), new("Exact", []), new("Restore", [])]);
 
@@ -82,6 +99,7 @@ internal sealed partial class SettingsModel
             down = up = exact = restore = null;
             if (current is ActionField<bool> toggle)
             {
+                reading = T("US.Panel.Effective") + "  " + Reading(toggle);
                 Action? Set(bool value) => toggle.Own == value || toggle.Choices?.Contains(value) == false
                     ? null : () => model.Send(new SetAction<bool>(t, action.Id, toggle.Key, value));
                 down = Set(false);
@@ -118,7 +136,9 @@ internal sealed partial class SettingsModel
         public BindingReadResult<string> Read(BindingSlot<string> slot) =>
             BindingReadResult<string>.Success(slot.Index switch
             {
-                0 => label, 1 => T(restore == null ? "US.Ice.Inherited" : "US.Tuning.RestoreInherit"),
+                0 => label,
+                1 => T(field is ActionField<bool> ? "US.B.FieldInherit"
+                    : restore == null ? "US.Ice.Inherited" : "US.Tuning.RestoreInherit"),
                 2 => reading, 3 => exact == null ? On(false) : "−", 4 => exact == null ? On(true) : "+",
                 _ => ""
             });
@@ -129,13 +149,10 @@ internal sealed partial class SettingsModel
                 0 => restore != null, 1 => restore == null, 2 => exact != null,
                 3 => down != null, 4 => down == null, 5 => up != null, 6 => up == null,
                 7 => field is ActionField<bool>,
-                8 => down != null && field is ActionField<bool> { Effective: not false },
-                9 => up != null && field is ActionField<bool> { Effective: not true },
-                // An inherited value can still be explicitly pinned. An already
-                // explicit value is a non-interactive selection, not a no-op.
-                10 => down != null && field is ActionField<bool> { Effective: false },
-                11 => up != null && field is ActionField<bool> { Effective: true },
-                12 => field is ActionField<double> { Effective: not null },
+                // The selected segment is intent. The field caption shows its result.
+                8 => field is ActionField<bool> { Own: false },
+                9 => field is ActionField<bool> { Own: true },
+                10 => field is ActionField<double> { Effective: not null },
                 _ => false
             });
 
