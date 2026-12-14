@@ -133,8 +133,12 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
         }
         if (ModsConfig.BiotechActive)
             foreach (var xeno in directory.Xenotypes)
-                rows.Add(new(xeno.DefName, Label(DefDatabase<XenotypeDef>.GetNamedSilentFail(xeno.DefName), xeno.DefName),
-                    xeno.SourcePackageName, xeno.SourcePackageId, true));
+            {
+                var def = DefDatabase<XenotypeDef>.GetNamedSilentFail(xeno.DefName);
+                directory.XenotypeGroups.TryGetValue(xeno.DefName, out var group);
+                rows.Add(new(xeno.DefName, Label(def, xeno.DefName), xeno.SourcePackageName, xeno.SourcePackageId,
+                    true, RaceGroup: group, IsBaseliner: def != null && ReferenceEquals(def, XenotypeDefOf.Baseliner)));
+            }
         definitions = rows.AsReadOnly();
         definitionKey = key;
         return definitions;

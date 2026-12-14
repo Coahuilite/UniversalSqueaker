@@ -92,6 +92,8 @@
   <US.Panel.Route.Disabled>不播放 US 声音，保留声音包选择。</US.Panel.Route.Disabled>
   <US.Panel.SelectedOnly>只看已分配</US.Panel.SelectedOnly>
   <US.Panel.ShowPackless>显示无包对象</US.Panel.ShowPackless>
+  <US.Panel.Variants>+ 异种 · {0}</US.Panel.Variants>
+  <US.Panel.Collapse>− 异种 · {0}</US.Panel.Collapse>
   <US.Panel.PacklessCount>无包对象 {0}</US.Panel.PacklessCount>
   <US.Panel.HumanRace>原版智人 · 种族</US.Panel.HumanRace>
   <US.Panel.TableRestart>首次接入的种族需重启游戏。</US.Panel.TableRestart>

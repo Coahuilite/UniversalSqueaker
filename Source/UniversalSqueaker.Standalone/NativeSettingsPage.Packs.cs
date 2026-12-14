@@ -72,17 +72,17 @@ internal sealed partial class NativeSettingsPage
             return null;
         }
         if (f.SelectedOnly) Note(ref area, T("US.Panel.Retained"));
-        else if (pairCount == 0 && !search.filter.Active) Note(ref area, T("US.Native.NoPacks"));
+        else if (assignments.PairCount == 0 && !search.filter.Active) Note(ref area, T("US.Native.NoPacks"));
 
         var header = new Rect(0f, area.y, columns.Width, 34f);
         Widgets.DrawBoxSolid(header, Recess);
         CenterLabel(columns.Target(header), T("US.Native.Target"), Muted);
         CenterLabel(columns.Pack(header), T("US.Native.Pack"), Muted);
-        if (pairCount != 0)
+        if (assignments.PairCount != 0)
         {
-            using var align = new TextBlock(TextAnchor.MiddleRight, assignedCount > 0 ? Gold : Muted);
+            using var align = new TextBlock(TextAnchor.MiddleRight, assignments.AssignedCount > 0 ? Gold : Muted);
             Widgets.Label(new Rect(header.xMax - 220f, header.y, 208f, header.height),
-                "US.Native.AssignedCount".Translate(assignedCount, pairCount));
+                "US.Native.AssignedCount".Translate(assignments.AssignedCount, assignments.PairCount));
         }
         area.yMin = header.yMax;
         using var list = roster.Begin(area);
@@ -105,7 +105,19 @@ internal sealed partial class NativeSettingsPage
             Widgets.DrawLineHorizontal(0f, rect.yMax - 1f, rect.width, Rule);
 
             var targetCell = columns.Target(rect);
-            var well = new Rect(targetCell.x - 3f, rect.center.y - 19f, 38f, 38f);
+            if (row.Item.Nested)
+            {
+                Widgets.DrawBoxSolid(new Rect(targetCell.x, rect.y, 2f, rect.height), Rule);
+                targetCell.xMin += Indent;
+            }
+            if (row.Item.Fold is { } fold)
+            {
+                targetCell.yMax -= FoldSpace;
+                var button = new Rect(targetCell.x + Columns.IconSpace, targetCell.yMax - 4f,
+                    Math.Min(130f, targetCell.width - Columns.IconSpace), 32f);
+                if (Option(button, fold.Caption)) assignments.Toggle(fold);
+            }
+            var well = new Rect(targetCell.x - 3f, targetCell.center.y - 19f, 38f, 38f);
             Widgets.DrawBoxSolid(well, Recess);
             Widgets.DrawTextureFitted(well, row.Icon, .87f);
             targetCell.xMin += Columns.IconSpace;
@@ -190,54 +202,51 @@ internal sealed partial class NativeSettingsPage
         }
     }
 
+    private const float Indent = 22f, FoldSpace = 36f;
     private sealed record Line(Assignments.Row Item, Texture2D Icon, Cell Target, Cell Pack, string Tip, bool Shaded)
     {
-        internal float Height => Math.Max(70f, Math.Max(Target.Height, Pack.Height) + 18f);
+        internal float Height => Math.Max(70f, Math.Max(Target.Height + (Item.Fold.HasValue ? FoldSpace : 0f), Pack.Height) + 18f);
     }
     private readonly List<Line> lines = new();
-    private IReadOnlyList<Assignments.Row>? measured;
+    private IReadOnlyList<Assignments.Group>? measured;
     private Columns measuredColumns;
-    private int assignedCount, pairCount;
 
     private void PrepareRows(Columns columns)
     {
-        if (ReferenceEquals(measured, assignments.Rows) && measuredColumns == columns) return;
+        if (ReferenceEquals(measured, assignments.Groups) && measuredColumns == columns) return;
         lines.Clear();
-        assignedCount = pairCount = 0;
-        foreach (var item in assignments.Rows)
+        foreach (var item in assignments.Groups.SelectMany(g => g.Visible))
         {
-            var (d, p, definition) = item;
-            if (d == null)
+            var p = item.Pack;
+            float width = columns.TargetWidth - Columns.IconSpace - (item.Nested ? Indent : 0f);
+            if (item.Domain is not { } d)
             {
-                AddDefinition(item, definition!, columns);
+                AddDefinition(item, item.Definition!, columns, width);
                 continue;
             }
-            if (p != null) pairCount++;
-            if (p?.Selected == true) assignedCount++;
             bool duplicate = assignments.Duplicate(d, p);
-            string kind = definition == null ? T("US.Panel.Kind." + d.Target.Kind) : FieldText.DefinitionKind(definition);
+            string kind = item.Kind;
             string identity = kind + " · " + FieldText.Id(d.Target);
             string status = !d.Editable ? d.Status : p == null ? T("US.B.NoPackHelp")
                 : !p.Available ? T("US.Basic.Missing") : T(p.HasBoundSounds ? "US.Native.HasSounds" : "US.Panel.NoBoundEntries");
             bool assigned = d.Editable && p is { Selected: true, Available: true };
             if (assigned) status = T("US.Panel.Assigned") + " · " + status;
             if (duplicate && p != null) status += " · " + p.Key;
-            var targetCell = new Cell(d.Label, duplicate ? identity : kind, columns.TargetWidth - Columns.IconSpace);
+            var targetCell = new Cell(item.Label, duplicate ? identity : kind, width);
             var packCell = new Cell(p?.Label ?? T("US.Native.NoPack"), status, columns.PackWidth, assigned);
             string tip = string.Join("\n", new[] { d.Label, identity, p?.Label, p?.Key, p?.Author, p?.Source, d.Status }
                 .Where(s => !string.IsNullOrWhiteSpace(s)));
             lines.Add(new(item, Thumbnail(d.Target), targetCell, packCell, tip, lines.Count % 2 != 0));
         }
-        measured = assignments.Rows;
+        measured = assignments.Groups;
         measuredColumns = columns;
     }
 
-    private void AddDefinition(Assignments.Row item, SettingsDefinition d, Columns columns)
+    private void AddDefinition(Assignments.Row item, SettingsDefinition d, Columns columns, float width)
     {
-        string identity = FieldText.DefinitionKind(d) + " · " + d.DefName;
-        var target = new Cell(d.Label, identity, columns.TargetWidth - Columns.IconSpace);
-        var pack = new Cell(T("US.Native.NoPack"), FieldText.DefinitionSource(d), columns.PackWidth);
-        string tip = string.Join("\n", d.Label, identity, d.Source, d.PackageId);
+        var target = new Cell(item.Label, item.Identity, width);
+        var pack = new Cell(T("US.Native.NoPack"), item.Source, columns.PackWidth);
+        string tip = string.Join("\n", item.Label, item.Identity, item.Source, d.PackageId, item.Baseline?.PackageId).Trim();
         lines.Add(new(item, pawnIcons.Get(d.DefName, d.IsXenotype), target, pack, tip, lines.Count % 2 != 0));
     }
 }

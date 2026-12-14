@@ -114,98 +114,107 @@
       <Text key="notice" style="US_Notice" w="fill" h="52px" p="6" textVAlign="Center" text="{Notice}" visible="{HasNotice}" />
 
       <Scroll key="channels" bind="{Rows}" visible="{Library}" w="fill" h="fill" rowHeight="102">
-        <Box key="strip" w="fill" h="102px">
-          <Box key="definition" style="US_Tabs" w="fill" h="92px" p="10" visible="{Definition}">
-            <Box key="definitionHead" layout="row" w="fill" h="48px" gap="10">
-              <Box key="definitionWell" style="US_Thumbnail" w="48px" h="48px" p="2">
-                <Image key="definitionBadge" w="44px" h="44px" value="{Glyph}" />
-              </Box>
-              <Box key="definitionIdentity" w="fill" h="fill">
-                <Box key="definitionTitle" layout="row" w="fill" h="25px" gap="6">
-                  <Text key="definitionLabel" style="US_Label" w="fill" h="fill" textVAlign="Center" text="{Label}" />
-                  <Text key="unbound" style="US_Detail" w="116px" h="fill" textAlign="Right" textVAlign="Center" text="{Primary}" />
-                </Box>
-                <Text key="definitionId" style="US_Detail" w="fill" h="fill" textVAlign="Center" text="{Detail}" />
-              </Box>
-            </Box>
-            <Text key="definitionMod" style="US_Detail" w="fill" h="fill" textVAlign="Center" text="{InfoContext}" />
+        <Box key="treeRow" layout="row" w="fill" h="102px">
+          <Box key="branch" layout="row" w="26px" h="92px" visible="{Nested}">
+            <Box key="branchInset" w="10px" h="fill" />
+            <Box key="branchRule" style="US_IceLine" w="2px" h="fill" />
           </Box>
-          <Box key="channel" style="US_Channel" layout="row" w="fill" h="92px" p="8" gap="8" visible="{Spread}">
-            <Box key="art" w="50px" h="fill" visible="{Leading}">
-              <Box key="badgeInset" w="fill" h="13px" />
-              <Box key="targetWell" style="US_Thumbnail" w="50px" h="50px" p="2">
-                <Image key="badge" w="46px" h="46px" value="{Glyph}" />
+          <Box key="strip" w="fill" h="102px">
+            <Box key="definition" style="US_Tabs" w="fill" h="92px" p="10" visible="{Definition}">
+              <Box key="definitionHead" layout="row" w="fill" h="48px" gap="10">
+                <Box key="definitionWell" style="US_Thumbnail" w="48px" h="48px" p="2">
+                  <Image key="definitionBadge" w="44px" h="44px" value="{Glyph}" />
+                </Box>
+                <Box key="definitionIdentity" w="fill" h="fill">
+                  <Text key="definitionLabel" style="US_Label" w="fill" h="25px" textVAlign="Center" text="{Label}" />
+                  <Text key="definitionId" style="US_Detail" w="fill" h="fill" textVAlign="Center" text="{Detail}" />
+                </Box>
+                <Button key="definitionFold" style="US_Control" w="118px" h="38px" p="2" visible="{HasVariants}" textAlign="Center" textVAlign="Center" text="{FoldLabel}" onClick="ToggleVariants" />
+              </Box>
+              <Box key="originLine" layout="row" w="fill" h="fill" gap="6">
+                <Text key="definitionMod" style="US_Detail" w="fill" h="fill" textVAlign="Center" text="{InfoContext}" />
+                <Text key="unbound" style="US_Detail" w="116px" h="fill" textAlign="Right" textVAlign="Center" text="{Primary}" />
               </Box>
             </Box>
-            <Box key="pair" layout="row" w="fill" h="fill" gap="10">
-              <Box key="firstName" w="38%" h="fill">
-                <Box key="firstInset" w="fill" h="12px" />
-                <Text key="firstTitle" style="US_Label" w="fill" h="29px" text="{Label}" />
-                <Text key="firstDetail" style="US_Detail" w="fill" h="fill" text="{Detail}" />
-              </Box>
-              <Box key="wire" w="10%" h="fill">
-                <Box key="wireInset" w="fill" h="26px" />
-                <Image key="jack" w="fill" h="24px" value="{Connection}" />
-              </Box>
-              <Box key="partnerArt" w="50px" h="fill" visible="{Trailing}">
-                <Box key="partnerInset" w="fill" h="13px" />
-                <Box key="partnerWell" style="US_Thumbnail" w="50px" h="50px" p="2">
-                  <Image key="partnerBadge" w="46px" h="46px" value="{Glyph}" />
+            <Box key="channel" style="US_Channel" layout="row" w="fill" h="92px" p="8" gap="8" visible="{Spread}">
+              <Box key="art" w="50px" h="fill" visible="{Leading}">
+                <Box key="badgeInset" w="fill" h="13px" />
+                <Box key="targetWell" style="US_Thumbnail" w="50px" h="50px" p="2">
+                  <Image key="badge" w="46px" h="46px" value="{Glyph}" />
                 </Box>
               </Box>
-              <Box key="secondName" w="fill" h="fill">
-                <Box key="secondInset" w="fill" h="12px" />
-                <Text key="secondTitle" style="US_Label" w="fill" h="29px" text="{Partner}" />
-                <Text key="secondDetail" style="US_Detail" w="fill" h="fill" text="{PartnerNote}" />
-              </Box>
-            </Box>
-            <Box key="channelTools" w="116px" h="fill" gap="4">
-              <Button key="assign" style="US_Primary" w="fill" h="36px" visible="{HasPrimary}" textAlign="Center" textVAlign="Center" text="{Primary}" onClick="Choose" />
-              <Button key="unassign" style="US_Unassign" w="fill" h="36px" visible="{Selected}" textAlign="Center" textVAlign="Center" text="{Primary}" onClick="Choose" />
-              <Box key="extras" layout="row" w="fill" h="34px" gap="2">
-                <Button key="inspect" style="US_Link" w="46px" h="fill" p="2" textAlign="Center" textVAlign="Center" text="{Info}" onClick="Inspect" />
-                <Button key="tune" visible="{HasSecondary}" style="US_Link" w="fill" h="fill" p="2" textAlign="Center" textVAlign="Center" text="{Secondary}" onClick="Other" />
-              </Box>
-            </Box>
-          </Box>
-          <Box key="compactStrip" style="US_Channel" w="fill" h="92px" layout="row" p="6" gap="7" visible="{Compact}">
-            <Box key="gutter" w="3px" h="fill">
-              <Box key="selection" style="US_Signal" w="fill" h="fill" visible="{Focused}" />
-              <Box key="looking" style="US_IceLine" w="fill" h="fill" visible="{Inspecting}" />
-            </Box>
-            <Box key="stacked" w="fill" h="fill" gap="2">
-              <Box key="pairIdentity" layout="row" w="fill" h="44px" gap="8">
-                <Box key="compactWell" style="US_Thumbnail" w="44px" h="44px" p="2">
-                  <Image key="compactBadge" w="40px" h="40px" value="{Glyph}" />
+              <Box key="pair" layout="row" w="fill" h="fill" gap="10">
+                <Box key="firstName" w="38%" h="fill">
+                  <Box key="firstInset" w="fill" h="12px" />
+                  <Text key="firstTitle" style="US_Label" w="fill" h="29px" text="{Label}" />
+                  <Text key="firstDetail" style="US_Detail" w="fill" h="fill" text="{Detail}" visible="{Leaf}" />
+                  <Button key="channelFold" style="US_Control" w="118px" h="fill" p="2" visible="{HasVariants}" textAlign="Center" textVAlign="Center" text="{FoldLabel}" onClick="ToggleVariants" />
                 </Box>
-                <Box key="pairNames" w="fill" h="fill">
-                  <Text key="lead" style="US_Label" w="fill" h="24px" textVAlign="Center" text="{Label}" />
-                  <Text key="partner" w="fill" h="fill" textVAlign="Center" text="{Partner}" />
+                <Box key="wire" w="10%" h="fill">
+                  <Box key="wireInset" w="fill" h="26px" />
+                  <Image key="jack" w="fill" h="24px" value="{Connection}" />
+                </Box>
+                <Box key="partnerArt" w="50px" h="fill" visible="{Trailing}">
+                  <Box key="partnerInset" w="fill" h="13px" />
+                  <Box key="partnerWell" style="US_Thumbnail" w="50px" h="50px" p="2">
+                    <Image key="partnerBadge" w="46px" h="46px" value="{Glyph}" />
+                  </Box>
+                </Box>
+                <Box key="secondName" w="fill" h="fill">
+                  <Box key="secondInset" w="fill" h="12px" />
+                  <Text key="secondTitle" style="US_Label" w="fill" h="29px" text="{Partner}" />
+                  <Text key="secondDetail" style="US_Detail" w="fill" h="fill" text="{PartnerNote}" />
                 </Box>
               </Box>
-              <Box key="contextTools" layout="row" w="fill" h="fill" gap="2">
-                <Text key="state" style="US_Detail" w="fill" h="fill" textVAlign="Center" text="{State}" />
-                <Button key="peek" style="US_Link" w="44px" h="fill" p="2" textAlign="Center" textVAlign="Center" text="{Info}" onClick="Inspect" />
-                <Button key="switchMixer" style="US_Link" w="68px" h="fill" p="2" textAlign="Center" textVAlign="Center" text="{Secondary}" visible="{HasSecondary}" onClick="Other" />
-                <Text key="mixing" style="US_Focus" w="68px" h="fill" textAlign="Center" textVAlign="Center" text="{Secondary}" visible="{Focused}" />
-                <Button key="pairWhileTuning" style="US_Control" w="78px" h="fill" p="3" textAlign="Center" textVAlign="Center" text="{Primary}" visible="{HasPrimary}" onClick="Choose" />
-                <Button key="unpairWhileTuning" style="US_Unassign" w="78px" h="fill" p="3" textAlign="Center" textVAlign="Center" text="{Primary}" visible="{Selected}" onClick="Choose" />
+              <Box key="channelTools" w="116px" h="fill" gap="4">
+                <Button key="assign" style="US_Primary" w="fill" h="36px" visible="{HasPrimary}" textAlign="Center" textVAlign="Center" text="{Primary}" onClick="Choose" />
+                <Button key="unassign" style="US_Unassign" w="fill" h="36px" visible="{Selected}" textAlign="Center" textVAlign="Center" text="{Primary}" onClick="Choose" />
+                <Box key="extras" layout="row" w="fill" h="34px" gap="2">
+                  <Button key="inspect" style="US_Link" w="46px" h="fill" p="2" textAlign="Center" textVAlign="Center" text="{Info}" onClick="Inspect" />
+                  <Button key="tune" visible="{HasSecondary}" style="US_Link" w="fill" h="fill" p="2" textAlign="Center" textVAlign="Center" text="{Secondary}" onClick="Other" />
+                </Box>
               </Box>
             </Box>
-          </Box>
-          <Box key="join" layout="row" w="fill" h="10px" visible="{Inspecting}">
-            <Box key="joinInset" w="6px" h="fill" />
-            <Box key="joinRule" style="US_IceLine" w="3px" h="fill" />
-          </Box>
-          <Box key="provenance" style="US_Peek" layout="row" w="fill" h="96px" p="6" gap="7" visible="{Provenance}">
-            <Box key="sourceRule" style="US_IceLine" w="3px" h="fill" />
-            <Box key="metadata" w="fill" h="fill">
-              <Box key="credits" layout="row" w="fill" h="28px" gap="6">
-                <Text key="origin" w="fill" h="fill" textVAlign="Center" text="{Label}" />
-                <Button key="identifiers" style="US_Link" w="86px" h="fill" p="2" visible="{HasPrimary}" textAlign="Center" textVAlign="Center" text="{Primary}" onClick="Choose" />
+            <Box key="compactStrip" style="US_Channel" w="fill" h="92px" layout="row" p="6" gap="7" visible="{Compact}">
+              <Box key="gutter" w="3px" h="fill">
+                <Box key="selection" style="US_Signal" w="fill" h="fill" visible="{Focused}" />
+                <Box key="looking" style="US_IceLine" w="fill" h="fill" visible="{Inspecting}" />
               </Box>
-              <Text key="author" style="US_Detail" w="fill" h="fill" textVAlign="Center" text="{Detail}" />
-              <Text key="compare" w="fill" h="22px" textVAlign="Center" text="{InfoContext}" visible="{HasContext}" />
+              <Box key="stacked" w="fill" h="fill" gap="2">
+                <Box key="pairIdentity" layout="row" w="fill" h="44px" gap="8">
+                  <Box key="compactWell" style="US_Thumbnail" w="44px" h="44px" p="2">
+                    <Image key="compactBadge" w="40px" h="40px" value="{Glyph}" />
+                  </Box>
+                  <Box key="pairNames" w="fill" h="fill">
+                    <Text key="lead" style="US_Label" w="fill" h="24px" textVAlign="Center" text="{Label}" />
+                    <Text key="partner" w="fill" h="fill" textVAlign="Center" text="{Partner}" />
+                  </Box>
+                  <Button key="compactFold" style="US_Control" w="118px" h="38px" p="2" visible="{HasVariants}" textAlign="Center" textVAlign="Center" text="{FoldLabel}" onClick="ToggleVariants" />
+                </Box>
+                <Box key="contextTools" layout="row" w="fill" h="fill" gap="2">
+                  <Text key="state" style="US_Detail" w="fill" h="fill" textVAlign="Center" text="{State}" />
+                  <Button key="peek" style="US_Link" w="44px" h="fill" p="2" textAlign="Center" textVAlign="Center" text="{Info}" onClick="Inspect" />
+                  <Button key="switchMixer" style="US_Link" w="68px" h="fill" p="2" textAlign="Center" textVAlign="Center" text="{Secondary}" visible="{HasSecondary}" onClick="Other" />
+                  <Text key="mixing" style="US_Focus" w="68px" h="fill" textAlign="Center" textVAlign="Center" text="{Secondary}" visible="{Focused}" />
+                  <Button key="pairWhileTuning" style="US_Control" w="78px" h="fill" p="3" textAlign="Center" textVAlign="Center" text="{Primary}" visible="{HasPrimary}" onClick="Choose" />
+                  <Button key="unpairWhileTuning" style="US_Unassign" w="78px" h="fill" p="3" textAlign="Center" textVAlign="Center" text="{Primary}" visible="{Selected}" onClick="Choose" />
+                </Box>
+              </Box>
+            </Box>
+            <Box key="join" layout="row" w="fill" h="10px" visible="{Inspecting}">
+              <Box key="joinInset" w="6px" h="fill" />
+              <Box key="joinRule" style="US_IceLine" w="3px" h="fill" />
+            </Box>
+            <Box key="provenance" style="US_Peek" layout="row" w="fill" h="96px" p="6" gap="7" visible="{Provenance}">
+              <Box key="sourceRule" style="US_IceLine" w="3px" h="fill" />
+              <Box key="metadata" w="fill" h="fill">
+                <Box key="credits" layout="row" w="fill" h="28px" gap="6">
+                  <Text key="origin" w="fill" h="fill" textVAlign="Center" text="{Label}" />
+                  <Button key="identifiers" style="US_Link" w="86px" h="fill" p="2" visible="{HasPrimary}" textAlign="Center" textVAlign="Center" text="{Primary}" onClick="Choose" />
+                </Box>
+                <Text key="author" style="US_Detail" w="fill" h="fill" textVAlign="Center" text="{Detail}" />
+                <Text key="compare" w="fill" h="22px" textVAlign="Center" text="{InfoContext}" visible="{HasContext}" />
+              </Box>
             </Box>
           </Box>
         </Box>

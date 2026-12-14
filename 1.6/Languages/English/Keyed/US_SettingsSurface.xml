@@ -92,6 +92,8 @@
   <US.Panel.Route.Disabled>Silence US without clearing pack choices.</US.Panel.Route.Disabled>
   <US.Panel.SelectedOnly>Assigned only</US.Panel.SelectedOnly>
   <US.Panel.ShowPackless>Show without packs</US.Panel.ShowPackless>
+  <US.Panel.Variants>+ Variants · {0}</US.Panel.Variants>
+  <US.Panel.Collapse>− Variants · {0}</US.Panel.Collapse>
   <US.Panel.PacklessCount>{0} without packs</US.Panel.PacklessCount>
   <US.Panel.HumanRace>Human race</US.Panel.HumanRace>
   <US.Panel.TableRestart>Newly supported races require a full game restart.</US.Panel.TableRestart>

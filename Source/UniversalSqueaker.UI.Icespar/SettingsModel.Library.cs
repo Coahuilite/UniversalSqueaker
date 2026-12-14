@@ -31,7 +31,7 @@ internal sealed partial class SettingsModel
             string note = ids ? p?.Key ?? d.Status : T("US.Ice.Author") + "    " + (p!.Author == "" ? "—" : p.Author);
             string context = ids && p != null && mixing == null ? d.Status : CompareSelection(d);
             yield return new Item("info:" + item.Key, label, note, T(ids ? "US.Ice.Credits" : "US.Ice.Ids"),
-                credits ? () => identifiers = !identifiers : null, InfoContext: context);
+                credits ? () => identifiers = !identifiers : null, InfoContext: context, Nested: item.Nested);
         }
     }
 
@@ -72,25 +72,9 @@ internal sealed partial class SettingsModel
         }
 
         assignments.Update(state);
-        int assigned = 0, pairs = 0;
-        foreach (var (domain, pack, definition) in assignments.Rows)
-        {
-            if (domain == null)
-            {
-                var d = definition!;
-                string key = (d.IsXenotype ? "xenotype:" : "race:") + d.DefName;
-                items.Add(new(key, d.Label, FieldText.DefinitionKind(d) + "  ·  " + d.DefName,
-                    T("US.Native.NoPack"), InfoContext: FieldText.DefinitionSource(d), Definition: d));
-                continue;
-            }
-            if (pack != null) pairs++;
-            if (pack?.Selected == true) assigned++;
-            ChannelRow(domain, pack, definition, f.ByPack, assignments.Duplicate(domain, pack));
-        }
-
-        captions[Caption.Count] = pairs == 0 && items.Count != 0
-            ? "US.Panel.PacklessCount".Translate(items.Count)
-            : "US.Native.AssignedCount".Translate(assigned, pairs);
+        captions[Caption.Count] = assignments.PairCount == 0 && assignments.UnpairedCount != 0
+            ? "US.Panel.PacklessCount".Translate(assignments.UnpairedCount)
+            : "US.Native.AssignedCount".Translate(assignments.AssignedCount, assignments.PairCount);
         captions[Caption.SearchNote] = T(f.SelectedOnly ? "US.Panel.Retained" : "US.Native.SearchHint");
         var output = state.Output;
         if (output.Mode is SettingsMode.Disabled or SettingsMode.Vanilla || output.Volume == 0f)
@@ -99,7 +83,7 @@ internal sealed partial class SettingsModel
             captions[Caption.Notice] = output.Mode is SettingsMode.Disabled or SettingsMode.Vanilla
                 ? T("US.Panel.Route." + output.Mode) : T("US.Ice.Muted");
         }
-        if (items.Count > 0) return;
+        if (assignments.Groups.Count > 0) return;
 
         bool filtered = narrowed || searched;
         flags[Flag.Empty] = true;
@@ -116,18 +100,27 @@ internal sealed partial class SettingsModel
             });
     }
 
-    private void ChannelRow(SettingsDomain d, SettingsPack? p, SettingsDefinition? definition, bool byPack, bool duplicate)
+    private Item LibraryItem(Assignments.Row row)
     {
+        if (row.Domain is not { } d)
+        {
+            var definition = row.Definition!;
+            string identity = (definition.IsXenotype ? "xenotype:" : "race:") + definition.DefName;
+            return new(identity, row.Label, row.Identity, T("US.Native.NoPack"),
+                InfoContext: row.Source, Definition: definition, Fold: row.Fold, Nested: row.Nested);
+        }
+        var p = row.Pack;
+        bool byPack = assignments.Current.ByPack;
         var target = d.Target;
         bool assigned = p?.Selected == true;
         bool editable = p is { Available: true } && state.Readable && d.Editable;
-        string kind = definition == null ? Kind(target.Kind) : FieldText.DefinitionKind(definition);
+        string kind = row.Kind;
         string pack = p?.Label ?? T("US.Native.NoPack");
         string status = p == null ? d.Editable ? T("US.B.NoPackHelp") : d.Status
             : T(assigned ? "US.Panel.Assigned" : "US.Native.Unassigned") +
             " · " + T(!p.Available ? "US.Basic.Missing" : p.HasBoundSounds ? "US.Native.HasSounds" : "US.Panel.NoBoundEntries");
-        string name = d.Label;
-        if (duplicate)
+        string name = row.Label;
+        if (assignments.Duplicate(d, p))
         {
             name += "  ·  " + Id(target);
             if (p != null) pack += "  ·  " + p.Key;
@@ -135,9 +128,10 @@ internal sealed partial class SettingsModel
 
         string key = "pack:" + Address(target) + ":" + p?.Key;
         var channel = new Channel(byPack, byPack ? name : pack, byPack ? kind : status, status, d, p, expanded == key);
-        items.Add(new(key, byPack ? pack : name, byPack ? status : kind,
+        return new(key, byPack ? pack : name, byPack ? status : kind,
             T(assigned ? "US.Native.Unassign" : "US.Panel.Assign"),
             editable ? () => Send(new SetPack(target, p!.Key, !assigned)) : null,
-            T("US.B.Tuning"), p != null || d.Editable ? () => Tune(d) : null, assigned, channel));
+            T("US.B.Tuning"), p != null || d.Editable ? () => Tune(d) : null, assigned, channel,
+            Fold: row.Fold, Nested: row.Nested);
     }
 }

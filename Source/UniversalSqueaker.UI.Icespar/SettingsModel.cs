@@ -152,10 +152,11 @@ internal sealed partial class SettingsModel
         else if (sys) SystemPage();
         else TuningPage();
 
-        flags[Flag.Library] = voices && items.Count > 0;
+        flags[Flag.Library] = voices && assignments.Groups.Count > 0;
         flags[Flag.Records] = !voices;
         if (!voices && items.Count == 0) items.Add(new Item("empty", T("US.B.NoResults")));
-        int count = Math.Max(1, (items.Count + PageSize - 1) / PageSize);
+        int entries = voices ? assignments.Groups.Count : items.Count;
+        int count = Math.Max(1, (entries + PageSize - 1) / PageSize);
         Page = Math.Clamp(Page, 0, count - 1);
         flags[Flag.Paged] = count > 1;
         flags[Flag.HasPrevious] = Page > 0;
@@ -163,7 +164,9 @@ internal sealed partial class SettingsModel
         if (Page > 0) Button(Click.Previous, T("US.UI.Previous"), () => Page--);
         if (Page + 1 < count) Button(Click.Next, T("US.UI.Next"), () => Page++);
         captions[Caption.Position] = $"{Page + 1}/{count}";
-        var visible = items.Skip(Page * PageSize).Take(PageSize).ToArray();
+        var visible = voices
+            ? assignments.Groups.Skip(Page * PageSize).Take(PageSize).SelectMany(g => g.Visible).Select(LibraryItem)
+            : items.Skip(Page * PageSize).Take(PageSize);
         BindMixer();
         PublishRows(voices && expanded != null ? WithInfo(visible) : visible);
         Arrange();

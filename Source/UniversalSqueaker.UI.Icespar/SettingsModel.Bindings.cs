@@ -47,7 +47,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 new("Primary", BindingValueType.String), new("Secondary", BindingValueType.String),
                 new("Partner", BindingValueType.String), new("PartnerNote", BindingValueType.String),
                 new("Info", BindingValueType.String), new("Reading", BindingValueType.String), new("State", BindingValueType.String),
-                new("InfoContext", BindingValueType.String),
+                new("InfoContext", BindingValueType.String), new("FoldLabel", BindingValueType.String),
                 new("HasPrimary", BindingValueType.Boolean),
                 new("HasSecondary", BindingValueType.Boolean), new("Selected", BindingValueType.Boolean),
                 new("Inspecting", BindingValueType.Boolean), new("Provenance", BindingValueType.Boolean),
@@ -57,9 +57,10 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 new("Spread", BindingValueType.Boolean), new("Compact", BindingValueType.Boolean),
                 new("Focused", BindingValueType.Boolean), new("Review", BindingValueType.Boolean),
                 new("Danger", BindingValueType.Boolean), new("HasContext", BindingValueType.Boolean),
-                new("Definition", BindingValueType.Boolean),
+                new("Definition", BindingValueType.Boolean), new("HasVariants", BindingValueType.Boolean),
+                new("Nested", BindingValueType.Boolean), new("Leaf", BindingValueType.Boolean),
                 new("Glyph", BindingValueType.Image), new("Connection", BindingValueType.Image)],
-                [new("Choose", []), new("Other", []), new("Inspect", [])])
+                [new("Choose", []), new("Other", []), new("Inspect", []), new("ToggleVariants", [])])
         };
 
     private readonly Dictionary<Caption, string> captions = new();
@@ -177,7 +178,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
     private sealed record Item(string Key, string Label, string Detail = "", string Primary = "",
         Action? Choose = null, string Secondary = "", Action? Other = null, bool Selected = false,
         Channel? Patch = null, Parameter? Dial = null, bool Indicator = false, Impact Tone = Impact.Normal,
-        string InfoContext = "", SettingsDefinition? Definition = null);
+        string InfoContext = "", SettingsDefinition? Definition = null, Assignments.Disclosure? Fold = null,
+        bool Nested = false);
 
     private sealed class Row(SettingsModel model, Item item) : IBindingSource, IValueReader<UiImageSource>
     {
@@ -191,6 +193,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 value.Secondary != next.Secondary || value.Selected != next.Selected ||
                 value.Patch != next.Patch || value.Dial != next.Dial || value.Indicator != next.Indicator || value.Tone != next.Tone ||
                 value.InfoContext != next.InfoContext || value.Definition != next.Definition ||
+                value.Fold != next.Fold || value.Nested != next.Nested ||
                 (value.Choose == null) != (next.Choose == null) || (value.Other == null) != (next.Other == null))
                 stamp++;
             value = next;
@@ -203,7 +206,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 0 => value.Label, 1 => value.Detail, 2 => value.Primary, 3 => value.Secondary,
                 4 => value.Patch?.Partner ?? "", 5 => value.Patch?.Note ?? "",
                 6 => T(value.Patch?.Expanded == true ? "US.Ice.Hide" : "US.Ice.Info"),
-                7 => value.Dial?.Value ?? "", 8 => value.Patch?.State ?? "", 9 => value.InfoContext, _ => ""
+                7 => value.Dial?.Value ?? "", 8 => value.Patch?.State ?? "", 9 => value.InfoContext,
+                10 => value.Fold?.Caption ?? "", _ => ""
             });
         public BindingReadResult<bool> Read(BindingSlot<bool> slot) =>
             BindingReadResult<bool>.Success(slot.Index switch
@@ -223,6 +227,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 15 => value.Choose != null && value.Tone == Impact.Destructive,
                 16 => value.InfoContext.Length > 0,
                 17 => value.Definition != null,
+                18 => value.Fold.HasValue, 19 => value.Nested, 20 => !value.Fold.HasValue,
                 _ => false
             });
 
@@ -242,6 +247,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 return BindingProviderOutcome.Rejected;
             if (invocation.Action.Index == 2 && value.Patch != null)
                 return model.Run(() => model.Inspect(value.Key));
+            if (invocation.Action.Index == 3 && value.Fold is { } fold)
+                return model.Run(() => model.assignments.Toggle(fold));
             var action = invocation.Action.Index switch { 0 => value.Choose, 1 => value.Other, _ => null };
             return action == null ? BindingProviderOutcome.Rejected : model.Run(action);
         }

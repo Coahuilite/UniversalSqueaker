@@ -149,6 +149,7 @@
             { "name": "Reading", "type": "String" },
             { "name": "State", "type": "String" },
             { "name": "InfoContext", "type": "String" },
+            { "name": "FoldLabel", "type": "String" },
             { "name": "HasPrimary", "type": "Boolean" },
             { "name": "HasSecondary", "type": "Boolean" },
             { "name": "Selected", "type": "Boolean" },
@@ -167,13 +168,17 @@
             { "name": "Danger", "type": "Boolean" },
             { "name": "HasContext", "type": "Boolean" },
             { "name": "Definition", "type": "Boolean" },
+            { "name": "HasVariants", "type": "Boolean" },
+            { "name": "Nested", "type": "Boolean" },
+            { "name": "Leaf", "type": "Boolean" },
             { "name": "Glyph", "type": "Image" },
             { "name": "Connection", "type": "Image" }
           ],
           "actions": [
             { "name": "Choose", "dependencies": [] },
             { "name": "Other", "dependencies": [] },
-            { "name": "Inspect", "dependencies": [] }
+            { "name": "Inspect", "dependencies": [] },
+            { "name": "ToggleVariants", "dependencies": [] }
           ],
           "textWrites": []
         },

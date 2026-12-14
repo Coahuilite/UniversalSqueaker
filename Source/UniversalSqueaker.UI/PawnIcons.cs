@@ -38,6 +38,12 @@ internal sealed class PawnIcons
     {
         var race = DefDatabase<ThingDef>.GetNamedSilentFail(name);
         if (race?.modContentPack is not { } pack) return null;
+        if (ModsConfig.BiotechActive && ReferenceEquals(race, ThingDefOf.Human) &&
+            XenotypeDefOf.Baseliner is { } baseline)
+        {
+            var portrait = Xenotype(baseline.defName);
+            if (Usable(portrait)) return portrait;
+        }
 
         // Match the actual basic member, not a name prefix or just a shared package.
         // Prefer the playable faction when several factions represent the same race.
@@ -50,18 +56,18 @@ internal sealed class PawnIcons
         // The global finder would also resolve the generic settlement supplied by
         // Core. Only use artwork the race pack itself supplies for these paths.
         var textures = pack.GetContentHolder<Texture2D>();
-        Texture2D? badge = null;
+        Texture2D? settlement = null;
         foreach (var faction in factions[race])
         {
-            if (!string.IsNullOrEmpty(faction.settlementTexturePath))
+            if (!string.IsNullOrEmpty(faction.factionIconPath))
             {
-                var settlement = textures.Get(faction.settlementTexturePath);
-                if (Usable(settlement)) return settlement;
+                var badge = textures.Get(faction.factionIconPath);
+                if (Usable(badge)) return badge;
             }
-            if (!Usable(badge) && !string.IsNullOrEmpty(faction.factionIconPath))
-                badge = textures.Get(faction.factionIconPath);
+            if (!Usable(settlement) && !string.IsNullOrEmpty(faction.settlementTexturePath))
+                settlement = textures.Get(faction.settlementTexturePath);
         }
-        if (Usable(badge)) return badge;
+        if (Usable(settlement)) return settlement;
         return string.IsNullOrEmpty(race.uiIconPath) ? null : race.uiIcon;
     }
 }

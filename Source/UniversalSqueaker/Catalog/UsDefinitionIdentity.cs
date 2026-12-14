@@ -135,13 +135,21 @@ public sealed class UsDefinitionSnapshot
 
     public UsDefinitionSnapshot(
         IReadOnlyList<UsRaceIdentity> races, IReadOnlyList<UsXenotypeIdentity> xenotypes)
+        : this(races, xenotypes, new Dictionary<string, string>()) { }
+
+    internal UsDefinitionSnapshot(IReadOnlyList<UsRaceIdentity> races,
+        IReadOnlyList<UsXenotypeIdentity> xenotypes, Dictionary<string, string> groups)
     {
         Races = ReadOnlyCopy(races);
         Xenotypes = ReadOnlyCopy(xenotypes);
+        XenotypeGroups = new ReadOnlyDictionary<string, string>(new Dictionary<string, string>(groups, StringComparer.Ordinal));
     }
 
     public IReadOnlyList<UsRaceIdentity> Races { get; }
     public IReadOnlyList<UsXenotypeIdentity> Xenotypes { get; }
+
+    // A heading for browsing, not a list of allowed Race/Xenotype domains.
+    internal IReadOnlyDictionary<string, string> XenotypeGroups { get; }
 
     private static IReadOnlyList<T> ReadOnlyCopy<T>(IReadOnlyList<T> source)
     {

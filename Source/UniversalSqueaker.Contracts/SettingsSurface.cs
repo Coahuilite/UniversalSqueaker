@@ -29,10 +29,9 @@ namespace UniversalSqueaker
     internal sealed record SettingsDomain(SettingsTarget Target, string Label, string Status,
         bool Editable, IReadOnlyList<SettingsPack> Packs);
 
-    // A loaded definition is a browsing fact, not an editable target. In particular a
-    // XenotypeDef has no parent race until a real domain supplies one.
+    // RaceGroup is a directory heading only. Only a SettingsDomain supplies a target.
     internal sealed record SettingsDefinition(string DefName, string Label, string Source, string PackageId,
-        bool IsXenotype, bool IsHuman = false, bool IsHar = false);
+        bool IsXenotype, bool IsHuman = false, bool IsHar = false, string? RaceGroup = null, bool IsBaseliner = false);
 
     internal enum SettingsMode { Vanilla, Fallback, Remix, Disabled }
     internal enum SettingsDistance { Conservative, Balanced, Strong, Custom }

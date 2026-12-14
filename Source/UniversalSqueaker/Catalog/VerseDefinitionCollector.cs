@@ -29,7 +29,7 @@ namespace UniversalSqueaker;
 /// identity stays. A mechanoid from a HAR mod keeps source, framework AND life kind at once.
 /// </para>
 /// </summary>
-public static class VerseDefinitionCollector
+public static partial class VerseDefinitionCollector
 {
     /// <summary>The real AlienRace base type's full name - the ONE string this class knows about
     /// HAR, used only to recognise a loaded def's own inheritance chain (never a defName/label
@@ -76,7 +76,11 @@ public static class VerseDefinitionCollector
         }
 
         xenotypes.Sort((a, b) => string.CompareOrdinal(a.DefName, b.DefName));
+#if US_SPLIT_KERNEL
+        return new UsDefinitionSnapshot(races, xenotypes, XenotypeGroups(races, xenotypes));
+#else
         return new UsDefinitionSnapshot(races, xenotypes);
+#endif
     }
 
     /// <summary>Real package identity only: the official constants are compile-time strings on
