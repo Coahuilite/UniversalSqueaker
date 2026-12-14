@@ -84,6 +84,9 @@
           { "name": "ShowRail", "type": "Boolean" },
           { "name": "ShowMixer", "type": "Boolean" },
           { "name": "Summary", "type": "Boolean" },
+          { "name": "AcceptPrimary", "type": "Boolean" },
+          { "name": "AcceptReview", "type": "Boolean" },
+          { "name": "AcceptDanger", "type": "Boolean" },
           { "name": "StationArt", "type": "Image" },
           { "name": "PacksArt", "type": "Image" },
           { "name": "FadersArt", "type": "Image" },
@@ -152,6 +155,8 @@
             { "name": "Spread", "type": "Boolean" },
             { "name": "Compact", "type": "Boolean" },
             { "name": "Focused", "type": "Boolean" },
+            { "name": "Review", "type": "Boolean" },
+            { "name": "Danger", "type": "Boolean" },
             { "name": "Glyph", "type": "Image" },
             { "name": "Connection", "type": "Image" }
           ],
@@ -175,7 +180,14 @@
             { "name": "CanDown", "type": "Boolean" },
             { "name": "NoDown", "type": "Boolean" },
             { "name": "CanUp", "type": "Boolean" },
-            { "name": "NoUp", "type": "Boolean" }
+            { "name": "NoUp", "type": "Boolean" },
+            { "name": "Switch", "type": "Boolean" },
+            { "name": "OfferOff", "type": "Boolean" },
+            { "name": "OfferOn", "type": "Boolean" },
+            { "name": "PinOff", "type": "Boolean" },
+            { "name": "PinOn", "type": "Boolean" },
+            { "name": "Meter", "type": "Boolean" },
+            { "name": "Level", "type": "Number" }
           ],
           "actions": [
             { "name": "Lower", "dependencies": [] },

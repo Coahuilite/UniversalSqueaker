@@ -4,8 +4,10 @@ namespace UniversalSqueaker.UI.Icespar;
 
 internal sealed partial class SettingsModel
 {
+    private enum Impact { Normal, Review, Destructive }
+
     private sealed record Dialog(string Title, string Detail, string Accept = "", Func<bool>? Confirm = null,
-        bool Input = false);
+        bool Input = false, Impact Tone = Impact.Normal);
     private Dialog? dialog;
     private string draft = "";
 
@@ -16,6 +18,9 @@ internal sealed partial class SettingsModel
         captions[Caption.Value] = draft;
         flags[Flag.HasInput] = current.Input;
         flags[Flag.CanAccept] = current.Confirm != null;
+        flags[Flag.AcceptPrimary] = !current.Input && current.Confirm != null && current.Tone == Impact.Normal;
+        flags[Flag.AcceptReview] = current.Tone == Impact.Review;
+        flags[Flag.AcceptDanger] = current.Tone == Impact.Destructive;
         Button(Click.Cancel, T(current.Confirm == null ? "US.UI.Back" : "US.Common.Cancel"), Dismiss);
         if (current.Confirm != null)
             Button(Click.Accept, current.Accept, () =>
@@ -31,8 +36,30 @@ internal sealed partial class SettingsModel
         valueOperation = null;
     }
 
-    private void Ask(string label, string message, SettingsCommand command)
-        => dialog = new(label, message, T("US.Panel.Confirm"), () => Send(command));
+    // Choose the wording and emphasis from the operation, not its translated caption.
+    // The entry previews the consequence; only the named final action writes anything.
+    private void Offer(string key, string label, string detail, string title, string message, SettingsCommand command)
+    {
+        var (entry, confirm, tone) = command switch
+        {
+            ChangeFallback { Operation: FallbackOperation.Create } =>
+                ("US.VF1.Create", "US.VF1.Create", Impact.Normal),
+            ChangeFallback { Operation: FallbackOperation.Delete } =>
+                ("US.VF1.Delete", "US.Ice.DeleteTable", Impact.Destructive),
+            ChangeFallback { Operation: FallbackOperation.Restore } =>
+                ("US.VF1.RestoreDefault", "US.Ice.ResetTable", Impact.Destructive),
+            ImportPreset => ("US.Panel.Import", "US.Ice.ImportPreset", Impact.Review),
+            ResetAction => ("US.Ice.Clear", "US.Ice.ClearAction", Impact.Destructive),
+            ResetSettings reset => ("US.Ice.Reset", "US.Ice.Reset." + reset.Area, Impact.Destructive),
+            _ => throw new ArgumentOutOfRangeException(nameof(command))
+        };
+        items.Add(new(key, label, detail, T(entry) + "…", Writable(() =>
+            dialog = new(title, message, T(confirm), () => Send(command), Tone: tone)), Tone: tone));
+    }
+
+    private void Option(string key, string name, string detail, bool active, Action? select) =>
+        items.Add(new(key, name, detail, T(active ? "US.B.Selected" : "US.Panel.Choose"),
+            active ? null : select, Indicator: active));
 
     private void Edit(string label, string message, string initial, Func<string, SettingsCommand?> parse,
         string error = "US.UI.RowInvalid")
@@ -70,11 +97,10 @@ internal sealed partial class SettingsModel
             bool active = Nullable.Equals(own, next);
             string name = next.HasValue ? FieldText.Value(next.Value)
                 : T(active ? "US.Ice.Inherited" : "US.Tuning.RestoreInherit");
-            items.Add(new("choice:" + field.Key + ":" + next, Mark(active, name), active ? detail : "",
-                T(active ? "US.B.Selected" : "US.Panel.Choose"), Writable(() =>
-                {
-                    if (active || Send(new SetAction<TValue>(t, action.Id, field.Key, next))) Navigate(Screen.Fields);
-                }), Selected: active));
+            Option("choice:" + field.Key + ":" + next, name, active ? detail : "", active, Writable(() =>
+            {
+                if (Send(new SetAction<TValue>(t, action.Id, field.Key, next))) Navigate(Screen.Fields);
+            }));
         }
         Choice(null);
         foreach (var value in values) Choice(value);

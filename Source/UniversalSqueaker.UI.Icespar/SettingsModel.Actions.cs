@@ -114,8 +114,8 @@ internal sealed partial class SettingsModel
                 () => { advanced = !advanced; Page = 0; }));
         }
         if (state.Readable && (t.DefName == "" || Domain?.Editable == true))
-            items.Add(new("reset", T("US.B.RestoreRow"), T("US.Panel.ResetActionNote"),
-                Secondary: T("US.Reset.Confirm"), Other: () => Ask(action.Label + "  ·  " + title, T("US.Panel.ResetActionNote"), new ResetAction(t, action.Id))));
+            Offer("reset", T("US.Ice.ActionOverrides"), T("US.Panel.ResetActionNote"),
+                action.Label + "  ·  " + title, T("US.Panel.ResetActionNote"), new ResetAction(t, action.Id));
     }
 
     private void Sources(SettingsDomain d, SettingsBehavior behavior)
@@ -125,8 +125,8 @@ internal sealed partial class SettingsModel
         void Source(string? id, string label)
         {
             bool active = behavior.SourceId == id;
-            items.Add(new("source:" + id, Mark(active, label), id ?? "", T("US.Panel.Choose"),
-                editable ? () => Send(new SetSource(d.Target, id)) : null, Selected: active));
+            Option("source:" + id, label, id ?? "", active,
+                editable ? () => Send(new SetSource(d.Target, id)) : null);
         }
         Source(null, T("US.UI.SourceInherit"));
         foreach (var source in behavior.Sources)
@@ -142,9 +142,10 @@ internal sealed partial class SettingsModel
         foreach (var preset in behavior.Presets)
         {
             if (!Matches(preset.Label, preset.Key)) continue;
-            items.Add(new("preset:" + preset.Key, preset.Label, preset.Key, T("US.Panel.Import"),
-                state.Readable && d.Editable ? () => Ask(preset.Label + "   →   " + d.Label,
-                    Name(d) + "\n\n" + T("US.Panel.ImportNote"), new ImportPreset(d.Target, preset.Key)) : null));
+            if (d.Editable)
+                Offer("preset:" + preset.Key, preset.Label, preset.Key, preset.Label + "   →   " + d.Label,
+                    Name(d) + "\n\n" + T("US.Panel.ImportNote"), new ImportPreset(d.Target, preset.Key));
+            else items.Add(new("preset:" + preset.Key, preset.Label, preset.Key));
         }
     }
 }

@@ -8,8 +8,8 @@ internal sealed partial class SettingsModel
     private Action? Writable(Action action) => state.Readable ? action : null;
 
     private void Toggle(SettingsSwitch key, string label, bool current) =>
-        items.Add(new(key.ToString(), T(label), state.Readable ? "" : On(current),
-            On(current), Writable(() => Send(new SetSwitch(key, !current))), Selected: current));
+        items.Add(new(key.ToString(), T(label), On(current), T(current ? "US.Ice.TurnOff" : "US.Ice.TurnOn"),
+            Writable(() => Send(new SetSwitch(key, !current)))));
 
     private void VolumeControls()
     {
@@ -40,18 +40,12 @@ internal sealed partial class SettingsModel
                 s => Number(s, out double n) && n > 0 ? new SetActivity(n) : null, "US.Activity.Invalid"))));
         foreach (var mode in new[] { SettingsMode.Fallback, SettingsMode.Remix, SettingsMode.Vanilla, SettingsMode.Disabled })
         {
-            if (o.Mode == mode)
-            {
-                items.Add(new("mode:" + mode, FieldText.Value(mode), T("US.Panel.Route." + mode),
-                    T("US.B.Selected"), Indicator: true));
-                continue;
-            }
-            items.Add(new("mode:" + mode, FieldText.Value(mode), T("US.Panel.Route." + mode),
-                T("US.Panel.Choose"), Writable(() =>
+            Option("mode:" + mode, FieldText.Value(mode), T("US.Panel.Route." + mode),
+                o.Mode == mode, Writable(() =>
                 {
                     if (mode == SettingsMode.Remix) ReviewRemix();
                     else Send(new SetMode(mode));
-                })));
+                }));
         }
 
         items.Add(new("output-more", T("US.Nav.Advanced.Label"), T("US.Panel.AdvancedOutput"),
@@ -79,9 +73,9 @@ internal sealed partial class SettingsModel
         T("US.Remix.Confirm.Continue"), () =>
         {
             dialog = new(T("US.Remix.Confirm.Title"), T("US.Remix.Confirm2.Body"), T("US.Remix.Confirm.Enable"),
-                () => Send(new SetMode(SettingsMode.Remix)));
+                () => Send(new SetMode(SettingsMode.Remix)), Tone: Impact.Review);
             return true;
-        });
+        }, Tone: Impact.Review);
 
     private void SystemPage()
     {
@@ -140,14 +134,12 @@ internal sealed partial class SettingsModel
         foreach (var area in new[] { SettingsReset.Distance, SettingsReset.Basics, SettingsReset.Diagnostics })
         {
             string group = T("US.Panel.Reset." + area);
-            items.Add(new("reset:" + area, group, "", T("US.Reset.Confirm"), Writable(() =>
-                Ask(group, T("US.Reset.Area." + area + ".Confirm"), new ResetSettings(area)))));
+            Offer("reset:" + area, group, "", group, T("US.Reset.Area." + area + ".Confirm"), new ResetSettings(area));
         }
         items.Add(new("restore-all", T("US.Reset.RestoreAll"), "", T(showGlobal ? "US.Panel.Less" : "US.Panel.More"),
             () => showGlobal = !showGlobal));
         if (showGlobal)
-            items.Add(new("restore-global", T("US.Panel.AllTargets"), T("US.Panel.AllTargetsNote"),
-                T("US.Reset.Confirm"), Writable(() => Ask(T("US.Reset.RestoreAll"),
-                    T("US.Reset.RestoreAll.Confirm"), new ResetSettings(SettingsReset.All)))));
+            Offer("restore-global", T("US.Panel.AllTargets"), T("US.Panel.AllTargetsNote"),
+                T("US.Reset.RestoreAll"), T("US.Ice.ResetAllNote"), new ResetSettings(SettingsReset.All));
     }
 }

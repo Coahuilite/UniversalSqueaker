@@ -118,9 +118,28 @@
   <US.Ice.Ids>Show IDs</US.Ice.Ids>
   <US.Ice.Target>Target settings</US.Ice.Target>
   <US.Ice.TargetNote>Applies to every instance of this target. Other targets keep their settings.</US.Ice.TargetNote>
-  <US.Ice.MixNote>Tune selection for this target type. Assignments stay as they are.</US.Ice.MixNote>
+  <US.Ice.MixNote>Tunes the target, not the pack. Click a value for precise input.</US.Ice.MixNote>
+  <US.Ice.Mixing>Tuning</US.Ice.Mixing>
   <US.Ice.FullTuning>All actions and advanced settings</US.Ice.FullTuning>
-  <US.Ice.Interval>Interval (real seconds)</US.Ice.Interval>
+  <US.Ice.Dial.Enabled>Response</US.Ice.Dial.Enabled>
+  <US.Ice.Dial.Volume>Volume</US.Ice.Dial.Volume>
+  <US.Ice.Dial.Pitch>Pitch</US.Ice.Dial.Pitch>
+  <US.Ice.Dial.InteractionIntervalSeconds>Interval (s)</US.Ice.Dial.InteractionIntervalSeconds>
+  <US.Ice.TurnOff>Turn off</US.Ice.TurnOff>
+  <US.Ice.TurnOn>Turn on</US.Ice.TurnOn>
+  <US.Ice.Reset>Reset</US.Ice.Reset>
+  <US.Ice.Reset.Distance>Reset volume and distance</US.Ice.Reset.Distance>
+  <US.Ice.Reset.Basics>Reset basic settings</US.Ice.Reset.Basics>
+  <US.Ice.Reset.Diagnostics>Reset diagnostics</US.Ice.Reset.Diagnostics>
+  <US.Ice.Reset.All>Reset all player settings</US.Ice.Reset.All>
+  <US.Ice.ResetAllNote>This removes all voice pack assignments and action overrides, including preset anchors. You cannot undo it here.\n\nResets playback mode, volume, distance, frequency, talking scaling, Easter eggs, camera indicator, appearance, launchers and diagnostics.\n\nKeeps author sources and their last working snapshots, fallback tables and mappings, author definitions and migration records.</US.Ice.ResetAllNote>
+  <US.Ice.ActionOverrides>Custom settings for this action</US.Ice.ActionOverrides>
+  <US.Ice.Clear>Clear</US.Ice.Clear>
+  <US.Ice.ClearAction>Clear action overrides</US.Ice.ClearAction>
+  <US.Ice.DeleteTable>Delete player table</US.Ice.DeleteTable>
+  <US.Ice.ResetTable>Clear custom mappings</US.Ice.ResetTable>
+  <US.Ice.TableSave>This saves the race’s fallback table immediately. Discarding other edits will not undo it.</US.Ice.TableSave>
+  <US.Ice.ImportPreset>Import preset</US.Ice.ImportPreset>
   <US.Ice.Author>Author</US.Ice.Author>
   <US.Ice.Source>Source</US.Ice.Source>
   <US.Ice.Muted>US volume is zero. Use + or enter a volume to hear responses.</US.Ice.Muted>

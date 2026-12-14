@@ -70,11 +70,14 @@ internal sealed class RadioArt : IImageProvider, IDisposable
         Add(Icon.Pitch, LineArt("M3 16H6C10 16 10 5 13 5C17 5 16 27 20 27C23 27 23 16 27 16H29"));
         Add(Icon.Clock, LineArt("M28 16C28 0 4 0 4 16C4 32 28 32 28 16Z M16 9V17L21 20"));
 
-        // The cable shows a saved choice, never a signal meter or playback.
-        Add(Icon.Open, new(new(0, 0, 80, 30), [
-            Stroke("M2 15H28 M52 15H78 M28 11V19 M52 11V19", new(132, 164, 191, 230), 2)]));
-        Add(Icon.Linked, new(new(0, 0, 80, 30), [
-            Stroke("M2 15H78 M36 11V19 M44 11V19", new(132, 237, 211, 255), 2.5f)]));
+        // The contacts show the current choice, never a signal meter or playback.
+        var open = new UiColor(152, 180, 201, 220);
+        var linked = new UiColor(130, 239, 212, 255);
+        Add(Icon.Open, new(new(0, 0, 56, 24), [
+            Stroke("M2 12H18 M38 12H54", open, 1.6f),
+            Stroke("M18 12h0.2 M38 12h0.2", open, 6)]));
+        Add(Icon.Linked, new(new(0, 0, 56, 24), [
+            Stroke("M2 12H54", linked, 2), Stroke("M28 12h0.2", linked, 8)]));
     }
 
     public void Dispose()

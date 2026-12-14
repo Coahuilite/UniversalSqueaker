@@ -55,6 +55,10 @@
     <values><fill>#192F49E6</fill><radius>9</radius><border>#668EB35F</border><borderWidth>1</borderWidth></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
+    <defName>US_Thumbnail</defName>
+    <values><fill>#A6C5D874</fill><radius>8</radius></values>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
     <defName>US_Tabs</defName>
     <values><fill>#0A162ACC</fill><radius>8</radius><border>#314D6B</border><borderWidth>1</borderWidth></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
@@ -73,6 +77,10 @@
   <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
     <defName>US_Title</defName>
     <values><font><token>@font.title</token></font></values>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
+    <defName>US_MenuText</defName>
+    <values><font><token>@font.action</token></font></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
     <defName>US_Label</defName>
@@ -110,7 +118,7 @@
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="projectcalcite.core">
     <defName>US_Revert</defName>
-    <values><textColor>@color.mint</textColor></values>
+    <values><textColor>#C6DDF4</textColor></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="projectcalcite.core">
     <defName>US_Menu</defName>
@@ -125,15 +133,48 @@
     <values><fill>#233C59</fill><border>@color.line</border><borderWidth>1</borderWidth></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="projectcalcite.core">
+    <defName>US_Step</defName>
+    <values><fill>#3554776B</fill><textColor>#DBE9F8</textColor></values>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="projectcalcite.core">
+    <defName>US_Unassign</defName>
+    <values><textColor>#D5E5F1</textColor><border>#6886A3</border><borderWidth>1</borderWidth></values>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="projectcalcite.core">
     <defName>US_Selected</defName>
     <values><fill>#113942</fill><textColor>@color.mint</textColor><border>#40958D</border><borderWidth>1</borderWidth></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
-    <defName>US_Assign</defName>
+    <defName>US_Primary</defName>
     <values><font><token>@font.action</token></font><fill>@color.sun</fill><textColor>@color.ink</textColor><radius>7</radius><padding>6</padding></values>
     <states>
       <li><state>Hovered</state><values><fill>#FFE3AD</fill></values></li>
       <li><state>Pressed</state><values><fill>#EFB46E</fill></values></li>
+    </states>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+  <!-- Reserve a solid destructive action for the final, named commitment. -->
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
+    <defName>US_Review</defName>
+    <values><textColor>#FFD7A3</textColor><fill>#3E3027</fill><border>#BF8959</border><borderWidth>1</borderWidth><radius>7</radius><padding>6</padding></values>
+    <states>
+      <li><state>Hovered</state><values><fill>#62452D</fill></values></li>
+      <li><state>Pressed</state><values><fill>#30261E</fill></values></li>
+    </states>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
+    <defName>US_Risk</defName>
+    <values><textColor>#FFB9B2</textColor><fill>#32223291</fill><border>#AF6E78</border><borderWidth>1</borderWidth><radius>7</radius><padding>4</padding></values>
+    <states>
+      <li><state>Hovered</state><values><fill>#633142</fill></values></li>
+      <li><state>Pressed</state><values><fill>#301D27</fill></values></li>
+    </states>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
+    <defName>US_Destructive</defName>
+    <values><font><token>@font.action</token></font><textColor>#FFFFFF</textColor><fill>#B83E49</fill><radius>7</radius><padding>6</padding></values>
+    <states>
+      <li><state>Hovered</state><values><fill>#C34A54</fill></values></li>
+      <li><state>Pressed</state><values><fill>#842B3A</fill></values></li>
     </states>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
 </Defs>

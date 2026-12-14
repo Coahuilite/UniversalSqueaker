@@ -18,7 +18,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
     {
         Browsing, OnVoices, OnTuning, OnMode, OnSystem, CanAdjust, FirstActive, SecondActive, ThirdActive,
         HasThird, FiltersOpen, HasNotice, HasBack, HasPrevious, Paged, HasNext, Searchable, HasQuery, Library, Records,
-        Empty, CanReset, Message, HasInput, CanAccept, CanRetry, ShowStation, ShowRail, ShowMixer, Summary
+        Empty, CanReset, Message, HasInput, CanAccept, CanRetry, ShowStation, ShowRail, ShowMixer, Summary,
+        AcceptPrimary, AcceptReview, AcceptDanger
     }
     private enum Click
     {
@@ -53,7 +54,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 new("Effective", BindingValueType.Boolean), new("Indicator", BindingValueType.Boolean),
                 new("Leading", BindingValueType.Boolean), new("Trailing", BindingValueType.Boolean),
                 new("Spread", BindingValueType.Boolean), new("Compact", BindingValueType.Boolean),
-                new("Focused", BindingValueType.Boolean),
+                new("Focused", BindingValueType.Boolean), new("Review", BindingValueType.Boolean),
+                new("Danger", BindingValueType.Boolean),
                 new("Glyph", BindingValueType.Image), new("Connection", BindingValueType.Image)],
                 [new("Choose", []), new("Other", []), new("Inspect", [])])
         };
@@ -167,7 +169,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
 
     private sealed record Item(string Key, string Label, string Detail = "", string Primary = "",
         Action? Choose = null, string Secondary = "", Action? Other = null, bool Selected = false,
-        Channel? Patch = null, Parameter? Dial = null, bool Indicator = false);
+        Channel? Patch = null, Parameter? Dial = null, bool Indicator = false, Impact Tone = Impact.Normal);
 
     private sealed class Row(SettingsModel model, Item item) : IBindingSource, IValueReader<UiImageSource>
     {
@@ -179,7 +181,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         {
             if (value.Label != next.Label || value.Detail != next.Detail || value.Primary != next.Primary ||
                 value.Secondary != next.Secondary || value.Selected != next.Selected ||
-                value.Patch != next.Patch || value.Dial != next.Dial || value.Indicator != next.Indicator ||
+                value.Patch != next.Patch || value.Dial != next.Dial || value.Indicator != next.Indicator || value.Tone != next.Tone ||
                 (value.Choose == null) != (next.Choose == null) || (value.Other == null) != (next.Other == null))
                 stamp++;
             value = next;
@@ -197,7 +199,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         public BindingReadResult<bool> Read(BindingSlot<bool> slot) =>
             BindingReadResult<bool>.Success(slot.Index switch
             {
-                0 => value.Choose != null && !value.Selected, 1 => value.Other != null && value.Dial == null,
+                0 => value.Choose != null && !value.Selected && value.Tone == Impact.Normal,
+                1 => value.Other != null && value.Dial == null,
                 2 => value.Choose != null && value.Selected, 3 => value.Patch != null,
                 4 => value.Patch == null, 5 => value.Dial != null,
                 6 => value.Dial != null && value.Other != null, 7 => value.Dial != null && value.Other == null,
@@ -206,6 +209,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 10 => value.Patch is { ByPack: true, Compact: false },
                 11 => value.Patch is { Compact: false }, 12 => value.Patch is { Compact: true },
                 13 => value.Patch is { Focused: true },
+                14 => value.Choose != null && value.Tone == Impact.Review,
+                15 => value.Choose != null && value.Tone == Impact.Destructive,
                 _ => false
             });
 
@@ -239,7 +244,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 item = entry with
                 {
                     Patch = channel with { Compact = true, Focused = focused },
-                    Secondary = focused ? T("US.Ice.Hide") : entry.Secondary
+                    Secondary = focused ? T("US.Ice.Mixing") : entry.Secondary,
+                    Other = focused ? null : entry.Other
                 };
             }
             if (rows.TryGetValue(item.Key, out var row)) row.Update(item);

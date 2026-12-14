@@ -17,8 +17,7 @@ internal sealed partial class SettingsModel
     private void Tune(string key, SettingsDomain d)
     {
         expanded = null;
-        if (mixing == key) mixing = null;
-        else if (Selection(d)?.Fields.Any(QuickField) == true) mixing = key;
+        if (Selection(d)?.Fields.Any(QuickField) == true) mixing = key;
         else SelectTarget(d.Target);
     }
 
@@ -51,7 +50,7 @@ internal sealed partial class SettingsModel
         if (mixer.Count == 0) mixing = null;
     }
 
-    private sealed class MixerRow(SettingsModel model, string key) : IBindingSource
+    private sealed class MixerRow(SettingsModel model, string key) : IBindingSource, IValueReader<float>
     {
         internal static readonly BindingSchema Schema = new([
             new("Field", BindingValueType.String), new("Source", BindingValueType.String),
@@ -59,7 +58,11 @@ internal sealed partial class SettingsModel
             new("Up", BindingValueType.String), new("Overridden", BindingValueType.Boolean),
             new("Inherited", BindingValueType.Boolean), new("Numeric", BindingValueType.Boolean),
             new("CanDown", BindingValueType.Boolean), new("NoDown", BindingValueType.Boolean),
-            new("CanUp", BindingValueType.Boolean), new("NoUp", BindingValueType.Boolean)],
+            new("CanUp", BindingValueType.Boolean), new("NoUp", BindingValueType.Boolean),
+            new("Switch", BindingValueType.Boolean), new("OfferOff", BindingValueType.Boolean),
+            new("OfferOn", BindingValueType.Boolean), new("PinOff", BindingValueType.Boolean),
+            new("PinOn", BindingValueType.Boolean), new("Meter", BindingValueType.Boolean),
+            new("Level", BindingValueType.Number)],
             [new("Lower", []), new("Raise", []), new("Exact", []), new("Restore", [])]);
 
         private readonly BindingSourceId id = new(RootId.Value + "/mixer/" + key);
@@ -75,12 +78,10 @@ internal sealed partial class SettingsModel
             if (field != current) stamp = model.revision;
             field = current;
             var t = domain.Target;
-            label = FieldText.Label(current.Key);
+            label = T("US.Ice.Dial." + current.Key);
             down = up = exact = restore = null;
             if (current is ActionField<bool> toggle)
             {
-                reading = Reading(toggle);
-                label += "  ·  " + reading;
                 Action? Set(bool value) => toggle.Own == value || toggle.Choices?.Contains(value) == false
                     ? null : () => model.Send(new SetAction<bool>(t, action.Id, toggle.Key, value));
                 down = Set(false);
@@ -91,7 +92,6 @@ internal sealed partial class SettingsModel
             }
 
             var number = (ActionField<double>)current;
-            if (number.Key == SettingsField.InteractionIntervalSeconds) label = T("US.Ice.Interval");
             reading = Reading(number);
             exact = () => model.EditNumber(t, action, number, Name(domain));
             if (number.Own.HasValue)
@@ -109,6 +109,12 @@ internal sealed partial class SettingsModel
             up = Step(0.1);
         }
 
+        // An unbounded positive value has no "100%" stop. The centre notch
+        // always means one unit (1× or 1 s). The printed value stays exact.
+        public BindingReadResult<float> Read(BindingSlot<float> slot) =>
+            BindingReadResult<float>.Success(field is ActionField<double> { Effective: { } n }
+                ? (float)(n / (1 + n)) : 0);
+
         public BindingReadResult<string> Read(BindingSlot<string> slot) =>
             BindingReadResult<string>.Success(slot.Index switch
             {
@@ -122,6 +128,14 @@ internal sealed partial class SettingsModel
             {
                 0 => restore != null, 1 => restore == null, 2 => exact != null,
                 3 => down != null, 4 => down == null, 5 => up != null, 6 => up == null,
+                7 => field is ActionField<bool>,
+                8 => down != null && field is ActionField<bool> { Effective: not false },
+                9 => up != null && field is ActionField<bool> { Effective: not true },
+                // An inherited value can still be explicitly pinned. An already
+                // explicit value is a non-interactive selection, not a no-op.
+                10 => down != null && field is ActionField<bool> { Effective: false },
+                11 => up != null && field is ActionField<bool> { Effective: true },
+                12 => field is ActionField<double> { Effective: not null },
                 _ => false
             });
 

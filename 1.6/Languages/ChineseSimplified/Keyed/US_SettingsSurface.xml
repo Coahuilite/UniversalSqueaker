@@ -118,9 +118,28 @@
   <US.Ice.Ids>查看标识</US.Ice.Ids>
   <US.Ice.Target>对象设置</US.Ice.Target>
   <US.Ice.TargetNote>适用于这个定义的所有实例，不影响其他对象。</US.Ice.TargetNote>
-  <US.Ice.MixNote>调整这类对象的选中回应，不改变分配。</US.Ice.MixNote>
+  <US.Ice.MixNote>按对象类型调音，不改分配。点数值可精确输入。</US.Ice.MixNote>
+  <US.Ice.Mixing>调音中</US.Ice.Mixing>
   <US.Ice.FullTuning>全部动作与高级设置</US.Ice.FullTuning>
-  <US.Ice.Interval>回应间隔（秒）</US.Ice.Interval>
+  <US.Ice.Dial.Enabled>选中回应</US.Ice.Dial.Enabled>
+  <US.Ice.Dial.Volume>音量</US.Ice.Dial.Volume>
+  <US.Ice.Dial.Pitch>音调</US.Ice.Dial.Pitch>
+  <US.Ice.Dial.InteractionIntervalSeconds>间隔（秒）</US.Ice.Dial.InteractionIntervalSeconds>
+  <US.Ice.TurnOff>关闭</US.Ice.TurnOff>
+  <US.Ice.TurnOn>开启</US.Ice.TurnOn>
+  <US.Ice.Reset>重置</US.Ice.Reset>
+  <US.Ice.Reset.Distance>重置音量和距离</US.Ice.Reset.Distance>
+  <US.Ice.Reset.Basics>重置常用设置</US.Ice.Reset.Basics>
+  <US.Ice.Reset.Diagnostics>重置诊断设置</US.Ice.Reset.Diagnostics>
+  <US.Ice.Reset.All>重置所有玩家设置</US.Ice.Reset.All>
+  <US.Ice.ResetAllNote>这会取消所有声音包分配，清除全部动作覆盖（含预设锚点）。本窗口无法撤销。\n\n播放模式、总音量、距离、回应频率、说话缩放、彩蛋、相机指示器、外观、入口和诊断将恢复默认。\n\n保留作者来源选择及上次有效快照、最终回退表与映射、作者定义和迁移记录。</US.Ice.ResetAllNote>
+  <US.Ice.ActionOverrides>此动作的自定义设置</US.Ice.ActionOverrides>
+  <US.Ice.Clear>清除覆盖</US.Ice.Clear>
+  <US.Ice.ClearAction>清除此动作的覆盖</US.Ice.ClearAction>
+  <US.Ice.DeleteTable>删除玩家回退表</US.Ice.DeleteTable>
+  <US.Ice.ResetTable>清除自定义映射</US.Ice.ResetTable>
+  <US.Ice.TableSave>更改会立即保存到该种族的回退表。放弃窗口修改也无法撤销。</US.Ice.TableSave>
+  <US.Ice.ImportPreset>导入预设</US.Ice.ImportPreset>
   <US.Ice.Author>作者</US.Ice.Author>
   <US.Ice.Source>来源</US.Ice.Source>
   <US.Ice.Muted>US 音量为零。用「+」调高总音量，或点百分比输入音量。</US.Ice.Muted>

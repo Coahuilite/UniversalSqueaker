@@ -38,8 +38,10 @@ internal sealed partial class SettingsModel
         if (data.Status.Length != 0) items.Add(new("table-status", data.Status));
         if (!data.Exists)
         {
-            items.Add(new("create", T("US.B.NoTable"), T("US.Panel.TableRestart"), T("US.VF1.Create"),
-                editable ? () => Ask(heading, T("US.Panel.CreateNote"), new ChangeFallback(root, FallbackOperation.Create)) : null));
+            if (editable)
+                Offer("create", T("US.B.NoTable"), T("US.Panel.TableRestart"), heading,
+                    T("US.Panel.CreateNote"), new ChangeFallback(root, FallbackOperation.Create));
+            else items.Add(new("create", T("US.B.NoTable"), T("US.Panel.TableRestart")));
             return;
         }
         foreach (var action in data.Actions)
@@ -47,7 +49,7 @@ internal sealed partial class SettingsModel
             if (!Matches(action.Id, action.Label, action.Effective ?? "")) continue;
             string origin = action.Own switch
             {
-                null => T("US.Tuning.RestoreInherit"), "" => T("US.VF1.State.Unset"), _ => T("US.VF1.State.Override")
+                null => T("US.Ice.Inherited"), "" => T("US.VF1.State.Unset"), _ => T("US.VF1.State.Override")
             };
             items.Add(new("fallback:" + table.Key + "/" + action.Id, action.Label,
                 origin + "   ·   " + (string.IsNullOrEmpty(action.Effective) ? T("US.VF1.State.NoSound") : action.Effective),
@@ -62,8 +64,8 @@ internal sealed partial class SettingsModel
         var operation = data.Maintainer ? FallbackOperation.Restore : FallbackOperation.Delete;
         string label = T(data.Maintainer ? "US.VF1.RestoreDefault" : "US.VF1.Delete");
         string question = T(data.Maintainer ? "US.Panel.RestoreTable" : "US.VF1.DeleteQuestion");
-        items.Add(new("table-reset", label, heading, label,
-            () => Ask(heading, question, new ChangeFallback(root, operation))));
+        Offer("table-reset", label, heading, heading, question + "\n\n" + T("US.Ice.TableSave"),
+            new ChangeFallback(root, operation));
     }
 
     private void SoundChoices(SettingsTarget root, string heading, SettingsFallback data, bool editable)
@@ -74,10 +76,10 @@ internal sealed partial class SettingsModel
         void Add(string key, string? sound, string label)
         {
             bool active = action.Own == sound;
-            items.Add(new(key, Mark(active, label), sound ?? "", T("US.Panel.Choose"), () =>
+            Option(key, label, sound ?? "", active, () =>
             {
-                if (active || Send(new SetFallback(root, action.Id, sound))) Navigate(Screen.Fallback);
-            }, Selected: active));
+                if (Send(new SetFallback(root, action.Id, sound))) Navigate(Screen.Fallback);
+            });
         }
         Add("inherit", null, T("US.VF1.RestoreInherit"));
         Add("silence", "", T("US.VF1.Unset"));
