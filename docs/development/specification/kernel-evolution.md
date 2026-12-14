@@ -122,6 +122,22 @@
 
 **保存和派发。** `a19dff5` 与相同 SDK 配对，校验为 `effective / Valid`，无诊断项；两份作者示例针对成品 V07 编译通过。Watch 实载 23 项，顺序及 US 模块与审阅成品一致。Icespar 分配、取消、再分配钢材后，隔离配置的选择数依次为 1、0、1。检索后 Shift 点击入口打开原版，仍只有钢材已分配，无动作改写。Quick Test 加载时点击回执超时，未补点，随后进入地图。普通 US 策略、静音，暂停在 tick 3092，选中钢材 `Thing/34288`，操作 1 派发 `US_LocalSteelTap_Select`。本轮通过，游戏正常退出；本轮未生成 Miho，先前的渲染问题仍待定位。
 
+#### 主种族和跨包异种
+
+`16edac5` 在两种界面共用的[按对象列表](../../../Source/UniversalSqueaker.UI/Assignments.cs)中加入可展开的种族行。游戏的 `XenotypeDef` 没有主种族字段。把某个种族允许使用的所有异种都归给它也不成立：例如鼠族允许使用原版吸血鬼。现有[分组依据](implementation.md#设置从哪打开由谁保存)与声音包的准确目标分开。
+
+**从扩展定义得到的预期。** 以下是原始定义和补丁的对照，还没有确认本轮游戏中的补丁结果。
+
+| 对照 | 关联证据与边界 |
+| --- | --- |
+| 涅瓦莲 | 角色类型和玩家派系都列出 `AegisNivarian`、`LuminNivarian`、`PulsarNivarian`。同包的假人和机体不能仅因同源就成为子项。 |
+| 绮罗 | Kiiro Race Gene Patch 和绮罗暹罗扩展分别向绮罗的生成表写入 `KiiroXenotype`、`KiiroXenotype_Siamese`。前者未声明支持 1.7，需看实际加载的目录和补丁。 |
+| OA 鼠族基因扩展 | 11 个异种中，9 个有正生成权重。`OAGene_RatkinBase` 和 `OAGene_PrimordialRatkin` 在鼠族的 HAR 允许名单中，但没有相应的正常生成权重。仅凭这份生成表不能给这两项归族。 |
+
+**离线检查。** RW1.7.5028 rev893、net10.0，US 同包成品配 Icespar UI `0.2.0+2a121e42`。SDK 校验 `effective / Valid`，无诊断项。两份作者示例针对成品 V07 编译通过。现有准确域检查通过 9 项，使用调用方提供的身份快照，不验证目录采集。RwHarness 审阅了 26 项：在前一轮全 DLC 选单中暂去 Miho，加入 OA 框架、OA 鼠族基因扩展、绮罗基因补丁和暹罗扩展。改动前后选单顺序相同，仅替换 US。
+
+**启动阻塞。** 改动前的 `a19dff5` 在游戏枚举 Steam 订阅时遇到设备不可用，未到 US 加载，测试进程已回收。只核对选单中的文件齐全，不能排除游戏启动时另读未启用的订阅。上节的 23 项实机证据不能替代本轮[展开和搜索检查](../../../TODO.md#now-native-objects-and-pack-assignment)。
+
 ### 不装 Icespar 的原版窗口
 
 **检查条件。** 下列候选均按[同包构建](../../build-and-debug.md#split-standalone-release-candidate-without-ferritelib)保留 `UsUI`，不带 Icespar。配对 SDK 校验均为 `effective / Valid`，无诊断项；两份作者示例针对各自成品中的 V07 编译通过。RwHarness Watch 使用 1.7.5028 rev893，不加载界面库，私有输入、静音运行。实载 Core 和 Kernel 模块标识与当轮成品一致，正常退出。部分宿主光标或前台采样不一致，不能据此确认宿主未受干扰。

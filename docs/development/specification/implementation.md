@@ -71,11 +71,15 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 [原版分配行](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.Packs.cs)和 [Icespar 分配行](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Library.cs)把对象和声音包分列。“分配”和“取消分配”都提交 `SetPack`。分母只计当前筛选下的配对。原版的声波和 Icespar 的连线表示配对关系，不代表试听或派发。
 
-按对象搜索时，名称、定义名、来源名称和包 ID 都能匹配加载的定义，默认先列有包的结果。主动开启“显示无包对象”时，两种界面在分页或滚动前先把无包对象排到前面。已有配对的定义不再加一行。只来自定义表的行只读；已有回退表的种族仍按原资格打开动作。保留的选包记录即使缺包也不按无包行隐藏。
+按对象搜索时，名称、定义名、来源名称和包 ID 都能匹配加载的定义，默认先列有包的结果。主动开启“显示无包对象”时，两种界面在分页或滚动前先把无包对象排到前面。也可以只展开一个已有声音包的种族。定义行只读；已有回退表的种族仍按原资格打开动作。保留的选包记录即使缺包也不按无包行隐藏。
 
-两种界面共用[角色图标](../../../Source/UniversalSqueaker.UI/PawnIcons.cs)。种族只借用同一模组内、基本成员属于该种族的派系图像。先找种族包自己提供的聚落图，再找派系徽记，同类优先玩家派系。这样，沿用原版通用聚落的模组仍能显示自己的徽记。两者都没有时看种族明示的界面图。异种独立读取自己的 `XenotypeDef.iconPath`，包括已有配对的子项。图像按窗口缓存，找不到用通用角色图标；缺图不影响发现和分配。
+[异种分组](../../../Source/UniversalSqueaker.Kernel/VerseDefinitionCollector.Groups.cs)只决定浏览位置。启用 Biotech 时，采集器从补丁生效后的 `PawnKindDef` 和采用派系异种表的基本成员反查正权重条目。原版及官方 DLC 异种归入 Human。模组异种有唯一关联时归入对应类人种族；多族冲突或没有关联时仍可单独检索。不按包名、共同基因或默认剩余概率猜测。已声明的种族与异种配对始终在自己的准确目标下操作，不用分组结果改写。
 
-Icespar 的[分配页](../../../1.7/Layouts/US_Settings.xml)先分页，再把详情插在对应行下方。详情跟着对象与包的配对，不计入配对数。[快速调音](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Mixer.cs)记住的是对象 `SettingsTarget`（类别、定义名、子项），每次从最新目录核对它是否仍可编辑。分组、搜索和翻页只改变左栏。展开另一行时，另读该对象的选中设置作对照，不触发分配、选中事件或播放。展开哪一行、正在调谁都只在窗口内有效。
+未启用 Biotech 时，原版人类只显示 Human。启用后，`Baseliner` 和 `Human` 共用一个标题，两套名称、定义名和来源都能搜到。如果存在真正的 `Human / Baseliner` 子域，仍给它单独一行，避免把种族通用设置错当成子域设置。按包视图继续平列真实配对。
+
+两种界面共用[角色图标](../../../Source/UniversalSqueaker.UI/PawnIcons.cs)。启用 Biotech 的 Human 优先用智人种图标。其余种族只借用同一模组内、基本成员属于该种族的派系图像。先找派系徽记，同类优先玩家派系；没有徽记再找种族包自己提供的聚落图，最后看种族明示的界面图。异种读取自己的 `XenotypeDef.iconPath`。图像按窗口缓存，找不到用通用角色图标；缺图不影响发现和分配。
+
+搜索命中子项时自动展开所属组，清空查询恢复原来的展开状态。仅作上下文的父行不计入命中数。Icespar 的[分配页](../../../1.7/Layouts/US_Settings.xml)按整组分页，再插入展开的子项和配对详情。[快速调音](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Mixer.cs)记住的是对象 `SettingsTarget`（类别、定义名、子项），每次从最新目录核对它是否仍可编辑。展开、搜索和翻页只改变左栏。查看另一行的详情时，另读该对象的选中设置作对照，不触发分配、选中事件或播放。展开哪一行、正在调谁都只在窗口内有效。
 
 [调音控件](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Bindings.cs)按目标、动作和字段寻址。开关的三项表示玩家选择，旁边另列当前生效值。数字步进与[精确输入](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Editor.cs)都只改一项。覆盖用 `SetAction<T>` 提交，`null` 才表示继承。确认页按命令区分普通操作、复核和破坏性操作。输入页突出“应用”；清除整行动作覆盖、重置设置、删除或还原回退表时突出“取消”。警示放在标题旁，执行键写明要改什么。
 
