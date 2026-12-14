@@ -17,10 +17,16 @@ internal sealed partial class SettingsModel
         captions[Caption.Description] = current.Detail;
         captions[Caption.Value] = draft;
         flags[Flag.HasInput] = current.Input;
-        flags[Flag.CanAccept] = current.Confirm != null;
-        flags[Flag.AcceptPrimary] = !current.Input && current.Confirm != null && current.Tone == Impact.Normal;
-        flags[Flag.AcceptReview] = current.Tone == Impact.Review;
-        flags[Flag.AcceptDanger] = current.Tone == Impact.Destructive;
+        flags[Flag.Message] = current.Confirm == null;
+        if (!current.Input && current.Confirm != null)
+        {
+            // In a destructive decision the primary action is to keep the current settings.
+            flags[Flag.Confirmation] = true;
+            flags[Flag.QuietCancel] = current.Tone != Impact.Destructive;
+            flags[Flag.AcceptPrimary] = current.Tone == Impact.Normal;
+            flags[Flag.AcceptReview] = current.Tone == Impact.Review;
+            flags[Flag.AcceptDanger] = current.Tone == Impact.Destructive;
+        }
         Button(Click.Cancel, T(current.Confirm == null ? "US.UI.Back" : "US.Common.Cancel"), Dismiss);
         if (current.Confirm != null)
             Button(Click.Accept, current.Accept, () =>

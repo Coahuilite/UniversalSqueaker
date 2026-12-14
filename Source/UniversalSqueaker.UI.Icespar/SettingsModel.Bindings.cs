@@ -18,8 +18,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
     {
         Browsing, OnVoices, OnTuning, OnMode, OnSystem, CanAdjust, FirstActive, SecondActive, ThirdActive,
         HasThird, FiltersOpen, HasNotice, HasBack, HasPrevious, Paged, HasNext, Searchable, HasQuery, Library, Records,
-        Empty, CanReset, Message, HasInput, CanAccept, CanRetry, ShowStation, ShowRail, ShowMixer, Summary,
-        AcceptPrimary, AcceptReview, AcceptDanger, ShowHeading
+        Empty, CanReset, Message, HasInput, Confirmation, CanRetry, ShowStation, ShowRail, ShowMixer, Summary,
+        AcceptPrimary, AcceptReview, AcceptDanger, ShowHeading, QuietCancel
     }
     private enum Click
     {

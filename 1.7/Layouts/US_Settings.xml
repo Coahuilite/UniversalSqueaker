@@ -164,13 +164,13 @@
                   <Text key="partner" w="fill" h="fill" textVAlign="Center" text="{Partner}" />
                 </Box>
               </Box>
-              <Box key="contextTools" layout="row" w="fill" h="fill" gap="3">
+              <Box key="contextTools" layout="row" w="fill" h="fill" gap="2">
                 <Text key="state" style="US_Detail" w="fill" h="fill" textVAlign="Center" text="{State}" />
                 <Button key="peek" style="US_Link" w="44px" h="fill" p="2" textAlign="Center" textVAlign="Center" text="{Info}" onClick="Inspect" />
                 <Button key="switchMixer" style="US_Link" w="68px" h="fill" p="2" textAlign="Center" textVAlign="Center" text="{Secondary}" visible="{HasSecondary}" onClick="Other" />
                 <Text key="mixing" style="US_Focus" w="68px" h="fill" textAlign="Center" textVAlign="Center" text="{Secondary}" visible="{Focused}" />
-                <Button key="pairWhileTuning" style="US_Control" w="82px" h="fill" p="3" textAlign="Center" textVAlign="Center" text="{Primary}" visible="{HasPrimary}" onClick="Choose" />
-                <Button key="unpairWhileTuning" style="US_Unassign" w="82px" h="fill" p="3" textAlign="Center" textVAlign="Center" text="{Primary}" visible="{Selected}" onClick="Choose" />
+                <Button key="pairWhileTuning" style="US_Control" w="78px" h="fill" p="3" textAlign="Center" textVAlign="Center" text="{Primary}" visible="{HasPrimary}" onClick="Choose" />
+                <Button key="unpairWhileTuning" style="US_Unassign" w="78px" h="fill" p="3" textAlign="Center" textVAlign="Center" text="{Primary}" visible="{Selected}" onClick="Choose" />
               </Box>
             </Box>
           </Box>
@@ -323,24 +323,33 @@
     </Box>
     <Box key="inputRight" w="10%" h="fill" />
   </Box>
-  <Box key="sheet" layout="row" w="fill" h="fill" visible="{Message}">
-    <Box key="leftMargin" w="10%" h="fill" visible="{CanAccept}" />
+  <Panel key="report" style="US_Rail" w="fill" h="fill" p="20" gap="12" visible="{Message}">
+    <Text key="reportTitle" style="US_Title" w="fill" h="46px" p="3" text="{Prompt}" />
+    <Text key="reportDetails" w="fill" h="fill" text="{Description}" />
+    <Button key="return" style="US_Control" w="128px" h="40px" textAlign="Center" textVAlign="Center" text="{Cancel}" onClick="GoCancel" />
+  </Panel>
+  <Box key="sheet" layout="row" w="fill" h="fill" visible="{Confirmation}">
+    <Box key="leftMargin" w="10%" h="fill" />
     <Box key="page" w="fill" h="fill">
-      <Box key="topMargin" w="fill" h="12%" visible="{CanAccept}" />
-      <Panel key="editor" style="US_Rail" w="fill" h="fill" p="20" gap="12">
-        <Text key="prompt" style="US_Title" w="fill" h="46px" p="3" text="{Prompt}" />
+      <Box key="topMargin" w="fill" h="fill" />
+      <Panel key="editor" style="US_Rail" w="fill" h="338px" p="20" gap="12">
+        <Box key="decisionTitle" layout="row" w="fill" h="46px" gap="10">
+          <Box key="warning" style="US_Warning" w="4px" h="fill" visible="{AcceptDanger}" />
+          <Text key="prompt" style="US_Title" w="fill" h="fill" p="3" textVAlign="Center" text="{Prompt}" />
+        </Box>
         <Text key="description" w="fill" h="fill" text="{Description}" />
         <Box key="decision" layout="row" w="fill" h="40px" gap="10">
-          <Button key="cancel" style="US_Control" w="128px" h="fill" textAlign="Center" textVAlign="Center" text="{Cancel}" onClick="GoCancel" />
+          <Button key="cancel" style="US_Control" w="128px" h="fill" textAlign="Center" textVAlign="Center" text="{Cancel}" onClick="GoCancel" visible="{QuietCancel}" />
+          <Button key="keep" style="US_Primary" w="160px" h="fill" textAlign="Center" textVAlign="Center" text="{Cancel}" onClick="GoCancel" visible="{AcceptDanger}" />
           <Box key="safeSpace" w="fill" h="fill" />
           <Button key="confirm" style="US_Primary" w="200px" h="fill" textAlign="Center" textVAlign="Center" text="{Accept}" onClick="GoAccept" visible="{AcceptPrimary}" />
           <Button key="proceed" style="US_Review" w="236px" h="fill" textAlign="Center" textVAlign="Center" text="{Accept}" onClick="GoAccept" visible="{AcceptReview}" />
-          <Button key="commit" style="US_Destructive" w="254px" h="fill" textAlign="Center" textVAlign="Center" text="{Accept}" onClick="GoAccept" visible="{AcceptDanger}" />
+          <Button key="commit" style="US_Destructive" w="224px" h="fill" textAlign="Center" textVAlign="Center" text="{Accept}" onClick="GoAccept" visible="{AcceptDanger}" />
         </Box>
       </Panel>
-      <Box key="bottomMargin" w="fill" h="12%" visible="{CanAccept}" />
+      <Box key="bottomMargin" w="fill" h="fill" />
     </Box>
-    <Box key="rightMargin" w="10%" h="fill" visible="{CanAccept}" />
+    <Box key="rightMargin" w="10%" h="fill" />
   </Box>
   <Box key="footer" layout="row" w="fill" h="40px" gap="8">
     <Button key="why" style="US_Link" w="188px" h="fill" textAlign="Center" textVAlign="Center" text="{Why}" visible="{OnVoices}" onClick="GoWhy" />

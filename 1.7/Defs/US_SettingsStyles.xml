@@ -172,7 +172,11 @@
       <li><state>Pressed</state><values><fill>#EFB46E</fill></values></li>
     </states>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
-  <!-- Reserve a solid destructive action for the final, named commitment. -->
+  <!-- Flag the consequence at the heading. Keep the primary fill for Cancel. -->
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
+    <defName>US_Warning</defName>
+    <values><fill>#DF7E80</fill><radius>2</radius></values>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
     <defName>US_Review</defName>
     <values><textColor>#FFD7A3</textColor><fill>#3E3027</fill><border>#BF8959</border><borderWidth>1</borderWidth><radius>7</radius><padding>6</padding></values>
@@ -191,10 +195,10 @@
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
     <defName>US_Destructive</defName>
-    <values><font><token>@font.action</token></font><textColor>#FFFFFF</textColor><fill>#B83E49</fill><radius>7</radius><padding>6</padding></values>
+    <values><textColor>#F5E5E6</textColor><fill>#1E2D42</fill><border>#A66F7B</border><borderWidth>1</borderWidth><radius>7</radius><padding>6</padding></values>
     <states>
-      <li><state>Hovered</state><values><fill>#C34A54</fill></values></li>
-      <li><state>Pressed</state><values><fill>#842B3A</fill></values></li>
+      <li><state>Hovered</state><values><fill>#3A3243</fill><border>#CF8990</border></values></li>
+      <li><state>Pressed</state><values><fill>#281C2B</fill></values></li>
     </states>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
 </Defs>

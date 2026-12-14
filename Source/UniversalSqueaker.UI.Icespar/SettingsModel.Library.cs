@@ -116,7 +116,7 @@ internal sealed partial class SettingsModel
         string kind = Kind(target.Kind);
         string pack = p?.Label ?? T("US.Native.NoPack");
         string status = p == null ? d.Status : T(assigned ? "US.Panel.Assigned" : "US.Native.Unassigned") +
-            "  ·  " + T(!p.Available ? "US.Basic.Missing" : p.HasBoundSounds ? "US.Native.HasSounds" : "US.Panel.NoBoundEntries");
+            " · " + T(!p.Available ? "US.Basic.Missing" : p.HasBoundSounds ? "US.Native.HasSounds" : "US.Panel.NoBoundEntries");
         string name = d.Label;
         if (duplicate)
         {

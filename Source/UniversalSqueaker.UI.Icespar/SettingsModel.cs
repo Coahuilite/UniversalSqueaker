@@ -118,7 +118,6 @@ internal sealed partial class SettingsModel
         captions.Clear();
         items.Clear();
         flags[Flag.Browsing] = dialog == null;
-        flags[Flag.Message] = dialog is { Input: false };
         flags[Flag.Searchable] = false;
         flags[Flag.HasInput] = false;
         Button(Click.Close, T("US.Basic.Close"), close);
