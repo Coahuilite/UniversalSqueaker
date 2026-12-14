@@ -3,8 +3,10 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US project manager, split candidate only.
-- **Reviewed at:** 2026-12-14T11:10:57+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `991f9d7` on RW1.7.5028 rev893, including [Icespar UI 0.2.0](docs/development/specification/kernel-evolution.md#icespar-双栏调音), the two-column mixer, localized confirmations, packaging, staged V07 callers, SDK validation and muted Steel and Settlement selections. The [provider-free runs](docs/development/specification/kernel-evolution.md#不装-icespar-的原版窗口) remain at `73dbfea`, the [Pawn baseline](docs/development/specification/kernel-evolution.md#07-的声音包) at `6734440`. See [open UI and recovery checks](TODO.md#now-native-objects-and-pack-assignment).
+- **Reviewed at:** 2026-12-14T12:07:01+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `33798d9` on RW1.7.5028 rev893, including the [six-race and all-DLC run](docs/development/specification/kernel-evolution.md#六族与原版异种), existing domain checks, packaging, staged V07 callers and SDK validation. US started, Icespar distinguished Human from Baseliner and the Steel selection changed with assignment. The run failed on health and rendering errors. The [mixer and confirmation run](docs/development/specification/kernel-evolution.md#icespar-双栏调音) remains at `991f9d7`, the [provider-free runs](docs/development/specification/kernel-evolution.md#不装-icespar-的原版窗口) at `73dbfea` and the [Pawn baseline](docs/development/specification/kernel-evolution.md#07-的声音包) at `6734440`. See [remaining checks](TODO.md#now-native-objects-and-pack-assignment).
+
+**A framework class does not identify a race.** HAR's 1.7 patch can put the native Human on the same class as a third-party race. Use the [collector's reference check](Source/UniversalSqueaker/Catalog/VerseDefinitionCollector.cs) before showing the HAR label. Keep the race `Human` and xenotype `Baseliner` distinct even when the same search finds both. A loaded xenotype alone supplies no parent race. **Seen:** 2026-12-14.
 
 **Make the safe exit visually prominent.** In `fcfc1f7` the reset dialog drew the eye to Reset all player settings instead of Cancel. Choose [emphasis by command](Source/UniversalSqueaker.UI.Icespar/SettingsModel.Editor.cs): highlight Apply for ordinary edits and Cancel for destructive ones. Keep the destructive action explicit but subdued even on hover. On `991f9d7`, cancelling kept both assignments and the 0.8× Steel setting. **Seen:** 2026-12-14.
 

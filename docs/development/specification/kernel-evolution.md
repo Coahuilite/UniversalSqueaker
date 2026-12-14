@@ -90,6 +90,22 @@
 
 操作 5 后重开显示 1 / 2，“为什么没响？”显示同一堆钢铁没有可用声音。本轮只验到原生请求返回，未验听感。切简中时仍有 39 项未注明来源的翻译错误汇总。键盘输入、Shift 接管和界面故障交接仍[待验](../../../TODO.md#now-native-objects-and-pack-assignment)。
 
+### 六族与原版异种
+
+**目录和供给的对照。** `991f9d7` 的分配页只从包、保留的选择和已有回退表取对象。装了种族但没有声音包时，搜索也找不到它。`33798d9` 给两种界面接入独立的[加载定义目录](implementation.md#设置从哪打开由谁保存)。首屏仍先列出配对。按对象搜索或主动显示无包对象时，用种族或异种自己的定义名、译名和来源匹配。不会因为看到一个异种就创建 `Human` 的子域。
+
+**检查输入。** RimWorld 1.7.5028 rev893，Royalty、Ideology、Biotech、Anomaly、Odyssey 全开。NewRatkinPlus 和 Kiiro Race 各配一份本地声音包，Nivarian Race、Raven Race、Miho 和 Wolfein Race 不配包。另有钢材、聚落两包。
+
+**离线结果。** `33798d9` 同包成品搭配 Icespar UI `0.2.0+2a121e42`，SDK 校验为 `effective / Valid`，无诊断项。两份外部作者示例都用成品中的 V07 和 1.7 游戏引用编译通过。[现有身份检查](../../build-and-debug.md#select-the-checks-affected-by-a-local-change)使用给定的定义快照，不能确认模组实际加载或搜索结果。
+
+**实载。** RwHarness E1.5c 在 US 专项中列出六个外部包的七条版本建议，未拦截。23 项按审阅顺序加载。游戏从对应包读到 `Ratkin`、`Kiiro_Race`、`NivarianRace_Pawn`、`Raven_Race`、`Alien_Miho`、`Wolfein_Race`，并从 Core 读到 `Human`，七项都有种族数据。Miho 用了 1.6 目录，Raven 和 ChezhouLib 共用旧资源、载入 1.7 程序集。US Core、Kernel、Icespar 适配器与成品匹配，四个声音包和各自的 Select 定义已加载。
+
+**界面。** 英文主菜单点待分配入口，首屏 0 / 4。打开“显示无包对象”后页数增加，但 1280 × 800 的首屏仍是原来四行；再筛到角色才直接看到人类与 Miho。翻页看到了 Wolfein、智人种等条目，右侧调音仍是先前选择的 Ratkin。手动分配 Ratkin 和 Kiiro 后，隔离配置只写入这两项。切简中重开为 2 / 4。人类（种族 `Human`，Core）和智人种（异种 `Baseliner`，Biotech）各自独立，均无分配按钮。未逐行核对全部结果，尤其是 Odyssey 的 `Starjack`；未在搜索框键入，也未在本轮打开原版页。
+
+**Quick Test。** 普通 US 策略，静音。原生选择器分别选中可控人类和生成的非可控 Miho。开发菜单的两次种族筛词未得到输入确认，不据此声称试过 Ratkin 或 Kiiro 的选中回应。暂停在 tick 1389 时，钢铁 `Thing/3448` 在操作 4 未请求声音（`NoBoundAudio`），从选项分配钢材包后，操作 6 对同一堆钢铁派发 `US_LocalSteelTap_Select`。部分宿主光标或前台采样不一致。
+
+**整轮判定为失败。** US 就绪，游戏正常退出，但有七条错误：生成初始健康状态时两条 `RemoteRepairerImplant` 缺少身体部位，四条身体或头部贴图缺失，生成 Miho 后一条 HAR 附件渲染路径除零。调用栈涉及 HAR，尚未定位到单一模组。能读取种族定义不代表这组模组在 1.7 完全兼容。
+
 ### 不装 Icespar 的原版窗口
 
 **检查条件。** 下列候选均按[同包构建](../../build-and-debug.md#split-standalone-release-candidate-without-ferritelib)保留 `UsUI`，不带 Icespar。配对 SDK 校验均为 `effective / Valid`，无诊断项；两份作者示例针对各自成品中的 V07 编译通过。RwHarness Watch 使用 1.7.5028 rev893，不加载界面库，私有输入、静音运行。实载 Core 和 Kernel 模块标识与当轮成品一致，正常退出。部分宿主光标或前台采样不一致，不能据此确认宿主未受干扰。

@@ -19,6 +19,8 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 3. Browse by target or pack, or search for a name, Def, author or source. Check the pair on the same row. Click **Assign** or **Unassign**. With **Assigned only** on, the row stays until you change your search or filters.
 4. To try a pawn's selection voice, click an awake, player-controlled pawn that isn't downed. The default 0.3-second cooldown applies to that pawn. You can select another one immediately.
 
+**Can't find a race you installed?** In **By target**, search by name, Def or source. Search includes humanlike races and xenotypes without packs, which are hidden by default. To browse them, choose **Filters → Show without packs**. In the native window, the switch is next to **Assigned only**. With Biotech, **Human** is a race and **Baseliner** is a xenotype. Browsing either doesn't assign a pack.
+
 ### Nothing playing?
 
 - **Check the mode and volume.** Assigning a pack doesn't switch modes. In **Output**, use **Fallback** to prefer assigned packs. Check the response frequency there, too. The volume control is at the top of the native window and in the sidebar in Icespar.

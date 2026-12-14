@@ -65,9 +65,11 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 [Standalone](../../../Source/UniversalSqueaker.Standalone/SettingsWindowOwner.cs)只持有一个窗口会话。主菜单、选项和模组设置都走同一个入口。[未分配判定](../../../Source/UniversalSqueaker/Runtime/SqueakAudioPoolNotificationService.cs)查有声音可用、还没有选包的对象。配置不可写、总音量为零或当前模式不用包时不提醒。入口只改提示，不开会话、不代选；成功关闭设置后本次进程不再提醒。
 
-[原版页](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.cs)和 [Icespar 页](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.cs)都从包管理开始。[列表投影](../../../Source/UniversalSqueaker.UI/Assignments.cs)由两个适配器各自编入，各窗口独立保存搜索、分组和滚动状态。切换视图不改分配。“只看已分配”固定本次筛选的行，分配状态仍来自最新读回。每次操作通过对象和包键定位，不用行号。列表来自声音包、保留的选择和回退表等，不是全部游戏定义。
+[原版页](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.cs)和 [Icespar 页](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.cs)都从包管理开始。[列表投影](../../../Source/UniversalSqueaker.UI/Assignments.cs)由两个适配器各自编入，各窗口独立保存搜索、分组和滚动状态。切换视图不改分配。“只看已分配”固定本次筛选的行，分配状态仍来自最新读回。每次操作通过对象和包键定位，不用行号。
 
-[原版分配行](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.Packs.cs)和 [Icespar 分配行](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Library.cs)把对象和声音包分列。“分配”和“取消分配”都提交 `SetPack`。计数只含当前筛选下的配对，没有包的对象不计入分母。未安装且只有随附回退表的目标平时隐藏，仍可按名称搜索。保留的选包记录不会因此隐藏。原版的声波和 Icespar 的连线表示配对关系，不代表试听或派发。
+[设置会话](../../../Source/UniversalSqueaker.Kernel/SettingsSession.cs)分开提供两张表。声音包、保留的选择、已有回退表和实际子域的父种族构成 `Domains`，用来核对操作资格。`PawnDefinitions` 来自游戏启动时[采集的定义](../../../Source/UniversalSqueaker/Catalog/VerseDefinitionCollector.cs)，列出已加载的类人种族和启用 Biotech 时的异种。它不增加可编辑目标，不挂组件。原版人类按 `ThingDefOf.Human` 的对象身份识别，即便 HAR 替换了定义类型也不变。异种按自己的定义和来源展示；没有配对时不补一个人类父域。
+
+[原版分配行](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.Packs.cs)和 [Icespar 分配行](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Library.cs)把对象和声音包分列。“分配”和“取消分配”都提交 `SetPack`。分母只计当前筛选下的配对。按对象搜索或开启“显示无包对象”才补出没有包的目标，已有配对的定义不再加一行。只来自定义表的行只读；已有回退表的种族仍按原资格打开动作。保留的选包记录即使缺包也不按无包行隐藏。原版的声波和 Icespar 的连线表示配对关系，不代表试听或派发。
 
 Icespar 的[分配页](../../../1.7/Layouts/US_Settings.xml)先分页，再把详情插在对应行下方。详情跟着对象与包的配对，不计入配对数。[快速调音](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Mixer.cs)记住的是对象 `SettingsTarget`（类别、定义名、子项），每次从最新目录核对它是否仍可编辑。分组、搜索和翻页只改变左栏。展开另一行时，另读该对象的选中设置作对照，不触发分配、选中事件或播放。展开哪一行、正在调谁都只在窗口内有效。
 
