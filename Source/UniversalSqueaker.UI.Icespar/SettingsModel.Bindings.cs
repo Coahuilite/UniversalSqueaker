@@ -11,20 +11,21 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
     {
         Voices, Tuning, Mode, System, Volume, Level, First, Second, Third, Filters, Kind, Only,
         Back, Heading, Count, Notice, Previous, Position, Next, Search, Query, Clear, EmptyTitle, Hint, Reset,
-        Prompt, Description, Value, Cancel, Accept, Status, Retry, Why, Close, SearchNote
+        Prompt, Description, Value, Cancel, Accept, Status, Retry, Why, Close, SearchNote,
+        MixTitle, MixNote, Done, FullTuning
     }
     private enum Flag
     {
         Browsing, OnVoices, OnTuning, OnMode, OnSystem, CanAdjust, FirstActive, SecondActive, ThirdActive,
         HasThird, FiltersOpen, HasNotice, HasBack, HasPrevious, Paged, HasNext, Searchable, HasQuery, Library, Records,
-        Empty, CanReset, Message, HasInput, CanAccept, CanRetry, ShowStation, Horizon
+        Empty, CanReset, Message, HasInput, CanAccept, CanRetry, ShowStation, ShowRail, ShowMixer, Summary
     }
     private enum Click
     {
         Voices, Tuning, Mode, System, Level, Lower, Raise, First, Second, Third, Filters, Kind, Only,
-        Back, Previous, Next, Clear, Reset, Cancel, Accept, Retry, Why, Close
+        Back, Previous, Next, Clear, Reset, Cancel, Accept, Retry, Why, Close, Done, FullTuning
     }
-    private enum Picture { Station, Packs, Faders, Speaker, Settings, Search, Ruler, West, East }
+    private enum Picture { Station, Packs, Faders, Speaker, Settings, Ruler }
     private enum Write { SetQuery, SetValue }
     private static readonly BindingSourceId RootId = new("coahuilite.universalsqueaker:settings");
 
@@ -32,23 +33,27 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         [.. Enum.GetNames<Caption>().Select(k => new BindingReadDeclaration(k, BindingValueType.String)),
          .. Enum.GetNames<Flag>().Select(k => new BindingReadDeclaration(k, BindingValueType.Boolean)),
          .. Enum.GetNames<Picture>().Select(k => new BindingReadDeclaration(k + "Art", BindingValueType.Image)),
-         new("VolumeBar", BindingValueType.Number), new("Rows", BindingValueType.List)],
+         new("VolumeBar", BindingValueType.Number), new("Rows", BindingValueType.List), new("Dials", BindingValueType.List)],
         Enum.GetNames<Click>().Select(k => new BindingActionDeclaration("Go" + k, [])),
         Enum.GetNames<Write>().Select(k => new BindingTextWriteDeclaration(k)));
 
     internal static readonly IReadOnlyDictionary<string, BindingSchema> RowSchemas =
         new Dictionary<string, BindingSchema>
         {
+            ["Dials"] = MixerRow.Schema,
             ["Rows"] = new([
                 new("Label", BindingValueType.String), new("Detail", BindingValueType.String),
                 new("Primary", BindingValueType.String), new("Secondary", BindingValueType.String),
                 new("Partner", BindingValueType.String), new("PartnerNote", BindingValueType.String),
-                new("Info", BindingValueType.String), new("Reading", BindingValueType.String),
+                new("Info", BindingValueType.String), new("Reading", BindingValueType.String), new("State", BindingValueType.String),
                 new("HasPrimary", BindingValueType.Boolean),
                 new("HasSecondary", BindingValueType.Boolean), new("Selected", BindingValueType.Boolean),
                 new("Pair", BindingValueType.Boolean), new("Provenance", BindingValueType.Boolean),
                 new("Parameter", BindingValueType.Boolean), new("CanInherit", BindingValueType.Boolean),
                 new("Effective", BindingValueType.Boolean), new("Indicator", BindingValueType.Boolean),
+                new("Leading", BindingValueType.Boolean), new("Trailing", BindingValueType.Boolean),
+                new("Spread", BindingValueType.Boolean), new("Compact", BindingValueType.Boolean),
+                new("Focused", BindingValueType.Boolean),
                 new("Glyph", BindingValueType.Image), new("Connection", BindingValueType.Image)],
                 [new("Choose", []), new("Other", []), new("Inspect", [])])
         };
@@ -75,22 +80,27 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         {
             Picture.Station => RadioArt.Icon.Station, Picture.Packs => RadioArt.Icon.Packs,
             Picture.Faders => RadioArt.Icon.Faders, Picture.Speaker => RadioArt.Icon.Speaker,
-            Picture.Settings => RadioArt.Icon.Settings, Picture.Search => RadioArt.Icon.Search,
-            Picture.Ruler => RadioArt.Icon.Ruler, Picture.West => RadioArt.Icon.West, Picture.East => RadioArt.Icon.East,
+            Picture.Settings => RadioArt.Icon.Settings, Picture.Ruler => RadioArt.Icon.Ruler,
             _ => throw new ArgumentOutOfRangeException(nameof(slot))
         }]);
     public BindingReadResult<float> Read(BindingSlot<float> slot) =>
         BindingReadResult<float>.Success(state.Output.Volume);
     public BindingReadResult<BindingListSnapshot> Read(BindingSlot<BindingListSnapshot> slot) =>
-        slot.Index == 0 ? BindingReadResult<BindingListSnapshot>.Success(list)
+        slot.Index is 0 or 1 ? BindingReadResult<BindingListSnapshot>.Success(slot.Index == 0 ? list : mixerList)
             : BindingReadResult<BindingListSnapshot>.Failed("Unknown settings list");
 
     public BindingReadResult<IBindingSource> ReadRow(BindingSlot<BindingListSnapshot> slot,
-        string itemKey, long expectedRevision) =>
-        slot.Index == 0 && expectedRevision == list.Revision && !string.IsNullOrEmpty(itemKey)
-            && rows.TryGetValue(itemKey, out var row)
-            ? BindingReadResult<IBindingSource>.Success(row)
-            : BindingReadResult<IBindingSource>.Failed("Stale settings row");
+        string itemKey, long expectedRevision)
+    {
+        if (!string.IsNullOrEmpty(itemKey))
+        {
+            if (slot.Index == 0 && expectedRevision == list.Revision && rows.TryGetValue(itemKey, out var row))
+                return BindingReadResult<IBindingSource>.Success(row);
+            if (slot.Index == 1 && expectedRevision == mixerList.Revision && mixer.TryGetValue(itemKey, out var dial))
+                return BindingReadResult<IBindingSource>.Success(dial);
+        }
+        return BindingReadResult<IBindingSource>.Failed("Stale settings row");
+    }
 
     public BindingReadResult<BindingTextReadback> ReadText(BindingSlot<string> slot)
     {
@@ -150,8 +160,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         }
     }
 
-    private sealed record Channel(RadioArt.Icon Glyph, string Partner, string Note, SettingsDomain Domain,
-        SettingsPack? Pack, bool Expanded);
+    private sealed record Channel(bool ByPack, string Partner, string Note, string State, SettingsDomain Domain,
+        SettingsPack? Pack, bool Expanded, bool Compact = false, bool Focused = false);
 
     private sealed record Parameter(RadioArt.Icon Glyph, string Value);
 
@@ -182,7 +192,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 0 => value.Label, 1 => value.Detail, 2 => value.Primary, 3 => value.Secondary,
                 4 => value.Patch?.Partner ?? "", 5 => value.Patch?.Note ?? "",
                 6 => T(value.Patch?.Expanded == true ? "US.Ice.Hide" : "US.Ice.Info"),
-                7 => value.Dial?.Value ?? "", _ => ""
+                7 => value.Dial?.Value ?? "", 8 => value.Patch?.State ?? "", _ => ""
             });
         public BindingReadResult<bool> Read(BindingSlot<bool> slot) =>
             BindingReadResult<bool>.Success(slot.Index switch
@@ -192,13 +202,18 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 4 => value.Patch == null, 5 => value.Dial != null,
                 6 => value.Dial != null && value.Other != null, 7 => value.Dial != null && value.Other == null,
                 8 => value.Indicator,
+                9 => value.Patch is { ByPack: false } or { Compact: true },
+                10 => value.Patch is { ByPack: true, Compact: false },
+                11 => value.Patch is { Compact: false }, 12 => value.Patch is { Compact: true },
+                13 => value.Patch is { Focused: true },
                 _ => false
             });
 
         public BindingReadResult<UiImageSource> Read(BindingSlot<UiImageSource> slot) =>
-            BindingReadResult<UiImageSource>.Success(model.art[slot.Index == 0
-                ? value.Patch?.Glyph ?? value.Dial?.Glyph ?? RadioArt.Icon.Packs
-                : value.Selected ? RadioArt.Icon.Linked : RadioArt.Icon.Open]);
+            BindingReadResult<UiImageSource>.Success(slot.Index == 0 && value.Patch is { } pair
+                ? model.art.Thumbnail(pair.Domain.Target)
+                : model.art[slot.Index == 0 ? value.Dial?.Glyph ?? RadioArt.Icon.Packs
+                    : value.Selected ? RadioArt.Icon.Linked : RadioArt.Icon.Open]);
 
         public BindingProviderOutcome Request(in BindingInvocation invocation)
         {
@@ -215,8 +230,18 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
     private void PublishRows(IEnumerable<Item> visible)
     {
         var next = new Dictionary<string, Row>(StringComparer.Ordinal);
-        foreach (var item in visible)
+        foreach (var entry in visible)
         {
+            var item = entry;
+            if (flags.GetValueOrDefault(Flag.ShowMixer) && entry.Patch is { } channel)
+            {
+                bool focused = entry.Key == mixing;
+                item = entry with
+                {
+                    Patch = channel with { Compact = true, Focused = focused },
+                    Secondary = focused ? T("US.Ice.Hide") : entry.Secondary
+                };
+            }
             if (rows.TryGetValue(item.Key, out var row)) row.Update(item);
             else row = new Row(this, item);
             next.Add(item.Key, row);

@@ -44,7 +44,7 @@
 
   <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
     <defName>US_Cabin</defName>
-    <values><fill>#08132984</fill></values>
+    <values><fill>#101F35</fill></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
     <defName>US_Rail</defName>
@@ -52,7 +52,7 @@
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
     <defName>US_Channel</defName>
-    <values><fill>#1B304CDD</fill><radius>11</radius><border>#49729878</border><borderWidth>1</borderWidth></values>
+    <values><fill>#192F49E6</fill><radius>9</radius><border>#668EB35F</border><borderWidth>1</borderWidth></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef MayRequire="projectcalcite.core">
     <defName>US_Tabs</defName>
@@ -107,6 +107,10 @@
   <ProjectCalcite.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="projectcalcite.core">
     <defName>US_Link</defName>
     <values><textColor>#C5DBED</textColor></values>
+  </ProjectCalcite.RimWorld.Defs.UIStyleDef>
+  <ProjectCalcite.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="projectcalcite.core">
+    <defName>US_Revert</defName>
+    <values><textColor>@color.mint</textColor></values>
   </ProjectCalcite.RimWorld.Defs.UIStyleDef>
   <ProjectCalcite.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="projectcalcite.core">
     <defName>US_Menu</defName>

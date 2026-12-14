@@ -7,20 +7,21 @@ using Verse;
 namespace UniversalSqueaker.UI.Icespar;
 
 // Loaded only for an explicit settings request on the game thread. No Mod, automatic opener,
-// global callback or game input patch is needed. Each registration belongs to this one window.
+// global callback or game input patch is needed. Only an in-flight texture can outlive the window.
 internal sealed class SettingsPage : IUsSettingsPage
 {
     private const string Package = "coahuilite.universalsqueaker";
     private const string Document = Package + ":settings";
     private const string Theme = "US_RadioTheme";
     private readonly RadioArt art = new();
+    private readonly Horizon horizon = new();
     private ICalciteClient? client;
     private ICalciteWindowHandle? window;
     private IDisposable? frames;
     private Action<string?>? finished;
     private SettingsModel model = null!;
     private string layout = "";
-    private bool focusRequested, closeRequested, closing;
+    private bool focusRequested, closeRequested, closing, closed, disposed, invalidated;
     private WindowContentFailure contentFailure;
     private string? failure;
 
@@ -45,6 +46,12 @@ internal sealed class SettingsPage : IUsSettingsPage
 
     private void Frame(HostFrame tick)
     {
+        bool drained = Horizon.Drain();
+        if (disposed)
+        {
+            if (drained) ReleaseClient();
+            return;
+        }
         if (finished == null || client == null || closing) return;
         if (window == null)
         {
@@ -78,6 +85,7 @@ internal sealed class SettingsPage : IUsSettingsPage
                 if (result.Status is not (WindowResultStatus.Applied or WindowResultStatus.Queued))
                     model.HostFailure(result.Status.ToString());
             }
+            horizon.Align(client, window.State.ExpandedBounds);
             if (window.TryGetContentRect(out var rect)) model.Fit(rect.Width, rect.Height);
             model.Refresh();
         }
@@ -110,9 +118,9 @@ internal sealed class SettingsPage : IUsSettingsPage
     {
         float width = Math.Min(1000f, Verse.UI.screenWidth - 24f);
         float height = Math.Min(720f, Verse.UI.screenHeight - 24f);
+        var bounds = new UiRect((Verse.UI.screenWidth - width) / 2, (Verse.UI.screenHeight - height) / 2, width, height);
         var options = new CalciteWindowOptions(new(Package, "settings"), "US.SettingsCategory".Translate(),
-            new((Verse.UI.screenWidth - width) / 2, (Verse.UI.screenHeight - height) / 2, width, height),
-            new(740, 510), default, Context: scope, Modal: true);
+            bounds, new(740, 510), default, BackdropKey: horizon.Mount(client!, bounds), Context: scope, Modal: true);
         var preliminary = Project([]);
         var content = CalciteHost.MeasureContent(options, preliminary);
         var compiled = UiBlueprintCompiler.Compile(Document, layout, File.ReadAllText(layout),
@@ -160,6 +168,7 @@ internal sealed class SettingsPage : IUsSettingsPage
             model.Stop();
         }
         if (change.Kind != WindowChangeKind.Closed) return;
+        closed = true;
         // Do not reopen a failed view in a different scene or on a replacement owner.
         Finish(change.CloseReason switch
         {
@@ -170,7 +179,16 @@ internal sealed class SettingsPage : IUsSettingsPage
         });
     }
 
-    private void Invalidated(OwnerInvalidation reason) => Finish(null);
+    private void Invalidated(OwnerInvalidation reason)
+    {
+        invalidated = true;
+        if (!disposed) Finish(null);
+        else
+        {
+            Horizon.Drain();
+            ReleaseClient();
+        }
+    }
 
     private void Finish(string? fault)
     {
@@ -182,21 +200,37 @@ internal sealed class SettingsPage : IUsSettingsPage
 
     public void Dispose()
     {
+        if (disposed) return;
+        disposed = true;
         finished = null;
         model?.Stop();
         try
         {
             if (window != null) window.Changed -= Changed;
-            if (client != null) client.OwnerInvalidated -= Invalidated;
+            art.Dispose();
         }
         finally
         {
-            try { frames?.Dispose(); }
+            try { horizon.Dispose(); }
             finally
             {
-                try { art.Dispose(); }
-                finally { client?.Dispose(); }
+                // A normal close can leave work in flight. Keep the existing frame
+                // callback just long enough to retire it. Never hold a failed window.
+                if (Horizon.Drain() || invalidated || !closed)
+                    ReleaseClient();
             }
+        }
+    }
+
+    private void ReleaseClient()
+    {
+        if (client == null) return;
+        client.OwnerInvalidated -= Invalidated;
+        try { frames?.Dispose(); }
+        finally
+        {
+            client.Dispose();
+            client = null;
         }
     }
 }

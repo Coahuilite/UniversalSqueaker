@@ -50,6 +50,10 @@
           { "name": "Why", "type": "String" },
           { "name": "Close", "type": "String" },
           { "name": "SearchNote", "type": "String" },
+          { "name": "MixTitle", "type": "String" },
+          { "name": "MixNote", "type": "String" },
+          { "name": "Done", "type": "String" },
+          { "name": "FullTuning", "type": "String" },
           { "name": "Browsing", "type": "Boolean" },
           { "name": "OnVoices", "type": "Boolean" },
           { "name": "OnTuning", "type": "Boolean" },
@@ -77,18 +81,18 @@
           { "name": "CanAccept", "type": "Boolean" },
           { "name": "CanRetry", "type": "Boolean" },
           { "name": "ShowStation", "type": "Boolean" },
-          { "name": "Horizon", "type": "Boolean" },
+          { "name": "ShowRail", "type": "Boolean" },
+          { "name": "ShowMixer", "type": "Boolean" },
+          { "name": "Summary", "type": "Boolean" },
           { "name": "StationArt", "type": "Image" },
           { "name": "PacksArt", "type": "Image" },
           { "name": "FadersArt", "type": "Image" },
           { "name": "SpeakerArt", "type": "Image" },
           { "name": "SettingsArt", "type": "Image" },
-          { "name": "SearchArt", "type": "Image" },
           { "name": "RulerArt", "type": "Image" },
-          { "name": "WestArt", "type": "Image" },
-          { "name": "EastArt", "type": "Image" },
           { "name": "VolumeBar", "type": "Number" },
-          { "name": "Rows", "type": "List" }
+          { "name": "Rows", "type": "List" },
+          { "name": "Dials", "type": "List" }
         ],
         "actions": [
           { "name": "GoVoices", "dependencies": [] },
@@ -113,7 +117,9 @@
           { "name": "GoAccept", "dependencies": [] },
           { "name": "GoRetry", "dependencies": [] },
           { "name": "GoWhy", "dependencies": [] },
-          { "name": "GoClose", "dependencies": [] }
+          { "name": "GoClose", "dependencies": [] },
+          { "name": "GoDone", "dependencies": [] },
+          { "name": "GoFullTuning", "dependencies": [] }
         ],
         "textWrites": [
           "SetQuery",
@@ -131,6 +137,7 @@
             { "name": "PartnerNote", "type": "String" },
             { "name": "Info", "type": "String" },
             { "name": "Reading", "type": "String" },
+            { "name": "State", "type": "String" },
             { "name": "HasPrimary", "type": "Boolean" },
             { "name": "HasSecondary", "type": "Boolean" },
             { "name": "Selected", "type": "Boolean" },
@@ -140,6 +147,11 @@
             { "name": "CanInherit", "type": "Boolean" },
             { "name": "Effective", "type": "Boolean" },
             { "name": "Indicator", "type": "Boolean" },
+            { "name": "Leading", "type": "Boolean" },
+            { "name": "Trailing", "type": "Boolean" },
+            { "name": "Spread", "type": "Boolean" },
+            { "name": "Compact", "type": "Boolean" },
+            { "name": "Focused", "type": "Boolean" },
             { "name": "Glyph", "type": "Image" },
             { "name": "Connection", "type": "Image" }
           ],
@@ -147,6 +159,29 @@
             { "name": "Choose", "dependencies": [] },
             { "name": "Other", "dependencies": [] },
             { "name": "Inspect", "dependencies": [] }
+          ],
+          "textWrites": []
+        },
+        "Dials": {
+          "reads": [
+            { "name": "Field", "type": "String" },
+            { "name": "Source", "type": "String" },
+            { "name": "ValueText", "type": "String" },
+            { "name": "Down", "type": "String" },
+            { "name": "Up", "type": "String" },
+            { "name": "Overridden", "type": "Boolean" },
+            { "name": "Inherited", "type": "Boolean" },
+            { "name": "Numeric", "type": "Boolean" },
+            { "name": "CanDown", "type": "Boolean" },
+            { "name": "NoDown", "type": "Boolean" },
+            { "name": "CanUp", "type": "Boolean" },
+            { "name": "NoUp", "type": "Boolean" }
+          ],
+          "actions": [
+            { "name": "Lower", "dependencies": [] },
+            { "name": "Raise", "dependencies": [] },
+            { "name": "Exact", "dependencies": [] },
+            { "name": "Restore", "dependencies": [] }
           ],
           "textWrites": []
         }

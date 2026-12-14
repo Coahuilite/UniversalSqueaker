@@ -118,9 +118,12 @@
   <US.Ice.Ids>查看标识</US.Ice.Ids>
   <US.Ice.Target>对象设置</US.Ice.Target>
   <US.Ice.TargetNote>适用于这个定义的所有实例，不影响其他对象。</US.Ice.TargetNote>
+  <US.Ice.MixNote>调整这类对象的选中回应，不改变分配。</US.Ice.MixNote>
+  <US.Ice.FullTuning>全部动作与高级设置</US.Ice.FullTuning>
+  <US.Ice.Interval>回应间隔（秒）</US.Ice.Interval>
   <US.Ice.Author>作者</US.Ice.Author>
   <US.Ice.Source>来源</US.Ice.Source>
-  <US.Ice.Muted>US 音量为零。点左下角的「+」或输入音量即可解除总静音。</US.Ice.Muted>
+  <US.Ice.Muted>US 音量为零。用「+」调高总音量，或点百分比输入音量。</US.Ice.Muted>
   <US.Ice.Inherited>继承</US.Ice.Inherited>
   <US.Ice.Override>已覆盖</US.Ice.Override>
   <US.Ice.ModSettings>模组设置</US.Ice.ModSettings>

@@ -152,15 +152,22 @@ internal sealed partial class SettingsModel
                             ? new SetAction<long>(t, action.Id, ticks.Key, n) : null, "US.Ice.Input." + field.Key));
                 break;
             case ActionField<double> number:
-                string value = number.Own?.ToString("R", CultureInfo.InvariantCulture) ?? "";
-                AddField(t, action, number, label, () =>
-                    Edit(title, Instructions(Detail(number)), value, s =>
-                    {
-                        if (s.Length == 0) return new SetAction<double>(t, action.Id, number.Key, null);
-                        if (!Number(s, out double n) || n < 0 || number.Key == SettingsField.Pitch && n == 0) return null;
-                        return new SetAction<double>(t, action.Id, number.Key, n);
-                    }, "US.Ice.Input." + field.Key));
+                AddField(t, action, number, label, () => EditNumber(t, action, number, context));
                 break;
         }
+    }
+
+    private void EditNumber(SettingsTarget t, SettingsAction action, ActionField<double> number, string context)
+    {
+        string title = action.Label + "   ·   " + FieldText.Label(number.Key);
+        string help = "US.Ice.Input." + number.Key;
+        string instructions = context + "\n" + Detail(number) + "\n\n" + T(help);
+        string value = number.Own?.ToString("R", CultureInfo.InvariantCulture) ?? "";
+        Edit(title, instructions, value, s =>
+        {
+            if (s.Length == 0) return new SetAction<double>(t, action.Id, number.Key, null);
+            if (!Number(s, out double n) || n < 0 || number.Key == SettingsField.Pitch && n == 0) return null;
+            return new SetAction<double>(t, action.Id, number.Key, n);
+        }, help);
     }
 }

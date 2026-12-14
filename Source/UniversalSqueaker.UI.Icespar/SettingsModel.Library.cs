@@ -10,6 +10,7 @@ internal sealed partial class SettingsModel
 
     private void Inspect(string key)
     {
+        mixing = null;
         expanded = expanded == key ? null : key;
         identifiers = false;
     }
@@ -41,7 +42,7 @@ internal sealed partial class SettingsModel
         bool searched = !string.IsNullOrWhiteSpace(f.Query);
         void Filter(Assignments.Filter next)
         {
-            expanded = null;
+            expanded = mixing = null;
             assignments.Change(next);
             Page = 0;
         }
@@ -124,17 +125,10 @@ internal sealed partial class SettingsModel
         }
 
         string key = "pack:" + Address(target) + ":" + p?.Key;
-        var glyph = target.Kind switch
-        {
-            SettingsKind.Pawn => RadioArt.Icon.Pawn,
-            SettingsKind.WorldObject => RadioArt.Icon.World,
-            _ => RadioArt.Icon.Thing
-        };
-        var channel = new Channel(byPack ? RadioArt.Icon.Tape : glyph, byPack ? name : pack,
-            byPack ? kind : status, d, p, expanded == key);
+        var channel = new Channel(byPack, byPack ? name : pack, byPack ? kind : status, status, d, p, expanded == key);
         items.Add(new(key, byPack ? pack : name, byPack ? status : kind,
             T(assigned ? "US.Native.Unassign" : "US.Panel.Assign"),
             editable ? () => Send(new SetPack(target, p!.Key, !assigned)) : null,
-            T("US.B.Tuning"), () => SelectTarget(target), assigned, channel));
+            T("US.B.Tuning"), () => Tune(key, d), assigned, channel));
     }
 }

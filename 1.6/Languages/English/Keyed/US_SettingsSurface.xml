@@ -118,6 +118,9 @@
   <US.Ice.Ids>Show IDs</US.Ice.Ids>
   <US.Ice.Target>Target settings</US.Ice.Target>
   <US.Ice.TargetNote>Applies to every instance of this target. Other targets keep their settings.</US.Ice.TargetNote>
+  <US.Ice.MixNote>Tune selection for this target type. Assignments stay as they are.</US.Ice.MixNote>
+  <US.Ice.FullTuning>All actions and advanced settings</US.Ice.FullTuning>
+  <US.Ice.Interval>Interval (real seconds)</US.Ice.Interval>
   <US.Ice.Author>Author</US.Ice.Author>
   <US.Ice.Source>Source</US.Ice.Source>
   <US.Ice.Muted>US volume is zero. Use + or enter a volume to hear responses.</US.Ice.Muted>

@@ -181,8 +181,9 @@ async function packSplit(root, f) {
       }
       await build('UniversalSqueaker.UI.Icespar', [...properties, '-p:CalciteSdkRoot=' + sdk, '-p:BuildProjectReferences=false']);
       const required = [contractName, api.simpleName, host.simpleName];
+      // Only the adapter maps screen pixels to the Icespar backdrop's UVs (Matrix3x2).
       const ui = stagePayload('UI', 'UniversalSqueaker.UI.Icespar', release,
-        [...bcl, ...native, 'System.Collections.Immutable', ...required], path.join(target, 'UsUI'));
+        [...bcl, ...native, 'System.Collections.Immutable', 'System.Numerics.Vectors', ...required], path.join(target, 'UsUI'));
       if (required.some(name => !ui.refs.includes(name))) throw new Error('Incomplete UI contract references.');
       uiTrust.push('-p:UsTrustedUi=' + ui.hash, '-p:UsTrustedUiMvid=' + ui.mvid,
         '-p:UsIcesparCoreMvid=' + api.mvid, '-p:UsIcesparHostMvid=' + host.mvid);
