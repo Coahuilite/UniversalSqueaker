@@ -100,7 +100,10 @@
       <Box key="search" layout="row" w="fill" h="38px" gap="6" visible="{Searchable}">
         <Text key="searchLabel" w="62px" h="fill" textVAlign="Center" text="{Search}" />
         <Input key="searchBar" style="US_Field" w="fill" h="fill" bind="{Query}" mode="live" onChange="SetQuery" role="Panel" p="8" />
-        <Button key="clear" style="US_Link" w="70px" h="fill" textAlign="Center" textVAlign="Center" text="{Clear}" visible="{HasQuery}" onClick="GoClear" />
+        <!-- Resizing the live field on the first or last character drops keyboard focus. -->
+        <Box key="clearSlot" w="70px" h="fill">
+          <Button key="clear" style="US_Link" w="fill" h="fill" textAlign="Center" textVAlign="Center" text="{Clear}" visible="{HasQuery}" onClick="GoClear" />
+        </Box>
         <Button key="filters" style="US_Control" w="104px" h="fill" textAlign="Center" textVAlign="Center" text="{Filters}" visible="{OnVoices}" onClick="GoFilters" />
       </Box>
       <Box key="facets" layout="row" w="fill" h="36px" gap="8" visible="{FiltersOpen}">
