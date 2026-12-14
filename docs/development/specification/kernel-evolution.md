@@ -104,7 +104,9 @@
 
 **Quick Test。** 普通 US 策略，静音。原生选择器分别选中可控人类和生成的非可控 Miho。开发菜单的两次种族筛词未得到输入确认，不据此声称试过 Ratkin 或 Kiiro 的选中回应。暂停在 tick 1389 时，钢铁 `Thing/3448` 在操作 4 未请求声音（`NoBoundAudio`），从选项分配钢材包后，操作 6 对同一堆钢铁派发 `US_LocalSteelTap_Select`。部分宿主光标或前台采样不一致。
 
-**整轮判定为失败。** US 就绪，游戏正常退出，但有七条错误：生成初始健康状态时两条 `RemoteRepairerImplant` 缺少身体部位，四条身体或头部贴图缺失，生成 Miho 后一条 HAR 附件渲染路径除零。调用栈涉及 HAR，尚未定位到单一模组。能读取种族定义不代表这组模组在 1.7 完全兼容。
+**`33798d9` 的地图轮失败。** US 就绪，游戏正常退出，但有七条错误：生成初始健康状态时两条 `RemoteRepairerImplant` 缺少身体部位，四条身体或头部贴图缺失，生成 Miho 后一条 HAR 附件渲染路径除零。调用栈涉及 HAR，尚未定位到单一模组。能读取种族定义不代表这组模组在 1.7 完全兼容。
+
+#### 图标和实际搜索
 
 **发现机制和随包数据。** 六个种族名是本轮核对实载的输入，不是 US 的发现名单。启动时[采集器](../../../Source/UniversalSqueaker/Catalog/VerseDefinitionCollector.cs)遍历加载的定义，要求种族有 `race` 数据、类别为 Pawn、实例类型能赋给 `Verse.Pawn`。HAR 类型只提供分类信息。成品仍带有既有的[鼠族回退表](../../../1.6/Defs/VF1_Ratkin_FallbackProfile.xml)，与其他维护者数据一样经[回退表入口](../../../Source/UniversalSqueaker/Runtime/SqueakKernelAdapter.cs)参与声音供给和可编辑域。判断发现是否独立，应同时看没有声音包和回退表的种族。
 
@@ -113,6 +115,12 @@
 **实际键入。** Icespar 和 Shift 打开的原版页都用来源包 ID 片段 `MelonDove` 找到 Wolfein，用定义名 `Raven_Race` 找到 Raven，用显示名 Human 同时找到两个不同来源的种族。原版页输入 `Nira mech` 还能找到 `Nivarian_MechUnit`。Icespar 的调音对象始终是 Ratkin，隔离配置只有手动分配的 Ratkin，没有动作改写。该轮 Watch 正常结束，限主菜单，未重跑上述地图场景。
 
 **首字失焦。** 整段输入能命中结果，却不能证明能连续打字。`4bc9977` 的 Icespar 搜索框在出现或隐藏“清除”时失去焦点，重新点击后可继续输入。原版也有编辑未确认的回执，但焦点仍在，`K` 后直接输入 `iiro` 得到 Kiiro。
+
+`a19dff5` 给“清除”保留固定宽度，空查询仍隐藏按钮。Icespar 连续输入 `K`、`iiro` 找到 Kiiro，全选退格后直接输入 `Nira mech` 得到对应条目。打开无包目录后分两次输入 `M`、`elonDove` 找到白狼头像的 Wolfein，再换成 `Raven_Race`、`Starjack`、`Baseliner`，右栏始终在调钢材。首字、续写和删空均有编辑确认。
+
+**同包不同图。** 搜索来源名称 `Nivarian Race` 有六条结果。用两种界面分别查定义名，种族 `NivarianRace_Pawn` 是蓝猫黄眼，异种 `AegisNivarian`（Nivari Custos）是白色尖耳脸，均无包。另一个同源种族 `Nivarian_DamageDummyRace` 用通用图。原版首词的编辑回执未确认；画面、同一输入框的字符数和后续全选替换都与实际键入一致。
+
+**保存和派发。** `a19dff5` 与相同 SDK 配对，校验为 `effective / Valid`，无诊断项；两份作者示例针对成品 V07 编译通过。Watch 实载 23 项，顺序及 US 模块与审阅成品一致。Icespar 分配、取消、再分配钢材后，隔离配置的选择数依次为 1、0、1。检索后 Shift 点击入口打开原版，仍只有钢材已分配，无动作改写。Quick Test 加载时点击回执超时，未补点，随后进入地图。普通 US 策略、静音，暂停在 tick 3092，选中钢材 `Thing/34288`，操作 1 派发 `US_LocalSteelTap_Select`。本轮通过，游戏正常退出；本轮未生成 Miho，先前的渲染问题仍待定位。
 
 ### 不装 Icespar 的原版窗口
 
