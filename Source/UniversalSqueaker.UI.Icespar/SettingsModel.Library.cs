@@ -131,6 +131,22 @@ internal sealed partial class SettingsModel
             });
     }
 
+    private IEnumerable<Item> LibraryRows()
+    {
+        // The shared list marks the last pack before the xenotypes. On this
+        // surface the disclosure belongs beside the object's only heading.
+        var visible = assignments.Rows;
+        for (int first = 0; first < visible.Count;)
+        {
+            int end = first + 1;
+            while (end < visible.Count && visible[end].Continuation) end++;
+            var fold = visible[end - 1].Fold;
+            for (int i = first; i < end; i++)
+                yield return LibraryItem(visible[i] with { Fold = i == first ? fold : null });
+            first = end;
+        }
+    }
+
     private Item LibraryItem(Assignments.Row row)
     {
         // Allow for the strip padding, gutter, scrollbar and actual branch lines.
@@ -191,11 +207,14 @@ internal sealed partial class SettingsModel
             - (row.Continuation ? 52 : 0);
         string qualified = title + "  ·  " + row.Kind;
         if (!Narrow && Clip(qualified, byPack ? second : lead, heading: !byPack) == qualified) title = qualified;
-        bool more = row.Continuation && name != Clip(name, second);
-        bool compact = row.Continuation && !row.Fold.HasValue && !more;
-        string first = more ? Clip(name, width - (row.Fold.HasValue ? 114 : 0))
+        // A missing key is a summary, not a pack title. Only give it a separate
+        // line when the mixer leaves too little space for a useful excerpt.
+        string summary = Clip(byPack ? title : name, second);
+        bool more = row.Continuation && name != summary && (p?.Missing != true || second < 88);
+        bool compact = row.Continuation && !more;
+        string first = more ? Clip(name, width)
             : row.Continuation ? "" : Clip(byPack ? name : title, lead, heading: true);
-        string detail = more ? "" : Clip(byPack ? title : name, second);
+        string detail = more ? "" : summary;
         string note = "";
         if (!Shows(first) && !Shows(detail))
         {

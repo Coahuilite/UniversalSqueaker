@@ -187,8 +187,6 @@
             { "name": "SmallFold", "type": "Boolean" },
             { "name": "Editing", "type": "Boolean" },
             { "name": "Options", "type": "Boolean" },
-            { "name": "EndFold", "type": "Boolean" },
-            { "name": "LastMissing", "type": "Boolean" },
             { "name": "HasRate", "type": "Boolean" },
             { "name": "HasLogging", "type": "Boolean" },
             { "name": "HasInfoSwitch", "type": "Boolean" },

@@ -66,8 +66,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 new("Definition", BindingValueType.Boolean), new("HasVariants", BindingValueType.Boolean),
                 new("Nested", BindingValueType.Boolean), new("Linked", BindingValueType.Boolean),
                 new("SmallFold", BindingValueType.Boolean), new("Editing", BindingValueType.Boolean),
-                new("Options", BindingValueType.Boolean), new("EndFold", BindingValueType.Boolean),
-                new("LastMissing", BindingValueType.Boolean),
+                new("Options", BindingValueType.Boolean),
                 new("HasRate", BindingValueType.Boolean), new("HasLogging", BindingValueType.Boolean),
                 new("HasInfoSwitch", BindingValueType.Boolean),
                 new("ShowMatch", BindingValueType.Boolean),
@@ -296,13 +295,11 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 18 => value.Fold.HasValue && !narrow, 19 => value.Nested,
                 20 => value.Patch is { Row.Pack: not null } && (!narrow || !value.Patch.Row.Continuation),
                 21 => value.Fold.HasValue && narrow, 22 => edit != null, 23 => value.Options != null,
-                24 => value.Fold.HasValue && value.Patch is { Row.Continuation: true },
-                25 => value.Fold.HasValue && value.Patch is { Row.Continuation: true, More: false },
-                26 => value.Rate.HasValue, 27 => value.Logging.HasValue,
-                28 => value.InfoSwitch.Length != 0,
-                29 => value.Patch is { Match.Length: > 0 },
-                30 => value.Patch != null || value.Definition != null,
-                31 => value.Patch == null && value.Definition == null,
+                24 => value.Rate.HasValue, 25 => value.Logging.HasValue,
+                26 => value.InfoSwitch.Length != 0,
+                27 => value.Patch is { Match.Length: > 0 },
+                28 => value.Patch != null || value.Definition != null,
+                29 => value.Patch == null && value.Definition == null,
                 _ => false
             });
 

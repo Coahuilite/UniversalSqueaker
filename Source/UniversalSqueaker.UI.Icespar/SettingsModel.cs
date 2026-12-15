@@ -174,8 +174,7 @@ internal sealed partial class SettingsModel
         if (!voices && items.Count == 0) items.Add(new Item("empty", T("US.B.NoResults")));
         BindMixer();
         if (Draft is { } edit) BindEdit(edit);
-        var visible = voices ? assignments.Rows.Select(LibraryItem) : items.AsEnumerable();
-        PublishRows(visible);
+        PublishRows(voices ? LibraryRows() : items);
         Arrange();
     }
 

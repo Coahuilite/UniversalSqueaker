@@ -165,10 +165,7 @@
                     <Button key="tune" style="US_Link" w="72px" h="fill" p="2" visible="{HasSecondary}" textAlign="Center" textVAlign="Center" text="{Secondary}" onClick="Other" />
                     <Text key="mixing" style="US_Focus" w="72px" h="fill" textAlign="Center" textVAlign="Center" text="{Secondary}" visible="{Focused}" />
                   </Box>
-                  <Box key="siblingName" layout="row" w="fill" h="32px" gap="6" visible="{MorePacks}">
-                    <Text key="sibling" w="fill" h="fill" textVAlign="Center" text="{Label}" />
-                    <Button key="siblingFold" style="US_Control" w="108px" h="fill" p="2" visible="{EndFold}" textAlign="Center" textVAlign="Center" text="{FoldLabel}" onClick="ToggleVariants" />
-                  </Box>
+                  <Text key="sibling" w="fill" h="32px" textVAlign="Center" text="{Label}" visible="{MorePacks}" />
                   <Box key="assignmentLine" layout="row" w="fill" h="32px" gap="8">
                     <Box key="wire" w="30px" h="fill" visible="{Linked}">
                       <Box key="wireTop" w="fill" h="fill" />
@@ -186,9 +183,6 @@
                   <Box key="provenance" style="US_Peek" w="fill" h="fill" p="7" visible="{Provenance}">
                     <Button key="identifiers" style="US_Link" w="100px" h="30px" p="2" visible="{HasInfoSwitch}" textAlign="Center" textVAlign="Center" text="{InfoSwitch}" onClick="SwitchInfo" />
                     <Text key="metadata" style="US_Detail" w="fill" h="fill" text="{InfoContext}" />
-                  </Box>
-                  <Box key="afterRetained" layout="row" w="fill" h="32px" visible="{LastMissing}">
-                    <Button key="endFold" style="US_Control" w="108px" h="fill" p="2" textAlign="Center" textVAlign="Center" text="{FoldLabel}" onClick="ToggleVariants" />
                   </Box>
                 </Box>
               </Box>
