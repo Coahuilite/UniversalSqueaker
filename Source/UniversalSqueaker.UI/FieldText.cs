@@ -95,6 +95,22 @@ internal static class FieldText
         _ => throw new ArgumentOutOfRangeException(nameof(field))
     }).Translate();
 
+    // Compact readouts use two decimal places without rounding a real level to mute or full.
+    internal static string VolumeLabel(float factor) => factor switch
+    {
+        > 0f and < .0001f => "<0.01%",
+        > .9999f and < 1f => ">99.99%",
+        _ => factor.ToString("0.##%", CultureInfo.InvariantCulture)
+    };
+
+    // Scale the stored float's shortest decimal, not its binary approximation.
+    // Nine significant digits suffice to round-trip a float through the editor.
+    internal static string VolumeEntry(float factor)
+    {
+        double value = double.Parse(Value(factor), CultureInfo.InvariantCulture);
+        return (value * 100d).ToString("G9", CultureInfo.InvariantCulture);
+    }
+
     internal static string Value<T>(T value) where T : struct => value switch
     {
         bool on => (on ? "US.B.SwitchOn" : "US.B.SwitchOff").Translate(),

@@ -12,7 +12,7 @@ internal sealed partial class SettingsModel
     private void VolumeControls()
     {
         float volume = state.Output.Volume;
-        captions[Caption.Level] = (volume * 100f).ToString("0.##") + "%";
+        captions[Caption.Level] = FieldText.VolumeLabel(volume);
         flags[Flag.ShowLevel] = state.Readable;
         captions[Caption.Volume] = (state.Readable ? T("US.Basic.Volume") : captions[Caption.Level])
             + " · " + FieldText.Value(state.Output.Mode);

@@ -40,7 +40,7 @@ internal sealed partial class NativeSettingsPage
         // Verse identifies a drag by the slider rectangle. Reserve the full percentage width.
         const float readout = 100f;
         var value = new Rect(rect.xMax - readout, rect.y, readout, rect.height);
-        if (!state.Readable) { CenterLabel(value, volume.ToString("P0")); return null; }
+        if (!state.Readable) { CenterLabel(value, FieldText.VolumeLabel(volume)); return null; }
         Numeric(new Rect(value.x + 4f, rect.center.y - 16f, 74f, 32f), new SetVolume(volume), label);
         CenterLabel(new Rect(value.xMax - 20f, rect.y, 20f, rect.height), "%", Gold);
         if (owner.Numbers.Draft?.Original is SetVolume) return null;

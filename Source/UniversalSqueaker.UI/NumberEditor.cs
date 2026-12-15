@@ -20,7 +20,7 @@ internal sealed class NumberEditor
 
     internal static string Initial(SettingsCommand original) => original switch
     {
-        SetVolume volume => FieldText.Value(volume.Value * 100f),
+        SetVolume volume => FieldText.VolumeEntry(volume.Value),
         SetActivity activity => FieldText.Value(activity.Value),
         SetDistanceRange range => FieldText.Value(range.Start) + " " + FieldText.Value(range.End),
         SetAction<double> number => number.Value?.ToString("R", CultureInfo.InvariantCulture) ?? "",

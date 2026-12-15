@@ -115,7 +115,12 @@ public partial class GameSettings : ModSettings
     {
         if (float.IsNaN(value) || float.IsInfinity(value)) return;
         float clamped = Math.Max(0f, Math.Min(1f, value));
+#if US_SPLIT_KERNEL
+        // Exact percentage input can change by less than the legacy slider tolerance.
+        if (clamped == globalVolumeFactor) return;
+#else
         if (System.Math.Abs(clamped - globalVolumeFactor) < 0.0001f) return;
+#endif
         globalVolumeFactor = clamped;
 #if US_SPLIT_KERNEL
         if (RuntimeSettingsOwner.Instance is { } owner)
