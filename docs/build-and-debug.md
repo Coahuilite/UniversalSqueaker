@@ -71,7 +71,7 @@ Harmony compiler reference. Keep the whole `$out/UniversalSqueaker` directory to
   Only this adapter references the two Icespar DLLs. Standalone records the adapter identity
   and the provider module IDs. To use the full UI, load that same Icespar Mod before US.
   Keep the adapter out of `Assemblies`: a missing provider must not break game discovery.
-- The packer routes shared source content from `1.6/Defs` and `1.6/Languages` into the 1.7 payload.
+- The packer routes shared Defs, languages and textures from `1.6` into the 1.7 payload.
   It does not ship an older assembly, a second target, Harmony, Icespar or FerriteLib.
 
 For a UI change, use the provider's `Validate-Mod.ps1` from a writable copy of the SDK tools.
@@ -88,6 +88,9 @@ only label is a technical key. Inspect both assignment states and both list orde
 window with the mixer open, then expand details. Names, identifiers, status and actions must
 remain distinct at normal text size. Check that the full key is reachable even if the summary
 is short. A long unbroken key can overlap the status when an ordinary name still fits.
+
+For sidebar changes, compare the thumb with the first, middle and last marks. Check the widest
+percentage at normal size, then reopen the editor to see the saved precision.
 
 Assign and unassign a pack, reopen and verify the same target, then follow a real selection
 through its receipt. Check the native window separately without the provider.

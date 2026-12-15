@@ -3,12 +3,14 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US project manager, split candidate only.
-- **Reviewed at:** 2026-12-15T20:29:44+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `50eb75c` from `d2b05c4` on RW1.7.5028 rev893, including the [paired evidence and open review](TODO.md#settings-work-on-07x). Compared the independent observations on `94c7dcd` with both repairs, the window and file readbacks, and the two provider builds. Icespar `0.3.0+0a20ce84` passed effective validation with the latest package. Both external examples compiled against staged V07. The [remaining cases](TODO.md#in-game-checks-still-open) include live handoff and overlapping edits.
+- **Reviewed at:** 2026-12-16T00:44:37+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `18de8fd` from `d2b05c4` on RW1.7.5028 rev893. Compared the [independent source review and paired runs](TODO.md#settings-work-on-07x), including interrupted edits, volume readback, mute, the native icons and drag timing. US passed effective validation against Icespar `0.3.0+b8a80afc`. Both examples compiled against staged V07. [Live handoff and the earlier idle-input failure](TODO.md#in-game-checks-still-open) remain open.
 
-**Follow the draft separately from the file.** In `a3cbad6` closing from the title bar lost a typed 1.375× because the [draft was outside the save journal](docs/development/specification/implementation.md#关窗前还有哪些修改). In `94c7dcd` clearing an error message also let the window submit the correction. Follow fresh input, rejection and correction through close and reopen. Check what Escape cancels while another value awaits a retry. **Seen:** 2026-12-15.
+**Follow the draft separately from the file.** In `a3cbad6` closing from the title bar lost a typed 1.375× because the [draft was outside the save journal](docs/development/specification/implementation.md#关窗前还有哪些修改). In `94c7dcd` clearing an error message also let the window submit the correction. Follow fresh input, rejection and correction through close and reopen. Check what Escape cancels while another value awaits a retry. Returning a rejected value to its original text still requires an explicit choice. **Seen:** 2026-12-15, 2026-12-16.
 
-**Start the next drag where the previous one ended.** Moving to the handle first masked [lost capture](docs/development/specification/kernel-evolution.md#连续拖动和窄窗编辑). Compare the press, first movement, release, window request and actual saved value. The preview alone can show the requested number even when the setting did not change. **Seen:** 2026-12-15.
+**Start the next drag where the previous one ended.** Moving to the handle first masked a [missed second drag](docs/development/specification/kernel-evolution.md#连续拖动和窄窗编辑). Both successes and failures recorded `capture=None` on movement. Compare consumption, release, the new request and the file. Watch [the save receipt](docs/development/specification/kernel-evolution.md#为什么拖到零却没静音) too: on `f1b3b63` clearing it on a timer rebuilt the page during a drag despite continuous presentation. **Seen:** 2026-12-15, 2026-12-16.
+
+**Check isolation before spending a review.** The first two observers had prior context. The [third source review](docs/development/specification/kernel-evolution.md#独立观察覆盖了什么) had no evidence of dragging or resizing. Check what the reader can see and which interactions the evidence actually covers before handing over a candidate. **Seen:** 2026-12-16.
 
 **Validate the review source before copying.** A failed path conversion left an empty source and a recursive copy started at the filesystem root. Stop on conversion failure, require the intended directory and copy only listed files. Compare the resulting inventory before opening an isolated review. **Seen:** 2026-12-15.
 
@@ -26,6 +28,8 @@
 
 **Inspecting another row must not retarget an edit.** Opening Settlement details in `b95f704` closed the Steel mixer. Key details by the target–pack pair and the [mixer](Source/UniversalSqueaker.UI.Icespar/SettingsModel.Mixer.cs) by the target alone. On `2b38e35`, searching for the source of a Kiiro variant still left the mixer on Ratkin. Switch explicitly to check a second value. **Seen:** 2026-12-14, 2026-12-15.
 
+**Keep display precision out of the setter.** After 0.005%, writing 0 left the old value on disk. Check the saved factor, the reopened editor and the compact label [separately](docs/development/specification/kernel-evolution.md#新配对的读数和连续拖动). A rounded label cannot tell whether a positive level actually became zero. **Seen:** 2026-12-16.
+
 **Zero depends on the field.** The `909d149` multiplier editor showed switch guidance and omitted the target. The [field rules](Source/UniversalSqueaker/Core/Configuration/BehaviorSources.cs) allow zero volume but require positive pitch. In the [editor](Source/UniversalSqueaker.UI.Icespar/SettingsModel.Editor.cs), identify the target and explain zero and blank per field. Keep units on effective readings, not in editable numbers. On `e8fd2dd` an inherited multiplier showed 1× while its input stayed blank. **Seen:** 2026-12-14.
 
 **Reacquire native mod art after a language reload.** The title microphone appeared in English on `525e9d7` but left a blank slot after switching to Simplified Chinese. Resolve the texture per [window](Source/UniversalSqueaker.Standalone/NativeSettingsPage.cs) rather than keeping a static lazy reference. Repeating the switch on `73dbfea` preserved both the title and empty-state icons. **Seen:** 2026-12-14.
@@ -34,7 +38,7 @@
 
 **A recorded subject is not the sound source.** A Pawn event may carry a xenotype even when only a race pack supplies the action. The initial shortcut searched just the child name, excluding that pack. Search by the root definition to show both levels, keep the child visible on the event, and require a separate row choice. This follows the [recorded domain](Source/UniversalSqueaker.Kernel/NativeDiagnostics.cs) and the [list matcher](Source/UniversalSqueaker.UI/Assignments.cs); the Steel and Settlement clicks did not exercise a child domain. **Seen:** 2026-12-14.
 
-**SDK validation does not establish what players can read.** A clipped mode in `e3921ec`, a crowded bilingual title in `81d5fb9` and a missing pack key overlapping its status in `a50f77f` led to the [in-game layout check](docs/build-and-debug.md#read-the-pack-list-in-game). **Seen:** 2026-12-13, 2026-12-14, 2026-12-15.
+**SDK validation does not establish what players can read.** A clipped mode in `e3921ec`, a crowded bilingual title in `81d5fb9` and a missing pack key overlapping its status in `a50f77f` led to the [in-game layout check](docs/build-and-debug.md#read-the-pack-list-in-game). The widest percentage still wrapped on `1904544`. Compare the actual content area, not the panel bounds or just one value. **Seen:** 2026-12-13, 2026-12-14, 2026-12-15, 2026-12-16.
 
 **An identical edit can have a different owner.** A window edit followed by an external override of the same value leaves no value difference. If the caller received a queued receipt, the [journal](Source/UniversalSqueaker.Kernel/SettingsJournal.cs) must keep that caller's row when the window discards its own edits. Check pending work by window token, not the global dirty flag: a background retry can also commit a refused close before the player returns. **Seen:** 2026-12-13.
 
