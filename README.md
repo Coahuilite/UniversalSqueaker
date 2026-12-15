@@ -25,7 +25,9 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 
 ### Nothing playing?
 
-- **Check the mode and volume.** Assigning a pack doesn't switch modes. In **Output**, use **Fallback** to prefer assigned packs. Check the response frequency there, too. The volume control is at the top of the native window and in the sidebar in Icespar.
+- **Muted** means US volume is zero. Raise it at the top of the native window or in the Icespar sidebar. A reading of `<0.01%` is still above zero. Click the percentage to edit the exact value.
+- **Off** means the output mode is **Disabled**. In **Output**, choose **Fallback** to prefer assigned packs. Check response frequency there, too. Assigning a pack doesn't switch modes. If you see **Off · Muted**, change both settings.
+- **0× · Muted** beside an action means its volume multiplier is zero. Set a positive value. **Inherit** restores the parent value, which can also be zero. The action switch is separate.
 - **Check the last response.** Open **Why no sound?** to review recent events. In the native window, click **Find packs** and open **Actions** on the matching row. A pack may not cover every action. A dispatch means playback was requested.
 - **Restore one field.** Choose **Inherit** to clear just one override. To restore a silenced fallback in the native window, open **Actions → Muted fallbacks** on the race row. Confirming saves the fallback table immediately, separately from other settings.
 
@@ -37,14 +39,14 @@ One US package includes the native window and an optional adapter. For the advan
 - For example, after assigning a pack to Steel, click **Tuning** on that row to adjust the selection response for all steel. **Inherit** follows the parent setting. **Off** or **On** overrides only the switch. Click a number to enter an exact value or clear it to inherit.
 - To compare another target, open **Info** on its row. The mixer stays on Steel, even if you regroup or filter the list. Click **Tune this** to switch targets.
 - For other actions, open **All actions and advanced settings** and choose **Edit** beside an action. Targets without quick controls open the action list directly. Pawn conditions such as drafting and eating don't apply to items.
-- Click or drag the volume slider, or click the percentage to type an exact value. In **Output**, choose a common frequency or type a positive multiplier such as `1.375`. Expand **Advanced** to adjust distance.
+- Click or drag the volume slider. In **Output**, choose a common frequency or type a positive multiplier such as `1.375`. Expand **Advanced** to adjust distance.
 - **Tuning → Fallback or Presets** lets you set a race's fallback sounds or import action parameters. Fallback tables save separately.
 - **System → Diagnostics** shows the last event for a name or instance ID, separately from any later state check. A selection click is distinct from a US voice dispatch.
 - **System → Menu entries → Reset window** restores the window's size and position without changing your sound settings.
 
 US uses the native window if Icespar is missing, mismatched or reports a failure opening or drawing the page. If a blank window stays open, close it and **hold Shift while opening US** to use the native page for this visit.
 
-Closing the window saves a valid entry. **If US rejects a value**, correct it and click **Apply**, or **Cancel** just that edit. Until you decide, Esc, switching pages and closing the window leave the field open.
+Closing the window saves a normal, valid entry. **If US rejects a value or recovers an interrupted edit**, check the field and click **Apply**, or cancel just that edit. Until you decide, Esc, switching pages and closing the window leave the field open.
 
 If US couldn't write the file, resolve the problem and **Retry**. Discarding this window's unsaved changes won't undo a completed write.
 

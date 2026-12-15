@@ -65,6 +65,8 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 [Standalone](../../../Source/UniversalSqueaker.Standalone/SettingsWindowOwner.cs)只持有一个窗口会话。主菜单、选项和模组设置都走同一个入口。[未分配判定](../../../Source/UniversalSqueaker/Runtime/SqueakAudioPoolNotificationService.cs)查有声音可用、还没有选包的对象。配置不可写、总音量为零或当前模式不用包时不提醒。入口只改提示，不开会话、不代选；成功关闭设置后本次进程不再提醒。
 
+**静音和关闭分开读。** 入口从 Kernel 读取 `EntryStatus`，两套设置页从会话快照读[同样的两个标志](../../../Source/UniversalSqueaker.Contracts/SettingsSurface.cs)。总音量为零才标静音，模式为 `Disabled` 才标已关闭，两者可同时成立。原版模式只走回退表。动作旁的 `0× · 静音` 看该项生效倍率，包括继承值；不改动作开关，不据此给整个模组标静音。标识说的是当前设置，保存和等待应用仍看各自回执。
+
 [原版页](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.cs)和 [Icespar 页](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.cs)都从分配开始，共用[列表投影](../../../Source/UniversalSqueaker.UI/Assignments.cs)，各自维护搜索、分组和滚动位置。已分配和未分配互斥，缺失筛选可以叠加。分配状态筛选固定当时的配对，勾选仍读最新值。清空搜索词保留其他条件。
 
 [设置会话](../../../Source/UniversalSqueaker.Kernel/SettingsSession.cs)分开提供两张表。声音包、保留的选择、已有回退表和实际子域的父种族构成 `Domains`，用来核对操作资格。`PawnDefinitions` 来自游戏启动时[采集的定义](../../../Source/UniversalSqueaker/Catalog/VerseDefinitionCollector.cs)，列出已加载的类人种族和启用 Biotech 时的异种。它不增加可编辑目标，不挂组件。原版人类按 `ThingDefOf.Human` 的对象身份识别，即便 HAR 替换了定义类型也不变。异种按自己的定义和来源展示；没有配对时不补一个人类父域。
@@ -85,9 +87,13 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 搜索命中子项时自动展开所属组，清空查询恢复原来的展开状态。仅作上下文的父行不计入命中数。[分配页](../../../1.7/Layouts/US_Settings.xml)在原行展开详情，[列表绑定](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Bindings.cs)提交每行高度，切换列表前从窗口取得可见行键和偏移。返回时按列表和查询条件恢复锚点。[快速调音](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Mixer.cs)另记对象 `SettingsTarget`（类别、定义名、子项），每次从最新目录核对它是否仍可编辑。展开、搜索和滚动只改变左栏。查看另一行时，另读该对象的选中设置作对照，不触发分配、选中事件或播放。
 
-[调音控件](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Bindings.cs)按目标、动作和字段寻址。开关的三项表示玩家选择，旁边另列当前生效值。数字步进与[原位输入](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Editor.cs)都只改一项。覆盖用 `SetAction<T>` 提交，`null` 才表示继承。总音量按百分比连续调节；频率有 0.5×、1×、2× 三个常用档，精确输入不吸附到档位；日志按名称选模式。清除整行动作覆盖、重置设置、删除或还原回退表时突出“取消”。执行键写明要改什么。
+[调音控件](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Bindings.cs)按目标、动作和字段寻址。开关的三项表示玩家选择，旁边另列当前生效值。数字步进与[原位输入](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Editor.cs)都只改一项。覆盖用 `SetAction<T>` 提交，`null` 才表示继承。总音量按百分比连续调节。[百分比标签](../../../Source/UniversalSqueaker.UI/FieldText.cs)最多两位小数，在端点附近用不等号区分正值和零、未满和满量程；编辑框用能还原原值的十进制数换算百分比。拆分版接受限幅后与原值不同的单精度值，磁盘仍存 0 到 1 的因子；单体旧滑块保留误差阈值。
+
+频率有 0.5×、1×、2× 三个常用档，精确输入不吸附到档位；日志按名称选模式。清除整行动作覆盖、重置设置、删除或还原回退表时突出“取消”。执行键写明要改什么。
 
 [图像资源](../../../Source/UniversalSqueaker.UI.Icespar/RadioArt.cs)按窗口注册、释放。标志读内嵌的 [SVG](../../../Source/UniversalSqueaker.UI.Icespar/UniversalSqueaker.svg)，物品与世界对象的缩略图借用游戏资源，缺图不改变可用性。[远景](../../../Source/UniversalSqueaker.UI.Icespar/Horizon.cs)跟随窗口位置和尺寸对齐，仍有绘制引用时延后释放。音量与参数条显示设置读数，不代表播放进度。
+
+更换前置或调整栏宽时，依次对照 0%、50%、100% 的实心滑块和长刻度。拖动仍由 Icespar 处理，松手提交，不按刻度取整。
 
 原版页用同一组查询和命令调整输出、入口和常用动作。动作开关、音量与适用范围分别继承；恢复开关不会顺带清除静音或其他覆盖。只有主动查看种族的回退静音时才查询 VF1，确认后用 `SetFallback` 把单个显式空值改回继承，不重置整表。精细参数、预设和完整回退表编辑留在可选适配器中。两种呈现都不决定准入、选音、写入或何时生效。
 
@@ -103,10 +109,13 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 - **普通编辑**：换字段、切页或关窗时先提交合法输入。Esc 只取消当前字段，不校验、不保存，也不放弃之前写盘失败的设置。
 - **字段被拒、发生冲突或输入待核对**：修改文本可以消除错误提示，但不会退出核对。即使改回原值，Esc、切页和关窗也不能提交或丢弃这一项。玩家须点“应用”或明确取消本次输入。[草稿](../../../Source/UniversalSqueaker.Contracts/SettingsSurface.Page.cs)连同原命令地址和这个状态一起交接。[实机对照](kernel-evolution.md#esc-取消的是哪一步)按版本区分关窗结果。
+- **窗口中断**：托管页交出未提交的改动、原版窗口意外退出或原窗口栈已被替换时，`NumberEditor.Recover` 让有改动或已待核对的字段进入同一核对状态，保留文本、原地址和错误。未改动且不待核对的字段不进入恢复页。原版恢复页、Esc 和关窗都看草稿上的 `RequiresDecision`。
 
 Icespar 0.3 的[关窗回调](../../../Source/UniversalSqueaker.UI.Icespar/SettingsPage.cs)可以否决或延后请求。延后时停止接收命令，下一帧[核对句柄里的编辑](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Editor.cs)与业务草稿。不能确认的文本先留给玩家核对。字段提交后，`SettingsSession.PrepareClose` 只处理本窗口的未提交决定。写入失败留窗，允许重试或明确放弃。后台重试已经写完时不再提供放弃。`CloseCancelled` 恢复操作，收到同一窗口的 `Closed` 才退出。
 
 按住 Shift 打开时跳过可选适配器。若已有托管窗，[窗口所有者](../../../Source/UniversalSqueaker.Standalone/SettingsWindowOwner.cs)等它退出，在原窗口栈上把会话和尚待纠正的草稿交给原版页。句柄明确报告 `ContentFailure.Update` 或 `Draw` 时也先关原窗再恢复。排队不等于退出，缺少呈现回执也不等于故障。转场或失主时不在新场景弹窗。
+
+**失效后谁回收？** 正常关窗时，[远景资源](../../../Source/UniversalSqueaker.UI.Icespar/Horizon.cs)可能仍在使用，保留帧回调，最后一个引用释放后再回收图像。宿主忙碌时仍可能先收到 `Closed`。若原因为 `OwnerLost` 或 `ClientDisposed`，不能再等已失效客户端的下一帧；解除订阅和客户端引用，保留资源原有的安全释放条件。`ContextChanged` 本身不表示客户端失效。选项入口借用的麦克风贴图若已卸载，下次绘制时重新取用。
 
 [界面契约](../../../Source/UniversalSqueaker.Contracts/SettingsSurface.cs)是内部接口。两套界面向 [SettingsSession](../../../Source/UniversalSqueaker.Kernel/SettingsSession.cs)发命令、读不可变投影。设置代次决定勾选状态。已准入的条目可以没有声音；两页都根据实际绑定的声音列表标注空包，启动时不提示玩家去分配只有空包的对象。实际响应使用已发布的配置。两者不一致时标明等待应用。[SettingsJournal](../../../Source/UniversalSqueaker.Kernel/SettingsJournal.cs)保留窗口与外部命令各自的未提交修改。普通音量和选包可窄写；带过外部修改的文件不能再用旧内存整份覆盖。行为来源先提交后采用；VF1 是独立事务。
 
