@@ -1,8 +1,24 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { runPrivacyAudit, resolveRuntimeIdentity } from './engine/privacy-core.mjs';
-import { batchByUtf16Budget, runGitSync, spawnGitStreaming } from './engine/runtime.mjs';
-import { args, cli, config, git, hosted, repoRoot } from './us-script-support.mjs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { AuditError, auditGit, runPrivacyAudit } from './engine/privacy-core.mjs';
+import { parseCliArgs } from './engine/runtime.mjs';
+
+const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+
+// Integrity of the authorized historical tuples, not hashes of private strings.
+// The old policy is only recognized as historical data.
+const approvalSeal = 'fbea66b35bb56757d69f2a166cbc47cb5d103f4f11214590a5aafd620f30f73b';
+const historicalPolicyBlob = '0f7a1169a112e941f1cfdab80d7f640df1c50b8e';
+const reviewedThrough = 'bb2b9f0b96886928bb3f4a5354754755739a170c';
+
+function validatePolicy(policy) {
+  if (Object.keys(policy).length !== 5 || policy.historyExceptionsFile !== 'scripts/privacy-history-exceptions.json' ||
+      !Array.isArray(policy.acceptedAutomationIdentities) || policy.acceptedAutomationIdentities.length ||
+      policy.filenamePolicy !== 'substring' || policy.requireRemoteOnPrePush !== true || policy.requireStagedCleanMatch !== false) {
+    throw new AuditError('Unexpected US privacy policy. Do not add identity lists or change approval scope.');
+  }
+}
 
 // Expand only block-prefix tabs. Slicing N columns then leaves the unused
 // spaces of a split tab without changing tabs in the Markdown content.
@@ -96,7 +112,7 @@ function decodeDestination(raw) {
     });
 }
 
-function publicDocRules(name, text) {
+function publicDocRules(name, text, publication) {
   const rules = new Set();
   text = text.replace(/\r\n?/g, '\n');
   const header = text.startsWith('---') && /^---[ \t]*\n([\s\S]*?)^---[ \t]*$/m.exec(text);
@@ -123,7 +139,7 @@ function publicDocRules(name, text) {
         rules.add('file URI: use a repository link or public URL');
         continue;
       }
-      if (/^(?:[a-z][a-z0-9+.-]*:|\/|#|\?)/i.test(target)) continue;
+      if (!publication || /^(?:[a-z][a-z0-9+.-]*:|\/|#|\?)/i.test(target)) continue;
       let local = target.split(/[?#]/, 1)[0];
       // Decode valid runs independently so a literal or malformed percent cannot hide a control byte.
       local = local.replace(/(?:%[0-9a-f]{2})+/gi, run => Buffer.from(run.replaceAll('%', ''), 'hex').toString('utf8'));
@@ -141,135 +157,28 @@ function publicDocRules(name, text) {
   return rules;
 }
 
-function readWorkingDoc(name) {
-  // Do not traverse a directory link, even if the index still lists regular children.
-  let file = repoRoot;
-  const parts = path.normalize(name).split(path.sep);
-  for (const [i, part] of parts.entries()) {
-    file = path.join(file, part);
-    const stat = fs.lstatSync(file, { throwIfNoEntry: false });
-    if (!stat || stat.isSymbolicLink() || (i === parts.length - 1 ? !stat.isFile() : !stat.isDirectory())) return;
-  }
-  return fs.readFileSync(file);
-}
-
-function checkCandidatePaths(listFile) {
-  const names = fs.readFileSync(listFile, 'utf8').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-  const windowsEntries = new Map();
-  for (const name of names) {
-    if (path.parse(name).root) throw new Error('Candidate path must be repository-relative.');
-    let parent = repoRoot;
-    // Walk the supplied components: normalizing first would discard a link before "..".
-    for (const part of name.split(path.sep === '/' ? '/' : /[\\/]/)) {
-      if (!part || part === '.') continue;
-      if (part === '..') {
-        if (parent === repoRoot) throw new Error('Candidate path escapes the repository.');
-        parent = path.dirname(parent);
-        continue;
-      }
-      let spelling = part;
-      if (process.platform === 'win32') {
-        // Classify the directory entry first: lstat can retry through an unknown reparse tag.
-        if (!windowsEntries.has(parent)) windowsEntries.set(parent, fs.readdirSync(parent, { withFileTypes: true }));
-        const entries = windowsEntries.get(parent);
-        let entry = entries.find(e => e.name === part);
-        if (!entry) {
-          const matches = entries.filter(e => e.name.toLowerCase() === part.toLowerCase());
-          if (matches.length !== 1) throw new Error('Cannot verify candidate entry; use its listed name: ' + name);
-          [entry] = matches;
-        }
-        if (entry.isSymbolicLink()) throw new Error('Candidate path contains a symbolic link or reparse point: ' + name);
-        if (!entry.isDirectory() && !entry.isFile()) throw new Error('Candidate path is not a regular entry: ' + name);
-        spelling = entry.name;
-      }
-      const file = path.join(parent, spelling);
-      const stat = fs.lstatSync(file, { throwIfNoEntry: false });
-      if (!stat) throw new Error('Candidate path is missing: ' + name);
-      if (stat.isSymbolicLink()) throw new Error('Candidate path contains a symbolic link or reparse point: ' + name);
-      parent = file;
-    }
-  }
-}
-
-function decodeMarkdown(bytes) {
-  const bom = bytes.length >= 2 && bytes.readUInt16BE(0);
-  const encoding = bom === 0xfffe ? 'utf-16le' : bom === 0xfeff ? 'utf-16be' : 'utf-8';
-  const text = new TextDecoder(encoding, { fatal: true }).decode(bytes);
-  if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(text)) throw new Error('Binary Markdown');
-  return text;
-}
-
-const isPublicDoc = name => /\.md$/i.test(name) && !/^dist[\\/]/i.test(name);
-const regularMode = mode => mode === '100644' || mode === '100755';
-
-// The US git() helper trims text. Keep NUL-delimited names and blob bytes intact.
-function docGit(args, encoding = 'utf8') {
-  const result = runGitSync(repoRoot, args, { encoding, maxBuffer: Infinity });
-  if (result.exitCode !== 0) throw new Error('Cannot read public-doc input (git ' + args[0] + ', exit ' + result.exitCode + ').');
-  return result.stdout;
-}
-
-function auditDoc(name, blob, revision = '') {
-  if (!isPublicDoc(name)) return true;
-  const label = hosted ? '[FAIL] public-doc: ' : '[FAIL] public-doc ' + (revision ? revision + ':' : '') + name + ': ';
-  let text;
-  try {
-    const bytes = blob ? docGit(['cat-file', 'blob', blob], null) : readWorkingDoc(name);
-    if (bytes === undefined) return true; // Deleted or no longer a regular working file.
-    text = decodeMarkdown(bytes);
-  } catch {
-    console.error(label + 'encoding: unreadable or binary Markdown; use UTF-8 or BOM-marked UTF-16');
-    return false;
-  }
-  const rules = publicDocRules(name, text);
-  for (const rule of rules) console.error(label + rule);
-  return !rules.size;
-}
-
-function auditPublicDocs(o) {
-  const candidates = o['candidate-list'];
-  let names;
-  if (candidates) {
-    names = fs.readFileSync(candidates, 'utf8').split(/\r?\n/).map(s => s.trim());
-  } else if (o.staged) {
-    names = docGit(['ls-files', '--stage', '-z']).split('\0')
-      .filter(record => regularMode(record.split(' ', 1)[0]))
-      .map(record => record.slice(record.indexOf('\t') + 1));
-  } else {
-    names = docGit(['ls-files', '-z']).split('\0');
-  }
-  let ok = true;
-  for (const name of new Set(names)) {
-    if (!auditDoc(name, o.staged ? ':' + name : undefined)) ok = false;
-  }
-  return ok;
+function docGit(args) {
+  return auditGit(repoRoot, args).toString('utf8');
 }
 
 function outgoingRevisions(rangeArgs) {
   return docGit(['rev-list', ...rangeArgs]).trim().split(/\s+/).filter(Boolean);
 }
 
-function auditDocRevisions(revisions) {
-  let ok = true;
-  // A later fix does not remove an earlier blob from the outgoing payload.
-  for (const rev of revisions) {
-    const raw = docGit(['diff-tree', '--root', '-m', '-r', '--no-renames', '--diff-filter=AMT',
-      '--no-commit-id', '--raw', '--no-abbrev', '-z', rev]).split('\0');
-    for (let i = 0; i < raw.length - 1; i += 2) {
-      const [, mode, , blob] = raw[i].split(' ');
-      if (regularMode(mode) && !auditDoc(raw[i + 1], blob, rev)) ok = false;
-    }
+function upstreamRevisions() {
+  docGit(['rev-parse', '--verify', '--quiet', 'refs/heads/main']);
+  const branch = auditGit(repoRoot, ['symbolic-ref', '--quiet', 'HEAD'], undefined, true)?.toString().trim();
+  const upstream = branch && docGit(['for-each-ref', '--format=%(upstream)', branch]).trim();
+  if (!upstream) {
+    const local = outgoingRevisions(['HEAD', '--not', '--remotes']);
+    console.log('pre-push: no configured upstream; additional Markdown review of ' + local.length
+      + ' HEAD commit(s) outside local tracking refs. No destination-specific range verified.');
+    return { supplemental: new Set(local) };
   }
-  return ok;
-}
-
-function auditOutgoingDocs() {
-  const upstream = runGitSync(repoRoot, ['rev-parse', '--verify', '--quiet', '@{u}']);
-  if (upstream.exitCode !== 0) {
-    if (!hosted) console.log('public-doc: no configured upstream range checked; review outgoing commits separately');
-    return true;
-  }
-  return auditDocRevisions(outgoingRevisions([upstream.stdout.trim() + '..HEAD']));
+  const previous = docGit(['rev-parse', '--verify', '--end-of-options', upstream + '^{commit}']).trim();
+  const commits = outgoingRevisions([previous + '..HEAD']);
+  console.log('pre-push: ' + commits.length + ' commit(s) ahead of upstream');
+  return { outgoing: new Set(commits) };
 }
 
 // Compare only the approved URL differences. Do not resolve paths, decode
@@ -289,128 +198,102 @@ function normalizeRemoteUrl(url) {
 }
 
 function requireNewRefRemote(remote, hookUrl) {
-  const recovery = ' Use a named remote with matching fetch and push URLs; correct the destination, run git fetch <remote> and retry.';
-  try {
-    if (!docGit(['remote']).split(/\r?\n/).includes(remote)) {
-      throw new Error('new ref requires a configured named remote; direct URL or unknown remote cannot establish the exclusion range.');
-    }
-    const pushUrls = docGit(['remote', 'get-url', '--push', '--all', '--', remote]).replace(/\r?\n$/, '').split(/\r?\n/);
-    if (pushUrls.length !== 1 || !pushUrls[0]) throw new Error('new ref requires exactly one configured push URL.');
-    const pushUrl = normalizeRemoteUrl(pushUrls[0]);
-    if (pushUrl !== normalizeRemoteUrl(hookUrl)) throw new Error('configured push URL differs from Git hook push URL.');
-    const fetchUrl = docGit(['remote', 'get-url', '--', remote]).replace(/\r?\n$/, '');
-    if (!fetchUrl || normalizeRemoteUrl(fetchUrl) !== pushUrl) throw new Error('fetch and push URLs differ.');
-  } catch (error) {
-    throw new Error(error.message + recovery);
+  if (!docGit(['remote']).split(/\r?\n/).includes(remote) || /[*?\[]/.test(remote)) {
+    throw new AuditError('New ref requires a configured named remote, not a direct URL or pattern.');
   }
+  const pushUrls = docGit(['remote', 'get-url', '--push', '--all', '--', remote]).replace(/\r?\n$/, '').split(/\r?\n/);
+  if (pushUrls.length !== 1 || !pushUrls[0]) throw new AuditError('New ref requires exactly one configured push URL.');
+  const pushUrl = normalizeRemoteUrl(pushUrls[0]);
+  if (pushUrl !== normalizeRemoteUrl(hookUrl)) throw new AuditError('Configured push URL differs from Git hook push URL.');
+  const fetchUrl = docGit(['remote', 'get-url', '--', remote]).replace(/\r?\n$/, '');
+  if (!fetchUrl || normalizeRemoteUrl(fetchUrl) !== pushUrl) throw new AuditError('Fetch and push URLs differ.');
 }
 
-// Git supplies the actual destinations, including refs other than HEAD and refs
-// with no upstream. An empty stream is a push with no ref updates.
-function auditPushDocs(remote, hookUrl) {
+// Git supplies all updates, including tags and tips not named by a local ref.
+// Keep the original object as well as the peeled commit for annotated tags.
+function pushRange(remote, hookUrl) {
   const lines = fs.readFileSync(0, 'utf8').split(/\r?\n/);
   if (lines.at(-1) === '') lines.pop();
-  let ok = true;
+  const pushTips = new Set(), outgoing = new Set(), refNames = new Set();
+  let verified = false;
   for (const [index, line] of lines.entries()) {
     const label = 'pre-push: record ' + (index + 1);
-    try {
-      const record = /^(\S+) ([0-9a-f]{40}|[0-9a-f]{64}) (\S+) ([0-9a-f]{40}|[0-9a-f]{64})$/.exec(line);
-      if (!record || record[2].length !== record[4].length) throw new Error('invalid Git ref update record');
-      const [, , localSha, , remoteSha] = record;
-      if (/^0+$/.test(localSha)) {
-        console.log(label + ': deletion; no outgoing commits');
-        continue;
-      }
-      const local = docGit(['rev-parse', '--verify', localSha + '^{commit}']).trim();
-      let rangeArgs;
-      if (/^0+$/.test(remoteSha)) {
-        requireNewRefRemote(remote, hookUrl);
-        rangeArgs = [local, '--not', '--remotes=' + remote];
-      } else {
-        const previous = docGit(['rev-parse', '--verify', remoteSha + '^{commit}']).trim();
-        rangeArgs = [previous + '..' + local];
-      }
-      const revisions = outgoingRevisions(rangeArgs);
-      console.log(label + ': checking ' + revisions.length + ' outgoing commit(s)');
-      if (!auditDocRevisions(revisions)) ok = false;
-    } catch (error) {
-      console.error('[FAIL] ' + label + ': cannot inspect outgoing range; ' + error.message);
-      ok = false;
+    const record = /^(\S+) ([0-9a-f]{40}|[0-9a-f]{64}) (\S+) ([0-9a-f]{40}|[0-9a-f]{64})$/.exec(line);
+    if (!record || record[2].length !== record[4].length) throw new AuditError(label + ': invalid Git ref update record.');
+    const [, , localSha, remoteRef, remoteSha] = record;
+    if (/^0+$/.test(localSha)) {
+      console.log(label + ': deletion; no outgoing commits');
+      continue;
     }
-  }
-  return ok;
-}
-
-function validateLedger() {
-  const ledger = JSON.parse(fs.readFileSync(path.join(repoRoot, config.privacy.historyExceptionsFile), 'utf8'));
-  if (!Array.isArray(ledger.exceptions) || ledger.count !== ledger.exceptions.length) throw new Error('Malformed history exception ledger.');
-  const keys = new Set();
-  for (const e of ledger.exceptions) {
-    if (!e || !/^[0-9a-f]{40}$/.test(e.blob) || typeof e.path !== 'string' ||
-        e.path.split('/').some((part) => !part || part === '.' || part === '..') || /[\\:\x00-\x1f]/.test(e.path) ||
-        e.pattern !== 'personal-path') throw new Error('Malformed US history exception.');
-    const key = [e.blob, e.path, e.pattern].join('\0');
-    if (keys.has(key)) throw new Error('Duplicate US history exception.');
-    keys.add(key);
-  }
-}
-
-// Keep the US legacy runtime-identity contract even for short values or local environment
-// overrides that the shared profile does not scan. Report paths, never identity strings.
-async function checkUsIdentityRemainder(flags) {
-  if (hosted || process.env.TF_BUILD === 'True') return true;
-  const { username, hostname } = resolveRuntimeIdentity();
-  const all = new Set([username, hostname]);
-  const ignoredByCore = new Set(['runner', 'admin', 'administrator', 'user', 'root', 'localhost', 'desktop', 'laptop', 'workstation']);
-  const covered = new Set([username, hostname].filter((x) => x.length >= 4 && !ignoredByCore.has(x.toLowerCase())));
-  const candidates = flags['candidate-list'] && fs.readFileSync(flags['candidate-list'], 'utf8').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
-  const hits = new Set();
-  for (const token of all) {
-    if (covered.has(token)) continue;
-    const base = ['grep', ...(candidates ? ['--no-index'] : flags.staged ? ['--cached'] : []), '-l', '-z', '-I', '-F', '-e', token, '--'];
-    const needle = token.replace(/[.*+?^$|()[\]{}\\]/g, '\\$&');
-    const boundary = new RegExp('(?<![A-Za-z0-9])' + needle + '(?![A-Za-z0-9])');
-    for (const fileArgs of candidates ? batchByUtf16Budget(base, candidates) : [[]]) {
-      const result = await spawnGitStreaming(repoRoot, [...base, ...fileArgs]);
-      if (result.exitCode !== 0 && result.exitCode !== 1) throw new Error('Runtime identity grep failed.');
-      for (const file of String(result.stdout).split('\0').filter(Boolean)) {
-        const content = flags.staged ? git(repoRoot, ['show', ':' + file]) : fs.readFileSync(path.join(repoRoot, file), 'utf8');
-        if (boundary.test(content)) hits.add(file);
-      }
+    refNames.add(remoteRef);
+    pushTips.add(localSha);
+    const local = docGit(['rev-parse', '--verify', localSha + '^{commit}']).trim();
+    let revisions;
+    if (/^0+$/.test(remoteSha)) {
+      if (!verified) requireNewRefRemote(remote, hookUrl);
+      verified = true;
+      revisions = outgoingRevisions([local, '--not', '--remotes=' + remote]);
+    } else {
+      const previous = docGit(['rev-parse', '--verify', remoteSha + '^{commit}']).trim();
+      revisions = outgoingRevisions([previous + '..' + local]);
     }
+    for (const rev of revisions) outgoing.add(rev);
+    console.log(label + ': checking ' + revisions.length + ' outgoing commit(s)');
   }
-  if (hits.size) console.error('[FAIL] Runtime identity matched in ' + hits.size + ' file(s): ' + [...hits].join(', '));
-  return hits.size === 0;
+  return { pushTips: [...pushTips], outgoing, refNames };
 }
 
-cli(import.meta.url, async (argv) => {
-  const f = args(argv, ['candidate-list', 'push-remote', 'push-url'], ['full-history', 'pre-push', 'staged']);
-  if (Boolean(f['push-remote']) !== Boolean(f['push-url'])) {
-    throw new Error('Actual push records require both remote name and URL from Git.');
+function readPolicy(staged) {
+  const name = 'scripts/repo.config.json';
+  const file = path.join(repoRoot, name);
+  if (!staged && !fs.lstatSync(file).isFile()) throw new AuditError('Expected a regular policy file.');
+  const bytes = staged ? auditGit(repoRoot, ['cat-file', 'blob', ':' + name]) : fs.readFileSync(file);
+  const { privacy } = JSON.parse(bytes.toString('utf8'));
+  validatePolicy(privacy);
+  return privacy;
+}
+
+async function main(argv) {
+  const { flags, positionals } = parseCliArgs(argv);
+  const switches = ['full-history', 'pre-push', 'staged', 'git-hook'];
+  const strings = ['candidate-list', 'push-remote', 'push-url'];
+  if (positionals.length || argv.includes('--') || Object.entries(flags).some(([key, value]) =>
+    !(switches.includes(key) && value === true) && !(strings.includes(key) && typeof value === 'string' && value.length))) {
+    throw new AuditError('Unknown, repeated or invalid privacy audit option.');
   }
-  if (f['push-remote'] && (f['pre-push'] || f.staged || f['candidate-list'])) {
-    throw new Error('Actual push records require a separate full-history review.');
+  const hook = flags['git-hook'], prePush = flags['pre-push'];
+  const remote = hook ? process.env.US_PRIVACY_HOOK_REMOTE : flags['push-remote'];
+  const url = hook ? process.env.US_PRIVACY_HOOK_URL : flags['push-url'];
+  delete process.env.US_PRIVACY_HOOK_REMOTE;
+  delete process.env.US_PRIVACY_HOOK_URL;
+  if ((hook && (!remote || !url || flags['push-remote'] || flags['push-url'])) || Boolean(remote) !== Boolean(url)) {
+    throw new AuditError('Git must provide both remote name and URL exactly once.');
   }
-  if (f['push-remote']) {
-    const shallow = docGit(['rev-parse', '--is-shallow-repository']).trim();
-    if (shallow === 'true') throw new Error('pre-push: shallow clone cannot determine outgoing range; run git fetch --unshallow first.');
-    if (shallow !== 'false') throw new Error('pre-push: cannot determine whether repository history is complete.');
+  if (remote && (prePush || flags.staged || flags['candidate-list'])) {
+    throw new AuditError('Actual push records require a separate full-history review.');
   }
-  validateLedger();
-  if (f['candidate-list']) checkCandidatePaths(f['candidate-list']);
-  if (f['pre-push']) git(repoRoot, ['rev-parse', '--verify', '--quiet', 'refs/heads/main']);
+  if (remote && docGit(['rev-parse', '--is-shallow-repository']).trim() !== 'false') {
+    throw new AuditError('pre-push: shallow clone cannot determine outgoing range; complete local history is required.');
+  }
+  const policy = readPolicy(flags.staged);
+  const range = remote ? pushRange(remote, url) : prePush ? upstreamRevisions() : {};
   const result = await runPrivacyAudit({
-    repoRoot, policy: config.privacy, fullHistory: f['full-history'] || f['pre-push'] || Boolean(f['push-remote']),
-    prePush: f['pre-push'], staged: f.staged, candidateList: f['candidate-list'],
-    log: hosted ? () => {} : (line) => { if (line !== 'PRIVACY AUDIT CLEAN') console.log(line); },
+    repoRoot, policy, publicDocRules, approvalSeal, historicalPolicyBlob, reviewedThrough, validatePolicy, ...range,
+    fullHistory: Boolean(flags['full-history'] || prePush || remote),
+    prePush, staged: flags.staged, candidateList: flags['candidate-list'],
   });
-  const identityOk = await checkUsIdentityRemainder(f);
-  const docsOk = auditPublicDocs(f);
-  const outgoingOk = f['push-remote'] ? auditPushDocs(f['push-remote'], f['push-url']) : !f['pre-push'] || auditOutgoingDocs();
-  const ok = result.ok && identityOk && docsOk && outgoingOk;
-  console.log(ok ? 'PRIVACY AUDIT CLEAN' : 'PRIVACY AUDIT FAILED');
-  if (!ok) process.exitCode = 1;
-});
+  console.log(result.ok ? 'PRIVACY AUDIT CLEAN' : 'PRIVACY AUDIT FAILED');
+  if (!result.ok) process.exitCode = 1;
+}
+
+if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
+  main(process.argv.slice(2)).catch(error => {
+    const reason = error instanceof AuditError ? error.message : 'Cannot read or validate audit input.';
+    console.error('[FAIL] ' + reason);
+    console.error('PRIVACY AUDIT FAILED');
+    process.exitCode = 1;
+  });
+}
 
 // WHATWG entities.json (https://html.spec.whatwg.org/entities.json), semicolon-terminated names only.
 // Same generated data in both standalone runtimes: hex scalar(s) = case-sensitive aliases.

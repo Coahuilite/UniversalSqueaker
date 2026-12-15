@@ -7,17 +7,33 @@ node scripts/privacy-audit.mjs
 node scripts/privacy-audit.mjs --full-history
 ```
 
-The first command scans tracked worktree content and names, commit/tag messages and
-author/committer identities, binary metadata and runtime-derived local identities.
-The second additionally scans reachable historical text. The dedicated GitHub
-workflow checks full history on pushes and pull requests.
+The first command checks tracked working files and names, readable binary
+metadata, commit and tag messages, and author, committer and tagger identities.
+On a local machine it also looks for the current account and host, including
+short names. Only explicitly hosted runners skip that machine-dependent step.
 
-Review the exact authorized index with `--staged`; the worktree scan does not include
-new untracked files. Use `--candidate-list <file>` for explicit new-file content
-review without staging. Neither mode establishes full-history or gameplay acceptance.
-Manual `--pre-push` (PowerShell `-PrePush`) checks public Markdown changed in commits
-ahead of the configured upstream and adds the existing mechanical checks. The ordinary
-hook does not require that mode or an upstream.
+Use `--full-history` before publication. It requires a complete clone and checks
+all locally reachable commits, tags, branch and tag names, historical filenames,
+text and readable metadata. This includes files later deleted. Git supplies
+raw objects in batches; identical content can be read once without losing the
+different names or commit ranges where it occurred. A missing object or an
+incomplete path inventory stops the review. The dedicated GitHub workflow runs
+this mode on pushes and pull requests.
+
+Choose the bytes you intend to share:
+
+- `--staged` reads the index, including its own policy, not a later working copy.
+- `--candidate-list <file>` reads a UTF-8 list of repository-relative filenames,
+  one per line. This is the way to check untracked drafts. Names are literal,
+  not globs. Paths through links or reparse points are refused.
+- Manual `--pre-push` (PowerShell `-PrePush`) adds the clean-tree and local Git
+  checks and reviews changed Markdown ahead of the configured upstream. Without
+  an upstream it also checks changed Markdown in HEAD commits outside locally
+  recorded remote-tracking history. This is a local comparison, **not** a
+  verified destination range. It never narrows the full history scan.
+
+Candidate and index reviews check content only. The hook does not require
+manual mode or an upstream. No audit command contacts the remote.
 
 ## What the installed hook checks before sending
 
@@ -39,11 +55,16 @@ offending content. It reads each ref update supplied by Git on standard input:
 - A deleted ref: no outgoing commits to check. The existing full-history audit
   still runs.
 
-All records in a multi-ref push are checked. An invalid record or a range that
-cannot be determined locally blocks the push with a diagnostic. The hook uses the
-actual destination, not the current branch's upstream. The CI full-history scan
-continues to check the existing historical vectors and current-tree Markdown;
-it does not replace the hook's review of the outgoing commits before transmission.
+All records in a multi-ref push are checked, including tips not named by a
+local branch. An invalid record or a range that cannot be determined locally
+blocks the push. The hook uses the actual destination, not the current branch's
+upstream. CI cannot substitute for that review before transmission.
+
+Keep public Markdown in UTF-8 or BOM-marked UTF-16, with relative links inside
+the repository. These publication checks apply to the selected files and changed
+outgoing documents. The historical privacy scan also looks for private exchange
+headers and local file links; it does not retroactively enforce today's relative
+link layout on every old revision.
 
 ### Known boundary
 
@@ -61,26 +82,47 @@ these options to Node and returns its output and exit code. All modes now use th
 Node audit, including its full-history behavior in manual `--pre-push` mode and
 its selected-content vectors for staged and candidate-list reviews.
 
-The hook always runs `scripts/privacy-audit.mjs` with `--full-history`, the remote
-name and URL, and Git's original standard input. It ignores the former clone-local
-runtime selection. A missing Node executable or failed audit blocks the push.
+The hook runs `scripts/privacy-audit.mjs --full-history --git-hook` with Git's
+original standard input. It passes the destination to Node in the process
+environment rather than copying a URL onto another command line. Node removes
+both fields before starting local Git commands. A missing Node executable or a
+failed audit blocks the push.
 An authorized owner can install the hook with `scripts/install-hooks.ps1` after
 confirming it is executable in the index; clones already using
 `core.hooksPath=scripts/githooks` need no runtime selection or setup change.
 
+## Investigating a finding without copying it
+
+Use the rule and scope in the diagnostic. Local locations are short Git object
+IDs or one-based file numbers in Git index order (list order for drafts).
+Inspect the indicated object privately. Do not paste its contents, a personal
+filename or the failing command line into an issue, a commit or a rule file.
+Hosted diagnostics omit these locations. Fix new disclosures before sharing;
+discovering a historical match does not authorize rewriting history.
+
 ## What the historical exceptions cover
 
-The 55 reviewed exceptions in `scripts/privacy-history-exceptions.json` apply only
-to exact, case-sensitive historical blob + Git path + `personal-path` matches.
-A different blob, path, case or pattern is not covered. Current-tree text,
-credentials, identities, messages, metadata and runtime anonymity remain checked.
-Only explicitly hosted runs skip the runtime-identity vector. Findings do not
-authorize history rewriting.
+The maintainer retained 67 specific findings in history through `bb2b9f0`:
+the original 55 personal-path matches, local identifiers in ten document
+versions and one commit message, and one institutional contact in an old image
+signing certificate. The number encountered depends on reachable objects and
+runtime identity. This is not a date cutoff or a blanket exception for old files.
+
+`scripts/privacy-history-exceptions.json` holds only opaque commitments to the
+Git object ID, exact case-sensitive Git path (empty for a commit), and rule,
+separated by NUL bytes. The audit also verifies the integrity of the complete
+reviewed set. It does not store or hash the matched strings. Never add a name,
+email address, sample value, path list or raw finding to the policy.
+
+The same content at a different path or case, a changed object, another rule,
+or a later reintroduction cannot borrow an approval. Neither selected files
+nor changes in a known outgoing range receive historical exemptions.
 
 Image pixels do not require manual privacy review (2026-11-07 decision).
 Filename/path, credentials, messages/identities, reachable history, binary metadata
-and payload gates still apply. Historical binary metadata and compressed or opaque
-binary content are not fully covered by the source scan.
+and payload gates still apply. The source scan inspects PNG metadata and
+extractable strings; it does not inspect pixels, unpack all embedded formats
+or establish that a built package is safe to publish.
 
 CI keeps raw verification logs runner-local and uploads only the independently
 validated, closed public JSON projection. A successful source audit does not make
