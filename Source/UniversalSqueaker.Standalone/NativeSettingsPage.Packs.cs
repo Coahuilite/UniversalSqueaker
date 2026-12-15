@@ -70,7 +70,7 @@ internal sealed partial class NativeSettingsPage
                 return new SetMode(SettingsMode.Fallback);
             area.yMin += h + 8f;
         }
-        if (state.Output.Volume == 0f) Note(ref area, T("US.Native.Muted"), Gold);
+        if (state.Output.Status.Muted) Note(ref area, T("US.Native.Muted"), Gold);
 
         if (lines.Count == 0)
         {

@@ -31,7 +31,7 @@ internal sealed partial class SettingsModel
             if (field is ActionField<bool> { Key: SettingsField.Enabled, Effective: { } enabled })
                 parts.Add(T("US.Ice.Dial.Enabled") + "  " + On(enabled));
             if (field is ActionField<double> { Key: SettingsField.Volume or SettingsField.Pitch, Effective: not null } number)
-                parts.Add(T("US.Ice.Dial." + number.Key) + "  " + Reading(number));
+                parts.Add(T("US.Ice.Dial." + number.Key) + "  " + FieldText.Reading(number));
         }
         return string.Join("   ·   ", parts);
     }
@@ -105,7 +105,7 @@ internal sealed partial class SettingsModel
             down = up = exact = restore = null;
             if (current is ActionField<bool> toggle)
             {
-                reading = T("US.Panel.Effective") + "  " + Reading(toggle);
+                reading = T("US.Panel.Effective") + "  " + FieldText.Reading(toggle);
                 Action? Set(bool value) => toggle.Own == value || toggle.Choices?.Contains(value) == false
                     ? null : () => model.Send(new SetAction<bool>(t, action.Id, toggle.Key, value));
                 down = Set(false);
@@ -116,7 +116,7 @@ internal sealed partial class SettingsModel
             }
 
             var number = (ActionField<double>)current;
-            reading = Reading(number);
+            reading = FieldText.Reading(number);
             exact = () => model.EditNumber(t, action, number, Name(domain));
             if (number.Own.HasValue)
                 restore = () => model.Send(new SetAction<double>(t, action.Id, number.Key, null));

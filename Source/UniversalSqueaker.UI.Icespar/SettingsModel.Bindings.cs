@@ -12,7 +12,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         Voices, Tuning, Mode, System, Volume, Level, First, Second, Third, Filters, Kind, Only,
         Back, Heading, Count, Notice, Search, Query, Clear, EmptyTitle, Hint, Reset,
         Prompt, Description, Value, Cancel, Accept, Status, Retry, Why, Close, SearchNote,
-        MixTitle, MixNote, Done, FullTuning, MixAction, Packless, Unassigned, Missing, ClearKind, Discard
+        MixTitle, MixNote, Done, FullTuning, MixAction, Packless, Unassigned, Missing, ClearKind, Discard, OutputBadge
     }
     private enum Flag
     {
@@ -20,7 +20,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         HasThird, FiltersOpen, HasNotice, HasBack, Searchable, HasQuery, HasRows,
         Empty, CanReset, Message, HasInput, Confirmation, CanRetry, ShowStation, ShowRail, ShowMixer, Summary,
         AcceptPrimary, AcceptReview, AcceptDanger, ShowHeading, QuietCancel, CanShowPackless, ShowConditions, ShowAssigned,
-        ShowUnassigned, ShowMissing, ShowKind, HasKind, ShowLevel, EditVolume, CanDiscard, ShowWhy
+        ShowUnassigned, ShowMissing, ShowKind, HasKind, ShowLevel, EditVolume, CanDiscard, ShowWhy, ShowOutputBadge
     }
     private enum Click
     {

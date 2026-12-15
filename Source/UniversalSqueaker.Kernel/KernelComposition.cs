@@ -138,6 +138,7 @@ internal sealed class KernelComposition : A.INativeKernel
 
     public bool MainMenuEntry => Settings.showMainMenuEntry;
     public bool OptionsEntry => Settings.showOptionsEntry;
+    public A.OutputStatus EntryStatus => A.OutputStatus.From((A.SettingsMode)Settings.voicePackMode, Settings.globalVolumeFactor);
     public bool SuggestPackAssignment => persistence.WindowWritable &&
         SqueakAudioPoolNotificationService.SuggestAssignment(Settings, SqueakXenotypeCatalog.Current);
     public A.IUsSettingsSession OpenSettings(Guid session) => new SettingsSession(session, Settings, persistence);

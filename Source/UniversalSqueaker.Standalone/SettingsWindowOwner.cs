@@ -193,7 +193,7 @@ internal sealed class SettingsWindowOwner(string root)
         Widgets.Label(new Rect(rect.x, rect.y, rect.width, 64f), "US.Settings.Shell.Title".Translate());
         if (!DiscoveryRuntime.Ready)
             Widgets.Label(new Rect(rect.x, rect.y + 65f, rect.width, 70f), "US.Basic.Unavailable".Translate() + ": " + DiscoveryRuntime.Failure);
-        if (Widgets.ButtonText(new Rect(rect.x, rect.y + 140f, Math.Min(280f, rect.width), 36f), "US.UI.Entry".Translate()))
+        if (Widgets.ButtonText(new Rect(rect.x, rect.y + 140f, Math.Min(280f, rect.width), 44f), SqueakerMod.EntryLabel()))
             TryOpen();
     }
 }

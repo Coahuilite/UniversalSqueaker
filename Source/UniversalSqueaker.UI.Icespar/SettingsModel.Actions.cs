@@ -78,6 +78,9 @@ internal sealed partial class SettingsModel
             string detail = action.Status.Length == 0 ? action.Id : action.Status;
             if (enabled?.Effective != null && enabled.Source.Length > 0 && action.Status.Length == 0 && Query.Length == 0)
                 detail = FieldText.Source(enabled.Source);
+            if (action.Fields.OfType<ActionField<double>>().FirstOrDefault(f => f.Key == SettingsField.Volume)
+                is { Effective: 0d } muted)
+                detail = FieldText.Reading(muted) + "   ·   " + detail;
             if (enabled?.Effective != null)
                 detail = On(enabled.Effective.Value) + (detail.Length > 0 ? "   ·   " + detail : "");
             items.Add(new(Address(t) + "/" + action.Id, action.Label, detail, T("US.Panel.Edit"), () =>

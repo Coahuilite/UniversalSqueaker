@@ -131,7 +131,7 @@ internal sealed partial class NativeSettingsPage
     private static Rect Field<TValue>(ScrollList list, string label, ActionField<TValue> field,
         string status = "") where TValue : struct
     {
-        string value = field.Effective.HasValue ? FieldText.Value(field.Effective.Value) : "—";
+        string value = FieldText.Reading(field);
         string text = T("US.Panel.Effective") + " · " + value;
         if (field.Source != "") text += "  ·  " + FieldText.Source(field.Source);
         if (status != "") text += "  ·  " + status;

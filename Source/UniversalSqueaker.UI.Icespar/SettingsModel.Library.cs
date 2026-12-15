@@ -109,7 +109,7 @@ internal sealed partial class SettingsModel
         captions[Caption.SearchNote] = T(f.Assigned.HasValue ? "US.Panel.Retained"
             : !f.ByPack && (f.Searching || f.Missing) ? "US.Panel.CountHits" : "US.Native.SearchHint");
         var output = state.Output;
-        if (output.Mode is SettingsMode.Disabled or SettingsMode.Vanilla || output.Volume == 0f)
+        if (output.Mode is SettingsMode.Disabled or SettingsMode.Vanilla || output.Status.Muted)
         {
             flags[Flag.HasNotice] = true;
             captions[Caption.Notice] = output.Mode is SettingsMode.Disabled or SettingsMode.Vanilla

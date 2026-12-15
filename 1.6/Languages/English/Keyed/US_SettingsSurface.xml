@@ -103,7 +103,10 @@
   <US.Panel.Route.Fallback>Try selected packs first, then use fallback sounds.</US.Panel.Route.Fallback>
   <US.Panel.Route.Remix>Give each available sound layer equal weight.</US.Panel.Route.Remix>
   <US.Panel.Route.Vanilla>Use only the final fallback table. Keep pack choices.</US.Panel.Route.Vanilla>
-  <US.Panel.Route.Disabled>Silence US without clearing pack choices.</US.Panel.Route.Disabled>
+  <US.Panel.Route.Disabled>Turn off US responses. Keep the current volume and pack choices.</US.Panel.Route.Disabled>
+  <US.Panel.Muted>Muted</US.Panel.Muted>
+  <US.Panel.Off>Off</US.Panel.Off>
+  <US.Panel.OffMuted>Off · Muted</US.Panel.OffMuted>
   <US.Panel.ShowPackless>Include packless</US.Panel.ShowPackless>
   <US.Panel.WithPacks>Packs only</US.Panel.WithPacks>
   <US.Panel.Missing>Missing</US.Panel.Missing>
@@ -181,7 +184,7 @@
   <US.Ice.ImportPreset>Import preset</US.Ice.ImportPreset>
   <US.Ice.Author>Author</US.Ice.Author>
   <US.Ice.Source>Source</US.Ice.Source>
-  <US.Ice.Muted>US volume is zero. Use + or enter a volume to hear responses.</US.Ice.Muted>
+  <US.Ice.Muted>US volume is zero. Use + or enter a positive volume to unmute.</US.Ice.Muted>
   <US.Ice.Inherited>Inherited</US.Ice.Inherited>
   <US.Ice.Override>Override</US.Ice.Override>
   <US.Ice.ModSettings>Mod settings</US.Ice.ModSettings>

@@ -152,6 +152,10 @@ internal sealed partial class SettingsModel
         string note = !state.Readable ? T("US.Basic.ReadOnly") : closeFailure ?? (failed ? state.Failure : receipt);
         if (save.Length == 0 && note.Length == 0 && dialog == null) note = T("US.Native.Autosave");
         captions[Caption.Status] = (save + "   " + note).Trim();
+        // Keep output state separate from transient receipts, even with the rail hidden.
+        string badge = FieldText.OutputLabel(state.Output.Status);
+        flags[Flag.ShowOutputBadge] = badge.Length != 0;
+        if (badge.Length != 0) captions[Caption.OutputBadge] = "US · " + badge;
         if (dialog != null)
         {
             LeaveList();

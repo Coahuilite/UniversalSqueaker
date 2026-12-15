@@ -95,6 +95,29 @@ internal static class FieldText
         _ => throw new ArgumentOutOfRangeException(nameof(field))
     }).Translate();
 
+    internal static string OutputLabel(OutputStatus status) => status switch
+    {
+        { Off: true, Muted: true } => "US.Panel.OffMuted".Translate(),
+        { Off: true } => "US.Panel.Off".Translate(),
+        { Muted: true } => "US.Panel.Muted".Translate(),
+        _ => ""
+    };
+
+    internal static string Reading<TValue>(ActionField<TValue> field) where TValue : struct
+    {
+        if (field.Effective is not { } value) return "—";
+        if (field is ActionField<double> { Key: SettingsField.Volume, Effective: 0d })
+            return "0× · " + "US.Panel.Muted".Translate();
+        string number = Value(value);
+        return field.Key switch
+        {
+            SettingsField.Volume or SettingsField.Pitch => number + "×",
+            SettingsField.InteractionIntervalSeconds => number + " s",
+            SettingsField.SimulationIntervalTicks => number + " ticks",
+            _ => number
+        };
+    }
+
     // Compact readouts use two decimal places without rounding a real level to mute or full.
     internal static string VolumeLabel(float factor) => factor switch
     {

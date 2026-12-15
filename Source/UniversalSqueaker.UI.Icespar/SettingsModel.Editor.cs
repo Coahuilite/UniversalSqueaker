@@ -216,26 +216,13 @@ internal sealed partial class SettingsModel
             label, detail, T("US.Panel.Edit"), enabled ? edit : null,
             T(canInherit ? "US.Tuning.RestoreInherit" : "US.Panel.Effective"),
             canInherit ? () => Send(new SetAction<TValue>(t, action.Id, field.Key, null)) : null,
-            Dial: new(icon, Reading(field))));
+            Dial: new(icon, FieldText.Reading(field))));
     }
 
     private static string NumericHint(SettingsField field) => T("US.Ice.Hint." + field);
 
-    private static string Reading<TValue>(ActionField<TValue> field) where TValue : struct
-    {
-        if (field.Effective is not { } value) return "—";
-        string number = FieldText.Value(value);
-        return field.Key switch
-        {
-            SettingsField.Volume or SettingsField.Pitch => number + "×",
-            SettingsField.InteractionIntervalSeconds => number + " s",
-            SettingsField.SimulationIntervalTicks => number + " ticks",
-            _ => number
-        };
-    }
-
     private static string Detail<TValue>(ActionField<TValue> field) where TValue : struct =>
-        T("US.Panel.Effective") + "  " + Reading(field)
+        T("US.Panel.Effective") + "  " + FieldText.Reading(field)
         + (field.Source.Length == 0 ? "" : "   ·   " + FieldText.Source(field.Source));
 
     private void AddField(SettingsTarget t, SettingsAction action, ActionField field, string context)

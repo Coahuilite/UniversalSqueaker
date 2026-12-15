@@ -70,16 +70,16 @@ internal sealed class SettingsWindow : Window
     {
         if (released) return;
         using var style = TextBlock.Default();
-        page.Heading(new Rect(0f, 0f, inRect.width * .46f, 40f));
         var session = owner.Session;
-        if (session == null)
+        var state = session?.Read();
+        page.Heading(new Rect(0f, 0f, inRect.width * .46f, 40f), state?.Output.Status ?? default);
+        if (session == null || state == null)
         {
             Widgets.Label(new Rect(0f, 52f, inRect.width, 90f), "US.Basic.Unavailable".Translate() + ": " + DiscoveryRuntime.Failure);
             DrawFooter(inRect, null);
             return;
         }
 
-        var state = session.Read();
         if (owner.Numbers.Draft is { RequiresDecision: true } draft)
         {
             Recover(inRect, draft);

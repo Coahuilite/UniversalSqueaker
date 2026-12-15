@@ -103,7 +103,10 @@
   <US.Panel.Route.Fallback>优先使用所选声音包，缺少声音时再回退。</US.Panel.Route.Fallback>
   <US.Panel.Route.Remix>在有声音的各层中等概率选择。</US.Panel.Route.Remix>
   <US.Panel.Route.Vanilla>只使用最终回退表，保留声音包选择。</US.Panel.Route.Vanilla>
-  <US.Panel.Route.Disabled>不播放 US 声音，保留声音包选择。</US.Panel.Route.Disabled>
+  <US.Panel.Route.Disabled>关闭 US 响应，保留当前音量和声音包选择。</US.Panel.Route.Disabled>
+  <US.Panel.Muted>静音</US.Panel.Muted>
+  <US.Panel.Off>已关闭</US.Panel.Off>
+  <US.Panel.OffMuted>已关闭 · 静音</US.Panel.OffMuted>
   <US.Panel.ShowPackless>显示无包对象</US.Panel.ShowPackless>
   <US.Panel.WithPacks>只看有包对象</US.Panel.WithPacks>
   <US.Panel.Missing>缺失</US.Panel.Missing>

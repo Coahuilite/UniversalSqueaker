@@ -37,9 +37,19 @@ namespace UniversalSqueaker
     internal enum SettingsMode { Vanilla, Fallback, Remix, Disabled }
     internal enum SettingsDistance { Conservative, Balanced, Strong, Custom }
     internal enum SettingsLogging { Auto, Enabled, Disabled }
+    // The output route and the stored level are independent, including while off.
+    internal readonly record struct OutputStatus(bool Off, bool Muted)
+    {
+        internal static OutputStatus From(SettingsMode mode, float volume) =>
+            new(mode == SettingsMode.Disabled, volume == 0f);
+    }
+
     internal sealed record SettingsOutput(float Volume, SettingsMode Mode, double Activity,
         SettingsDistance Distance, float Start, float End, bool Talking, bool EasterEggs,
-        bool MainMenu, bool Options, SettingsLogging Logging);
+        bool MainMenu, bool Options, SettingsLogging Logging)
+    {
+        internal OutputStatus Status => OutputStatus.From(Mode, Volume);
+    }
 
     internal enum SettingsSave { Idle, Dirty, Saving, Saved, Failed }
     internal sealed record SettingsSnapshot(bool Readable, SettingsOutput Output,

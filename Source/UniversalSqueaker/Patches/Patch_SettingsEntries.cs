@@ -50,7 +50,7 @@ internal static class Patch_USMainMenuEntry
 
 #if US_SPLIT_STANDALONE
     private sealed class VoicesOption(SqueakerMod mod)
-        : ListableOption((SqueakerMod.SuggestAssignment ? "US.Panel.EntryAssign" : "US.UI.Entry").Translate(), mod.OpenSettings)
+        : ListableOption(SqueakerMod.EntryLabel(mainMenu: true), mod.OpenSettings)
     {
         public override float DrawOption(Vector2 pos, float width)
         {
@@ -113,9 +113,12 @@ internal static class Patch_USOptionsEntry
 #else
             if (icon != null) GUI.DrawTexture(new Rect(rect.x + 10f, rect.y + (rect.height - 20f) * .5f, 20f, 20f), icon);
 #endif
-            Widgets.Label(new Rect(rect.x + 40f, rect.y, rect.width - 50f, rect.height), "US.UI.Entry".Translate());
+            var labelRect = new Rect(rect.x + 40f, rect.y, rect.width - 50f, rect.height);
 #if US_SPLIT_STANDALONE
+            Widgets.Label(labelRect, SqueakerMod.EntryLabel());
             TooltipHandler.TipRegion(rect, SqueakerMod.EntryHint);
+#else
+            Widgets.Label(labelRect, "US.UI.Entry".Translate());
 #endif
         }
         finally

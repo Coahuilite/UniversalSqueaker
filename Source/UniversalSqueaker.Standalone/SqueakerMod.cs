@@ -43,6 +43,14 @@ public sealed class SqueakerMod : Mod
     internal static bool ShowMainMenu => DiscoveryRuntime.Kernel?.MainMenuEntry ?? true;
     internal static bool ShowOptions => DiscoveryRuntime.Kernel?.OptionsEntry ?? true;
     internal static bool SuggestAssignment => Instance?.windows.SuggestAssignment == true;
+    internal static string EntryLabel(bool mainMenu = false)
+    {
+        string label = (mainMenu && SuggestAssignment ? "US.Panel.EntryAssign" : "US.UI.Entry").Translate();
+        if (!DiscoveryRuntime.Ready || DiscoveryRuntime.Kernel is not { } kernel) return label;
+        string status = UI.FieldText.OutputLabel(kernel.EntryStatus);
+        return status == "" ? label : label + (mainMenu ? " · " : "\n") + status;
+    }
+
     internal static string EntryHint => (SuggestAssignment ? "US.Panel.EntryHint".Translate().ToString() + "\n" : "")
         + "US.Panel.Shift".Translate().ToString();
     internal static bool SettingsOpen => Instance?.windows.IsOpen == true;

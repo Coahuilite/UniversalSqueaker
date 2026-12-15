@@ -349,6 +349,7 @@
   </Box>
   <Box key="footer" layout="row" w="fill" h="40px" gap="8">
     <Button key="why" style="US_Link" w="188px" h="fill" textAlign="Center" textVAlign="Center" text="{Why}" visible="{ShowWhy}" onClick="GoWhy" />
+    <Text key="outputBadge" style="US_Notice" w="140px" h="fill" textAlign="Center" textVAlign="Center" text="{OutputBadge}" visible="{ShowOutputBadge}" />
     <Text key="receipt" style="US_Detail" w="fill" h="fill" textVAlign="Center" text="{Status}" />
     <Button key="retry" style="US_Primary" w="120px" h="fill" visible="{CanRetry}" textAlign="Center" textVAlign="Center" text="{Retry}" onClick="GoRetry" />
     <Button key="discard" style="US_Link" w="104px" h="fill" visible="{CanDiscard}" textAlign="Center" textVAlign="Center" text="{Discard}" onClick="GoDiscard" />

@@ -113,13 +113,19 @@ internal sealed partial class NativeSettingsPage
 
     private static string T(string key) => key.Translate();
 
-    internal void Heading(Rect rect)
+    internal void Heading(Rect rect, OutputStatus status)
     {
         if (microphone != null)
         {
             using var tint = new TextBlock(Gold);
             Widgets.DrawTextureFitted(new Rect(-7f, rect.center.y - 25f, 50f, 50f), microphone, 1f);
             rect.xMin += 44f;
+        }
+        string badge = FieldText.OutputLabel(status);
+        if (badge.Length != 0)
+        {
+            rect.height = 30f;
+            CenterLabel(new Rect(rect.x, rect.yMax, rect.width, 22f), badge, Gold);
         }
         using var heading = new TextBlock(GameFont.Medium, TextAnchor.MiddleLeft);
         Widgets.Label(rect, T("US.SettingsCategory"));
