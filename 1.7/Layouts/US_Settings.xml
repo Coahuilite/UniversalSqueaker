@@ -58,11 +58,11 @@
         <Bar key="levelBar" style="US_Signal" w="fill" h="34px" value="{VolumeBar}" />
       </Box>
       <Text key="volumeBefore" style="US_Reading" w="fill" h="34px" textAlign="Center" textVAlign="Center" text="{Level}" visible="{EditVolume}" />
-      <Box key="gain" layout="row" w="fill" h="38px" gap="6" visible="{CanAdjust}">
-        <Button key="lower" style="US_Control" w="36px" h="fill" textAlign="Center" textVAlign="Center" text="−" onClick="GoLower" />
-        <Button key="level" style="US_Level" w="fill" h="fill" p="3" textAlign="Center" textVAlign="Center" text="{Level}" onClick="GoLevel" visible="{ShowLevel}" />
+      <Box key="gain" layout="row" w="fill" h="38px" gap="4" visible="{CanAdjust}">
+        <Button key="lower" style="US_Control" w="34px" h="fill" textAlign="Center" textVAlign="Center" text="−" onClick="GoLower" />
+        <Button key="level" style="US_Level" w="fill" h="fill" p="2" textAlign="Center" textVAlign="Center" text="{Level}" onClick="GoLevel" visible="{ShowLevel}" />
         <Input key="levelEntry" style="US_Field" w="fill" h="fill" bind="{Value}" mode="live" onChange="SetValue" visible="{EditVolume}" p="3" role="Panel" />
-        <Button key="raise" style="US_Control" w="36px" h="fill" textAlign="Center" textVAlign="Center" text="+" onClick="GoRaise" />
+        <Button key="raise" style="US_Control" w="34px" h="fill" textAlign="Center" textVAlign="Center" text="+" onClick="GoRaise" />
       </Box>
     </Panel>
     <Box key="work" w="fill" h="fill" gap="10">
