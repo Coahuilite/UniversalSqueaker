@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 20 20">
+  <title>US microphone</title>
+  <desc>Export at its intrinsic size for UI/Icons/USMicrophone.png. One unit is one pixel in the Options list.</desc>
+  <path fill="#000000" d="M6 5.5C6 3.3 7.55 2 10 2C12.45 2 14 3.3 14 5.5V6H17V8C17 11.35 15 13.94 12 14.75V15H15V18H5V15H8V14.75C5 13.94 3 11.35 3 8V6H6Z"/>
+  <path fill="#ffffff" d="M4 7H6V8C6 10.35 7.65 12 10 12C12.35 12 14 10.35 14 8V7H16V8C16 11.03 14.04 13.48 11 13.92V16H14V17H6V16H9V13.92C5.96 13.48 4 11.03 4 8Z"/>
+  <path fill="#ffffff" d="M7 5.7C7 3.97 8.1 3 10 3C11.9 3 13 3.97 13 5.7V8C13 9.84 11.87 11 10 11C8.13 11 7 9.84 7 8Z"/>
+  <path fill="#000000" d="M8 5H12V6H8Z M8 7H12V8H8Z"/>
+</svg>
