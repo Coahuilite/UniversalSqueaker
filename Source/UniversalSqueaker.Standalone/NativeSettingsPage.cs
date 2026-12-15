@@ -33,7 +33,7 @@ internal sealed partial class NativeSettingsPage
         }
     }
     // Changing the game language unloads textures. Reacquire the mod icon for each window.
-    private readonly Texture2D? microphone = ContentFinder<Texture2D>.Get("UI/Icons/USMicrophone", false);
+    private readonly Texture2D? microphone = ContentFinder<Texture2D>.Get("UI/Icons/USMicrophoneLarge", false);
     private readonly List<TabRecord> tabs = new()
     {
         new(T("US.Native.Packs"), null, true),
