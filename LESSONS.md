@@ -3,8 +3,8 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US project manager, split candidate only.
-- **Reviewed at:** 2026-12-16T00:44:37+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `18de8fd` from `d2b05c4` on RW1.7.5028 rev893. Compared the [independent source review and paired runs](TODO.md#settings-work-on-07x), including interrupted edits, volume readback, mute, the native icons and drag timing. US passed effective validation against Icespar `0.3.0+b8a80afc`. Both examples compiled against staged V07. [Live handoff and the earlier idle-input failure](TODO.md#in-game-checks-still-open) remain open.
+- **Reviewed at:** 2026-12-16T01:40:51+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `97890e9` on RW1.7.5028 rev893. The [paired menu check](TODO.md#settings-work-on-07x) used Icespar `0.3.0+fa0ecee2` for the build, effective validation and play. Checked slider alignment, consecutive drags, cancellation and Steel assignment across a reopen from Options. Both examples compiled against staged V07. The [independent review](docs/development/specification/kernel-evolution.md#独立观察覆盖了什么) predates the repairs. [Live handoff and the earlier idle-input failure](TODO.md#in-game-checks-still-open) remain open.
 
 **Follow the draft separately from the file.** In `a3cbad6` closing from the title bar lost a typed 1.375× because the [draft was outside the save journal](docs/development/specification/implementation.md#关窗前还有哪些修改). In `94c7dcd` clearing an error message also let the window submit the correction. Follow fresh input, rejection and correction through close and reopen. Check what Escape cancels while another value awaits a retry. Returning a rejected value to its original text still requires an explicit choice. **Seen:** 2026-12-15, 2026-12-16.
 

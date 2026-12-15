@@ -8,12 +8,13 @@ Target native **RimWorld 1.7.5028 rev893 / net10.0**. RW1.6 is no longer an acce
 
 ### Settings work on 0.7.x
 
-The [current local candidate](docs/development/specification/kernel-evolution.md#新配对的读数和连续拖动) is US `18de8fd` with Icespar `0.3.0+b8a80afc`. The [two windows](docs/development/specification/implementation.md#设置从哪打开由谁保存) share the settings owner. Load `coahuilite.icespar` before US or omit it from the same player setup. Rebuild the optional adapter when the provider build changes.
+The [current local candidate](docs/development/specification/kernel-evolution.md#新配对的读数和连续拖动) is US `97890e9` with Icespar `0.3.0+fa0ecee2`. The [two windows](docs/development/specification/implementation.md#设置从哪打开由谁保存) share the settings owner. Load `coahuilite.icespar` before US or omit it from the same player setup. Rebuild the optional adapter when the provider build changes.
 
 - [ ] **Keep [adoption on hold](docs/development/specification/changes.md#什么时候走规格合入).** All three attempts are spent. The [independent source review](docs/development/specification/kernel-evolution.md#独立观察覆盖了什么) covered `94c7dcd`, not the repairs. Do not repeat the same review. A fresh observation needs authorization, a single frozen pair and verified isolation. Include actual gestures, what changed on screen and what reached disk. Cover assignment, removal, filtering, mute, interrupted edits, consecutive drags and resize. Leave merge and post-merge privacy review pending.
 
 - [x] **Separate mute from off.** On the [paired menu](docs/development/specification/kernel-evolution.md#新配对的读数和连续拖动), a muted Steel action kept its assignment. Restoring inheritance in the native window returned the Icespar mixer to 1×. Setting a very low global volume to zero now writes zero; disabling US remains a separate switch.
 - [x] **Keep a drag through save banner expiry.** At the same 36-frame interval, [releasing at zero](docs/development/specification/kernel-evolution.md#为什么拖到零却没静音) left 50% on `f1b3b63` and saved zero on `18de8fd`.
+- [x] **Check the slider thumb at both ends and the midpoint.** On `fa0ecee2` the [round thumb](docs/development/specification/kernel-evolution.md#新配对的读数和连续拖动) lines up with all three long ticks. Reopening through Options kept 100% and the Steel assignment.
 
 - [x] **Recover a missing assignment.** [Ratkin](docs/development/specification/kernel-evolution.md#缺失分配和最后一次输入) kept its usable alternative in object view. Pack view showed only the hit. Confirming one removal left the other saved choices intact. Assigning the replacement required a separate click. Missing definitions alone did not authorize removal.
 - [x] **Keep context through tuning.** [Both windows](docs/development/specification/kernel-evolution.md#主种族和跨包异种) grouped the 11 OA entries, the NewRatkinPlus entry, both Kiiro extensions, the Nivarian group and Human with Baseliner and Starjack. Search by child or source preserved the mixer. Clearing text kept the explicit filters and restored manual disclosure. On `f784ef1` the left list returned to Steel at the previous offset. Existing fallback tables and creation choices have separate lists.
@@ -35,7 +36,6 @@ The [current local candidate](docs/development/specification/kernel-evolution.md
 
 ### In-game checks still open
 
-- [ ] **Check the provider thumb when its drawing changes.** On `b8a80afc` the lower and right edges of the round handle look clipped. Keep the aligned scale and the existing hit area. Check the [same three stops](docs/development/specification/kernel-evolution.md#新配对的读数和连续拖动), hover and release on a matched delivery.
 - [ ] **Separate missed input from save feedback.** The [expiry repair](docs/development/specification/kernel-evolution.md#为什么拖到零却没静音) covers continuous presentation. If a first move passes through after a gap in presentation on one fixed pair, compare the last receipt, input, request and file. A long pause alone did not produce that condition.
 
 - [ ] **Check interrupted editing.** A Shift reopen is not a transfer from a live modal. On the next authorized run with a real second entry, check the [draft](docs/development/specification/implementation.md#关窗前还有哪些修改) and its exact target across transfer. Check discard alongside a different caller's pending edit. Distinguish a reported provider content failure from an unavailable host on the world map.
