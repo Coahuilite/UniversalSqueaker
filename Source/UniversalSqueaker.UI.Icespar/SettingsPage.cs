@@ -262,6 +262,10 @@ internal sealed class SettingsPage : IUsSettingsPage
         }
         if (change.Kind != WindowChangeKind.Closed) return;
         closed = true;
+        // Closed can arrive while Busy, before another client frame or invalidation
+        // callback. A detached client cannot drain images; a scene change alone can.
+        if (change.CloseReason is WindowCloseReason.ClientDisposed or WindowCloseReason.OwnerLost)
+            invalidated = true;
         // Do not reopen a failed view in a different scene or on a replacement owner.
         if (change.CloseReason is WindowCloseReason.ContextChanged or WindowCloseReason.OwnerLost
             or WindowCloseReason.ClientDisposed)
@@ -320,13 +324,14 @@ internal sealed class SettingsPage : IUsSettingsPage
 
     private void ReleaseClient()
     {
-        if (client == null) return;
-        client.OwnerInvalidated -= Invalidated;
+        if (client is not { } previous) return;
+        client = null;
+        previous.OwnerInvalidated -= Invalidated;
         try { frames?.Dispose(); }
         finally
         {
-            client.Dispose();
-            client = null;
+            frames = null;
+            previous.Dispose();
         }
     }
 }
