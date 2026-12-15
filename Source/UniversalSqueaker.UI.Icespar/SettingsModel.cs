@@ -170,8 +170,7 @@ internal sealed partial class SettingsModel
         else if (sys) SystemPage();
         else TuningPage();
 
-        flags[Flag.Library] = voices && assignments.Rows.Count > 0;
-        flags[Flag.Records] = !voices;
+        flags[Flag.HasRows] = !voices || assignments.Rows.Count > 0;
         if (!voices && items.Count == 0) items.Add(new Item("empty", T("US.B.NoResults")));
         BindMixer();
         if (Draft is { } edit) BindEdit(edit);

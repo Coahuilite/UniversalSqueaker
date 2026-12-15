@@ -17,7 +17,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
     private enum Flag
     {
         Browsing, OnVoices, OnTuning, OnMode, OnSystem, CanAdjust, FirstActive, SecondActive, ThirdActive,
-        HasThird, FiltersOpen, HasNotice, HasBack, Searchable, HasQuery, Library, Records,
+        HasThird, FiltersOpen, HasNotice, HasBack, Searchable, HasQuery, HasRows,
         Empty, CanReset, Message, HasInput, Confirmation, CanRetry, ShowStation, ShowRail, ShowMixer, Summary,
         AcceptPrimary, AcceptReview, AcceptDanger, ShowHeading, QuietCancel, CanShowPackless, ShowConditions, ShowAssigned,
         ShowUnassigned, ShowMissing, ShowKind, HasKind, ShowLevel, EditVolume, CanDiscard, ShowWhy
@@ -71,6 +71,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 new("HasRate", BindingValueType.Boolean), new("HasLogging", BindingValueType.Boolean),
                 new("HasInfoSwitch", BindingValueType.Boolean),
                 new("ShowMatch", BindingValueType.Boolean),
+                new("TreeRow", BindingValueType.Boolean), new("RecordRow", BindingValueType.Boolean),
                 new("Rate", BindingValueType.Number) { Slider = UiSliderScale.Ticks(.5f, 1, 2) },
                 new("Logging", BindingValueType.Number) { Slider = UiSliderScale.Choices(
                     FieldText.Value(SettingsLogging.Auto), FieldText.Value(SettingsLogging.Enabled),
@@ -206,6 +207,9 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         if (stopped) return BindingProviderOutcome.Rejected;
         try
         {
+            // Read the presented list before navigation, filtering or an edit
+            // can replace its bindings, layout or root revision.
+            ObserveList();
             if (keepEdit || ResolveEdit()) action();
             Rebuild();
             return BindingProviderOutcome.Requested;
@@ -297,6 +301,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 26 => value.Rate.HasValue, 27 => value.Logging.HasValue,
                 28 => value.InfoSwitch.Length != 0,
                 29 => value.Patch is { Match.Length: > 0 },
+                30 => value.Patch != null || value.Definition != null,
+                31 => value.Patch == null && value.Definition == null,
                 _ => false
             });
 
@@ -360,8 +366,9 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
     // A new filter starts at its results, not at an old item that survived it.
     private readonly record struct Place(Screen Page, Assignments.Filter Filter, SettingsTarget? Subject = null,
         string? Detail = null, bool Profile = false);
-    private readonly Dictionary<(Screen, bool), (Place Place, UiScrollAnchor Anchor)> positions = new();
+    private readonly Dictionary<(Screen, bool), (Place Place, UiScrollAnchor? Anchor)> positions = new();
     private Place? showing;
+    private UiScrollAnchor? visibleAnchor;
 
     private Place CurrentPlace()
     {
@@ -378,12 +385,22 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         };
     }
 
+    // A frame can still see the previous snapshot during a transition. Only
+    // take keys owned by the mounted list; a failed read isn't a scroll to zero.
+    internal void ObserveList()
+    {
+        if (showing != null && Window != null && flags.GetValueOrDefault(Flag.HasRows)
+            && Window.TryGetScrollAnchor("rows", out var anchor) && rows.ContainsKey(anchor.ItemKey))
+            visibleAnchor = anchor;
+    }
+
     private void LeaveList()
     {
         if (showing is not { } old) return;
-        string key = old.Page == Screen.Voices ? "channels" : "records";
-        if (Window != null && Window.TryGetScrollAnchor(key, out var anchor))
-            positions[(old.Page, old.Filter.Searching)] = (old, anchor);
+        var slot = (old.Page, old.Filter.Searching);
+        if (visibleAnchor.HasValue || !positions.TryGetValue(slot, out var saved) || saved.Place != old)
+            positions[slot] = (old, visibleAnchor);
+        visibleAnchor = null;
         showing = null;
     }
 
@@ -406,9 +423,10 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         UiScrollAnchor? restore = null;
         if (entering && next.Count > 0)
         {
-            restore = positions.TryGetValue((screen, place.Filter.Searching), out var saved) &&
-                      saved.Place == place && next.ContainsKey(saved.Anchor.ItemKey)
-                ? saved.Anchor : new UiScrollAnchor(next.Keys.First());
+            if (positions.TryGetValue((screen, place.Filter.Searching), out var saved) && saved.Place == place)
+                restore = saved.Anchor is { } anchor && next.ContainsKey(anchor.ItemKey) ? anchor : null;
+            else if (positions.Count > 0)
+                restore = new UiScrollAnchor(next.Keys.First()); // new page or changed filters only
         }
         if (entering || list.Keys.IsDefault || !list.Keys.SequenceEqual(next.Keys) || !list.RowHeights.SequenceEqual(heights))
             list = new(list.Revision + 1, [.. next.Keys], [.. heights], anchor: restore);

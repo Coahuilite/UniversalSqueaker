@@ -164,7 +164,11 @@ internal sealed class SettingsPage : IUsSettingsPage
                     model.HostFailure(result.Status.ToString());
             }
             horizon.Align(client, window.State.ExpandedBounds);
-            if (window.TryGetContentRect(out var rect)) model.Fit(rect.Width, rect.Height);
+            if (window.TryGetContentRect(out var rect))
+            {
+                model.ObserveList();
+                model.Fit(rect.Width, rect.Height);
+            }
             model.Refresh();
         }
         catch (Exception error) when (finished != null)
