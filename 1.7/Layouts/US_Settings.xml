@@ -53,8 +53,10 @@
       </Box>
       <Box key="space" w="fill" h="fill" />
       <Text key="volume" style="US_Detail" w="fill" h="25px" textAlign="Center" textVAlign="Center" text="{Volume}" />
-      <Image key="scale" w="fill" h="13px" value="{RulerArt}" />
-      <Bar key="levelBar" style="US_Signal" w="fill" h="34px" value="{VolumeBar}" visible="{ShowLevel}" />
+      <Box key="volumeScale" w="fill" h="47px" visible="{ShowLevel}">
+        <Image key="scale" w="fill" h="13px" value="{RulerArt}" />
+        <Bar key="levelBar" style="US_Signal" w="fill" h="34px" value="{VolumeBar}" />
+      </Box>
       <Text key="volumeBefore" style="US_Reading" w="fill" h="34px" textAlign="Center" textVAlign="Center" text="{Level}" visible="{EditVolume}" />
       <Box key="gain" layout="row" w="fill" h="38px" gap="6" visible="{CanAdjust}">
         <Button key="lower" style="US_Control" w="36px" h="fill" textAlign="Center" textVAlign="Center" text="−" onClick="GoLower" />

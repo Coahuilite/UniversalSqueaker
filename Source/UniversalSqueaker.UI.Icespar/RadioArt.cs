@@ -16,7 +16,7 @@ internal sealed class RadioArt : IImageProvider, IDisposable
 
     private const string Provider = "radio";
     private const string Objects = "subjects";
-    private const long Revision = 4;
+    private const long Revision = 5;
     private readonly Dictionary<Icon, UiImageSource> sources = new();
     private readonly Dictionary<string, Texture2D> icons = new(StringComparer.Ordinal);
     private readonly PawnIcons pawnIcons = new();
@@ -118,10 +118,10 @@ internal sealed class RadioArt : IImageProvider, IDisposable
     private static VectorIcon LineArt(string path) =>
         new(new(0, 0, 32, 32), [Stroke(path, new(168, 208, 236, 255), 2.2f)]);
 
-    // The major ticks align with the ten-point step of the volume control.
+    // In the fixed 164-unit Bar, the thumb travels from 8 to 97. Leave the
+    // readout column unmarked. Recheck both stops when updating Icespar.
     private static VectorIcon Ruler() => new(new(0, 0, 164, 13), [
-        Stroke("M2 12V2 M18 12V5 M34 12V5 M50 12V5 M66 12V5 M82 12V2 M98 12V5 M114 12V5 M130 12V5 M146 12V5 M162 12V2",
-            new(175, 201, 230, 255), 1.5f),
-        Stroke("M10 12V9 M26 12V9 M42 12V9 M58 12V9 M74 12V9 M90 12V9 M106 12V9 M122 12V9 M138 12V9 M154 12V9",
-            new(122, 154, 187, 255), 1.2f)]);
+        Stroke("M8 12V2 M52.5 12V2 M97 12V2", new(188, 211, 237, 255), 1.6f),
+        Stroke("M16.9 12V6 M25.8 12V6 M34.7 12V6 M43.6 12V6 M61.4 12V6 M70.3 12V6 M79.2 12V6 M88.1 12V6",
+            new(147, 178, 209, 255), 1.4f)]);
 }
