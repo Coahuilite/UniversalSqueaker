@@ -1,7 +1,7 @@
 using System.Xml.Linq;
-using ProjectCalcite.Core.Contracts;
-using ProjectCalcite.RimWorld.Api;
-using ProjectCalcite.RimWorld.Draw;
+using Icespar.Core.Contracts;
+using Icespar.RimWorld.Api;
+using Icespar.RimWorld.Draw;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -59,7 +59,7 @@ internal sealed class RadioArt : IImageProvider, IDisposable
         icons.TryGetValue(request.Source.ResourceKey, out var icon) && icon != null
             ? ImageResolution.Ready(icon) : ImageResolution.Unavailable;
 
-    internal void Register(ICalciteClient client)
+    internal void Register(IUiClient client)
     {
         subjects = client.Images.Qualify(Objects);
         leases.Add(client.Images.Register(Objects, this));

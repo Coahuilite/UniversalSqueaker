@@ -1,7 +1,7 @@
 using System.Numerics;
-using ProjectCalcite.Core.Contracts;
-using ProjectCalcite.RimWorld.Api;
-using ProjectCalcite.RimWorld.Draw;
+using Icespar.Core.Contracts;
+using Icespar.RimWorld.Api;
+using Icespar.RimWorld.Draw;
 using UnityEngine;
 using Verse;
 
@@ -17,7 +17,7 @@ internal sealed class Horizon : IDisposable
     private IDisposable? lease;
     private UiRect coverage;
 
-    internal string? Mount(ICalciteClient client, UiRect bounds)
+    internal string? Mount(IUiClient client, UiRect bounds)
     {
         using var source = typeof(Horizon).Assembly.GetManifestResourceStream("Horizon.png");
         if (source == null) return null;
@@ -39,7 +39,7 @@ internal sealed class Horizon : IDisposable
         return Key;
     }
 
-    internal void Align(ICalciteClient client, UiRect bounds)
+    internal void Align(IUiClient client, UiRect bounds)
     {
         if (image == null || bounds.Width <= 0 || bounds.Height <= 0) return;
         float s = Prefs.UIScale;

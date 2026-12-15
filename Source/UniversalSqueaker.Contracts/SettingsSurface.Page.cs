@@ -10,13 +10,15 @@ internal sealed record SettingsDraft(SettingsCommand Original, string Label, str
     internal bool Changed => Text != Initial;
 }
 
+internal enum SettingsPageExit { Closed, Discarded, Transfer, Interrupted }
+
 // The optional host owns its window, not the editor transaction. Completion with a fault
 // transfers the same live session to the native editor; only Standalone may close it.
 internal interface IUsSettingsPage : IDisposable
 {
     SettingsDraft? Draft { get; }
     void Open(string root, IUsSettingsQueries queries, Func<SettingsCommand, SettingsResult> submit,
-        Action<string?> finished);
+        Func<SettingsClose, string?> prepareClose, Action<SettingsPageExit, string?> finished);
     void Focus();
     void RequestClose();
 }

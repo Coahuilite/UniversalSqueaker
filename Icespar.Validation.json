@@ -56,6 +56,7 @@
           { "name": "Unassigned", "type": "String" },
           { "name": "Missing", "type": "String" },
           { "name": "ClearKind", "type": "String" },
+          { "name": "Discard", "type": "String" },
           { "name": "Browsing", "type": "Boolean" },
           { "name": "OnVoices", "type": "Boolean" },
           { "name": "OnTuning", "type": "Boolean" },
@@ -97,6 +98,8 @@
           { "name": "HasKind", "type": "Boolean" },
           { "name": "ShowLevel", "type": "Boolean" },
           { "name": "EditVolume", "type": "Boolean" },
+          { "name": "CanDiscard", "type": "Boolean" },
+          { "name": "ShowWhy", "type": "Boolean" },
           { "name": "StationArt", "type": "Image" },
           { "name": "PacksArt", "type": "Image" },
           { "name": "FadersArt", "type": "Image" },
@@ -104,7 +107,7 @@
           { "name": "SettingsArt", "type": "Image" },
           { "name": "RulerArt", "type": "Image" },
           { "name": "MixTargetArt", "type": "Image" },
-          { "name": "VolumeBar", "type": "Number" },
+          { "name": "VolumeBar", "type": "Number", "slider": { "continuous": [0, 100] } },
           { "name": "Rows", "type": "List" },
           { "name": "Dials", "type": "List" }
         ],
@@ -135,7 +138,8 @@
           { "name": "GoPackless", "dependencies": [] },
           { "name": "GoUnassigned", "dependencies": [] },
           { "name": "GoMissing", "dependencies": [] },
-          { "name": "GoClearKind", "dependencies": [] }
+          { "name": "GoClearKind", "dependencies": [] },
+          { "name": "GoDiscard", "dependencies": [] }
         ],
         "textWrites": [
           "SetQuery",
@@ -158,6 +162,7 @@
             { "name": "Low", "type": "String" },
             { "name": "Middle", "type": "String" },
             { "name": "High", "type": "String" },
+            { "name": "InfoSwitch", "type": "String" },
             { "name": "HasPrimary", "type": "Boolean" },
             { "name": "HasSecondary", "type": "Boolean" },
             { "name": "Selected", "type": "Boolean" },
@@ -184,6 +189,11 @@
             { "name": "Options", "type": "Boolean" },
             { "name": "EndFold", "type": "Boolean" },
             { "name": "LastMissing", "type": "Boolean" },
+            { "name": "HasRate", "type": "Boolean" },
+            { "name": "HasLogging", "type": "Boolean" },
+            { "name": "HasInfoSwitch", "type": "Boolean" },
+            { "name": "Rate", "type": "Number", "slider": { "ticks": [0.5, 1, 2] } },
+            { "name": "Logging", "type": "Number", "slider": { "choices": ["Auto", "Enabled", "Disabled"] } },
             { "name": "Glyph", "type": "Image" },
             { "name": "Connection", "type": "Image" }
           ],
@@ -194,7 +204,8 @@
             { "name": "ToggleVariants", "dependencies": [] },
             { "name": "PickLow", "dependencies": [] },
             { "name": "PickMiddle", "dependencies": [] },
-            { "name": "PickHigh", "dependencies": [] }
+            { "name": "PickHigh", "dependencies": [] },
+            { "name": "SwitchInfo", "dependencies": [] }
           ],
           "textWrites": ["SetEdit"]
         },

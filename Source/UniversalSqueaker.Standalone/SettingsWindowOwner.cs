@@ -71,7 +71,9 @@ internal sealed class SettingsWindowOwner(string root)
                 var next = (IUsSettingsPage)Activator.CreateInstance(type, nonPublic: true)!;
                 panel = next;
                 next.Open(root, editor, command => ReferenceEquals(next, panel) ? editor.Execute(command)
-                    : new SettingsResult(SettingsOutcome.Rejected, "SettingsPageClosed"), fault => Finished(next, fault));
+                    : new SettingsResult(SettingsOutcome.Rejected, "SettingsPageClosed"),
+                    intent => ReferenceEquals(next, panel) ? editor.PrepareClose(intent) : "SettingsPageClosed",
+                    (exit, fault) => Finished(next, exit, fault));
                 return IsOpen;
             }
             catch (Exception error)
@@ -103,21 +105,25 @@ internal sealed class SettingsWindowOwner(string root)
         catch (Exception error) { UsLocatorEntry.Report(1, "SettingsWindowOpenFailed:" + error.GetType().Name); return false; }
     }
 
-    private void Finished(IUsSettingsPage sender, string? fault)
+    private void Finished(IUsSettingsPage sender, SettingsPageExit exit, string? fault)
     {
         if (!ReferenceEquals(panel, sender)) return;
-        bool useBasic = transferTo != null && ReferenceEquals(transferTo, Find.WindowStack);
+        bool useBasic = exit == SettingsPageExit.Transfer && transferTo != null && ReferenceEquals(transferTo, Find.WindowStack);
         if (sender.Draft is { Changed: true } draft) Numbers.Draft = draft;
         ReleasePanel();
         if (fault != null || useBasic)
         {
             if (fault != null) UsLocatorEntry.Report(1, "SettingsPageFailed:" + fault);
-            else ResolveDraft();
             OpenNative(fault != null);
         }
-        // The SDK reports native title-bar closes after removal; there is no veto callback.
-        // A failed save retains the session and re-enters the same explicit recovery controls.
-        else if (!TryClose(SettingsClose.Save)) OpenNative(false);
+        else if (exit is SettingsPageExit.Interrupted or SettingsPageExit.Transfer)
+        {
+            // No new modal in a replacement scene. Keep any unconfirmed text
+            // for the next explicit entry and let ordinary persistence continue.
+            if (Numbers.Draft == null && session?.HasPendingEdits != true) TryClose(SettingsClose.Save);
+        }
+        else if (!TryClose(exit == SettingsPageExit.Discarded ? SettingsClose.Discard : SettingsClose.Save))
+            OpenNative(false);
     }
 
     internal bool ResolveDraft(bool retry = false) =>

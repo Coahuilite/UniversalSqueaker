@@ -1,3 +1,5 @@
+using Icespar.RimWorld.Api;
+
 namespace UniversalSqueaker.UI.Icespar;
 
 internal sealed partial class SettingsModel
@@ -11,6 +13,68 @@ internal sealed partial class SettingsModel
     private string? editing;
     internal SettingsDraft? Draft => numbers.Draft;
     private string? TextFor(string key) => editing == key ? Draft?.Text : null;
+
+    internal IUiWindowHandle? Window { get; set; }
+
+    internal bool CancelInner(WindowCloseRequest request)
+    {
+        if (dialog != null) Dismiss();
+        else if (request.Origin == WindowCloseOrigin.Escape && Draft != null)
+        {
+            if (EditsSettled(request) && numbers.CheckDraft()) CancelEdit();
+        }
+        else return false;
+        Rebuild();
+        return true;
+    }
+
+    private bool EditsSettled(WindowCloseRequest request)
+    {
+        // The SDK owns live text and operation IDs. A pending close may
+        // outlast a readback; only the same field and text can settle it.
+        var live = request.Window.GetEdits();
+        foreach (var edit in request.Edits.Concat(live))
+        {
+            if (edit.Key.WritePort == "SetQuery") continue;
+            bool fault = edit.Conflict || edit.PendingUnknown || !string.IsNullOrEmpty(edit.WriteFailure)
+                || !string.IsNullOrEmpty(edit.BindingFault) || !string.IsNullOrEmpty(edit.Error);
+            if (!fault && edit.Pending == null && !edit.IsDirty) continue;
+            if (!fault && valueOperation != null && live.Any(now => now.Key == edit.Key &&
+                now.Pending == null && !now.IsDirty && now.OperationId == valueOperation &&
+                now.Committed == edit.Draft && now.Committed == Draft?.Text)) continue;
+            receipt = T("US.Ice.CheckEdit");
+            if (Draft is { } active)
+            {
+                bool mine = editing == "level" ? edit.Key.WritePort == "SetValue"
+                    : edit.Key.WritePort == "SetEdit" && edit.Key.Node.ItemKey == editing;
+                numbers.Draft = active with { Text = mine && edit.IsDirty ? edit.Draft : active.Text, Error = receipt };
+            }
+            return false;
+        }
+        return true;
+    }
+
+    internal bool PrepareEdits(WindowCloseRequest request, SettingsClose intent, bool transfer)
+    {
+        if (!EditsSettled(request)) return false;
+        // A rejected field can still move to the native recovery editor.
+        if (!ResolveEdit()) return transfer;
+        // A second X after a failed close is not a retry instruction.
+        return transfer || intent != SettingsClose.Save || closeFailure == null || !queries.Read().HasPendingEdits;
+    }
+
+    internal void SaveFailed(string reason) => closeFailure = T("US.Basic.CloseFailed") + ": " + reason;
+
+    internal void Resume(string? reason)
+    {
+        if (Fault != null) return;
+        stopped = false;
+        state = queries.Read();
+        if (reason == "EditsChanged") receipt = T("US.Ice.CheckEdit");
+        else if (!string.IsNullOrEmpty(reason) && reason != "Denied")
+            receipt = T("US.Panel.Rejected") + "  " + reason;
+        Rebuild();
+    }
 
     private void DrawDialog(Dialog current)
     {

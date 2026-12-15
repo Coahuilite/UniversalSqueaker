@@ -12,7 +12,9 @@ internal sealed partial class SettingsModel
 
     private readonly IUsSettingsQueries queries;
     private readonly Func<SettingsCommand, SettingsResult> submit;
-    private readonly Action close;
+    private readonly Action<SettingsClose, bool> close;
+    private readonly Action resetWindow;
+    private string? closeFailure;
     private readonly RadioArt art;
     private readonly Assignments assignments = new();
     private readonly Dictionary<Screen, string> searches = new();
@@ -39,12 +41,14 @@ internal sealed partial class SettingsModel
     private bool Matches(params string[] texts) =>
         Query.Length == 0 || texts.Any(t => t.Contains(Query.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    internal SettingsModel(IUsSettingsQueries queries, Func<SettingsCommand, SettingsResult> submit, RadioArt art, Action close)
+    internal SettingsModel(IUsSettingsQueries queries, Func<SettingsCommand, SettingsResult> submit, RadioArt art,
+        Action<SettingsClose, bool> close, Action resetWindow)
     {
         this.queries = queries;
         this.submit = submit;
         this.art = art;
         this.close = close;
+        this.resetWindow = resetWindow;
         state = queries.Read();
         Rebuild();
     }
@@ -116,17 +120,34 @@ internal sealed partial class SettingsModel
         flags[Flag.Browsing] = dialog == null;
         flags[Flag.Searchable] = false;
         flags[Flag.HasInput] = false;
-        Button(Click.Close, T("US.Basic.Close"), close);
+        Button(Click.Close, T("US.Basic.Close"), () => close(SettingsClose.Save, false));
+        if (!state.HasPendingEdits) closeFailure = null;
         bool failed = state.Save == SettingsSave.Failed;
-        flags[Flag.CanRetry] = failed && state.Readable;
-        if (flags[Flag.CanRetry]) Button(Click.Retry, T("US.UI.Retry"), () => Send(new RetrySave()));
+        flags[Flag.CanRetry] = dialog == null && Draft == null && (failed || closeFailure != null) && state.Readable;
+        if (flags[Flag.CanRetry])
+        {
+            Button(Click.Retry, T("US.UI.Retry"), () =>
+            {
+                if (closeFailure == null) Send(new RetrySave());
+                else close(SettingsClose.Retry, false);
+            });
+            if (state.HasPendingEdits)
+            {
+                flags[Flag.CanDiscard] = true;
+                Button(Click.Discard, T("US.Ice.Discard"), () =>
+                    dialog = new(T("US.Ice.DiscardTitle"), T("US.Basic.DiscardWarning"),
+                        T("US.Ice.DiscardClose"), () => { close(SettingsClose.Discard, false); return true; },
+                        Impact.Destructive));
+            }
+        }
         string save = state.Save == SettingsSave.Idle ? "" : T("US.Footer.SaveStatus." + state.Save);
         if (state.PublicationPending) save += "  " + T("US.Panel.Applying");
-        string note = !state.Readable ? T("US.Basic.ReadOnly") : failed ? state.Failure : receipt;
+        string note = !state.Readable ? T("US.Basic.ReadOnly") : closeFailure ?? (failed ? state.Failure : receipt);
         if (save.Length == 0 && note.Length == 0 && dialog == null) note = T("US.Native.Autosave");
         captions[Caption.Status] = (save + "   " + note).Trim();
         if (dialog != null)
         {
+            LeaveList();
             DrawDialog(dialog);
             return;
         }
@@ -134,6 +155,7 @@ internal sealed partial class SettingsModel
         bool voices = screen == Screen.Voices;
         bool sys = screen >= Screen.Entries;
         flags[Flag.OnVoices] = voices;
+        flags[Flag.ShowWhy] = voices && !flags[Flag.CanRetry] && Draft == null;
         flags[Flag.OnMode] = screen == Screen.Output;
         flags[Flag.OnTuning] = !voices && !sys && screen != Screen.Output;
         flags[Flag.OnSystem] = sys;
@@ -154,7 +176,7 @@ internal sealed partial class SettingsModel
         BindMixer();
         if (Draft is { } edit) BindEdit(edit);
         var visible = voices ? assignments.Rows.Select(LibraryItem) : items.AsEnumerable();
-        PublishRows(voices && expanded != null ? WithInfo(visible) : visible);
+        PublishRows(visible);
         Arrange();
     }
 

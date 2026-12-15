@@ -70,6 +70,15 @@ internal sealed class NumberEditor
         return null;
     }
 
+    internal bool CheckDraft()
+    {
+        if (Draft is not { Changed: true } edit) return true;
+        if (edit.Error.Length != 0) return false;
+        if (Parse(edit) != null) return true;
+        Draft = edit with { Error = Help(edit.Original) };
+        return false;
+    }
+
     internal bool Resolve(Func<SettingsCommand, SettingsResult> submit, bool retry = false)
     {
         if (Draft is { Changed: true } edit)

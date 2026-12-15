@@ -117,8 +117,8 @@ internal sealed class SettingsWindow : Window
         DrawFooter(inRect, state, closeFailure);
     }
 
-    // A native title close cannot be vetoed by Icespar 0.2. Keep the precise
-    // command and text even for advanced fields the basic page doesn't list.
+    // Transfers and interrupted windows can carry an advanced field that
+    // the basic page doesn't list. Keep its exact command and original text.
     private void Recover(Rect rect, SettingsDraft draft)
     {
         string label = draft.Original switch
@@ -181,12 +181,12 @@ internal sealed class SettingsWindow : Window
             using (new TextBlock(ColoredText.ThreatColor))
                 Widgets.Label(new Rect(0f, y - 108f, rect.width, 46f), failure);
             Widgets.Label(new Rect(0f, y - 58f, rect.width, 54f), "US.Basic.DiscardWarning".Translate());
-            if (Widgets.ButtonText(new Rect(0f, y, 210f, 36f), "US.Basic.Retry".Translate()))
+            if (Widgets.ButtonText(new Rect(rect.width - 210f, y, 210f, 36f), "US.Basic.Retry".Translate()))
             {
                 intent = SettingsClose.Retry;
                 Close();
             }
-            else if (Widgets.ButtonText(new Rect(rect.width - 252f, y, 252f, 36f), "US.Basic.Discard".Translate(),
+            else if (Widgets.ButtonText(new Rect(0f, y, 252f, 36f), "US.Basic.Discard".Translate(),
                 drawBackground: false))
             {
                 intent = SettingsClose.Discard;

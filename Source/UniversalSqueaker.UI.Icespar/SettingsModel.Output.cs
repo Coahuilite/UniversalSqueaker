@@ -13,14 +13,13 @@ internal sealed partial class SettingsModel
     {
         float volume = state.Output.Volume;
         captions[Caption.Level] = (volume * 100f).ToString("0.##") + "%";
-        flags[Flag.ShowLevel] = true;
+        flags[Flag.ShowLevel] = state.Readable;
         captions[Caption.Volume] = (state.Readable ? T("US.Basic.Volume") : captions[Caption.Level])
             + " · " + FieldText.Value(state.Output.Mode);
         flags[Flag.CanAdjust] = state.Readable;
         if (!state.Readable) return;
 
-        // The meter reads the current setting, not the audio signal. The exact editor
-        // and the two coarse steps use the same command and keep the current route.
+        // The rail and exact editor use percentages, not the audio signal.
         Button(Click.Level, captions[Caption.Level], () =>
             Edit("level", new SetVolume(volume), T("US.Panel.VolumeNote")));
         // ResolveEdit may have just changed the level. Step from its readback.
@@ -33,12 +32,13 @@ internal sealed partial class SettingsModel
     {
         Heading(T("US.UI.Output"), () => Navigate(Screen.Voices));
         var o = state.Output;
-        items.Add(new("activity", T("US.Native.Frequency"), T("US.Panel.ActivityNote"), FieldText.Value(o.Activity) + "×",
-            Writable(() => Edit("activity", new SetActivity(o.Activity), T("US.Native.Frequency") + "  ·  ×"))));
-        if (state.Readable)
-            items.Add(new("activity-presets", T("US.Panel.Presets"), Options: new(
-                Mark(o.Activity == .5, "0.5×"), Mark(o.Activity == 1, "1×"), Mark(o.Activity == 2, "2×"),
-                () => Send(new SetActivity(.5)), () => Send(new SetActivity(1)), () => Send(new SetActivity(2)))));
+        string frequency = FieldText.Value(o.Activity) + "×";
+        bool active = editing == "activity";
+        float rate = (float)o.Activity;
+        items.Add(new("activity", T("US.Native.Frequency"), active ? frequency + "  ·  " + T("US.Ice.RateHint")
+                : T("US.Ice.RateSteps"), frequency,
+            Writable(() => Edit("activity", new SetActivity(o.Activity), T("US.Native.Frequency") + "  ·  ×")),
+            Indicator: !state.Readable, Rate: state.Readable && !active && rate > 0 && float.IsFinite(rate) ? rate : null));
         foreach (var mode in new[] { SettingsMode.Fallback, SettingsMode.Remix, SettingsMode.Vanilla, SettingsMode.Disabled })
         {
             Option("mode:" + mode, FieldText.Value(mode), T("US.Panel.Route." + mode),
@@ -90,6 +90,7 @@ internal sealed partial class SettingsModel
                 Heading(T("US.Panel.Entries"));
                 Toggle(SettingsSwitch.MainMenu, "US.UI.MainMenuEntry", o.MainMenu);
                 Toggle(SettingsSwitch.Options, "US.UI.OptionsEntry", o.Options);
+                items.Add(new("window", T("US.Ice.WindowBounds"), "", T("US.Ice.ResetBounds"), resetWindow));
                 items.Add(new("entry-help", T("US.Ice.ModSettings"), T("US.Panel.EntryNote")));
                 break;
             case Screen.Diagnostics:
@@ -106,8 +107,7 @@ internal sealed partial class SettingsModel
         var data = queries.Instances(Query);
         Heading(T("US.Panel.Instances") + (data.Truncated ? "   ·   " + T("US.Panel.Limited") : ""), search: true);
         items.Add(new("diagnostics", T("US.Diagnostics.Logging.Label"), FieldText.Value(o.Logging),
-            Options: state.Readable ? Presets(o.Logging, SettingsLogging.Auto, SettingsLogging.Enabled,
-                SettingsLogging.Disabled, value => Send(new SetLogging(value))) : null));
+            Logging: state.Readable ? o.Logging : null));
         items.Add(new("refresh", T("US.Panel.Instances"), data.Status, T("US.UI.Refresh"), () => receipt = ""));
         foreach (var entry in data.Items)
         {

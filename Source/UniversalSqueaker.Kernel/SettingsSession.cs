@@ -44,7 +44,7 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
         return new A.SettingsSnapshot(!closed && persistence.WindowWritable, output, Domains(), save,
             owner.PublicationPending, save == A.SettingsSave.Failed ? owner.Failure : "")
         {
-            PawnDefinitions = PawnDefinitions()
+            PawnDefinitions = PawnDefinitions(), HasPendingEdits = HasPendingEdits
         };
     }
 
@@ -101,14 +101,23 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
 
     public bool HasPendingEdits => !closed && persistence.HasPendingEdits(token);
 
-    public A.SettingsCloseResult Close(A.SettingsClose intent)
+    // Flush only this window's outstanding decision. A host may still refuse
+    // removal after the flush, so the editor stays live until actual Closed.
+    public string? PrepareClose(A.SettingsClose intent)
     {
-        if (closed) return new(true, persistence.Owner.PublicationPending);
-        if (!GameRuntime.IsOwnerThread || !Enum.IsDefined(intent)) return new(false, false, "InvalidSettingsClose");
-        closed = intent == A.SettingsClose.Discard
+        if (closed || !GameRuntime.IsOwnerThread || !Enum.IsDefined(intent)) return "InvalidSettingsClose";
+        if (!HasPendingEdits) return null;
+        bool ready = intent == A.SettingsClose.Discard
             ? persistence.TryDiscardWindow(token, out var detail)
             : persistence.TryCommitForClose(token, intent == A.SettingsClose.Retry, out detail);
-        return new(closed, persistence.Owner.PublicationPending, detail);
+        return ready ? null : detail;
+    }
+
+    public A.SettingsCloseResult Close(A.SettingsClose intent)
+    {
+        string? failure = closed ? null : PrepareClose(intent);
+        closed = failure == null;
+        return new(closed, persistence.Owner.PublicationPending, failure ?? "");
     }
 
     private (object? Definitions, object? Language, bool Biotech) definitionKey;

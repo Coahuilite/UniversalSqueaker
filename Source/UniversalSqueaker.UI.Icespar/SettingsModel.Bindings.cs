@@ -1,10 +1,10 @@
-using ProjectCalcite.Core.Contracts;
+using Icespar.Core.Contracts;
 
 namespace UniversalSqueaker.UI.Icespar;
 
-// Binding slots are independently numbered by type, in the order of Calcite.Validation.json.
+// Binding slots are independently numbered by type, in the order of Icespar.Validation.json.
 // Row keys, row source objects and list membership have separate lifetimes.
-internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSource,
+internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSource, ISliderSource,
     IValueReader<UiImageSource>, IValueReader<float>
 {
     private enum Caption
@@ -12,7 +12,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         Voices, Tuning, Mode, System, Volume, Level, First, Second, Third, Filters, Kind, Only,
         Back, Heading, Count, Notice, Search, Query, Clear, EmptyTitle, Hint, Reset,
         Prompt, Description, Value, Cancel, Accept, Status, Retry, Why, Close, SearchNote,
-        MixTitle, MixNote, Done, FullTuning, MixAction, Packless, Unassigned, Missing, ClearKind
+        MixTitle, MixNote, Done, FullTuning, MixAction, Packless, Unassigned, Missing, ClearKind, Discard
     }
     private enum Flag
     {
@@ -20,13 +20,13 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         HasThird, FiltersOpen, HasNotice, HasBack, Searchable, HasQuery, Library, Records,
         Empty, CanReset, Message, HasInput, Confirmation, CanRetry, ShowStation, ShowRail, ShowMixer, Summary,
         AcceptPrimary, AcceptReview, AcceptDanger, ShowHeading, QuietCancel, CanShowPackless, ShowConditions, ShowAssigned,
-        ShowUnassigned, ShowMissing, ShowKind, HasKind, ShowLevel, EditVolume
+        ShowUnassigned, ShowMissing, ShowKind, HasKind, ShowLevel, EditVolume, CanDiscard, ShowWhy
     }
     private enum Click
     {
         Voices, Tuning, Mode, System, Level, Lower, Raise, First, Second, Third, Filters, Kind, Only,
         Back, Clear, Reset, Cancel, Accept, Retry, Why, Close, Done, FullTuning, Packless,
-        Unassigned, Missing, ClearKind
+        Unassigned, Missing, ClearKind, Discard
     }
     private enum Picture { Station, Packs, Faders, Speaker, Settings, Ruler, MixTarget }
     private enum Write { SetQuery, SetValue }
@@ -36,7 +36,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         [.. Enum.GetNames<Caption>().Select(k => new BindingReadDeclaration(k, BindingValueType.String)),
          .. Enum.GetNames<Flag>().Select(k => new BindingReadDeclaration(k, BindingValueType.Boolean)),
          .. Enum.GetNames<Picture>().Select(k => new BindingReadDeclaration(k + "Art", BindingValueType.Image)),
-         new("VolumeBar", BindingValueType.Number), new("Rows", BindingValueType.List), new("Dials", BindingValueType.List)],
+         new("VolumeBar", BindingValueType.Number) { Slider = UiSliderScale.Continuous(0, 100) },
+         new("Rows", BindingValueType.List), new("Dials", BindingValueType.List)],
         Enum.GetNames<Click>().Select(k => new BindingActionDeclaration("Go" + k, [])),
         Enum.GetNames<Write>().Select(k => new BindingTextWriteDeclaration(k)));
 
@@ -51,6 +52,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 new("InfoContext", BindingValueType.String), new("FoldLabel", BindingValueType.String),
                 new("EditText", BindingValueType.String), new("Low", BindingValueType.String),
                 new("Middle", BindingValueType.String), new("High", BindingValueType.String),
+                new("InfoSwitch", BindingValueType.String),
                 new("HasPrimary", BindingValueType.Boolean),
                 new("HasSecondary", BindingValueType.Boolean), new("Selected", BindingValueType.Boolean),
                 new("Inspecting", BindingValueType.Boolean), new("Provenance", BindingValueType.Boolean),
@@ -65,11 +67,20 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 new("SmallFold", BindingValueType.Boolean), new("Editing", BindingValueType.Boolean),
                 new("Options", BindingValueType.Boolean), new("EndFold", BindingValueType.Boolean),
                 new("LastMissing", BindingValueType.Boolean),
+                new("HasRate", BindingValueType.Boolean), new("HasLogging", BindingValueType.Boolean),
+                new("HasInfoSwitch", BindingValueType.Boolean),
+                new("Rate", BindingValueType.Number) { Slider = UiSliderScale.Ticks(.5f, 1, 2) },
+                new("Logging", BindingValueType.Number) { Slider = UiSliderScale.Choices(
+                    FieldText.Value(SettingsLogging.Auto), FieldText.Value(SettingsLogging.Enabled),
+                    FieldText.Value(SettingsLogging.Disabled)) },
                 new("Glyph", BindingValueType.Image), new("Connection", BindingValueType.Image)],
                 [new("Choose", []), new("Other", []), new("Inspect", []), new("ToggleVariants", []),
-                    new("PickLow", []), new("PickMiddle", []), new("PickHigh", [])], [new("SetEdit")])
+                    new("PickLow", []), new("PickMiddle", []), new("PickHigh", []), new("SwitchInfo", [])], [new("SetEdit")])
         };
 
+    private static readonly BindingSlot<float> VolumeSlot = Schema.ResolveRead<float>("VolumeBar");
+    private static readonly BindingSlot<float> RateSlot = RowSchemas["Rows"].ResolveRead<float>("Rate");
+    private static readonly BindingSlot<float> LoggingSlot = RowSchemas["Rows"].ResolveRead<float>("Logging");
     private readonly Dictionary<Caption, string> captions = new();
     private readonly Dictionary<Flag, bool> flags = new();
     private readonly Dictionary<Click, Action> actions = new();
@@ -101,7 +112,22 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         }]);
     }
     public BindingReadResult<float> Read(BindingSlot<float> slot) =>
-        BindingReadResult<float>.Success(state.Output.Volume);
+        BindingReadResult<float>.Success(state.Output.Volume * 100f);
+
+    public BindingProviderOutcome Request(in BindingSliderRequest request)
+    {
+        if (stopped || dialog != null || !state.Readable || editing == "level" ||
+            request.ExpectedStamp != CurrentStamp || request.Port != VolumeSlot ||
+            !flags[Flag.ShowRail] || !(request.Value is >= 0 and <= 100)) return BindingProviderOutcome.Rejected;
+        return Slide(new SetVolume(request.Value / 100f));
+    }
+
+    private BindingProviderOutcome Slide(SettingsCommand command)
+    {
+        bool applied = false;
+        Run(() => applied = Send(command));
+        return applied ? BindingProviderOutcome.Requested : BindingProviderOutcome.Rejected;
+    }
     public BindingReadResult<BindingListSnapshot> Read(BindingSlot<BindingListSnapshot> slot) =>
         slot.Index is 0 or 1 ? BindingReadResult<BindingListSnapshot>.Success(slot.Index == 0 ? list : mixerList)
             : BindingReadResult<BindingListSnapshot>.Failed("Unknown settings list");
@@ -125,7 +151,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         if (key is not (Caption.Query or Caption.Value))
             return BindingReadResult<BindingTextReadback>.Failed("Not a text input");
         return BindingReadResult<BindingTextReadback>.Success(new(captions.GetValueOrDefault(key, ""),
-            CurrentStamp, key == Caption.Query ? queryOperation : valueOperation));
+            new(RootId, commandRevision), key == Caption.Query ? queryOperation : valueOperation));
     }
 
     public BindingProviderOutcome Request(in BindingTextWriteRequest request)
@@ -154,6 +180,11 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
             seen.Revision < commandRevision || seen.Revision > revision ||
             !actions.TryGetValue((Click)invocation.Action.Index, out var action))
             return BindingProviderOutcome.Rejected;
+        if ((Click)invocation.Action.Index == Click.Close)
+        {
+            action();
+            return BindingProviderOutcome.Requested;
+        }
         return Run(action, (Click)invocation.Action.Index is Click.Accept or Click.Cancel);
     }
 
@@ -187,7 +218,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         }
     }
 
-    private sealed record Channel(Assignments.Row Row, string State, bool Expanded, bool Focused);
+    private sealed record Channel(Assignments.Row Row, string State, bool Expanded, bool Focused, bool More);
 
     private sealed record Parameter(RadioArt.Icon Glyph, string Value);
 
@@ -197,9 +228,11 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         Action? Choose = null, string Secondary = "", Action? Other = null, bool Selected = false,
         Channel? Patch = null, Parameter? Dial = null, bool Indicator = false, Impact Tone = Impact.Normal,
         string InfoContext = "", SettingsDefinition? Definition = null, Assignments.Disclosure? Fold = null,
-        bool Nested = false, Segments? Options = null);
+        bool Nested = false, Segments? Options = null, float? Rate = null, SettingsLogging? Logging = null,
+        string InfoSwitch = "", float Height = 82);
 
-    private sealed class Row(SettingsModel model, Item item) : IBindingSource, ITextWriteSource, IValueReader<UiImageSource>
+    private sealed class Row(SettingsModel model, Item item) : IBindingSource, ITextWriteSource, ISliderSource,
+        IValueReader<UiImageSource>, IValueReader<float>
     {
         private readonly BindingSourceId id = new(RootId.Value + "/" + item.Key);
         private Item value = item;
@@ -210,11 +243,12 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         internal void Update(Item next)
         {
             string? text = model.TextFor(next.Key);
-            if (edit != text || value.Options != next.Options ||
+            if (edit != text || value.Options != next.Options || value.Rate != next.Rate || value.Logging != next.Logging ||
                 narrow != model.Narrow || value.Label != next.Label || value.Detail != next.Detail || value.Primary != next.Primary ||
                 value.Secondary != next.Secondary || value.Selected != next.Selected ||
                 value.Patch != next.Patch || value.Dial != next.Dial || value.Indicator != next.Indicator || value.Tone != next.Tone ||
-                value.InfoContext != next.InfoContext || value.Definition != next.Definition ||
+                value.InfoContext != next.InfoContext || value.InfoSwitch != next.InfoSwitch ||
+                value.Definition != next.Definition || value.Height != next.Height ||
                 value.Fold != next.Fold || value.Nested != next.Nested ||
                 (value.Choose == null) != (next.Choose == null) || (value.Other == null) != (next.Other == null))
                 stamp++;
@@ -232,6 +266,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 5 => value.Dial?.Value ?? "", 6 => value.Patch?.State ?? "", 7 => value.InfoContext,
                 8 => value.Fold is { } fold ? model.FoldLabel(fold) : "", 9 => edit ?? "",
                 10 => value.Options?.Low ?? "", 11 => value.Options?.Middle ?? "", 12 => value.Options?.High ?? "",
+                13 => value.InfoSwitch,
                 _ => ""
             });
         public BindingReadResult<bool> Read(BindingSlot<bool> slot) =>
@@ -241,7 +276,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 1 => value.Other != null && value.Dial == null,
                 2 => value.Choose != null && value.Selected,
                 3 => value.Patch is { Expanded: true, Focused: false },
-                4 => value.Patch == null && value.Definition == null, 5 => value.Dial != null,
+                4 => value.Patch is { Expanded: true }, 5 => value.Dial != null,
                 6 => value.Dial != null && value.Other != null, 7 => value.Dial != null && value.Other == null,
                 8 => value.Indicator,
                 9 => value.Patch != null, 10 => value.Patch is { Row.Continuation: false },
@@ -249,15 +284,32 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 13 => value.Patch is { Focused: true },
                 14 => value.Choose != null && value.Tone == Impact.Review,
                 15 => value.Choose != null && value.Tone == Impact.Destructive,
-                16 => value.Patch is { Row.Continuation: true, Row.Pack.Available: true },
+                16 => value.Patch is { More: true },
                 17 => value.Definition != null,
                 18 => value.Fold.HasValue && !narrow, 19 => value.Nested,
                 20 => value.Patch is { Row.Pack: not null } && (!narrow || !value.Patch.Row.Continuation),
                 21 => value.Fold.HasValue && narrow, 22 => edit != null, 23 => value.Options != null,
                 24 => value.Fold.HasValue && value.Patch is { Row.Continuation: true },
-                25 => value.Fold.HasValue && value.Patch is { Row.Continuation: true, Row.Pack.Available: false },
+                25 => value.Fold.HasValue && value.Patch is { Row.Continuation: true, More: false },
+                26 => value.Rate.HasValue, 27 => value.Logging.HasValue,
+                28 => value.InfoSwitch.Length != 0,
                 _ => false
             });
+
+        public BindingReadResult<float> Read(BindingSlot<float> slot) =>
+            BindingReadResult<float>.Success(slot == RateSlot ? value.Rate ?? 1f : (float)(value.Logging ?? SettingsLogging.Auto));
+
+        public BindingProviderOutcome Request(in BindingSliderRequest request)
+        {
+            if (model.stopped || model.dialog != null || !model.state.Readable || request.ExpectedStamp != CurrentStamp ||
+                request.Node.ItemKey != value.Key || !ReferenceEquals(model.rows.GetValueOrDefault(value.Key), this))
+                return BindingProviderOutcome.Rejected;
+            if (value.Rate.HasValue && request.Port == RateSlot && request.Value is .5f or 1f or 2f)
+                return model.Slide(new SetActivity(request.Value));
+            if (value.Logging.HasValue && request.Port == LoggingSlot && request.Value is 0f or 1f or 2f)
+                return model.Slide(new SetLogging((SettingsLogging)request.Value));
+            return BindingProviderOutcome.Rejected;
+        }
 
         public BindingReadResult<UiImageSource> Read(BindingSlot<UiImageSource> slot) =>
             BindingReadResult<UiImageSource>.Success(slot.Index switch
@@ -289,6 +341,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 return model.Run(() => model.Inspect(value.Key));
             if (invocation.Action.Index == 3 && value.Fold is { } fold)
                 return model.Run(() => model.assignments.Toggle(fold));
+            if (invocation.Action.Index == 7 && value.InfoSwitch.Length != 0)
+                return model.Run(() => model.identifiers = !model.identifiers);
             var action = invocation.Action.Index switch
             {
                 0 => value.Choose, 1 => value.Other, 4 => value.Options?.First,
@@ -298,17 +352,61 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         }
     }
 
+    // Each page remembers its ordinary view and its current search separately.
+    // A new filter starts at its results, not at an old item that survived it.
+    private readonly record struct Place(Screen Page, Assignments.Filter Filter, SettingsTarget? Subject = null,
+        string? Detail = null, bool Profile = false);
+    private readonly Dictionary<(Screen, bool), (Place Place, UiScrollAnchor Anchor)> positions = new();
+    private Place? showing;
+
+    private Place CurrentPlace()
+    {
+        var filter = new Assignments.Filter(Query);
+        return screen switch
+        {
+            Screen.Voices => new(screen, assignments.Current),
+            Screen.Actions or Screen.Sources or Screen.Presets => new(screen, filter, target, Profile: profile),
+            Screen.Fields or Screen.FieldChoices => new(screen, filter, target,
+                screen == Screen.Fields ? actionId : actionId + "/" + selectedField, profile),
+            Screen.Fallback or Screen.Sounds => new(screen, filter,
+                Detail: screen == Screen.Sounds ? table?.Key + "/" + fallbackAction : table?.Key),
+            _ => new(screen, filter)
+        };
+    }
+
+    private void LeaveList()
+    {
+        if (showing is not { } old) return;
+        string key = old.Page == Screen.Voices ? "channels" : "records";
+        if (Window != null && Window.TryGetScrollAnchor(key, out var anchor))
+            positions[(old.Page, old.Filter.Searching)] = (old, anchor);
+        showing = null;
+    }
+
     private void PublishRows(IEnumerable<Item> visible)
     {
+        var place = CurrentPlace();
+        bool entering = showing != place;
+        if (entering) LeaveList();
+        showing = place;
         var next = new Dictionary<string, Row>(StringComparer.Ordinal);
+        var heights = new List<float>();
         foreach (var item in visible)
         {
             if (rows.TryGetValue(item.Key, out var row)) row.Update(item);
             else row = new Row(this, item);
             next.Add(item.Key, row);
+            heights.Add(item.Height + (item.Rate.HasValue || item.Logging.HasValue ? 42 : 0));
         }
         rows = next;
-        if (list.Keys.IsDefault || !list.Keys.SequenceEqual(next.Keys))
-            list = new(list.Revision + 1, [.. next.Keys]);
+        UiScrollAnchor? restore = null;
+        if (entering && next.Count > 0)
+        {
+            restore = positions.TryGetValue((screen, place.Filter.Searching), out var saved) &&
+                      saved.Place == place && next.ContainsKey(saved.Anchor.ItemKey)
+                ? saved.Anchor : new UiScrollAnchor(next.Keys.First());
+        }
+        if (entering || list.Keys.IsDefault || !list.Keys.SequenceEqual(next.Keys) || !list.RowHeights.SequenceEqual(heights))
+            list = new(list.Revision + 1, [.. next.Keys], [.. heights], anchor: restore);
     }
 }

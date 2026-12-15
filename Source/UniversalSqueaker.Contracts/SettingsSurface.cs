@@ -18,6 +18,7 @@ namespace UniversalSqueaker
     {
         bool HasPendingEdits { get; }
         SettingsResult Execute(SettingsCommand command);
+        string? PrepareClose(SettingsClose intent);
         SettingsCloseResult Close(SettingsClose intent);
     }
 
@@ -46,6 +47,7 @@ namespace UniversalSqueaker
         string Failure = "")
     {
         internal IReadOnlyList<SettingsDefinition> PawnDefinitions { get; init; } = System.Array.Empty<SettingsDefinition>();
+        internal bool HasPendingEdits { get; init; }
     }
 
     // A command receipt describes only this operation. Read back current state after editing.

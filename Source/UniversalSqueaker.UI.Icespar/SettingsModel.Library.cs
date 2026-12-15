@@ -15,8 +15,6 @@ internal sealed partial class SettingsModel
         identifiers = false;
     }
 
-    // 0.2 has fixed-height list rows. Keep long keys out of the status and
-    // buttons; the disclosure emits as many complete lines as the identity needs.
     private int ListWidth => contentWidth - 24 - (wide || mixing == null ? 204 : 0)
         - (mixing != null ? 358 : 0);
     private bool Narrow => ListWidth < 470;
@@ -57,32 +55,27 @@ internal sealed partial class SettingsModel
         return Lines(text, Math.Max(20, width - 15)).First() + "…";
     }
 
-    private IEnumerable<Item> WithInfo(IEnumerable<Item> visible)
+    // Keep the identity and the disclosure in the same anchored row. Short
+    // continuation rows don't reserve another full line for a missing sibling.
+    private Item WithInfo(Item item)
     {
-        foreach (var item in visible)
+        if (item.Patch is not { Expanded: true } patch) return item;
+        var row = patch.Row;
+        var d = row.Domain!;
+        var p = row.Pack;
+        bool credits = p != null && (p.Source.Length > 0 || p.Author.Length > 0);
+        bool ids = identifiers || !credits;
+        var contents = ids
+            ? new[] { row.Identity, p?.Key, d.Label, p?.Label, d.Status, row.Source, row.Definition?.PackageId }
+            : new[] { T("US.Ice.Source") + "   " + p!.Source, T("US.Ice.Author") + "   " + p.Author };
+        var details = contents.Append(CompareSelection(d)).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct()
+            .SelectMany(s => Lines(s!, ListWidth - 110)).ToArray();
+        return item with
         {
-            yield return item;
-            if (item.Patch is not { Expanded: true } patch) continue;
-            var row = patch.Row;
-            var d = row.Domain!;
-            var p = row.Pack;
-            bool credits = p != null && (p.Source.Length > 0 || p.Author.Length > 0);
-            bool ids = identifiers || !credits;
-            var contents = ids
-                ? new[] { row.Identity, p?.Key, d.Label, p?.Label, d.Status, row.Source, row.Definition?.PackageId }
-                : new[] { T("US.Ice.Source") + "   " + p!.Source, T("US.Ice.Author") + "   " + p.Author };
-            var details = contents.Append(CompareSelection(d)).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct()
-                .SelectMany(s => Lines(s!, ListWidth - 80)).ToArray();
-            int index = 0;
-            if (credits)
-            {
-                yield return new Item("switch:" + item.Key, T(ids ? "US.Ice.Ids" : "US.Ice.Credits"), details[index++],
-                    T(ids ? "US.Ice.Credits" : "US.Ice.Ids"), () => identifiers = !identifiers, Nested: item.Nested);
-            }
-            for (; index < details.Length; index += 2)
-                yield return new Item("info:" + index + ":" + item.Key, details[index],
-                    index + 1 < details.Length ? details[index + 1] : "", Nested: item.Nested);
-        }
+            InfoContext = string.Join("\n", details),
+            InfoSwitch = credits ? T(ids ? "US.Ice.Credits" : "US.Ice.Ids") : "",
+            Height = item.Height + 16 + 22 * details.Length + (credits ? 30 : 0)
+        };
     }
 
     private void Filter(Assignments.Filter next)
@@ -154,7 +147,7 @@ internal sealed partial class SettingsModel
             string identity = (definition.IsXenotype ? "xenotype:" : "race:") + definition.DefName;
             string source = row.MatchNote.Length > 0 ? row.MatchNote : row.Source;
             return new(identity, Short(row.Label, width - 52 - foldWidth), Short(row.Identity, width - 52 - foldWidth),
-                T("US.Native.NoPack"), InfoContext: Short(source, width - 108), Definition: definition,
+                T("US.Native.NoPack"), InfoContext: Short(source, width - 108), Definition: definition, Height: 78,
                 Fold: row.Fold, Nested: row.Nested);
         }
 
@@ -167,7 +160,6 @@ internal sealed partial class SettingsModel
         string status = row.Recovery || p == null ? "" : p.Missing ? T("US.Panel.Missing")
             : !p.Available ? T("US.Panel.RetainedKey") : !p.HasBoundSounds ? T("US.Panel.EmptyPack") : row.Status;
         if (row.Alternative && p is { Available: true, HasBoundSounds: true }) status = T("US.Panel.Alternative");
-        var channel = new Channel(row, status, expanded == key, focused);
         string title = row.Label;
         string name = row.Recovery ? T("US.Panel.Removed") : row.PackLabel;
         if (row.MatchNote.Length > 0)
@@ -199,12 +191,15 @@ internal sealed partial class SettingsModel
         int lead = width - 82 - foldWidth - (tune ? 76 : 0);
         int second = width - (Narrow && row.Continuation ? 0 : 38) - (status == "" ? 0 : 100) - (choose == null ? 0 : 102)
             - (row.Continuation ? 68 : 0);
-        bool more = row.Continuation && p!.Available;
+        bool more = row.Continuation && name != Short(name, second);
+        bool compact = row.Continuation && !row.Fold.HasValue && !more;
+        var channel = new Channel(row, status, expanded == key, focused, more);
         string first = more ? Short(name, width - (row.Fold.HasValue ? 138 : 22)) : Short(byPack ? name : title, lead);
         string detail = more ? "" : Short(byPack ? title : name, second);
-        return new(key, first, detail,
+        return WithInfo(new(key, first, detail,
             primary, choose, T(focused ? "US.Ice.Mixing" : mixing == null ? "US.B.Tuning" : "US.Ice.SwitchMix"),
             tune && !focused ? () => Tune(d) : null, p is { Selected: true, Available: true }, channel,
-            Tone: p?.Missing == true ? Impact.Destructive : Impact.Normal, Fold: row.Fold, Nested: row.Nested);
+            Tone: p?.Missing == true ? Impact.Destructive : Impact.Normal, Fold: row.Fold, Nested: row.Nested,
+            Height: compact ? 46 : 78));
     }
 }

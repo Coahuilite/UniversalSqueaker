@@ -1,4 +1,4 @@
-using ProjectCalcite.Core.Contracts;
+using Icespar.Core.Contracts;
 
 namespace UniversalSqueaker.UI.Icespar;
 

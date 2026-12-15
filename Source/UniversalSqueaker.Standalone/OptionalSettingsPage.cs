@@ -44,7 +44,7 @@ internal static class OptionalSettingsPage
             !Guid.TryParse(Stamp("US.TrustedUiMvid"), out var adapterId)) return null;
 
         var mod = LoadedModManager.RunningMods.SingleOrDefault(m =>
-            string.Equals(m.PackageId, "projectcalcite.core", StringComparison.OrdinalIgnoreCase));
+            string.Equals(m.PackageId, "coahuilite.icespar", StringComparison.OrdinalIgnoreCase));
         if (mod == null) return null;
         var contracts = typeof(IUsSettingsPage).Assembly;
         var active = AppDomain.CurrentDomain.GetAssemblies();
@@ -56,8 +56,8 @@ internal static class OptionalSettingsPage
                 throw new InvalidOperationException("UnpairedSettingsProvider");
             return assembly.GetName();
         }
-        var core = Provider("ProjectCalcite.Core", coreId);
-        var host = Provider("ProjectCalcite.RimWorld", hostId);
+        var core = Provider("Icespar.Core", coreId);
+        var host = Provider("Icespar.RimWorld", hostId);
         if (!ReferenceEquals(active.Single(a => a.GetName().Name == contracts.GetName().Name), contracts)
             || contracts.ManifestModule.ModuleVersionId.ToString() != OfficialPair.ContractsMvid
             || !ReferenceEquals(active.SingleOrDefault(a => a.GetName().Name == Adapter), loaded))

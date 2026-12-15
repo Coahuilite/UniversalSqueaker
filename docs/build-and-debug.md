@@ -40,11 +40,12 @@ Keep evidence for unchanged inputs. Only the monolith uses the [full FL workflow
 dotnet build Source/UniversalSqueaker.Kernel -c Release -p:UsRimWorldTarget=RimWorld17 "-p:RimWorld17Dir=$rw17"
 ```
 
-For a loadable candidate, choose a fresh directory under `dist`. Set `$icespar` to the matching
-**ProjectCalcite Mod root** from Icespar UI 0.2.0, the directory with `About/` and `1.7/Assemblies/`.
-Check the DLL product version: the preview still uses assembly version `0.1.0.0`. Compile, validate
-and load with the same SDK build. To roll back, restore the previous US package (including its
-layout) and its matching provider together, then restart the game.
+For a loadable candidate, choose a fresh directory under `dist`. Set `$icespar` to the **Icespar/**
+Mod directory inside the **0.3.0 SDK**, the one with `About/` and `1.7/Assemblies/`. This is the
+`IcesparSdkRoot` compiler input, not the SDK archive root. Compile, validate and play with the same
+build of `Icespar.Core.dll` and `Icespar.RimWorld.dll`. Match the product version including its build
+suffix. To roll back, restore the previous US package (including its layout) and its matching provider
+together, then restart the game. Do not load both providers.
 
 The player package includes both the native window and the optional adapter. Test it without Icespar by leaving the
 provider out of the load order, not by rebuilding US. Omitting the last argument pair produces a
@@ -64,17 +65,17 @@ Harmony compiler reference. Keep the whole `$out/UniversalSqueaker` directory to
   actual Core and Kernel in `1.7/UsKernel`. A direct, unsealed Bootstrap build cannot start them.
 - With `--icespar-root`, the package adds `1.7/UsUI/UniversalSqueaker.UI.Icespar.dll`,
   [the settings layout](../1.7/Layouts/US_Settings.xml), [its optional styles](../1.7/Defs/US_SettingsStyles.xml)
-  and [its SDK declaration](../Calcite.Validation.json). The `US_RadioTheme` and its named
-  styles require the active `projectcalcite.core` package. Only the US window selects this theme.
-  Only this adapter references the two ProjectCalcite DLLs. Standalone records the adapter identity
-  and the provider module IDs. To use the full UI, load that same ProjectCalcite Mod before US.
+  and [its SDK declaration](../Icespar.Validation.json). The `US_RadioTheme` and its named
+  styles require the active `coahuilite.icespar` package. Only the US window selects this theme.
+  Only this adapter references the two Icespar DLLs. Standalone records the adapter identity
+  and the provider module IDs. To use the full UI, load that same Icespar Mod before US.
   Keep the adapter out of `Assemblies`: a missing provider must not break game discovery.
 - The packer routes shared source content from `1.6/Defs` and `1.6/Languages` into the 1.7 payload.
   It does not ship an older assembly, a second target, Harmony, Icespar or FerriteLib.
 
 For a UI change, use the provider's `Validate-Mod.ps1` from a writable copy of the SDK tools.
 The script copies game references into its own worker directory. Pass the staged Mod root and
-an ordered manifest of Harmony, the game's `Data/Core`, the paired ProjectCalcite Mod and US.
+an ordered manifest of Harmony, the game's `Data/Core`, the paired Icespar Mod and US.
 Check for `effective / Valid` rather than a raw XML result. This checks the resolved layout, not
 whether a player can read or operate it. See [what a packaged pair proves](development/bootstrap-preflight.md).
 

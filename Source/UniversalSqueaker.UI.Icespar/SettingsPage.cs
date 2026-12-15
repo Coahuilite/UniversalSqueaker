@@ -1,7 +1,7 @@
-using ProjectCalcite.Core.Content;
-using ProjectCalcite.Core.Contracts;
-using ProjectCalcite.RimWorld.Api;
-using ProjectCalcite.RimWorld.Defs;
+using Icespar.Core.Content;
+using Icespar.Core.Contracts;
+using Icespar.RimWorld.Api;
+using Icespar.RimWorld.Defs;
 using Verse;
 
 namespace UniversalSqueaker.UI.Icespar;
@@ -15,10 +15,14 @@ internal sealed class SettingsPage : IUsSettingsPage
     private const string Theme = "US_RadioTheme";
     private readonly RadioArt art = new();
     private readonly Horizon horizon = new();
-    private ICalciteClient? client;
-    private ICalciteWindowHandle? window;
+    private IUiClient? client;
+    private IUiWindowHandle? window;
     private IDisposable? frames;
-    private Action<string?>? finished;
+    private Action<SettingsPageExit, string?>? finished;
+    private Func<SettingsClose, string?> prepareClose = null!;
+    private WindowCloseRequest? pending;
+    private SettingsClose intent;
+    private bool transfer, resetRequested;
     private SettingsModel model = null!;
     public SettingsDraft? Draft => model?.Draft;
     private string layout = "";
@@ -27,22 +31,83 @@ internal sealed class SettingsPage : IUsSettingsPage
     private string? failure;
 
     public void Open(string root, IUsSettingsQueries queries, Func<SettingsCommand, SettingsResult> submit,
-        Action<string?> finished)
+        Func<SettingsClose, string?> prepareClose, Action<SettingsPageExit, string?> finished)
     {
-        if (!UnityData.IsInMainThread || !CalciteHost.TryGet(Package, out client))
+        if (!UnityData.IsInMainThread || !IcesparHost.TryGet(Package, out client))
             throw new InvalidOperationException("IcesparHostUnavailable");
         this.finished = finished;
+        this.prepareClose = prepareClose;
         layout = Path.Combine(root, "1.7", "Layouts", "US_Settings.xml");
-        model = new SettingsModel(queries, submit, art, () => closeRequested = true);
+        model = new SettingsModel(queries, submit, art, QueueClose, () => resetRequested = true);
         client.OwnerInvalidated += Invalidated;
         frames = client.RegisterFrame(Frame);
     }
 
     public void Focus() => focusRequested = true;
-    public void RequestClose()
+    public void RequestClose() => QueueClose(SettingsClose.Save, toNative: true);
+
+    private void QueueClose(SettingsClose choice, bool toNative = false)
     {
+        if (closeRequested || closing || pending != null || finished == null) return;
+        intent = choice;
+        transfer = toNative;
         closeRequested = true;
+    }
+
+    private bool Faulted => failure != null || model.Fault != null || contentFailure != WindowContentFailure.None;
+
+    private WindowCloseDecision Guard(WindowCloseRequest request)
+    {
+        if (Faulted) return WindowCloseDecision.Allow;
+        if (pending != null || !ReferenceEquals(request.Window, window)) return WindowCloseDecision.Deny;
+        if (request.Origin != WindowCloseOrigin.Command)
+        {
+            intent = SettingsClose.Save;
+            transfer = false;
+        }
+        closeRequested = false;
+        if (!transfer && model.CancelInner(request))
+            return WindowCloseDecision.Deny;
+
+        // Resolve this request only, outside the input callback. Live writes
+        // already accepted by the model must not be re-issued as commands.
+        pending = request;
         model.Stop();
+        return WindowCloseDecision.Defer;
+    }
+
+    private void ResolveClose(WindowCloseRequest request)
+    {
+        if (!request.IsPending || !ReferenceEquals(window, request.Window))
+        {
+            CancelClose("EditsChanged");
+            return;
+        }
+        bool allow = false;
+        try
+        {
+            if (model.PrepareEdits(request, intent, transfer))
+            {
+                string? reason = transfer ? null : prepareClose(intent);
+                allow = reason == null;
+                if (reason != null) model.SaveFailed(reason);
+            }
+        }
+        catch (Exception error)
+        {
+            model.HostFailure("Save:" + error.GetBaseException().GetType().Name);
+        }
+        pending = null;
+        closing = true;
+        if (!request.TryResolve(allow) && finished != null && closing) CancelClose("CloseFailed");
+    }
+
+    private void CancelClose(string? reason)
+    {
+        pending = null;
+        closeRequested = transfer = closing = false;
+        intent = SettingsClose.Save;
+        model.Resume(reason);
     }
 
     private void Frame(HostFrame tick)
@@ -53,12 +118,17 @@ internal sealed class SettingsPage : IUsSettingsPage
             if (drained) ReleaseClient();
             return;
         }
-        if (finished == null || client == null || closing) return;
+        if (finished == null || client == null || closing && pending == null) return;
         if (window == null)
         {
-            if (closeRequested) { Finish(null); return; }
+            if (closeRequested) { Finish(null, SettingsPageExit.Transfer); return; }
             try { Mount(tick.Context.Scope); }
             catch (Exception error) when (finished != null) { Finish("Mount:" + error.GetBaseException().GetType().Name); }
+            return;
+        }
+        if (pending is { } request)
+        {
+            ResolveClose(request);
             return;
         }
         if (closeRequested || model.Fault != null)
@@ -77,12 +147,19 @@ internal sealed class SettingsPage : IUsSettingsPage
                 CloseAtHostFrame();
                 return;
             }
+            if (resetRequested)
+            {
+                resetRequested = false;
+                var reset = window.Execute(WindowCommand.ResetBounds());
+                if (reset.Status is not (WindowResultStatus.Applied or WindowResultStatus.Queued))
+                    model.HostFailure(reset.Reason ?? reset.Status.ToString());
+            }
             if (focusRequested)
             {
                 focusRequested = false;
                 var result = window.Execute(WindowCommand.Focus());
                 if (finished == null) return;
-                if (result.Status == WindowResultStatus.StaleOwner) { Finish(null); return; }
+                if (result.Status == WindowResultStatus.StaleOwner) { Finish(null, SettingsPageExit.Interrupted); return; }
                 if (result.Status is not (WindowResultStatus.Applied or WindowResultStatus.Queued))
                     model.HostFailure(result.Status.ToString());
             }
@@ -99,19 +176,22 @@ internal sealed class SettingsPage : IUsSettingsPage
 
     private void CloseAtHostFrame()
     {
-        // Queue a single close, then wait for Closed or invalidation, not merely Queued.
-        // If Execute itself fails, the owner's Dispose releases the client and its window.
+        closeRequested = false;
         closing = true;
-        model.Stop();
+        if (Faulted) model.Stop();
         try
         {
             var result = window!.Execute(WindowCommand.Close());
-            if (finished == null || result.Status is WindowResultStatus.Applied or WindowResultStatus.Queued) return;
-            Finish(result.Status == WindowResultStatus.StaleOwner ? null : "Close:" + result.Status);
+            if (finished == null || !closing || pending != null ||
+                result.Status is WindowResultStatus.Applied or WindowResultStatus.Queued) return;
+            if (result.Status == WindowResultStatus.StaleOwner) Finish(null, SettingsPageExit.Interrupted);
+            else if (Faulted) Finish("Close:" + result.Status);
+            else CancelClose(result.Reason ?? result.Status.ToString());
         }
         catch (Exception error) when (finished != null)
         {
-            Finish("Close:" + error.GetBaseException().GetType().Name);
+            if (Faulted) Finish("Close:" + error.GetBaseException().GetType().Name);
+            else CancelClose("CloseFailed");
         }
     }
 
@@ -120,10 +200,11 @@ internal sealed class SettingsPage : IUsSettingsPage
         float width = Math.Min(1000f, Verse.UI.screenWidth - 24f);
         float height = Math.Min(720f, Verse.UI.screenHeight - 24f);
         var bounds = new UiRect((Verse.UI.screenWidth - width) / 2, (Verse.UI.screenHeight - height) / 2, width, height);
-        var options = new CalciteWindowOptions(new(Package, "settings"), "US.SettingsCategory".Translate(),
-            bounds, new(740, 510), default, BackdropKey: horizon.Mount(client!, bounds), Context: scope, Modal: true);
+        var options = new IcesparWindowOptions(new(Package, "settings"), "US.SettingsCategory".Translate(),
+            bounds, new(740, 510), new UiWindowPolicy { Persist = true },
+            BackdropKey: horizon.Mount(client!, bounds), Context: scope, Modal: true) { CloseGuard = Guard };
         var preliminary = Project([]);
-        var content = CalciteHost.MeasureContent(options, preliminary);
+        var content = IcesparHost.MeasureContent(options, preliminary);
         var compiled = UiBlueprintCompiler.Compile(Document, layout, File.ReadAllText(layout),
             SettingsModel.Schema, new(content.Width, content.Height), SettingsModel.RowSchemas, new HashSet<string>());
         if (!compiled.Succeeded)
@@ -135,7 +216,7 @@ internal sealed class SettingsPage : IUsSettingsPage
 
         var blueprint = compiled.Blueprint!;
         var styles = Project([blueprint]);
-        if (CalciteHost.MeasureContent(options, styles) != content ||
+        if (IcesparHost.MeasureContent(options, styles) != content ||
             styles.DefaultEnvironment != preliminary.DefaultEnvironment ||
             !UiStyleResolver.ResolveDetailed(blueprint, styles, out _).Succeeded)
         {
@@ -152,6 +233,7 @@ internal sealed class SettingsPage : IUsSettingsPage
         }
         window = handle;
         window.Changed += Changed;
+        model.Window = handle;
     }
 
     private static StyleRegistry Project(IReadOnlyList<CompiledBlueprint> docs)
@@ -163,6 +245,12 @@ internal sealed class SettingsPage : IUsSettingsPage
 
     private void Changed(WindowChange change)
     {
+        if (change.Kind == WindowChangeKind.CloseCancelled)
+        {
+            if (pending?.IsPending == true) return;
+            CancelClose(change.Reason);
+            return;
+        }
         if (change.Kind == WindowChangeKind.Closing)
         {
             closing = true;
@@ -171,19 +259,20 @@ internal sealed class SettingsPage : IUsSettingsPage
         if (change.Kind != WindowChangeKind.Closed) return;
         closed = true;
         // Do not reopen a failed view in a different scene or on a replacement owner.
-        Finish(change.CloseReason switch
-        {
-            WindowCloseReason.AttachFailed or WindowCloseReason.Invalid => change.CloseReason.ToString(),
-            WindowCloseReason.Closed or WindowCloseReason.NativeClose or null
-                when contentFailure != WindowContentFailure.None => "Content:" + contentFailure,
-            _ => null
-        });
+        if (change.CloseReason is WindowCloseReason.ContextChanged or WindowCloseReason.OwnerLost
+            or WindowCloseReason.ClientDisposed)
+            Finish(null, SettingsPageExit.Interrupted);
+        else if (change.CloseReason is WindowCloseReason.AttachFailed or WindowCloseReason.Invalid)
+            Finish(change.CloseReason.ToString());
+        else Finish(contentFailure != WindowContentFailure.None ? "Content:" + contentFailure : null,
+            transfer ? SettingsPageExit.Transfer : intent == SettingsClose.Discard
+                ? SettingsPageExit.Discarded : SettingsPageExit.Closed);
     }
 
     private void Invalidated(OwnerInvalidation reason)
     {
         invalidated = true;
-        if (!disposed) Finish(null);
+        if (!disposed) Finish(null, SettingsPageExit.Interrupted);
         else
         {
             Horizon.Drain();
@@ -191,12 +280,14 @@ internal sealed class SettingsPage : IUsSettingsPage
         }
     }
 
-    private void Finish(string? fault)
+    private void Finish(string? fault, SettingsPageExit exit = SettingsPageExit.Closed)
     {
         var notify = finished;
         finished = null;
         model.Stop();
-        notify?.Invoke(model.Fault ?? failure ?? fault);
+        pending = null;
+        model.Window = null;
+        notify?.Invoke(exit, exit == SettingsPageExit.Interrupted ? null : model.Fault ?? failure ?? fault);
     }
 
     public void Dispose()
