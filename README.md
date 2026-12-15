@@ -19,7 +19,7 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 3. Browse by target or pack, or search for a name, Def, author or source. Check the target and click **Assign** or **Unassign** beside the pack. With **Assigned** on, a row you unassign stays visible until you change the search or filters.
 4. To try a pawn's selection voice, click an awake, player-controlled pawn that isn't downed. The default 0.3-second cooldown applies to that pawn. You can select another one immediately.
 
-**Replacing a missing pack?** In **By target**, search for its old name or key, or filter by **Missing**. The list shows other packs for that target without counting them as matches. Click **Remove…** and check the target and full key. Confirming removes just that assignment, not the pack's files. Click **Assign** on the replacement you want. **By voice pack** lists matching pairs separately.
+**Replacing a missing pack?** In **By target**, search for the target or old pack key, or filter by **Missing**. The list shows other packs for that target without counting them as matches. Click **Remove…** and check the target and full key. Confirming removes just that assignment, not the pack's files. Click **Assign** on the replacement you want. **By voice pack** lists matching pairs separately.
 
 **Can't find a race?** Search by name, Def or source, or turn on **Include packless** under **Filters** (directly above the native list). Use **+ Variants** to see a race's xenotypes. With Biotech, **Human** and **Baseliner** share a heading but remain a race and a xenotype. Browsing doesn't assign a pack.
 
@@ -37,9 +37,10 @@ One US package includes the native window and an optional adapter. For the advan
 - For example, after assigning a pack to Steel, click **Tuning** on that row to adjust the selection response for all steel. **Inherit** follows the parent setting. **Off** or **On** overrides only the switch. Click a number to enter an exact value or clear it to inherit.
 - To compare another target, open **Info** on its row. The mixer stays on Steel, even if you regroup or filter the list. Click **Tune this** to switch targets.
 - For other actions, open **All actions and advanced settings** and choose **Edit** beside an action. Targets without quick controls open the action list directly. Pawn conditions such as drafting and eating don't apply to items.
-- Click the volume percentage to enter an exact value. In **Output**, choose a common frequency or type a positive multiplier such as `1.375`. Expand **Advanced** to adjust distance.
+- Click or drag the volume slider, or click the percentage to type an exact value. In **Output**, choose a common frequency or type a positive multiplier such as `1.375`. Expand **Advanced** to adjust distance.
 - **Tuning → Fallback or Presets** lets you set a race's fallback sounds or import action parameters. Fallback tables save separately.
 - **System → Diagnostics** shows the last event for a name or instance ID, separately from any later state check. A selection click is distinct from a US voice dispatch.
+- **System → Menu entries → Reset window** restores the window's size and position without changing your sound settings.
 
 US uses the native window if Icespar is missing, mismatched or reports a failure opening or drawing the page. If a blank window stays open, close it and **hold Shift while opening US** to use the native page for this visit.
 

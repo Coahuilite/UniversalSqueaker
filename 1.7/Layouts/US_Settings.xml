@@ -180,6 +180,7 @@
                   <Button key="unassign" style="US_Unassign" w="94px" h="32px" p="2" visible="{Selected}" textAlign="Center" textVAlign="Center" text="{Primary}" onClick="Choose" />
                   <Button key="remove" style="US_Risk" w="94px" h="32px" p="2" visible="{Danger}" textAlign="Center" textVAlign="Center" text="{Primary}" onClick="Choose" />
                 </Box>
+                <Text key="matchNote" style="US_Detail" w="fill" h="24px" textVAlign="Center" text="{MatchNote}" visible="{ShowMatch}" />
                 <Box key="provenance" style="US_Peek" w="fill" h="fill" p="7" visible="{Provenance}">
                   <Button key="identifiers" style="US_Link" w="100px" h="30px" p="2" visible="{HasInfoSwitch}" textAlign="Center" textVAlign="Center" text="{InfoSwitch}" onClick="SwitchInfo" />
                   <Text key="metadata" style="US_Detail" w="fill" h="fill" text="{InfoContext}" />

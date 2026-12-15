@@ -49,12 +49,6 @@ internal sealed partial class SettingsModel
         yield return text[start..];
     }
 
-    private static string Short(string text, int width)
-    {
-        if (Lines(text, width).First().Length == text.Length) return text;
-        return Lines(text, Math.Max(20, width - 15)).First() + "…";
-    }
-
     // Keep the identity and the disclosure in the same anchored row. Short
     // continuation rows don't reserve another full line for a missing sibling.
     private Item WithInfo(Item item)
@@ -139,15 +133,23 @@ internal sealed partial class SettingsModel
 
     private Item LibraryItem(Assignments.Row row)
     {
-        int width = ListWidth - (row.Nested ? 64 : 46);
+        // Allow for the strip padding, gutter, scrollbar and actual branch lines.
+        int width = ListWidth - 24 - (row.Nested ? 18 : 0) - (row.Continuation ? 18 : 0);
+        string query = row.MatchNote.Length > 0 ? assignments.Current.Query.Trim() : "";
+        bool Shows(string text) => query.Length == 0 || text.Contains(query, StringComparison.OrdinalIgnoreCase);
+        string Clip(string text, int room, bool heading = false) =>
+            FieldText.Excerpt(text, heading ? room * 4 / 5 : room, query);
         int foldWidth = row.Fold.HasValue ? Narrow ? 54 : 114 : 0;
         if (row.Domain is not { } d)
         {
             var definition = row.Definition!;
             string identity = (definition.IsXenotype ? "xenotype:" : "race:") + definition.DefName;
-            string source = row.MatchNote.Length > 0 ? row.MatchNote : row.Source;
-            return new(identity, Short(row.Label, width - 52 - foldWidth), Short(row.Identity, width - 52 - foldWidth),
-                T("US.Native.NoPack"), InfoContext: Short(source, width - 108), Definition: definition, Height: 78,
+            int room = width - 52 - foldWidth;
+            string label = Clip(row.Label, room, heading: true);
+            string id = Clip(row.Identity, room);
+            string source = Shows(label) || Shows(id) ? row.Source : row.MatchNote;
+            return new(identity, label, id,
+                T("US.Native.NoPack"), InfoContext: Clip(source, width - 108), Definition: definition, Height: 78,
                 Fold: row.Fold, Nested: row.Nested);
         }
 
@@ -159,15 +161,10 @@ internal sealed partial class SettingsModel
         string key = "pack:" + Address(target) + ":" + p?.Key;
         string status = row.Recovery || p == null ? "" : p.Missing ? T("US.Panel.Missing")
             : !p.Available ? T("US.Panel.RetainedKey") : !p.HasBoundSounds ? T("US.Panel.EmptyPack") : row.Status;
-        if (row.Alternative && p is { Available: true, HasBoundSounds: true }) status = T("US.Panel.Alternative");
+        if (row.Alternative && p is { Available: true, Selected: false, HasBoundSounds: true })
+            status = T("US.Panel.Alternative");
         string title = row.Label;
         string name = row.Recovery ? T("US.Panel.Removed") : row.PackLabel;
-        if (row.MatchNote.Length > 0)
-        {
-            if (row.Continuation) name += "  ·  " + row.MatchNote;
-            else title += "  ·  " + row.MatchNote;
-        }
-        else if (!Narrow) title += "  ·  " + row.Kind;
         string primary = "";
         Action? choose = null;
         if (row.Recovery)
@@ -188,18 +185,31 @@ internal sealed partial class SettingsModel
             choose = () => Send(new SetPack(target, p.Key, !p.Selected));
         }
 
-        int lead = width - 82 - foldWidth - (tune ? 76 : 0);
-        int second = width - (Narrow && row.Continuation ? 0 : 38) - (status == "" ? 0 : 100) - (choose == null ? 0 : 102)
-            - (row.Continuation ? 68 : 0);
-        bool more = row.Continuation && name != Short(name, second);
+        int lead = width - 82 - foldWidth - (tune || focused ? 76 : 0);
+        bool linked = p != null && (!Narrow || !row.Continuation);
+        int second = width - (linked ? 38 : 0) - (status == "" ? 0 : 100) - (choose == null ? 0 : 102)
+            - (row.Continuation ? 52 : 0);
+        string qualified = title + "  ·  " + row.Kind;
+        if (!Narrow && Clip(qualified, byPack ? second : lead, heading: !byPack) == qualified) title = qualified;
+        bool more = row.Continuation && name != Clip(name, second);
         bool compact = row.Continuation && !row.Fold.HasValue && !more;
-        var channel = new Channel(row, status, expanded == key, focused, more);
-        string first = more ? Short(name, width - (row.Fold.HasValue ? 138 : 22)) : Short(byPack ? name : title, lead);
-        string detail = more ? "" : Short(byPack ? title : name, second);
+        string first = more ? Clip(name, width - (row.Fold.HasValue ? 114 : 0))
+            : row.Continuation ? "" : Clip(byPack ? name : title, lead, heading: true);
+        string detail = more ? "" : Clip(byPack ? title : name, second);
+        string note = "";
+        if (!Shows(first) && !Shows(detail))
+        {
+            string reason = row.MatchNote;
+            if (row.PackMatch && reason == p?.Author) reason = T("US.Ice.Author") + " · " + reason;
+            else if (reason == p?.Source || reason == row.Definition?.Source || reason == row.Baseline?.Source)
+                reason = T("US.Ice.Source") + " · " + reason;
+            note = Clip(reason, width);
+        }
+        var channel = new Channel(row, status, expanded == key, focused, more, note);
         return WithInfo(new(key, first, detail,
             primary, choose, T(focused ? "US.Ice.Mixing" : mixing == null ? "US.B.Tuning" : "US.Ice.SwitchMix"),
             tune && !focused ? () => Tune(d) : null, p is { Selected: true, Available: true }, channel,
             Tone: p?.Missing == true ? Impact.Destructive : Impact.Normal, Fold: row.Fold, Nested: row.Nested,
-            Height: compact ? 46 : 78));
+            Height: (compact ? 46 : 78) + (note.Length > 0 ? 24 : 0)));
     }
 }

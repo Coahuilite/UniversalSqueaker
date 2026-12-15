@@ -53,6 +53,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 new("EditText", BindingValueType.String), new("Low", BindingValueType.String),
                 new("Middle", BindingValueType.String), new("High", BindingValueType.String),
                 new("InfoSwitch", BindingValueType.String),
+                new("MatchNote", BindingValueType.String),
                 new("HasPrimary", BindingValueType.Boolean),
                 new("HasSecondary", BindingValueType.Boolean), new("Selected", BindingValueType.Boolean),
                 new("Inspecting", BindingValueType.Boolean), new("Provenance", BindingValueType.Boolean),
@@ -69,6 +70,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 new("LastMissing", BindingValueType.Boolean),
                 new("HasRate", BindingValueType.Boolean), new("HasLogging", BindingValueType.Boolean),
                 new("HasInfoSwitch", BindingValueType.Boolean),
+                new("ShowMatch", BindingValueType.Boolean),
                 new("Rate", BindingValueType.Number) { Slider = UiSliderScale.Ticks(.5f, 1, 2) },
                 new("Logging", BindingValueType.Number) { Slider = UiSliderScale.Choices(
                     FieldText.Value(SettingsLogging.Auto), FieldText.Value(SettingsLogging.Enabled),
@@ -218,7 +220,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         }
     }
 
-    private sealed record Channel(Assignments.Row Row, string State, bool Expanded, bool Focused, bool More);
+    private sealed record Channel(Assignments.Row Row, string State, bool Expanded, bool Focused, bool More, string Match);
 
     private sealed record Parameter(RadioArt.Icon Glyph, string Value);
 
@@ -267,6 +269,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 8 => value.Fold is { } fold ? model.FoldLabel(fold) : "", 9 => edit ?? "",
                 10 => value.Options?.Low ?? "", 11 => value.Options?.Middle ?? "", 12 => value.Options?.High ?? "",
                 13 => value.InfoSwitch,
+                14 => value.Patch?.Match ?? "",
                 _ => ""
             });
         public BindingReadResult<bool> Read(BindingSlot<bool> slot) =>
@@ -293,6 +296,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 25 => value.Fold.HasValue && value.Patch is { Row.Continuation: true, More: false },
                 26 => value.Rate.HasValue, 27 => value.Logging.HasValue,
                 28 => value.InfoSwitch.Length != 0,
+                29 => value.Patch is { Match.Length: > 0 },
                 _ => false
             });
 

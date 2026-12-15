@@ -92,6 +92,7 @@ internal sealed partial class NativeSettingsPage
             var rect = list.Take(line.Height);
             if (!list.Visible(rect)) continue;
             var pack = item.Pack;
+            string query = item.MatchNote.Length == 0 ? "" : f.Query.Trim();
             bool assigned = pack?.Selected == true;
             var ink = pack is { Available: true, HasBoundSounds: true } ? ColoredText.ExpectationsColor : Gold;
             if (assigned)
@@ -127,7 +128,15 @@ internal sealed partial class NativeSettingsPage
                         Navigate(Page.Packs, domain.Target);
                     targetCell.xMax -= 84f;
                 }
-                Cell(targetCell, item.Label, line.Identity);
+                string label = item.Label, identity = line.Identity;
+                if (!item.PackMatch && query.Length > 0)
+                {
+                    label = FieldText.Excerpt(label, (int)targetCell.width, query);
+                    if (!label.Contains(query, StringComparison.OrdinalIgnoreCase))
+                        identity = FieldText.Excerpt(identity.Contains(query, StringComparison.OrdinalIgnoreCase)
+                            ? identity : item.MatchNote, (int)targetCell.width, query);
+                }
+                Cell(targetCell, label, identity);
             }
             else Widgets.DrawBoxSolid(new Rect(targetCell.x + 14f, rect.y, 2f, rect.height), Rule);
 
@@ -152,14 +161,29 @@ internal sealed partial class NativeSettingsPage
                 var tag = new Rect(packCell.x, packCell.y, 82f, packCell.height);
                 CenterLabel(tag, item.Status, Gold);
                 packCell.xMin = tag.xMax;
-                Cell(packCell, line.Summary, "");
+                string summary = line.Summary;
+                if (item.PackMatch)
+                    summary = FieldText.Excerpt(summary.Contains(query, StringComparison.OrdinalIgnoreCase)
+                        ? summary : pack.Key, (int)packCell.width, query);
+                Cell(packCell, summary, "");
                 if (state.Readable && Option(action, T("US.Panel.Remove") + "…"))
                     confirmation = new(T("US.Panel.RemoveTitle"), item.Confirmation,
                         T("US.Panel.Remove"), new RemoveMissingPack(item.Domain!.Target, pack.Key));
             }
             else
             {
-                Cell(packCell, line.Summary, line.Detail, assigned ? ink : Muted);
+                string summary = line.Summary, detail = line.Detail;
+                if (item.PackMatch)
+                {
+                    summary = FieldText.Excerpt(summary, (int)packCell.width, query);
+                    if (!summary.Contains(query, StringComparison.OrdinalIgnoreCase))
+                    {
+                        string prefix = detail + " · ";
+                        detail = prefix + FieldText.Excerpt(item.MatchNote,
+                            (int)(packCell.width - Text.CalcSize(prefix).x), query);
+                    }
+                }
+                Cell(packCell, summary, detail, assigned ? ink : Muted);
                 if (Assignment(action, pack, state.Readable && item.Domain!.Editable))
                     change = new SetPack(item.Domain!.Target, pack.Key, !assigned);
             }
@@ -244,8 +268,7 @@ internal sealed partial class NativeSettingsPage
             var d = item.Definition;
             var icon = item.Domain != null ? Thumbnail(item.Domain.Target) : pawnIcons.Get(d!.DefName, d.IsXenotype);
             string detail = p == null ? item.Source : item.Status;
-            if (item.Alternative) detail = T("US.Panel.Alternative") + " · " + detail;
-            if (item.MatchNote.Length > 0) detail = item.MatchNote + " · " + detail;
+            if (item.Alternative && p is { Selected: false }) detail = T("US.Panel.Alternative") + " · " + detail;
             string tip = string.Join("\n", new[] { item.Label, item.Identity, item.Source, d?.PackageId, item.Baseline?.PackageId,
                 p?.Label, p?.Key, p?.Author, p?.Source, item.Domain?.Status }.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct());
             lines.Add(new(item, icon, item.Identity, item.PackLabel, detail, tip, shaded));

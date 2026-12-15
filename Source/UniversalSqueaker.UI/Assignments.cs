@@ -43,7 +43,8 @@ internal sealed class Assignments
         internal bool Hit { get; init; }
         internal bool Recovery { get; init; }
         internal string? Reason { get; init; }
-        internal string MatchNote => string.IsNullOrEmpty(Reason) || Reason == Label || Reason == PackLabel ? "" : Reason;
+        internal bool PackMatch { get; init; }
+        internal string MatchNote => !Hit || Continuation && !PackMatch ? "" : Reason ?? "";
         internal bool Alternative => Pack != null && !Hit;
         internal string PackLabel
         {
@@ -243,7 +244,7 @@ internal sealed class Assignments
             bool eligible = (!Current.Assigned.HasValue || status.Contains((domain.Target, pack.Key)))
                 && (!Current.Missing || pack.Missing);
             var hit = eligible ? reason ?? Find(query, pack.Label, pack.Key, pack.Author, pack.Source) : null;
-            if (hit != null) matches.Add(row with { Pack = pack, Hit = true, Reason = hit });
+            if (hit != null) matches.Add(row with { Pack = pack, Hit = true, Reason = hit, PackMatch = reason == null });
             else if (pack.Available && !Current.ByPack) others.Add(pack);
         }
         bool recover = removed.Contains(domain.Target);

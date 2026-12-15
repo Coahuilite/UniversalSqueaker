@@ -8,6 +8,51 @@ internal static class FieldText
 {
     internal static string Id(SettingsTarget t) => t.DefName + (t.Child == "" ? "" : " / " + t.Child);
 
+    // Rows may be rebuilt outside OnGUI. Budget in logical body-font units,
+    // never split a text element, and spend space on the actual match first.
+    internal static string Excerpt(string text, int width, string query)
+    {
+        static int Units(char c) => c switch
+        {
+            'i' or 'l' or 't' or ' ' or '.' or ':' or '/' or '·' => 5,
+            'M' or 'W' or 'm' or 'w' => 14,
+            >= 'A' and <= 'Z' => 11,
+            < '\u0080' => 9,
+            _ => 16
+        };
+
+        int used = 0;
+        foreach (char c in text)
+        {
+            used += Units(c);
+            if (used > width) break;
+        }
+        if (used <= width || text.Length == 0) return text;
+        int match = query.Length == 0 ? -1 : text.IndexOf(query, StringComparison.OrdinalIgnoreCase);
+        int[] starts = StringInfo.ParseCombiningCharacters(text);
+        int left = 0;
+        while (left + 1 < starts.Length && starts[left + 1] <= match) left++;
+        int right = left;
+        int room = width - (left == 0 ? 15 : 30);
+        while (right < starts.Length && (right == left || starts[right] < match + query.Length))
+        {
+            int size = Units(text[starts[right]]);
+            if (right != left && room < size) break;
+            room -= size;
+            right++;
+        }
+        while (room > 0)
+        {
+            bool before = left > 0 && room >= Units(text[starts[left - 1]]);
+            if (before) room -= Units(text[starts[--left]]);
+            if (right < starts.Length && room >= Units(text[starts[right]]))
+                room -= Units(text[starts[right++]]);
+            else if (!before) break;
+        }
+        int end = right == starts.Length ? text.Length : starts[right];
+        return (left == 0 ? "" : "…") + text[starts[left]..end] + (right == starts.Length ? "" : "…");
+    }
+
     // HAR can also replace the native Human's Def class. Native identity takes
     // precedence over that framework tag, independently of the localized label.
     internal static string DefinitionKind(SettingsDefinition d) => d.IsXenotype ? "US.B.XenoKind".Translate()
