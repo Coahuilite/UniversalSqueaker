@@ -44,7 +44,9 @@ One US package includes the native window and an optional adapter. For the advan
 
 US uses the native window if Icespar is missing, mismatched or reports a failure opening or drawing the page. If a blank window stays open, close it and **hold Shift while opening US** to use the native page for this visit.
 
-If a value is invalid, correct it or cancel just that edit. If US couldn't write the file, resolve the problem and **Retry**. Discarding this window's unsaved changes won't undo a completed write.
+Closing the window saves a valid entry. **If US rejects a value**, correct it and click **Apply**, or **Cancel** just that edit. Until you decide, Esc, switching pages and closing the window leave the field open.
+
+If US couldn't write the file, resolve the problem and **Retry**. Discarding this window's unsaved changes won't undo a completed write.
 
 To update, quit the game, move the old US directory out of Mods, then put the complete new directory in its place. **Keep the same folder name** to keep your settings. There is no need to clear Config or saves.
 

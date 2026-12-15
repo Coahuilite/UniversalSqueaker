@@ -3,10 +3,14 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US project manager, split candidate only.
-- **Reviewed at:** 2026-12-15T11:40:09+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `1bacd1e` from `d2b05c4`, including the [settings changes and paired evidence](TODO.md#settings-work-on-07x) on RW1.7.5028 rev893. Compared the old writer, both editors, rejection and recovery, and the list and control fixes on their actual builds. The latest split package used Icespar `0.3.0+18e18997`, passed effective validation and compiled both staged V07 callers. The [remaining cases](TODO.md#in-game-checks-still-open) include live handoff and overlapping edits.
+- **Reviewed at:** 2026-12-15T20:29:44+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `50eb75c` from `d2b05c4` on RW1.7.5028 rev893, including the [paired evidence and open review](TODO.md#settings-work-on-07x). Compared the independent observations on `94c7dcd` with both repairs, the window and file readbacks, and the two provider builds. Icespar `0.3.0+0a20ce84` passed effective validation with the latest package. Both external examples compiled against staged V07. The [remaining cases](TODO.md#in-game-checks-still-open) include live handoff and overlapping edits.
 
-**Find the last edit before judging whether a window can close.** In `a3cbad6` closing from the title bar lost a typed 1.375× because the [draft was outside the save journal](docs/development/specification/implementation.md#关窗前还有哪些修改). Follow the actual close request through field submission, file replacement and reopen. Distinguish cancelling an unsubmitted field from abandoning a failed save. **Seen:** 2026-12-15.
+**Follow the draft separately from the file.** In `a3cbad6` closing from the title bar lost a typed 1.375× because the [draft was outside the save journal](docs/development/specification/implementation.md#关窗前还有哪些修改). In `94c7dcd` clearing an error message also let the window submit the correction. Follow fresh input, rejection and correction through close and reopen. Check what Escape cancels while another value awaits a retry. **Seen:** 2026-12-15.
+
+**Start the next drag where the previous one ended.** Moving to the handle first masked [lost capture](docs/development/specification/kernel-evolution.md#连续拖动和窄窗编辑). Compare the press, first movement, release, window request and actual saved value. The preview alone can show the requested number even when the setting did not change. **Seen:** 2026-12-15.
+
+**Validate the review source before copying.** A failed path conversion left an empty source and a recursive copy started at the filesystem root. Stop on conversion failure, require the intended directory and copy only listed files. Compare the resulting inventory before opening an isolated review. **Seen:** 2026-12-15.
 
 **Exercise the previous writer, not just a new file.** The native base-type writer can include a concrete class on the settings node. The Scribe double omits it. Loading and editing assignments did not expose the [full writer's refusal](docs/development/specification/implementation.md#改了设置下一次读什么). On the same v1 input, changing frequency failed on `a50f77f` and survived a restart on `a6059ea`. For a refusal, keep the stable reason distinct from path-bearing exception text. **Seen:** 2026-12-15.
 
