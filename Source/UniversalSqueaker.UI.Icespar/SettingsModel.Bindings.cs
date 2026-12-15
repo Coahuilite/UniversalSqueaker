@@ -32,11 +32,13 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
     private enum Write { SetQuery, SetValue }
     private static readonly BindingSourceId RootId = new("coahuilite.universalsqueaker:settings");
 
+    internal static readonly UiSliderScale VolumeScale = UiSliderScale.Continuous(0, 100).WithoutReadout();
+
     internal static readonly BindingSchema Schema = new(
         [.. Enum.GetNames<Caption>().Select(k => new BindingReadDeclaration(k, BindingValueType.String)),
          .. Enum.GetNames<Flag>().Select(k => new BindingReadDeclaration(k, BindingValueType.Boolean)),
          .. Enum.GetNames<Picture>().Select(k => new BindingReadDeclaration(k + "Art", BindingValueType.Image)),
-         new("VolumeBar", BindingValueType.Number) { Slider = UiSliderScale.Continuous(0, 100) },
+         new("VolumeBar", BindingValueType.Number) { Slider = VolumeScale },
          new("Rows", BindingValueType.List), new("Dials", BindingValueType.List)],
         Enum.GetNames<Click>().Select(k => new BindingActionDeclaration("Go" + k, [])),
         Enum.GetNames<Write>().Select(k => new BindingTextWriteDeclaration(k)));

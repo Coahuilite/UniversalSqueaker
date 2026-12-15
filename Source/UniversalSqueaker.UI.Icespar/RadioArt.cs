@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using System.Xml.Linq;
 using Icespar.Core.Contracts;
 using Icespar.RimWorld.Api;
@@ -16,7 +18,7 @@ internal sealed class RadioArt : IImageProvider, IDisposable
 
     private const string Provider = "radio";
     private const string Objects = "subjects";
-    private const long Revision = 5;
+    private const long Revision = 6;
     private readonly Dictionary<Icon, UiImageSource> sources = new();
     private readonly Dictionary<string, Texture2D> icons = new(StringComparer.Ordinal);
     private readonly PawnIcons pawnIcons = new();
@@ -118,10 +120,25 @@ internal sealed class RadioArt : IImageProvider, IDisposable
     private static VectorIcon LineArt(string path) =>
         new(new(0, 0, 32, 32), [Stroke(path, new(168, 208, 236, 255), 2.2f)]);
 
-    // In the fixed 164-unit Bar, the thumb travels from 8 to 97. Leave the
-    // readout column unmarked. Recheck both stops when updating Icespar.
-    private static VectorIcon Ruler() => new(new(0, 0, 164, 13), [
-        Stroke("M8 12V2 M52.5 12V2 M97 12V2", new(188, 211, 237, 255), 1.6f),
-        Stroke("M16.9 12V6 M25.8 12V6 M34.7 12V6 M43.6 12V6 M61.4 12V6 M70.3 12V6 M79.2 12V6 M88.1 12V6",
-            new(147, 178, 209, 255), 1.4f)]);
+    // Logical content size of levelBar in the fixed rail. The scale artwork
+    // shares its origin; the provider owns the thumb inset and hit testing.
+    private static VectorIcon Ruler()
+    {
+        const float width = 164, barHeight = 34;
+        float inset = UiSliderScale.TrackInset(width, barHeight);
+        var major = new StringBuilder();
+        var minor = new StringBuilder();
+        for (int percent = 0; percent <= 100; percent += 5)
+        {
+            float position = SettingsModel.VolumeScale.PositionOf(percent)
+                ?? throw new InvalidOperationException("Tick outside the volume scale.");
+            float x = inset + (width - 2 * inset) * position;
+            bool step = percent % 10 == 0;
+            int top = percent % 50 == 0 ? 2 : step ? 5 : 9;
+            (step ? major : minor).Append(CultureInfo.InvariantCulture, $"M{x:0.###} 12V{top}");
+        }
+        return new(new(0, 0, width, 13), [
+            Stroke(major.ToString(), new(188, 211, 237, 255), 1.6f),
+            Stroke(minor.ToString(), new(130, 164, 197, 255), 1.2f)]);
+    }
 }

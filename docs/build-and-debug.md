@@ -41,7 +41,8 @@ dotnet build Source/UniversalSqueaker.Kernel -c Release -p:UsRimWorldTarget=RimW
 ```
 
 For a loadable candidate, choose a fresh directory under `dist`. Set `$icespar` to the **Icespar/**
-Mod directory inside the **0.3.0 SDK**, the one with `About/` and `1.7/Assemblies/`. This is the
+Mod directory inside the **0.3.0+b8a80afc SDK** (or a matching build with `WithoutReadout`
+and `TrackInset`), the one with `About/` and `1.7/Assemblies/`. This is the
 `IcesparSdkRoot` compiler input, not the SDK archive root. Compile, validate and play with the same
 build of `Icespar.Core.dll` and `Icespar.RimWorld.dll`. Match the product version including its build
 suffix. To roll back, restore the previous US package (including its layout) and its matching provider

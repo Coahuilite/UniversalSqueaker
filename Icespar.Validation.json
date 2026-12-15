@@ -108,7 +108,7 @@
           { "name": "SettingsArt", "type": "Image" },
           { "name": "RulerArt", "type": "Image" },
           { "name": "MixTargetArt", "type": "Image" },
-          { "name": "VolumeBar", "type": "Number", "slider": { "continuous": [0, 100] } },
+          { "name": "VolumeBar", "type": "Number", "slider": { "continuous": [0, 100], "hideReadout": true } },
           { "name": "Rows", "type": "List" },
           { "name": "Dials", "type": "List" }
         ],
