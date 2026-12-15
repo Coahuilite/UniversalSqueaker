@@ -9,6 +9,7 @@ namespace UniversalSqueaker.UI;
 internal sealed class NumberEditor
 {
     internal SettingsDraft? Draft { get; set; }
+    private bool reviewing;
 
     internal static string Initial(SettingsCommand original) => original switch
     {
@@ -24,6 +25,7 @@ internal sealed class NumberEditor
     {
         string initial = Initial(original);
         Draft = new(original, label, initial, initial);
+        reviewing = false;
     }
 
     internal void Write(string value) => Draft = Draft! with { Text = value, Error = "" };
@@ -70,14 +72,16 @@ internal sealed class NumberEditor
         return null;
     }
 
-    internal bool CheckDraft()
+    // Correcting text clears its message, not the need for an explicit decision.
+    internal void Review(string error, string? text = null)
     {
-        if (Draft is not { Changed: true } edit) return true;
-        if (edit.Error.Length != 0) return false;
-        if (Parse(edit) != null) return true;
-        Draft = edit with { Error = Help(edit.Original) };
-        return false;
+        if (Draft is not { } edit) return;
+        reviewing = true;
+        Draft = edit with { Text = text ?? edit.Text, Error = error };
     }
+
+    internal bool CanCancelOnEscape(SettingsSnapshot? state, string? closeFailure) =>
+        !reviewing && closeFailure == null && state is not { HasPendingEdits: true, Save: SettingsSave.Failed };
 
     internal bool Resolve(Func<SettingsCommand, SettingsResult> submit, bool retry = false)
     {
@@ -86,16 +90,16 @@ internal sealed class NumberEditor
             if (edit.Error.Length > 0 && !retry) return false;
             if (Parse(edit) is not { } command)
             {
-                Draft = edit with { Error = Help(edit.Original) };
+                Review(Help(edit.Original));
                 return false;
             }
             // A throwing adapter could already have reached the owner. Do not
             // retry that command automatically when handing control back.
-            Draft = edit with { Error = "US.Panel.Rejected".Translate() };
+            Review("US.Panel.Rejected".Translate());
             var result = submit(command);
             if (result.Outcome == SettingsOutcome.Rejected)
             {
-                Draft = edit with { Error = "US.Panel.Rejected".Translate() + " " + result.Detail };
+                Review("US.Panel.Rejected".Translate() + " " + result.Detail);
                 return false;
             }
         }

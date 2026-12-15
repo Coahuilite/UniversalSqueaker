@@ -33,11 +33,11 @@ internal sealed class SettingsWindow : Window
 
     public override void OnCancelKeyPressed()
     {
-        if (owner.Numbers.Draft != null)
+        if (page.CancelConfirmation()) Event.current.Use();
+        else if (owner.Numbers.Draft != null)
         {
-            // Recovery has explicit discard controls. Esc must not lose either
-            // the rejected text or a new edit made after a failed save.
-            if (!recovering && owner.ReadCloseFailure() == null) owner.Numbers.Draft = null;
+            if (!recovering && owner.Numbers.CanCancelOnEscape(owner.Session?.Read(), owner.ReadCloseFailure()))
+                owner.Numbers.Draft = null;
             Event.current.Use();
         }
         else if (page.Back()) Event.current.Use();

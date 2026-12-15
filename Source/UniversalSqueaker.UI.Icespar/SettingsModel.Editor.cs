@@ -21,7 +21,7 @@ internal sealed partial class SettingsModel
         if (dialog != null) Dismiss();
         else if (request.Origin == WindowCloseOrigin.Escape && Draft != null)
         {
-            if (EditsSettled(request) && numbers.CheckDraft()) CancelEdit();
+            if (EditsSettled(request) && numbers.CanCancelOnEscape(state, closeFailure)) CancelEdit();
         }
         else return false;
         Rebuild();
@@ -43,11 +43,11 @@ internal sealed partial class SettingsModel
                 now.Pending == null && !now.IsDirty && now.OperationId == valueOperation &&
                 now.Committed == edit.Draft && now.Committed == Draft?.Text)) continue;
             receipt = T("US.Ice.CheckEdit");
-            if (Draft is { } active)
+            if (Draft != null)
             {
                 bool mine = editing == "level" ? edit.Key.WritePort == "SetValue"
                     : edit.Key.WritePort == "SetEdit" && edit.Key.Node.ItemKey == editing;
-                numbers.Draft = active with { Text = mine && edit.IsDirty ? edit.Draft : active.Text, Error = receipt };
+                numbers.Review(receipt, mine && edit.IsDirty ? edit.Draft : null);
             }
             return false;
         }
@@ -70,7 +70,11 @@ internal sealed partial class SettingsModel
         if (Fault != null) return;
         stopped = false;
         state = queries.Read();
-        if (reason == "EditsChanged") receipt = T("US.Ice.CheckEdit");
+        if (reason == "EditsChanged")
+        {
+            receipt = T("US.Ice.CheckEdit");
+            numbers.Review(receipt);
+        }
         else if (!string.IsNullOrEmpty(reason) && reason != "Denied")
             receipt = T("US.Panel.Rejected") + "  " + reason;
         Rebuild();

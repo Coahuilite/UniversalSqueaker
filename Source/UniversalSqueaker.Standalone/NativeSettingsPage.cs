@@ -44,9 +44,15 @@ internal sealed partial class NativeSettingsPage
     private SettingsTarget? target;
     internal string SaveHint => T(page == Page.Packs && target == null ? "US.Panel.Basic" : "US.Native.Autosave");
 
+    internal bool CancelConfirmation()
+    {
+        if (confirmation == null) return false;
+        confirmation = null;
+        return true;
+    }
+
     internal bool Back()
     {
-        if (confirmation != null) { confirmation = null; return true; }
         if (target != null || page != Page.Packs) { Navigate(Page.Packs); return true; }
         if (search.CurrentlyFocused()) { search.Unfocus(); return true; }
         if (!search.filter.Active) return false;
