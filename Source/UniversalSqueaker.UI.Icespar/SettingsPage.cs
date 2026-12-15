@@ -20,6 +20,7 @@ internal sealed class SettingsPage : IUsSettingsPage
     private IDisposable? frames;
     private Action<string?>? finished;
     private SettingsModel model = null!;
+    public SettingsDraft? Draft => model?.Draft;
     private string layout = "";
     private bool focusRequested, closeRequested, closing, closed, disposed, invalidated;
     private WindowContentFailure contentFailure;

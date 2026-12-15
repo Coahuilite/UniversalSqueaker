@@ -79,6 +79,12 @@
   <US.Panel.More>Show</US.Panel.More>
   <US.Panel.NoPresets>No presets apply to this target.</US.Panel.NoPresets>
   <US.Panel.PickTarget>Choose a target to edit</US.Panel.PickTarget>
+  <US.Panel.NewTable>Create a fallback table</US.Panel.NewTable>
+  <US.Panel.Presets>Common values</US.Panel.Presets>
+  <US.Panel.DiscardField>Discard this edit</US.Panel.DiscardField>
+  <US.Panel.Matches>Matches: {0}</US.Panel.Matches>
+  <US.Panel.NoMatchAfterRemoval>0 matches · removed</US.Panel.NoMatchAfterRemoval>
+  <US.Panel.ActiveRetained>{0} assigned · {1} retained</US.Panel.ActiveRetained>
   <US.Panel.RangeNote>Enter two camera heights separated by a space. Use 15–65 with a gap of at least 5, e.g. 15 50.</US.Panel.RangeNote>
   <US.Panel.Reset.Distance>Output volume and distance</US.Panel.Reset.Distance>
   <US.Panel.Reset.Basics>Playback and Pawn defaults</US.Panel.Reset.Basics>

@@ -11,10 +11,22 @@ namespace UniversalSqueaker;
 // Neither the search nor the current action target is a saved preference.
 internal sealed partial class NativeSettingsPage
 {
+    private readonly SettingsWindowOwner owner;
+    internal NativeSettingsPage(SettingsWindowOwner owner) => this.owner = owner;
     private enum Page { Packs, Playback, Recent }
     private readonly Assignments assignments = new();
     private readonly QuickSearchWidget search = new() { maxSearchTextLength = 160 };
-    private readonly ScrollList roster = new(), details = new();
+    private readonly ScrollList roster = new();
+    private readonly Dictionary<(Page, SettingsTarget?, Layer), ScrollList> viewports = new();
+    private ScrollList Details
+    {
+        get
+        {
+            var key = (page, target, layer);
+            if (!viewports.TryGetValue(key, out var view)) viewports.Add(key, view = new ScrollList());
+            return view;
+        }
+    }
     // Changing the game language unloads textures. Reacquire the mod icon for each window.
     private readonly Texture2D? microphone = ContentFinder<Texture2D>.Get("UI/Icons/USMicrophone", false);
     private readonly List<TabRecord> tabs = new()
@@ -40,18 +52,23 @@ internal sealed partial class NativeSettingsPage
 
     private void Navigate(Page next, SettingsTarget? selection = null)
     {
+        if (!owner.ResolveDraft()) return;
         search.Unfocus();
         page = next;
         target = selection;
         layer = Layer.Target;
         observations = null;
         expanded = null;
-        details.Reset();
     }
 
     internal SettingsCommand? Draw(Rect body, Rect mixer, SettingsSnapshot state, IUsSettingsQueries queries)
     {
-        if (confirmation != null) return Confirm(body, state.Readable);
+        if (confirmation != null)
+        {
+            if (owner.ResolveDraft()) return Confirm(body, state.Readable);
+            confirmation = null;
+            return null;
+        }
         var volume = Volume(mixer, state);
         body.yMin += TabDrawer.TabHeight;
         Widgets.DrawMenuSection(body);

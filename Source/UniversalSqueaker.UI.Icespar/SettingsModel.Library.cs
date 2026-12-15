@@ -34,11 +34,11 @@ internal sealed partial class SettingsModel
             int i = chars.ElementIndex;
             int size = text[i] switch
             {
-                'i' or 'l' or 't' or ' ' or '.' or ':' or '/' => 6,
-                'M' or 'W' or 'm' or 'w' => 16,
-                >= 'A' and <= 'Z' => 13,
-                < '\u0080' => 10,
-                _ => 19
+                'i' or 'l' or 't' or ' ' or '.' or ':' or '/' => 5,
+                'M' or 'W' or 'm' or 'w' => 14,
+                >= 'A' and <= 'Z' => 11,
+                < '\u0080' => 9,
+                _ => 17
             };
             if (i > start && used + size > width)
             {
@@ -53,8 +53,8 @@ internal sealed partial class SettingsModel
 
     private static string Short(string text, int width)
     {
-        var first = Lines(text, Math.Max(20, width - 18)).First();
-        return first == text ? text : first + "…";
+        if (Lines(text, width).First().Length == text.Length) return text;
+        return Lines(text, Math.Max(20, width - 15)).First() + "…";
     }
 
     private IEnumerable<Item> WithInfo(IEnumerable<Item> visible)
@@ -87,7 +87,6 @@ internal sealed partial class SettingsModel
 
     private void Filter(Assignments.Filter next)
     {
-        expanded = null;
         assignments.Change(next);
     }
 
@@ -119,11 +118,9 @@ internal sealed partial class SettingsModel
             f.ShowPackless.HasValue), () => Filter(f.TogglePackless()));
 
         assignments.Update(state);
-        captions[Caption.Count] = assignments.PairCount == 0 && assignments.UnpairedCount != 0
-            ? "US.Panel.PacklessCount".Translate(assignments.UnpairedCount)
-            : "US.Native.AssignedCount".Translate(assignments.AssignedCount, assignments.PairCount);
+        captions[Caption.Count] = assignments.Summary;
         captions[Caption.SearchNote] = T(f.Assigned.HasValue ? "US.Panel.Retained"
-            : f.Searching || f.Missing ? "US.Panel.CountHits" : "US.Native.SearchHint");
+            : !f.ByPack && (f.Searching || f.Missing) ? "US.Panel.CountHits" : "US.Native.SearchHint");
         var output = state.Output;
         if (output.Mode is SettingsMode.Disabled or SettingsMode.Vanilla || output.Volume == 0f)
         {
@@ -169,6 +166,7 @@ internal sealed partial class SettingsModel
         string key = "pack:" + Address(target) + ":" + p?.Key;
         string status = row.Recovery || p == null ? "" : p.Missing ? T("US.Panel.Missing")
             : !p.Available ? T("US.Panel.RetainedKey") : !p.HasBoundSounds ? T("US.Panel.EmptyPack") : row.Status;
+        if (row.Alternative && p is { Available: true, HasBoundSounds: true }) status = T("US.Panel.Alternative");
         var channel = new Channel(row, status, expanded == key, focused);
         string title = row.Label;
         string name = row.Recovery ? T("US.Panel.Removed") : row.PackLabel;
@@ -189,7 +187,7 @@ internal sealed partial class SettingsModel
         {
             primary = T("US.Panel.Remove") + "…";
             choose = () => dialog = new(T("US.Panel.RemoveTitle"),
-                string.Join("\n", row.Confirmation.Split('\n').SelectMany(s => Lines(s, contentWidth * 4 / 5 - 80))),
+                row.Confirmation[..^p.Key.Length] + string.Join("\n", Lines(p.Key, contentWidth * 4 / 5 - 80)),
                 T("US.Panel.Remove"), () => Send(new RemoveMissingPack(target, p.Key)), Tone: Impact.Destructive);
         }
         else if (state.Readable && d.Editable && p is { Available: true })
@@ -198,10 +196,13 @@ internal sealed partial class SettingsModel
             choose = () => Send(new SetPack(target, p.Key, !p.Selected));
         }
 
-        int lead = width - 86 - foldWidth - (tune ? 76 : 0);
-        int second = width - (Narrow && row.Continuation ? 0 : 34) - (status == "" ? 0 : 96) - (choose == null ? 0 : 98)
-            - (row.Continuation ? 50 : 0);
-        return new(key, Short(byPack ? name : title, lead), Short(byPack ? title : name, second),
+        int lead = width - 82 - foldWidth - (tune ? 76 : 0);
+        int second = width - (Narrow && row.Continuation ? 0 : 38) - (status == "" ? 0 : 100) - (choose == null ? 0 : 102)
+            - (row.Continuation ? 68 : 0);
+        bool more = row.Continuation && p!.Available;
+        string first = more ? Short(name, width - (row.Fold.HasValue ? 138 : 22)) : Short(byPack ? name : title, lead);
+        string detail = more ? "" : Short(byPack ? title : name, second);
+        return new(key, first, detail,
             primary, choose, T(focused ? "US.Ice.Mixing" : mixing == null ? "US.B.Tuning" : "US.Ice.SwitchMix"),
             tune && !focused ? () => Tune(d) : null, p is { Selected: true, Available: true }, channel,
             Tone: p?.Missing == true ? Impact.Destructive : Impact.Normal, Fold: row.Fold, Nested: row.Nested);

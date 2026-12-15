@@ -13,18 +13,37 @@ internal sealed partial class NativeSettingsPage
     private sealed record Confirmation(string Title, string Text, string Accept, SettingsCommand Command, bool Review = false);
     private Confirmation? confirmation;
 
-    private static SettingsCommand? Volume(Rect rect, SettingsSnapshot state)
+    // Only the three global controls use native inline entry. Advanced edits
+    // handed off by the provider retain their own exact address in Recover.
+    private void Numeric(Rect rect, SettingsCommand original, string label)
+    {
+        var editor = owner.Numbers;
+        bool active = editor.Draft?.Original.GetType() == original.GetType();
+        string text = active ? editor.Draft!.Text : NumberEditor.Initial(original);
+        string next = Widgets.TextField(rect, text);
+        TooltipHandler.TipRegion(rect, NumberEditor.Help(original));
+        if (next == text) return;
+        if (!active)
+        {
+            if (!owner.ResolveDraft()) return;
+            editor.Begin(original, label);
+        }
+        editor.Write(next);
+    }
+
+    private SettingsCommand? Volume(Rect rect, SettingsSnapshot state)
     {
         float volume = state.Output.Volume;
         string label = T("US.Basic.Volume");
         float w = Text.CalcSize(label).x + 14f;
         CenterLabel(new Rect(rect.x, rect.y, w, rect.height), label, Muted);
         // Verse identifies a drag by the slider rectangle. Reserve the full percentage width.
-        float readout = Text.CalcSize("100 %").x + 12f;
+        const float readout = 100f;
         var value = new Rect(rect.xMax - readout, rect.y, readout, rect.height);
-        using (new TextBlock(TextAnchor.MiddleRight, volume == 0f ? ColoredText.ThreatColor : Gold))
-            Widgets.Label(value, volume.ToString("P0"));
-        if (!state.Readable) return null;
+        if (!state.Readable) { CenterLabel(value, volume.ToString("P0")); return null; }
+        Numeric(new Rect(value.x + 4f, rect.center.y - 16f, 74f, 32f), new SetVolume(volume), label);
+        CenterLabel(new Rect(value.xMax - 20f, rect.y, 20f, rect.height), "%", Gold);
+        if (owner.Numbers.Draft?.Original is SetVolume) return null;
         // The Verse slider changes only on a drag. Keep a click path for small adjustments.
         float percent = MathF.Round(volume * 100f);
         if (Option(new Rect(rect.x + w, rect.center.y - 14f, 28f, 28f), "−") && volume > 0f)
@@ -40,7 +59,7 @@ internal sealed partial class NativeSettingsPage
     {
         var output = state.Output;
         SettingsCommand? edit = null;
-        using var list = details.Begin(area);
+        using var list = Details.Begin(area);
         list.Section(T("US.UI.Output"));
         foreach (var mode in modes)
         {
@@ -61,8 +80,12 @@ internal sealed partial class NativeSettingsPage
 
         list.Take(12f);
         var activity = list.Take(40f);
-        CenterLabel(new Rect(0f, activity.y, activity.width - 252f, activity.height),
-            T("US.Native.Frequency") + "  ·  " + FieldText.Value(output.Activity) + "×", Gold);
+        string frequency = T("US.Native.Frequency");
+        CenterLabel(new Rect(0f, activity.y, activity.width - 446f, activity.height), frequency, Gold);
+        var custom = new Rect(activity.xMax - 434f, activity.y + 4f, 152f, 32f);
+        if (state.Readable) Numeric(custom, new SetActivity(output.Activity), frequency);
+        else CenterLabel(custom, FieldText.Value(output.Activity));
+        CenterLabel(new Rect(custom.xMax + 4f, activity.y, 24f, 40f), "×");
         for (int i = 0; i < activityChoices.Length && state.Readable; i++)
         {
             double value = activityChoices[i];
@@ -70,6 +93,21 @@ internal sealed partial class NativeSettingsPage
             if (Option(rect, FieldText.Value(value) + "×", value == output.Activity)) edit = new SetActivity(value);
         }
         list.Label(T("US.Native.FrequencyNote"), Muted);
+
+        if (state.Readable)
+        {
+            var range = list.Take(42f);
+            string label = T("US.Nav.Distance.Label");
+            CenterLabel(new Rect(0f, range.y, range.width - 230f, 42f), label + " · " + FieldText.Value(output.Distance));
+            Numeric(new Rect(range.xMax - 220f, range.y + 5f, 220f, 32f),
+                new SetDistanceRange(output.Start, output.End), label);
+            list.Label(T("US.Panel.RangeNote"), Muted);
+            var log = list.Take(44f);
+            CenterLabel(new Rect(0f, log.y, log.width - 322f, 44f), T("US.Diagnostics.Logging.Label"));
+            foreach (var level in Enum.GetValues<SettingsLogging>())
+                if (Option(Choice(log, (int)level), FieldText.Value(level), output.Logging == level))
+                    edit = new SetLogging(level);
+        }
 
         list.Take(10f);
         list.Section(T("US.Panel.Entries"));
@@ -121,7 +159,7 @@ internal sealed partial class NativeSettingsPage
         var buttons = new Rect(x, y + height - 38f, width, 38f);
         var cancel = new Rect(x, buttons.y, 140f, buttons.height);
         var accept = new Rect(buttons.xMax - 220f, buttons.y, 220f, buttons.height);
-        bool removing = prompt.Command is RemoveMissingPack;
+        bool removing = prompt.Command is RemoveMissingPack or ResetSettings;
         if (removing ? Widgets.ButtonText(cancel, T("US.Common.Cancel")) : Option(cancel, T("US.Common.Cancel")))
             confirmation = null;
         else if (writable && (removing ? Option(accept, prompt.Accept) : Widgets.ButtonText(accept, prompt.Accept)))

@@ -50,7 +50,6 @@ internal sealed class Assignments
             get
             {
                 if (Pack == null) return Status;
-                if (Alternative) return "US.Panel.Alternative".Translate() + " · " + Pack.Label;
                 if (!Pack.Missing) return Pack.Label;
                 // Prefer the distinguishing Def name to a shared package prefix.
                 int split = Pack.Key.LastIndexOf(':');
@@ -103,7 +102,24 @@ internal sealed class Assignments
     internal IReadOnlyList<Row> Rows { get; private set; } = Array.Empty<Row>();
     internal int PairCount { get; private set; }
     internal int AssignedCount { get; private set; }
+    internal int RetainedCount { get; private set; }
     internal int UnpairedCount { get; private set; }
+    internal string Summary
+    {
+        get
+        {
+            if (Current.Searching || Current.Missing)
+            {
+                if (PairCount == 0 && UnpairedCount == 0 && removed.Count != 0)
+                    return "US.Panel.NoMatchAfterRemoval".Translate();
+                return "US.Panel.Matches".Translate(PairCount + UnpairedCount);
+            }
+            if (RetainedCount != 0) return "US.Panel.ActiveRetained".Translate(AssignedCount, RetainedCount);
+            return PairCount == 0 && UnpairedCount != 0
+                ? "US.Panel.PacklessCount".Translate(UnpairedCount)
+                : "US.Native.AssignedCount".Translate(AssignedCount, PairCount);
+        }
+    }
 
     internal void Change(Filter next)
     {
@@ -144,7 +160,7 @@ internal sealed class Assignments
 
         string query = Current.Query.Trim();
         var candidates = Candidates(state);
-        PairCount = AssignedCount = UnpairedCount = 0;
+        PairCount = AssignedCount = RetainedCount = UnpairedCount = 0;
         if (Current.ByPack)
         {
             var pairs = candidates.SelectMany(row => MatchObject(row, query, false))
@@ -176,7 +192,8 @@ internal sealed class Assignments
             else
             {
                 PairCount++;
-                if (row.Pack.Selected) AssignedCount++;
+                if (row.Pack.Selected && row.Pack.Available) AssignedCount++;
+                if (row.Pack.Selected && !row.Pack.Available) RetainedCount++;
             }
         }
     }

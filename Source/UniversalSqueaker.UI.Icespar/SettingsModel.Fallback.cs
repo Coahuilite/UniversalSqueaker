@@ -2,24 +2,30 @@ namespace UniversalSqueaker.UI.Icespar;
 
 internal sealed partial class SettingsModel
 {
-    private SettingsOption? table;
+    private SettingsTable? table;
     private string fallbackAction = "";
 
     private void FallbackPage()
     {
-        if (screen == Screen.FallbackTargets || table == null)
+        if (screen is Screen.FallbackTargets or Screen.CreateTargets || table == null)
         {
-            Heading(T("US.UI.Fallback"), search: true);
+            bool creating = screen == Screen.CreateTargets;
+            Heading(T(creating ? "US.Panel.NewTable" : "US.UI.Fallback"),
+                creating ? () => Navigate(Screen.FallbackTargets) : null, search: true);
+            if (!creating && state.Readable)
+                items.Add(new("create-table", T("US.Panel.NewTable"), T("US.Panel.TableRestart"),
+                    T("US.Panel.Choose"), () => Navigate(Screen.CreateTargets)));
             foreach (var candidate in queries.FallbackTargets()
                          .OrderByDescending(item => item.Key == target?.DefName && target?.Kind == SettingsKind.Pawn))
             {
-                if (!Matches(candidate.Key, candidate.Label)) continue;
+                if (candidate.Exists == creating || !Matches(candidate.Key, candidate.Label)) continue;
                 items.Add(new("race:" + candidate.Key, candidate.Label, candidate.Key,
                     T("US.Panel.Choose"), () =>
                     {
+                        bool changed = table?.Key != candidate.Key;
                         table = candidate;
                         Navigate(Screen.Fallback);
-                        Search("");
+                        if (changed) Search("");
                     }));
             }
             return;
@@ -34,7 +40,7 @@ internal sealed partial class SettingsModel
             SoundChoices(root, heading, data, editable);
             return;
         }
-        Heading(heading, () => Navigate(Screen.FallbackTargets), search: data.Exists);
+        Heading(heading, () => Navigate(data.Exists ? Screen.FallbackTargets : Screen.CreateTargets), search: data.Exists);
         if (data.Status.Length != 0) items.Add(new("table-status", data.Status));
         if (!data.Exists)
         {
@@ -55,9 +61,10 @@ internal sealed partial class SettingsModel
                 origin + "   ·   " + (string.IsNullOrEmpty(action.Effective) ? T("US.VF1.State.NoSound") : action.Effective),
                 T("US.Panel.Change"), editable ? () =>
                 {
+                    bool changed = fallbackAction != action.Id;
                     fallbackAction = action.Id;
                     Navigate(Screen.Sounds);
-                    Search("");
+                    if (changed) Search("");
                 } : null));
         }
         if (!editable) return;

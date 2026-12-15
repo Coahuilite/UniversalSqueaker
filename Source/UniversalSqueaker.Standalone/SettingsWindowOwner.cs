@@ -4,6 +4,7 @@ using System.Reflection;
 using HarmonyLib;
 using RimWorld;
 using UniversalSqueaker.Bootstrap;
+using UniversalSqueaker.UI;
 using UnityEngine;
 using Verse;
 
@@ -16,6 +17,7 @@ internal sealed class SettingsWindowOwner(string root)
     private IUsSettingsPage? panel;
     private WindowStack? transferTo;
     private IUsSettingsSession? session;
+    internal NumberEditor Numbers { get; } = new();
     private string? closeFailure;
     private bool? suggestAssignment;
     private static readonly FieldInfo? WindowList = AccessTools.Field(typeof(WindowStack), "windows");
@@ -61,7 +63,7 @@ internal sealed class SettingsWindowOwner(string root)
         }
         // A provider can attach a window and later fail to draw it without reporting a close.
         // Let the player bypass it from every original launcher, without changing preferences.
-        if (closeFailure == null && !Selector.ShiftIsHeld
+        if (closeFailure == null && Numbers.Draft == null && !Selector.ShiftIsHeld
             && Session is { } editor && OptionalSettingsPage.Resolve(root) is { } type)
         {
             try
@@ -105,16 +107,21 @@ internal sealed class SettingsWindowOwner(string root)
     {
         if (!ReferenceEquals(panel, sender)) return;
         bool useBasic = transferTo != null && ReferenceEquals(transferTo, Find.WindowStack);
+        if (sender.Draft is { Changed: true } draft) Numbers.Draft = draft;
         ReleasePanel();
         if (fault != null || useBasic)
         {
             if (fault != null) UsLocatorEntry.Report(1, "SettingsPageFailed:" + fault);
+            else ResolveDraft();
             OpenNative(fault != null);
         }
         // The SDK reports native title-bar closes after removal; there is no veto callback.
         // A failed save retains the session and re-enters the same explicit recovery controls.
         else if (!TryClose(SettingsClose.Save)) OpenNative(false);
     }
+
+    internal bool ResolveDraft(bool retry = false) =>
+        Numbers.Draft == null || session != null && Numbers.Resolve(session.Execute, retry);
 
     private void ReleasePanel()
     {
@@ -127,6 +134,7 @@ internal sealed class SettingsWindowOwner(string root)
 
     internal bool TryClose(SettingsClose request)
     {
+        if (!ResolveDraft()) return false;
         if (session == null) return true;
         var result = session.Close(request);
         if (!result.Closed)

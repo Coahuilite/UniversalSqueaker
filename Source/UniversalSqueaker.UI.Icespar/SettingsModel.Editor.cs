@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace UniversalSqueaker.UI.Icespar;
 
 internal sealed partial class SettingsModel
@@ -7,18 +5,19 @@ internal sealed partial class SettingsModel
     private enum Impact { Normal, Review, Destructive }
 
     private sealed record Dialog(string Title, string Detail, string Accept = "", Func<bool>? Confirm = null,
-        bool Input = false, Impact Tone = Impact.Normal);
+        Impact Tone = Impact.Normal);
     private Dialog? dialog;
-    private string draft = "";
+    private readonly NumberEditor numbers = new();
+    private string? editing;
+    internal SettingsDraft? Draft => numbers.Draft;
+    private string? TextFor(string key) => editing == key ? Draft?.Text : null;
 
     private void DrawDialog(Dialog current)
     {
         captions[Caption.Prompt] = current.Title;
         captions[Caption.Description] = current.Detail;
-        captions[Caption.Value] = draft;
-        flags[Flag.HasInput] = current.Input;
         flags[Flag.Message] = current.Confirm == null;
-        if (!current.Input && current.Confirm != null)
+        if (current.Confirm != null)
         {
             // In a destructive decision the primary action is to keep the current settings.
             flags[Flag.Confirmation] = true;
@@ -35,12 +34,7 @@ internal sealed partial class SettingsModel
             });
     }
 
-    private void Dismiss()
-    {
-        dialog = null;
-        draft = "";
-        valueOperation = null;
-    }
+    private void Dismiss() => dialog = null;
 
     // Choose the wording and emphasis from the operation, not its translated caption.
     // The entry previews the consequence; only the named final action writes anything.
@@ -67,22 +61,40 @@ internal sealed partial class SettingsModel
         items.Add(new(key, name, detail, T(active ? "US.B.Selected" : "US.Panel.Choose"),
             active ? null : select, Indicator: active));
 
-    private void Edit(string label, string message, string initial, Func<string, SettingsCommand?> parse,
-        string error = "US.UI.RowInvalid")
+    private void Edit(string key, SettingsCommand command, string label)
     {
-        draft = initial;
+        editing = key;
         valueOperation = null;
-        dialog = new(label, message, T("US.Panel.Apply"), () =>
-        {
-            var command = parse(draft.Trim());
-            if (command != null) return Send(command);
-            receipt = T(error);
-            return false;
-        }, Input: true);
+        numbers.Begin(command, label);
     }
 
-    private static bool Number(string text, out double value) =>
-        double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) && double.IsFinite(value);
+    private void CancelEdit()
+    {
+        numbers.Draft = null;
+        editing = null;
+        valueOperation = null;
+        receipt = "";
+    }
+
+    private bool ResolveEdit(bool retry = false)
+    {
+        if (Draft == null) return true;
+        if (!numbers.Resolve(submit, retry)) return false;
+        CancelEdit();
+        state = queries.Read();
+        return true;
+    }
+
+    private void BindEdit(SettingsDraft edit)
+    {
+        flags[Flag.HasInput] = true;
+        flags[Flag.EditVolume] = editing == "level";
+        flags[Flag.ShowLevel] = editing != "level";
+        captions[Caption.Value] = edit.Text;
+        captions[Caption.Status] = edit.Error.Length != 0 ? edit.Error : edit.Label;
+        Button(Click.Cancel, T("US.Common.Cancel"), CancelEdit);
+        Button(Click.Accept, T("US.Panel.Apply"), () => ResolveEdit(true));
+    }
 
     private void Choices<TValue>(SettingsTarget t, SettingsAction action, ActionField<TValue> field, string label, string detail,
         IReadOnlyList<TValue> choices) where TValue : struct
@@ -129,7 +141,7 @@ internal sealed partial class SettingsModel
             detail += "  " + FieldText.Value(own);
         if (field.Source.Length > 0) detail += "   ·   " + FieldText.Source(field.Source);
         bool canInherit = enabled && field.Own.HasValue;
-        items.Add(new(Address(t) + "/" + action.Id + "/" + field.Key,
+        items.Add(new(FieldKey(t, action, field),
             label, detail, T("US.Panel.Edit"), enabled ? edit : null,
             T(canInherit ? "US.Tuning.RestoreInherit" : "US.Panel.Effective"),
             canInherit ? () => Send(new SetAction<TValue>(t, action.Id, field.Key, null)) : null,
@@ -155,9 +167,6 @@ internal sealed partial class SettingsModel
     private void AddField(SettingsTarget t, SettingsAction action, ActionField field, string context)
     {
         string label = FieldText.Label(field.Key);
-        string title = action.Label + "   ·   " + label;
-        string Instructions(string effective) =>
-            context + "\n" + effective + "\n\n" + T("US.Ice.Input." + field.Key);
         switch (field)
         {
             case ActionField<bool> flag:
@@ -176,12 +185,9 @@ internal sealed partial class SettingsModel
                 Choices(t, action, drugs, label, Detail(drugs), Enum.GetValues<EatDrugScope>());
                 break;
             case ActionField<long> ticks:
-                string tickValue = ticks.Own?.ToString(CultureInfo.InvariantCulture) ?? "";
                 AddField(t, action, ticks, label, () =>
-                    Edit(title, Instructions(Detail(ticks)), tickValue, s => s.Length == 0
-                        ? new SetAction<long>(t, action.Id, ticks.Key, null)
-                        : long.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out long n)
-                            ? new SetAction<long>(t, action.Id, ticks.Key, n) : null, "US.Ice.Input." + field.Key));
+                    Edit(FieldKey(t, action, ticks), new SetAction<long>(t, action.Id, ticks.Key, ticks.Own),
+                        EditLabel(context, action, ticks)));
                 break;
             case ActionField<double> number:
                 AddField(t, action, number, label, () => EditNumber(t, action, number, context));
@@ -189,17 +195,13 @@ internal sealed partial class SettingsModel
         }
     }
 
-    private void EditNumber(SettingsTarget t, SettingsAction action, ActionField<double> number, string context)
-    {
-        string title = action.Label + "   ·   " + FieldText.Label(number.Key);
-        string help = "US.Ice.Input." + number.Key;
-        string instructions = context + "\n" + Detail(number) + "\n\n" + T(help);
-        string value = number.Own?.ToString("R", CultureInfo.InvariantCulture) ?? "";
-        Edit(title, instructions, value, s =>
-        {
-            if (s.Length == 0) return new SetAction<double>(t, action.Id, number.Key, null);
-            if (!Number(s, out double n) || n < 0 || number.Key == SettingsField.Pitch && n == 0) return null;
-            return new SetAction<double>(t, action.Id, number.Key, n);
-        }, help);
-    }
+    private static string FieldKey(SettingsTarget t, SettingsAction action, ActionField field) =>
+        Address(t) + "/" + action.Id + "/" + field.Key;
+
+    private static string EditLabel(string context, SettingsAction action, ActionField field) =>
+        FieldText.Label(field.Key) + " · " + action.Label + " · " + context;
+
+    private void EditNumber(SettingsTarget target, SettingsAction action, ActionField<double> field, string context)
+        => Edit(FieldKey(target, action, field), new SetAction<double>(target, action.Id, field.Key, field.Own),
+            EditLabel(context, action, field));
 }

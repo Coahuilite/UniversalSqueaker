@@ -31,9 +31,6 @@
           { "name": "Heading", "type": "String" },
           { "name": "Count", "type": "String" },
           { "name": "Notice", "type": "String" },
-          { "name": "Previous", "type": "String" },
-          { "name": "Position", "type": "String" },
-          { "name": "Next", "type": "String" },
           { "name": "Search", "type": "String" },
           { "name": "Query", "type": "String" },
           { "name": "Clear", "type": "String" },
@@ -72,9 +69,6 @@
           { "name": "FiltersOpen", "type": "Boolean" },
           { "name": "HasNotice", "type": "Boolean" },
           { "name": "HasBack", "type": "Boolean" },
-          { "name": "HasPrevious", "type": "Boolean" },
-          { "name": "Paged", "type": "Boolean" },
-          { "name": "HasNext", "type": "Boolean" },
           { "name": "Searchable", "type": "Boolean" },
           { "name": "HasQuery", "type": "Boolean" },
           { "name": "Library", "type": "Boolean" },
@@ -101,6 +95,8 @@
           { "name": "ShowMissing", "type": "Boolean" },
           { "name": "ShowKind", "type": "Boolean" },
           { "name": "HasKind", "type": "Boolean" },
+          { "name": "ShowLevel", "type": "Boolean" },
+          { "name": "EditVolume", "type": "Boolean" },
           { "name": "StationArt", "type": "Image" },
           { "name": "PacksArt", "type": "Image" },
           { "name": "FadersArt", "type": "Image" },
@@ -127,8 +123,6 @@
           { "name": "GoKind", "dependencies": [] },
           { "name": "GoOnly", "dependencies": [] },
           { "name": "GoBack", "dependencies": [] },
-          { "name": "GoPrevious", "dependencies": [] },
-          { "name": "GoNext", "dependencies": [] },
           { "name": "GoClear", "dependencies": [] },
           { "name": "GoReset", "dependencies": [] },
           { "name": "GoCancel", "dependencies": [] },
@@ -160,6 +154,10 @@
             { "name": "State", "type": "String" },
             { "name": "InfoContext", "type": "String" },
             { "name": "FoldLabel", "type": "String" },
+            { "name": "EditText", "type": "String" },
+            { "name": "Low", "type": "String" },
+            { "name": "Middle", "type": "String" },
+            { "name": "High", "type": "String" },
             { "name": "HasPrimary", "type": "Boolean" },
             { "name": "HasSecondary", "type": "Boolean" },
             { "name": "Selected", "type": "Boolean" },
@@ -176,12 +174,16 @@
             { "name": "Focused", "type": "Boolean" },
             { "name": "Review", "type": "Boolean" },
             { "name": "Danger", "type": "Boolean" },
-            { "name": "ShowHead", "type": "Boolean" },
+            { "name": "MorePacks", "type": "Boolean" },
             { "name": "Definition", "type": "Boolean" },
             { "name": "HasVariants", "type": "Boolean" },
             { "name": "Nested", "type": "Boolean" },
             { "name": "Linked", "type": "Boolean" },
             { "name": "SmallFold", "type": "Boolean" },
+            { "name": "Editing", "type": "Boolean" },
+            { "name": "Options", "type": "Boolean" },
+            { "name": "EndFold", "type": "Boolean" },
+            { "name": "LastMissing", "type": "Boolean" },
             { "name": "Glyph", "type": "Image" },
             { "name": "Connection", "type": "Image" }
           ],
@@ -189,9 +191,12 @@
             { "name": "Choose", "dependencies": [] },
             { "name": "Other", "dependencies": [] },
             { "name": "Inspect", "dependencies": [] },
-            { "name": "ToggleVariants", "dependencies": [] }
+            { "name": "ToggleVariants", "dependencies": [] },
+            { "name": "PickLow", "dependencies": [] },
+            { "name": "PickMiddle", "dependencies": [] },
+            { "name": "PickHigh", "dependencies": [] }
           ],
-          "textWrites": []
+          "textWrites": ["SetEdit"]
         },
         "Dials": {
           "reads": [
@@ -200,6 +205,7 @@
             { "name": "ValueText", "type": "String" },
             { "name": "Down", "type": "String" },
             { "name": "Up", "type": "String" },
+            { "name": "EditText", "type": "String" },
             { "name": "Overridden", "type": "Boolean" },
             { "name": "Inherited", "type": "Boolean" },
             { "name": "Numeric", "type": "Boolean" },
@@ -211,6 +217,8 @@
             { "name": "IsOff", "type": "Boolean" },
             { "name": "IsOn", "type": "Boolean" },
             { "name": "Meter", "type": "Boolean" },
+            { "name": "Editing", "type": "Boolean" },
+            { "name": "Stepping", "type": "Boolean" },
             { "name": "Level", "type": "Number" }
           ],
           "actions": [
@@ -219,7 +227,7 @@
             { "name": "Exact", "dependencies": [] },
             { "name": "Restore", "dependencies": [] }
           ],
-          "textWrites": []
+          "textWrites": ["SetEdit"]
         }
       },
       "bitmapKeys": []

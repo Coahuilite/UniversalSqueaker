@@ -51,7 +51,7 @@
   <US.Diagnostics.Tier.RacePack>种族包</US.Diagnostics.Tier.RacePack>
   <US.Diagnostics.Tier.PackFallback>包回退</US.Diagnostics.Tier.PackFallback>
   <US.Diagnostics.Tier.Vanilla>原版</US.Diagnostics.Tier.Vanilla>
-  <US.Diagnostics.Logging.Label>开发者日志等级</US.Diagnostics.Logging.Label>
+  <US.Diagnostics.Logging.Label>开发者日志</US.Diagnostics.Logging.Label>
   <US.Diagnostics.Logging.Auto>自动</US.Diagnostics.Logging.Auto>
   <US.Diagnostics.Logging.Enabled>开启</US.Diagnostics.Logging.Enabled>
   <US.Diagnostics.Logging.Disabled>关闭</US.Diagnostics.Logging.Disabled>

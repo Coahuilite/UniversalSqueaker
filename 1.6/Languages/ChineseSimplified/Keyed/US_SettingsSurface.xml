@@ -79,6 +79,12 @@
   <US.Panel.More>展开</US.Panel.More>
   <US.Panel.NoPresets>没有适用于此对象的预设。</US.Panel.NoPresets>
   <US.Panel.PickTarget>选择要调整的对象</US.Panel.PickTarget>
+  <US.Panel.NewTable>新建回退表</US.Panel.NewTable>
+  <US.Panel.Presets>常用值</US.Panel.Presets>
+  <US.Panel.DiscardField>放弃本次输入</US.Panel.DiscardField>
+  <US.Panel.Matches>匹配 {0} 项</US.Panel.Matches>
+  <US.Panel.NoMatchAfterRemoval>匹配 0 项 · 已移除</US.Panel.NoMatchAfterRemoval>
+  <US.Panel.ActiveRetained>已分配 {0} · 保留记录 {1}</US.Panel.ActiveRetained>
   <US.Panel.RangeNote>输入两个相机高度，用空格分隔。范围 15–65，间隔至少 5，例如 15 50。</US.Panel.RangeNote>
   <US.Panel.Reset.Distance>输出音量和距离</US.Panel.Reset.Distance>
   <US.Panel.Reset.Basics>播放参数和角色通用条件</US.Panel.Reset.Basics>

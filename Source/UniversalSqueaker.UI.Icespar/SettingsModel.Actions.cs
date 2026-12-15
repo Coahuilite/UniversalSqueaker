@@ -10,7 +10,7 @@ internal sealed partial class SettingsModel
     private void TuningPage()
     {
         bool actions = screen is Screen.Targets or Screen.Actions or Screen.Fields or Screen.FieldChoices or Screen.Sources;
-        bool fallback = screen is Screen.FallbackTargets or Screen.Fallback or Screen.Sounds;
+        bool fallback = screen is Screen.FallbackTargets or Screen.CreateTargets or Screen.Fallback or Screen.Sounds;
         Tabs(actions ? 0 : fallback ? 1 : 2,
             T("US.Panel.Actions"), () => Navigate(target == null ? Screen.Targets : Screen.Actions),
             T("US.UI.Nav.Fallback"), () => Navigate(Screen.FallbackTargets),
@@ -49,13 +49,13 @@ internal sealed partial class SettingsModel
 
     private void SelectTarget(SettingsTarget selection, Screen next = Screen.Actions)
     {
-        target = selection;
-        profile = false;
-        foreach (var part in new[] { Screen.Actions, Screen.Fields, Screen.Presets, Screen.Sources })
+        if (target != selection)
         {
-            searches.Remove(part);
-            pages.Remove(part);
+            foreach (var part in new[] { Screen.Actions, Screen.Fields, Screen.Presets, Screen.Sources })
+                searches.Remove(part);
+            target = selection;
         }
+        profile = false;
         Navigate(next);
     }
 
@@ -85,7 +85,6 @@ internal sealed partial class SettingsModel
                 actionId = action.Id;
                 advanced = false;
                 Navigate(Screen.Fields);
-                Page = 0;
             }));
         }
         if (!profile && (behavior.CanChangeSource || behavior.SourceId != null))
@@ -111,7 +110,7 @@ internal sealed partial class SettingsModel
         if (action.Fields.Any(Extra))
         {
             items.Add(new("more", T("US.Panel.Modulation"), "", T(advanced ? "US.Panel.Less" : "US.Panel.More"),
-                () => { advanced = !advanced; Page = 0; }));
+                () => advanced = !advanced));
         }
         if (state.Readable && (t.DefName == "" || Domain?.Editable == true))
             Offer("reset", T("US.Ice.ActionOverrides"), T("US.Panel.ResetActionNote"),

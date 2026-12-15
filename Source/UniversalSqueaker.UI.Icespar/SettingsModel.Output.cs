@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace UniversalSqueaker.UI.Icespar;
 
 internal sealed partial class SettingsModel
@@ -14,7 +12,8 @@ internal sealed partial class SettingsModel
     private void VolumeControls()
     {
         float volume = state.Output.Volume;
-        captions[Caption.Level] = volume.ToString("P0");
+        captions[Caption.Level] = (volume * 100f).ToString("0.##") + "%";
+        flags[Flag.ShowLevel] = true;
         captions[Caption.Volume] = (state.Readable ? T("US.Basic.Volume") : captions[Caption.Level])
             + " · " + FieldText.Value(state.Output.Mode);
         flags[Flag.CanAdjust] = state.Readable;
@@ -22,13 +21,12 @@ internal sealed partial class SettingsModel
 
         // The meter reads the current setting, not the audio signal. The exact editor
         // and the two coarse steps use the same command and keep the current route.
-        Button(Click.Level, captions[Caption.Level], () => Edit(T("US.Basic.Volume"), T("US.Panel.VolumeNote"),
-            (volume * 100f).ToString("R", CultureInfo.InvariantCulture),
-            s => Number(s, out double n) && n is >= 0 and <= 100 ? new SetVolume((float)(n / 100d)) : null,
-            "US.Panel.VolumeNote"));
-        float percent = MathF.Round(volume * 100f);
-        actions[Click.Lower] = () => { if (volume > 0) Send(new SetVolume(Math.Max(0f, percent - 10f) / 100f)); };
-        actions[Click.Raise] = () => { if (volume < 1) Send(new SetVolume(Math.Min(100f, percent + 10f) / 100f)); };
+        Button(Click.Level, captions[Caption.Level], () =>
+            Edit("level", new SetVolume(volume), T("US.Panel.VolumeNote")));
+        // ResolveEdit may have just changed the level. Step from its readback.
+        void Step(float delta) => Send(new SetVolume(Math.Clamp(state.Output.Volume + delta, 0f, 1f)));
+        actions[Click.Lower] = () => Step(-0.1f);
+        actions[Click.Raise] = () => Step(0.1f);
     }
 
     private void OutputPage()
@@ -36,8 +34,11 @@ internal sealed partial class SettingsModel
         Heading(T("US.UI.Output"), () => Navigate(Screen.Voices));
         var o = state.Output;
         items.Add(new("activity", T("US.Native.Frequency"), T("US.Panel.ActivityNote"), FieldText.Value(o.Activity) + "×",
-            Writable(() => Edit(T("US.Native.Frequency"), T("US.Activity.Note"), FieldText.Value(o.Activity),
-                s => Number(s, out double n) && n > 0 ? new SetActivity(n) : null, "US.Activity.Invalid"))));
+            Writable(() => Edit("activity", new SetActivity(o.Activity), T("US.Native.Frequency") + "  ·  ×"))));
+        if (state.Readable)
+            items.Add(new("activity-presets", T("US.Panel.Presets"), Options: new(
+                Mark(o.Activity == .5, "0.5×"), Mark(o.Activity == 1, "1×"), Mark(o.Activity == 2, "2×"),
+                () => Send(new SetActivity(.5)), () => Send(new SetActivity(1)), () => Send(new SetActivity(2)))));
         foreach (var mode in new[] { SettingsMode.Fallback, SettingsMode.Remix, SettingsMode.Vanilla, SettingsMode.Disabled })
         {
             Option("mode:" + mode, FieldText.Value(mode), T("US.Panel.Route." + mode),
@@ -53,20 +54,19 @@ internal sealed partial class SettingsModel
         if (!moreOutput) return;
         Toggle(SettingsSwitch.Talking, "US.Tuning.ScaleTalking", o.Talking);
         Toggle(SettingsSwitch.EasterEggs, "US.Tuning.EasterEggs", o.EasterEggs);
-        items.Add(new("distance", T("US.Nav.Distance.Label"), T("US.Panel.DistanceNote") + $"   {o.Start} → {o.End}",
-            FieldText.Value(o.Distance), Writable(() => Send(new SetDistancePreset(o.Distance switch
-            {
-                SettingsDistance.Conservative => SettingsDistance.Balanced,
-                SettingsDistance.Balanced => SettingsDistance.Strong,
-                _ => SettingsDistance.Conservative
-            }))), T("US.Distance.Preset.Custom"), Writable(() =>
-                Edit(T("US.Nav.Distance.Label"), T("US.Panel.RangeNote"), FieldText.Value(o.Start) + " " + FieldText.Value(o.End),
-                    s =>
-                    {
-                        var pair = s.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                        return pair.Length == 2 && Number(pair[0], out var start) && Number(pair[1], out var end)
-                            && start >= 15 && end <= 65 && end - start >= 5 ? new SetDistanceRange((float)start, (float)end) : null;
-                    }, "US.Panel.RangeNote"))));
+        string range = T("US.Nav.Distance.Label");
+        items.Add(new("distance", range, T("US.Panel.RangeNote"), FieldText.Value(o.Start) + " → " + FieldText.Value(o.End),
+            Writable(() => Edit("distance", new SetDistanceRange(o.Start, o.End), range))));
+        if (state.Readable)
+            items.Add(new("distance-presets", FieldText.Value(o.Distance), Options: Presets(o.Distance,
+                SettingsDistance.Conservative, SettingsDistance.Balanced, SettingsDistance.Strong,
+                value => Send(new SetDistancePreset(value)))));
+    }
+
+    private static Segments Presets<T>(T current, T first, T second, T third, Action<T> choose) where T : struct
+    {
+        string Label(T value) => Mark(current.Equals(value), FieldText.Value(value));
+        return new(Label(first), Label(second), Label(third), () => choose(first), () => choose(second), () => choose(third));
     }
 
     private void ReviewRemix() => dialog = new(T("US.Remix.Confirm.Title"), T("US.Panel.ReviewRemix"),
@@ -105,13 +105,10 @@ internal sealed partial class SettingsModel
     {
         var data = queries.Instances(Query);
         Heading(T("US.Panel.Instances") + (data.Truncated ? "   ·   " + T("US.Panel.Limited") : ""), search: true);
-        items.Add(new("diagnostics", T("US.Diagnostics.Logging.Label"), data.Status,
-            FieldText.Value(o.Logging), Writable(() => Send(new SetLogging(o.Logging switch
-            {
-                SettingsLogging.Auto => SettingsLogging.Enabled,
-                SettingsLogging.Enabled => SettingsLogging.Disabled,
-                _ => SettingsLogging.Auto
-            }))), T("US.UI.Refresh"), () => receipt = ""));
+        items.Add(new("diagnostics", T("US.Diagnostics.Logging.Label"), FieldText.Value(o.Logging),
+            Options: state.Readable ? Presets(o.Logging, SettingsLogging.Auto, SettingsLogging.Enabled,
+                SettingsLogging.Disabled, value => Send(new SetLogging(value))) : null));
+        items.Add(new("refresh", T("US.Panel.Instances"), data.Status, T("US.UI.Refresh"), () => receipt = ""));
         foreach (var entry in data.Items)
         {
             string label = entry.Label + "  ·  " + entry.Id;
@@ -125,7 +122,7 @@ internal sealed partial class SettingsModel
         foreach (var d in state.Domains)
             foreach (var p in d.Packs)
                 if (!p.Available && p.Selected && Matches(Name(d), p.Key))
-                    items.Add(new("missing:" + Address(d.Target) + "/" + p.Key, d.Label + " · " + T("US.Basic.Missing"), p.Key));
+                    items.Add(new("missing:" + Address(d.Target) + "/" + p.Key, d.Label + " · " + T(p.Missing ? "US.Panel.Missing" : "US.Panel.RetainedKey"), p.Key));
     }
 
     private void Restore()

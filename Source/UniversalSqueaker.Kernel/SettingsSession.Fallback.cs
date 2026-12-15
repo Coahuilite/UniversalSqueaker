@@ -13,15 +13,27 @@ namespace UniversalSqueaker;
 
 internal sealed partial class SettingsSession
 {
-    private IReadOnlyList<A.SettingsOption>? races, sounds;
+    private IReadOnlyList<A.SettingsOption>? sounds;
+    private IReadOnlyList<A.SettingsTable>? races;
+    private (object Directory, BuiltInFallbackTable? Profiles) raceKey;
     private (A.SettingsTarget Target, BuiltInFallbackTable? Table) tableKey;
     private A.SettingsFallback? table;
     private bool hadFile;
     private FallbackDelta? loadedDelta;
 
-    public IReadOnlyList<A.SettingsOption> FallbackTargets() => races ??= Array.AsReadOnly(
-        RaceDefinitionCatalog.Current.Races.Select(r => new A.SettingsOption(r.DefName, r.Label))
+    public IReadOnlyList<A.SettingsTable> FallbackTargets()
+    {
+        var key = (RaceDefinitionCatalog.Current, Store.Current);
+        if (races != null && raceKey == key) return races;
+        // Membership is already known. Do not open a VF1 file or bind sounds
+        // for every candidate while browsing the directory.
+        var existing = new HashSet<string>(Store.SupportedRaceDefNames(), StringComparer.Ordinal);
+        races = Array.AsReadOnly(RaceDefinitionCatalog.Current.Races
+            .Select(r => new A.SettingsTable(r.DefName, r.Label, existing.Contains(r.DefName)))
             .OrderBy(r => r.Label, StringComparer.CurrentCulture).ToArray());
+        raceKey = key;
+        return races;
+    }
 
     // VF1 stores SoundDef names, not AudioIds. The directory must nevertheless be restricted
     // to the same unambiguous, in-map Core sounds that native Pawn playback will accept.

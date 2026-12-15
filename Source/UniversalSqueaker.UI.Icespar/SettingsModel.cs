@@ -6,7 +6,7 @@ internal sealed partial class SettingsModel
 {
     private enum Screen
     {
-        Voices, Targets, Actions, Fields, FieldChoices, Sources, Output, FallbackTargets, Fallback, Sounds,
+        Voices, Targets, Actions, Fields, FieldChoices, Sources, Output, FallbackTargets, CreateTargets, Fallback, Sounds,
         PresetTargets, Presets, Entries, Diagnostics, Restore
     }
 
@@ -16,7 +16,6 @@ internal sealed partial class SettingsModel
     private readonly RadioArt art;
     private readonly Assignments assignments = new();
     private readonly Dictionary<Screen, string> searches = new();
-    private readonly Dictionary<Screen, int> pages = new();
     private SettingsSnapshot state;
     private Screen screen, tuning = Screen.Targets, system = Screen.Entries;
     private SettingsTarget? target;
@@ -24,8 +23,6 @@ internal sealed partial class SettingsModel
     private bool tall, wide;
     private int contentWidth = 984;
     private string Query => searches.GetValueOrDefault(screen, "");
-    private int Page { get => pages.GetValueOrDefault(screen); set => pages[screen] = value; }
-    private const int PageSize = 10;
     private static string T(string key) => key.Translate();
     private static string Mark(bool active, string text) => active ? "•  " + text : text;
     private static string On(bool on) => FieldText.Value(on);
@@ -102,10 +99,8 @@ internal sealed partial class SettingsModel
     private void Search(string query)
     {
         searches[screen] = query;
-        Page = 0;
         if (screen == Screen.Voices)
         {
-            expanded = null;
             assignments.Change(assignments.Current with { Query = query });
         }
     }
@@ -144,7 +139,7 @@ internal sealed partial class SettingsModel
         flags[Flag.OnSystem] = sys;
         Button(Click.Voices, T("US.Panel.Packs"), () => Navigate(Screen.Voices));
         Button(Click.Tuning, T("US.B.Tuning"), () => Navigate(tuning));
-        Button(Click.Mode, T("US.UI.Nav.Output"), () => { Navigate(Screen.Output); Page = 0; });
+        Button(Click.Mode, T("US.UI.Nav.Output"), () => Navigate(Screen.Output));
         Button(Click.System, T("US.B.System"), () => Navigate(system));
         VolumeControls();
 
@@ -156,18 +151,9 @@ internal sealed partial class SettingsModel
         flags[Flag.Library] = voices && assignments.Rows.Count > 0;
         flags[Flag.Records] = !voices;
         if (!voices && items.Count == 0) items.Add(new Item("empty", T("US.B.NoResults")));
-        // The assignment Scroll owns one continuous list of stable pair keys.
-        int entries = voices ? 0 : items.Count;
-        int count = Math.Max(1, (entries + PageSize - 1) / PageSize);
-        Page = Math.Clamp(Page, 0, count - 1);
-        flags[Flag.Paged] = count > 1;
-        flags[Flag.HasPrevious] = Page > 0;
-        flags[Flag.HasNext] = Page + 1 < count;
-        if (Page > 0) Button(Click.Previous, T("US.UI.Previous"), () => Page--);
-        if (Page + 1 < count) Button(Click.Next, T("US.UI.Next"), () => Page++);
-        captions[Caption.Position] = $"{Page + 1}/{count}";
         BindMixer();
-        var visible = voices ? assignments.Rows.Select(LibraryItem) : items.Skip(Page * PageSize).Take(PageSize);
+        if (Draft is { } edit) BindEdit(edit);
+        var visible = voices ? assignments.Rows.Select(LibraryItem) : items.AsEnumerable();
         PublishRows(voices && expanded != null ? WithInfo(visible) : visible);
         Arrange();
     }

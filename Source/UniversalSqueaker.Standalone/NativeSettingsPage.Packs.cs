@@ -81,10 +81,7 @@ internal sealed partial class NativeSettingsPage
         CenterLabel(columns.Target(header), T("US.Native.Target"), Muted);
         CenterLabel(columns.Pack(header), T("US.Native.Pack"), Muted);
         using (new TextBlock(TextAnchor.MiddleRight, assignments.AssignedCount > 0 ? Gold : Muted))
-            Widgets.Label(new Rect(header.xMax - 166f, header.y, 156f, header.height),
-                assignments.PairCount == 0 && assignments.UnpairedCount > 0
-                    ? "US.Panel.PacklessCount".Translate(assignments.UnpairedCount)
-                    : "US.Native.AssignedCount".Translate(assignments.AssignedCount, assignments.PairCount));
+            Widgets.Label(new Rect(header.xMax - 232f, header.y, 222f, header.height), assignments.Summary);
         if (f.Assigned.HasValue) TooltipHandler.TipRegion(header, T("US.Panel.Retained"));
         area.yMin = header.yMax;
         using var list = roster.Begin(area);
@@ -246,6 +243,7 @@ internal sealed partial class NativeSettingsPage
             var d = item.Definition;
             var icon = item.Domain != null ? Thumbnail(item.Domain.Target) : pawnIcons.Get(d!.DefName, d.IsXenotype);
             string detail = p == null ? item.Source : item.Status;
+            if (item.Alternative) detail = T("US.Panel.Alternative") + " · " + detail;
             if (item.MatchNote.Length > 0) detail = item.MatchNote + " · " + detail;
             string tip = string.Join("\n", new[] { item.Label, item.Identity, item.Source, d?.PackageId, item.Baseline?.PackageId,
                 p?.Label, p?.Key, p?.Author, p?.Source, item.Domain?.Status }.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct());

@@ -10,22 +10,22 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
     private enum Caption
     {
         Voices, Tuning, Mode, System, Volume, Level, First, Second, Third, Filters, Kind, Only,
-        Back, Heading, Count, Notice, Previous, Position, Next, Search, Query, Clear, EmptyTitle, Hint, Reset,
+        Back, Heading, Count, Notice, Search, Query, Clear, EmptyTitle, Hint, Reset,
         Prompt, Description, Value, Cancel, Accept, Status, Retry, Why, Close, SearchNote,
         MixTitle, MixNote, Done, FullTuning, MixAction, Packless, Unassigned, Missing, ClearKind
     }
     private enum Flag
     {
         Browsing, OnVoices, OnTuning, OnMode, OnSystem, CanAdjust, FirstActive, SecondActive, ThirdActive,
-        HasThird, FiltersOpen, HasNotice, HasBack, HasPrevious, Paged, HasNext, Searchable, HasQuery, Library, Records,
+        HasThird, FiltersOpen, HasNotice, HasBack, Searchable, HasQuery, Library, Records,
         Empty, CanReset, Message, HasInput, Confirmation, CanRetry, ShowStation, ShowRail, ShowMixer, Summary,
         AcceptPrimary, AcceptReview, AcceptDanger, ShowHeading, QuietCancel, CanShowPackless, ShowConditions, ShowAssigned,
-        ShowUnassigned, ShowMissing, ShowKind, HasKind
+        ShowUnassigned, ShowMissing, ShowKind, HasKind, ShowLevel, EditVolume
     }
     private enum Click
     {
         Voices, Tuning, Mode, System, Level, Lower, Raise, First, Second, Third, Filters, Kind, Only,
-        Back, Previous, Next, Clear, Reset, Cancel, Accept, Retry, Why, Close, Done, FullTuning, Packless,
+        Back, Clear, Reset, Cancel, Accept, Retry, Why, Close, Done, FullTuning, Packless,
         Unassigned, Missing, ClearKind
     }
     private enum Picture { Station, Packs, Faders, Speaker, Settings, Ruler, MixTarget }
@@ -49,6 +49,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 new("Primary", BindingValueType.String), new("Secondary", BindingValueType.String),
                 new("Info", BindingValueType.String), new("Reading", BindingValueType.String), new("State", BindingValueType.String),
                 new("InfoContext", BindingValueType.String), new("FoldLabel", BindingValueType.String),
+                new("EditText", BindingValueType.String), new("Low", BindingValueType.String),
+                new("Middle", BindingValueType.String), new("High", BindingValueType.String),
                 new("HasPrimary", BindingValueType.Boolean),
                 new("HasSecondary", BindingValueType.Boolean), new("Selected", BindingValueType.Boolean),
                 new("Inspecting", BindingValueType.Boolean), new("Provenance", BindingValueType.Boolean),
@@ -57,12 +59,15 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 new("Pair", BindingValueType.Boolean), new("ObjectLine", BindingValueType.Boolean),
                 new("Continuation", BindingValueType.Boolean), new("ShowState", BindingValueType.Boolean),
                 new("Focused", BindingValueType.Boolean), new("Review", BindingValueType.Boolean),
-                new("Danger", BindingValueType.Boolean), new("ShowHead", BindingValueType.Boolean),
+                new("Danger", BindingValueType.Boolean), new("MorePacks", BindingValueType.Boolean),
                 new("Definition", BindingValueType.Boolean), new("HasVariants", BindingValueType.Boolean),
                 new("Nested", BindingValueType.Boolean), new("Linked", BindingValueType.Boolean),
-                new("SmallFold", BindingValueType.Boolean),
+                new("SmallFold", BindingValueType.Boolean), new("Editing", BindingValueType.Boolean),
+                new("Options", BindingValueType.Boolean), new("EndFold", BindingValueType.Boolean),
+                new("LastMissing", BindingValueType.Boolean),
                 new("Glyph", BindingValueType.Image), new("Connection", BindingValueType.Image)],
-                [new("Choose", []), new("Other", []), new("Inspect", []), new("ToggleVariants", [])])
+                [new("Choose", []), new("Other", []), new("Inspect", []), new("ToggleVariants", []),
+                    new("PickLow", []), new("PickMiddle", []), new("PickHigh", [])], [new("SetEdit")])
         };
 
     private readonly Dictionary<Caption, string> captions = new();
@@ -135,9 +140,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
             case Write.SetQuery when flags[Flag.Searchable]:
                 queryOperation = request.OperationId;
                 return Run(() => Search(value));
-            case Write.SetValue when flags[Flag.HasInput]:
-                valueOperation = request.OperationId;
-                return Run(() => draft = value);
+            case Write.SetValue when editing == "level":
+                return WriteNumber(request);
             default: return BindingProviderOutcome.Rejected;
         }
     }
@@ -150,15 +154,26 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
             seen.Revision < commandRevision || seen.Revision > revision ||
             !actions.TryGetValue((Click)invocation.Action.Index, out var action))
             return BindingProviderOutcome.Rejected;
-        return Run(action);
+        return Run(action, (Click)invocation.Action.Index is Click.Accept or Click.Cancel);
     }
 
-    private BindingProviderOutcome Run(Action action)
+    private BindingProviderOutcome WriteNumber(in BindingTextWriteRequest request)
+    {
+        var text = request.Value;
+        var operation = request.OperationId;
+        return Run(() =>
+        {
+            valueOperation = operation;
+            numbers.Write(text);
+        }, keepEdit: true);
+    }
+
+    private BindingProviderOutcome Run(Action action, bool keepEdit = false)
     {
         if (stopped) return BindingProviderOutcome.Rejected;
         try
         {
-            action();
+            if (keepEdit || ResolveEdit()) action();
             Rebuild();
             return BindingProviderOutcome.Requested;
         }
@@ -176,22 +191,27 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
 
     private sealed record Parameter(RadioArt.Icon Glyph, string Value);
 
+    private sealed record Segments(string Low, string Middle, string High, Action First, Action Second, Action Third);
+
     private sealed record Item(string Key, string Label, string Detail = "", string Primary = "",
         Action? Choose = null, string Secondary = "", Action? Other = null, bool Selected = false,
         Channel? Patch = null, Parameter? Dial = null, bool Indicator = false, Impact Tone = Impact.Normal,
         string InfoContext = "", SettingsDefinition? Definition = null, Assignments.Disclosure? Fold = null,
-        bool Nested = false);
+        bool Nested = false, Segments? Options = null);
 
-    private sealed class Row(SettingsModel model, Item item) : IBindingSource, IValueReader<UiImageSource>
+    private sealed class Row(SettingsModel model, Item item) : IBindingSource, ITextWriteSource, IValueReader<UiImageSource>
     {
         private readonly BindingSourceId id = new(RootId.Value + "/" + item.Key);
         private Item value = item;
         private bool narrow = model.Narrow;
+        private string? edit = model.TextFor(item.Key);
         private long stamp = 1;
 
         internal void Update(Item next)
         {
-            if (narrow != model.Narrow || value.Label != next.Label || value.Detail != next.Detail || value.Primary != next.Primary ||
+            string? text = model.TextFor(next.Key);
+            if (edit != text || value.Options != next.Options ||
+                narrow != model.Narrow || value.Label != next.Label || value.Detail != next.Detail || value.Primary != next.Primary ||
                 value.Secondary != next.Secondary || value.Selected != next.Selected ||
                 value.Patch != next.Patch || value.Dial != next.Dial || value.Indicator != next.Indicator || value.Tone != next.Tone ||
                 value.InfoContext != next.InfoContext || value.Definition != next.Definition ||
@@ -199,6 +219,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 (value.Choose == null) != (next.Choose == null) || (value.Other == null) != (next.Other == null))
                 stamp++;
             narrow = model.Narrow;
+            edit = text;
             value = next;
         }
 
@@ -209,12 +230,14 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 0 => value.Label, 1 => value.Detail, 2 => value.Primary, 3 => value.Secondary,
                 4 => T(value.Patch?.Expanded == true ? "US.Ice.Hide" : "US.Ice.Info"),
                 5 => value.Dial?.Value ?? "", 6 => value.Patch?.State ?? "", 7 => value.InfoContext,
-                8 => value.Fold is { } fold ? model.FoldLabel(fold) : "", _ => ""
+                8 => value.Fold is { } fold ? model.FoldLabel(fold) : "", 9 => edit ?? "",
+                10 => value.Options?.Low ?? "", 11 => value.Options?.Middle ?? "", 12 => value.Options?.High ?? "",
+                _ => ""
             });
         public BindingReadResult<bool> Read(BindingSlot<bool> slot) =>
             BindingReadResult<bool>.Success(slot.Index switch
             {
-                0 => value.Choose != null && !value.Selected && value.Tone == Impact.Normal,
+                0 => edit == null && value.Choose != null && !value.Selected && value.Tone == Impact.Normal,
                 1 => value.Other != null && value.Dial == null,
                 2 => value.Choose != null && value.Selected,
                 3 => value.Patch is { Expanded: true, Focused: false },
@@ -226,11 +249,13 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 13 => value.Patch is { Focused: true },
                 14 => value.Choose != null && value.Tone == Impact.Review,
                 15 => value.Choose != null && value.Tone == Impact.Destructive,
-                16 => value.Patch is { Row.Continuation: false } || value.Fold.HasValue,
+                16 => value.Patch is { Row.Continuation: true, Row.Pack.Available: true },
                 17 => value.Definition != null,
                 18 => value.Fold.HasValue && !narrow, 19 => value.Nested,
                 20 => value.Patch is { Row.Pack: not null } && (!narrow || !value.Patch.Row.Continuation),
-                21 => value.Fold.HasValue && narrow,
+                21 => value.Fold.HasValue && narrow, 22 => edit != null, 23 => value.Options != null,
+                24 => value.Fold.HasValue && value.Patch is { Row.Continuation: true },
+                25 => value.Fold.HasValue && value.Patch is { Row.Continuation: true, Row.Pack.Available: false },
                 _ => false
             });
 
@@ -243,6 +268,18 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 _ => model.art[value.Selected ? RadioArt.Icon.Linked : RadioArt.Icon.Open]
             });
 
+        public BindingReadResult<BindingTextReadback> ReadText(BindingSlot<string> slot) =>
+            BindingReadResult<BindingTextReadback>.Success(new(edit ?? "", CurrentStamp,
+                edit == null ? null : model.valueOperation));
+
+        public BindingProviderOutcome Request(in BindingTextWriteRequest request)
+        {
+            if (edit == null || model.stopped || model.dialog != null || request.ExpectedRevision != stamp ||
+                model.editing != value.Key || !ReferenceEquals(model.rows.GetValueOrDefault(value.Key), this))
+                return BindingProviderOutcome.Rejected;
+            return model.WriteNumber(request);
+        }
+
         public BindingProviderOutcome Request(in BindingInvocation invocation)
         {
             if (model.stopped || invocation.ReadView?.Stamp != CurrentStamp || model.dialog != null ||
@@ -252,7 +289,11 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 return model.Run(() => model.Inspect(value.Key));
             if (invocation.Action.Index == 3 && value.Fold is { } fold)
                 return model.Run(() => model.assignments.Toggle(fold));
-            var action = invocation.Action.Index switch { 0 => value.Choose, 1 => value.Other, _ => null };
+            var action = invocation.Action.Index switch
+            {
+                0 => value.Choose, 1 => value.Other, 4 => value.Options?.First,
+                5 => value.Options?.Second, 6 => value.Options?.Third, _ => null
+            };
             return action == null ? BindingProviderOutcome.Rejected : model.Run(action);
         }
     }

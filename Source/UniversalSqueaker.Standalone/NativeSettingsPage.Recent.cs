@@ -37,7 +37,7 @@ internal sealed partial class NativeSettingsPage
         {
             observations = null;
             expanded = null;
-            details.Reset();
+            Details.Reset();
         }
         if (observations == null)
         {
@@ -55,7 +55,7 @@ internal sealed partial class NativeSettingsPage
             return;
         }
 
-        using var list = details.Begin(area);
+        using var list = Details.Begin(area);
         list.Label(T("US.Native.Checks"), Muted);
         list.Take(6f);
         foreach (var item in observations)

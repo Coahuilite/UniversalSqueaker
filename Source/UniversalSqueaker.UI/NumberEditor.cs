@@ -1,0 +1,96 @@
+using System;
+using System.Globalization;
+using Verse;
+
+namespace UniversalSqueaker.UI;
+
+// A single field owns the draft until a successful submit or explicit cancel.
+// Text entry does not touch settings, and returning to the original text is a no-op.
+internal sealed class NumberEditor
+{
+    internal SettingsDraft? Draft { get; set; }
+
+    internal static string Initial(SettingsCommand original) => original switch
+    {
+        SetVolume volume => FieldText.Value(volume.Value * 100f),
+        SetActivity activity => FieldText.Value(activity.Value),
+        SetDistanceRange range => FieldText.Value(range.Start) + " " + FieldText.Value(range.End),
+        SetAction<double> number => number.Value?.ToString("R", CultureInfo.InvariantCulture) ?? "",
+        SetAction<long> ticks => ticks.Value?.ToString(CultureInfo.InvariantCulture) ?? "",
+        _ => throw new ArgumentOutOfRangeException(nameof(original))
+    };
+
+    internal void Begin(SettingsCommand original, string label)
+    {
+        string initial = Initial(original);
+        Draft = new(original, label, initial, initial);
+    }
+
+    internal void Write(string value) => Draft = Draft! with { Text = value, Error = "" };
+
+    internal static string Help(SettingsCommand command) => (command switch
+    {
+        SetVolume => "US.Panel.VolumeNote",
+        SetActivity => "US.Activity.Invalid",
+        SetDistanceRange => "US.Panel.RangeNote",
+        SetAction<double> number => "US.Ice.Input." + number.Field,
+        SetAction<long> ticks => "US.Ice.Input." + ticks.Field,
+        _ => throw new ArgumentOutOfRangeException(nameof(command))
+    }).Translate();
+
+    private static bool Number(string text, out double value) =>
+        double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) && double.IsFinite(value);
+
+    private static SettingsCommand? Parse(SettingsDraft edit)
+    {
+        string text = edit.Text.Trim();
+        switch (edit.Original)
+        {
+            case SetVolume when Number(text, out double percent) && percent is >= 0 and <= 100:
+                return new SetVolume((float)(percent / 100d));
+            case SetActivity when Number(text, out double activity) && activity > 0:
+                return new SetActivity(activity);
+            case SetDistanceRange:
+                var pair = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (pair.Length == 2 && Number(pair[0], out var start) && Number(pair[1], out var end)
+                    && start >= 15 && end <= 65 && end - start >= 5)
+                    return new SetDistanceRange((float)start, (float)end);
+                break;
+            case SetAction<long> ticks:
+                if (text.Length == 0) return ticks with { Value = null };
+                if (long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out long count))
+                    return ticks with { Value = count };
+                break;
+            case SetAction<double> number:
+                if (text.Length == 0) return number with { Value = null };
+                if (Number(text, out var value) && value >= 0 && (number.Field != SettingsField.Pitch || value > 0))
+                    return number with { Value = value };
+                break;
+        }
+        return null;
+    }
+
+    internal bool Resolve(Func<SettingsCommand, SettingsResult> submit, bool retry = false)
+    {
+        if (Draft is { Changed: true } edit)
+        {
+            if (edit.Error.Length > 0 && !retry) return false;
+            if (Parse(edit) is not { } command)
+            {
+                Draft = edit with { Error = Help(edit.Original) };
+                return false;
+            }
+            // A throwing adapter could already have reached the owner. Do not
+            // retry that command automatically when handing control back.
+            Draft = edit with { Error = "US.Panel.Rejected".Translate() };
+            var result = submit(command);
+            if (result.Outcome == SettingsOutcome.Rejected)
+            {
+                Draft = edit with { Error = "US.Panel.Rejected".Translate() + " " + result.Detail };
+                return false;
+            }
+        }
+        Draft = null;
+        return true;
+    }
+}

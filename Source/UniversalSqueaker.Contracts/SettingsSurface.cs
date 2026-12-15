@@ -9,7 +9,7 @@ namespace UniversalSqueaker
         SettingsSnapshot Read();
         SettingsBehavior Behavior(SettingsTarget target);
         // Eligible Pawn roots (Key = DefName), including candidates without a table or pack.
-        IReadOnlyList<SettingsOption> FallbackTargets();
+        IReadOnlyList<SettingsTable> FallbackTargets();
         SettingsFallback Fallback(SettingsTarget target);
         SettingsInstances Instances(string query);
     }
@@ -84,6 +84,7 @@ namespace UniversalSqueaker
     internal sealed record SettingsAction(string Id, string Label, IReadOnlyList<ActionField> Fields,
         string Status = "");
     internal sealed record SettingsOption(string Key, string Label);
+    internal sealed record SettingsTable(string Key, string Label, bool Exists);
     internal sealed record SettingsBehavior(IReadOnlyList<SettingsAction> Actions,
         IReadOnlyList<SettingsOption> Sources, string? SourceId, bool CanChangeSource,
         IReadOnlyList<SettingsOption> Presets, string Status = "");
