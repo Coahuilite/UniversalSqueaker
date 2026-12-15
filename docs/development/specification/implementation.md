@@ -99,7 +99,7 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 ### 关窗前还有哪些修改
 
-**先看输入，再看保存队列。** [数字编辑器](../../../Source/UniversalSqueaker.UI/NumberEditor.cs)保留字段、原值、最新文本和拒绝原因。即使 `HasPendingEdits` 为假，草稿也可能尚未提交。换字段或离开前先解析当前项；失败就留在原处纠正。Esc 先退确认或取消当前字段。关窗不能代替移除、重置或放弃的确认。搜索词只影响浏览。
+**先看输入，再看保存队列。** [数字编辑器](../../../Source/UniversalSqueaker.UI/NumberEditor.cs)保留字段、原值、最新文本和拒绝原因。即使 `HasPendingEdits` 为假，草稿也可能尚未提交。换字段或离开前先解析当前项；失败就留给玩家纠正。Esc 先退出确认框。普通输入按 Esc 只取消该字段，不校验也不保存；提交失败、编辑冲突或尚待核对的文本则要明确处理。[两种窗口的实机对照](kernel-evolution.md#esc-取消的是哪一步)区分了这两种状态。关窗不能代替移除、重置或放弃的确认。搜索词只影响浏览。
 
 Icespar 0.3 的[关窗回调](../../../Source/UniversalSqueaker.UI.Icespar/SettingsPage.cs)可以否决或延后请求。延后时停止接收命令，下一帧[核对句柄里的编辑](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Editor.cs)与业务草稿。不能确认的文本先留给玩家核对。字段提交后，`SettingsSession.PrepareClose` 只处理本窗口的未提交决定。写入失败留窗，允许重试或明确放弃。后台重试已经写完时不再提供放弃。`CloseCancelled` 恢复操作，收到同一窗口的 `Closed` 才退出。
 
