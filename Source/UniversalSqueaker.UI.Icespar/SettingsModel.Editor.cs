@@ -141,12 +141,16 @@ internal sealed partial class SettingsModel
             detail += "  " + FieldText.Value(own);
         if (field.Source.Length > 0) detail += "   ·   " + FieldText.Source(field.Source);
         bool canInherit = enabled && field.Own.HasValue;
-        items.Add(new(FieldKey(t, action, field),
+        string key = FieldKey(t, action, field);
+        if (editing == key) detail = NumericHint(field.Key);
+        items.Add(new(key,
             label, detail, T("US.Panel.Edit"), enabled ? edit : null,
             T(canInherit ? "US.Tuning.RestoreInherit" : "US.Panel.Effective"),
             canInherit ? () => Send(new SetAction<TValue>(t, action.Id, field.Key, null)) : null,
             Dial: new(icon, Reading(field))));
     }
+
+    private static string NumericHint(SettingsField field) => T("US.Ice.Hint." + field);
 
     private static string Reading<TValue>(ActionField<TValue> field) where TValue : struct
     {
@@ -156,6 +160,7 @@ internal sealed partial class SettingsModel
         {
             SettingsField.Volume or SettingsField.Pitch => number + "×",
             SettingsField.InteractionIntervalSeconds => number + " s",
+            SettingsField.SimulationIntervalTicks => number + " ticks",
             _ => number
         };
     }

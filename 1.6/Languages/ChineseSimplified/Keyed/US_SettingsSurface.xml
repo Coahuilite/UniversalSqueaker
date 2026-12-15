@@ -80,8 +80,15 @@
   <US.Panel.NoPresets>没有适用于此对象的预设。</US.Panel.NoPresets>
   <US.Panel.PickTarget>选择要调整的对象</US.Panel.PickTarget>
   <US.Panel.NewTable>新建回退表</US.Panel.NewTable>
+  <US.Panel.NoTables>还没有回退表</US.Panel.NoTables>
+  <US.Panel.NoRaces>没有匹配的种族</US.Panel.NoRaces>
+  <US.Panel.TableStatus>回退表状态</US.Panel.TableStatus>
   <US.Panel.Presets>常用值</US.Panel.Presets>
   <US.Panel.DiscardField>放弃本次输入</US.Panel.DiscardField>
+  <US.Native.Retained>已保留</US.Native.Retained>
+  <US.Native.ReviewEdit>请检查上次输入</US.Native.ReviewEdit>
+  <US.Native.ReviewReason>这项修改尚未应用。请在这里核对数值后应用，或只放弃本次输入。</US.Native.ReviewReason>
+  <US.Native.SaveFailed>无法写入设置文件</US.Native.SaveFailed>
   <US.Panel.Matches>匹配 {0} 项</US.Panel.Matches>
   <US.Panel.NoMatchAfterRemoval>匹配 0 项 · 已移除</US.Panel.NoMatchAfterRemoval>
   <US.Panel.ActiveRetained>已分配 {0} · 保留记录 {1}</US.Panel.ActiveRetained>
@@ -173,4 +180,8 @@
   <US.Ice.Input.Pitch>输入大于 0 的倍数。1 保持原音调，留空继承。</US.Ice.Input.Pitch>
   <US.Ice.Input.InteractionIntervalSeconds>输入两次交互之间的最短秒数，不受游戏速度影响。填 0 取消这项间隔，留空继承。</US.Ice.Input.InteractionIntervalSeconds>
   <US.Ice.Input.SimulationIntervalTicks>用整数填写最短间隔，单位为游戏 tick。填 0 取消这项间隔，留空继承。</US.Ice.Input.SimulationIntervalTicks>
+  <US.Ice.Hint.Volume>填 0 静音 · 留空继承</US.Ice.Hint.Volume>
+  <US.Ice.Hint.Pitch>大于 0 · 留空继承</US.Ice.Hint.Pitch>
+  <US.Ice.Hint.InteractionIntervalSeconds>0 秒无间隔 · 留空继承</US.Ice.Hint.InteractionIntervalSeconds>
+  <US.Ice.Hint.SimulationIntervalTicks>整数 tick · 0 无间隔 · 留空继承</US.Ice.Hint.SimulationIntervalTicks>
 </LanguageData>

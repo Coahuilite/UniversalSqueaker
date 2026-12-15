@@ -191,7 +191,7 @@
   <US.VF1.State.Maintainer>随包数据</US.VF1.State.Maintainer>
   <US.VF1.State.NoSound>缺声</US.VF1.State.NoSound>
   <US.VF1.Status.Saved>已保存；该种族将在下次合法选音时使用新映射。</US.VF1.Status.Saved>
-  <US.VF1.Status.SavedRestart>已保存；本表新支持的种族从下次完整启动游戏时开始路由。</US.VF1.Status.SavedRestart>
+  <US.VF1.Status.SavedRestart>已保存。新接入的种族需完整重启游戏后才生效。</US.VF1.Status.SavedRestart>
   <US.VF1.Status.CreatedRestart>表已创建；从下次完整启动游戏时开始路由。</US.VF1.Status.CreatedRestart>
   <US.VF1.Status.Restored>已清除玩家覆盖，恢复随包数据。</US.VF1.Status.Restored>
   <US.VF1.Status.NoMaintainerData>这是玩家自建表——请删除而不是恢复。</US.VF1.Status.NoMaintainerData>

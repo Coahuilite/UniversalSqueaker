@@ -160,7 +160,7 @@ internal sealed partial class NativeSettingsPage
             else
             {
                 Cell(packCell, line.Summary, line.Detail, assigned ? ink : Muted);
-                if (Assignment(action, assigned, state.Readable && item.Domain!.Editable && pack.Available))
+                if (Assignment(action, pack, state.Readable && item.Domain!.Editable))
                     change = new SetPack(item.Domain!.Target, pack.Key, !assigned);
             }
         }
@@ -179,12 +179,13 @@ internal sealed partial class NativeSettingsPage
         return icon != null && icon != BaseContent.BadTex ? icon : TexButton.CategorizedResourceReadout;
     }
 
-    private static bool Assignment(Rect rect, bool assigned, bool editable)
+    private static bool Assignment(Rect rect, SettingsPack pack, bool editable)
     {
-        if (editable)
-            return assigned ? Option(rect, T("US.Native.Unassign")) : Widgets.ButtonText(rect, T("US.Panel.Assign"));
+        if (pack.Available && editable)
+            return pack.Selected ? Option(rect, T("US.Native.Unassign")) : Widgets.ButtonText(rect, T("US.Panel.Assign"));
         using var align = new TextBlock(TextAnchor.MiddleCenter, Muted);
-        Widgets.Label(rect, T(assigned ? "US.Panel.Assigned" : "US.Native.Unassigned"));
+        Widgets.Label(rect, T(!pack.Available && pack.Selected ? "US.Native.Retained"
+            : pack.Selected ? "US.Panel.Assigned" : "US.Native.Unassigned"));
         return false;
     }
 

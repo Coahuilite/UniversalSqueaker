@@ -276,6 +276,7 @@
             <Box key="fieldInset" w="fill" h="7px" />
             <Text key="fieldName" style="US_MenuText" w="fill" h="28px" textVAlign="Center" text="{Field}" />
             <Text key="result" style="US_Detail" w="fill" h="28px" textVAlign="Center" text="{ValueText}" visible="{Switch}" />
+            <Text key="currentValue" style="US_Reading" w="fill" h="24px" textVAlign="Center" text="{ValueText}" visible="{Editing}" />
             <Box key="inputOrigin" w="fill" h="30px" visible="{Numeric}">
               <Text key="inherited" style="US_Detail" w="fill" h="fill" textVAlign="Center" text="{Source}" visible="{Inherited}" />
               <Button key="revert" style="US_Revert" w="80px" h="fill" p="3" textAlign="Center" textVAlign="Center" text="{Source}" visible="{Overridden}" onClick="Restore" />
@@ -301,6 +302,7 @@
           <Box key="calibrated" w="fill" h="fill" visible="{Numeric}">
             <Box key="stepInset" w="fill" h="8px" />
             <Input key="dialValue" style="US_Field" w="fill" h="36px" p="6" role="Panel" bind="{EditText}" mode="live" onChange="SetEdit" visible="{Editing}" />
+            <Text key="dialHint" style="US_Detail" w="fill" h="fill" textVAlign="Center" text="{EditHint}" visible="{Editing}" />
             <Box key="steps" layout="row" w="fill" h="36px" gap="4" visible="{Stepping}">
               <Button key="subtract" style="US_Step" w="36px" h="fill" textAlign="Center" textVAlign="Center" text="{Down}" visible="{CanDown}" onClick="Lower" />
               <Text key="minimum" style="US_Detail" w="36px" h="fill" textAlign="Center" textVAlign="Center" text="{Down}" visible="{NoDown}" />

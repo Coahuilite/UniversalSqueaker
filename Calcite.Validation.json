@@ -206,6 +206,7 @@
             { "name": "Down", "type": "String" },
             { "name": "Up", "type": "String" },
             { "name": "EditText", "type": "String" },
+            { "name": "EditHint", "type": "String" },
             { "name": "Overridden", "type": "Boolean" },
             { "name": "Inherited", "type": "Boolean" },
             { "name": "Numeric", "type": "Boolean" },

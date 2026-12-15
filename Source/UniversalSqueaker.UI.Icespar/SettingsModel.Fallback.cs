@@ -10,16 +10,19 @@ internal sealed partial class SettingsModel
         if (screen is Screen.FallbackTargets or Screen.CreateTargets || table == null)
         {
             bool creating = screen == Screen.CreateTargets;
+            var targets = queries.FallbackTargets();
+            bool hasTargets = targets.Any(t => t.Exists != creating);
             Heading(T(creating ? "US.Panel.NewTable" : "US.UI.Fallback"),
-                creating ? () => Navigate(Screen.FallbackTargets) : null, search: true);
-            if (!creating && state.Readable)
-                items.Add(new("create-table", T("US.Panel.NewTable"), T("US.Panel.TableRestart"),
-                    T("US.Panel.Choose"), () => Navigate(Screen.CreateTargets)));
-            foreach (var candidate in queries.FallbackTargets()
+                creating ? () => Navigate(Screen.FallbackTargets) : null, search: hasTargets || Query.Length > 0);
+            if (!creating && (state.Readable || !hasTargets))
+                items.Add(new("create-table", T(hasTargets ? "US.Panel.NewTable" : "US.Panel.NoTables"),
+                    T("US.Panel.TableRestart"), T(hasTargets ? "US.Panel.Choose" : "US.VF1.Create"),
+                    Writable(() => Navigate(Screen.CreateTargets))));
+            int before = items.Count;
+            foreach (var candidate in targets.Where(t => t.Exists != creating && Matches(t.Key, t.Label))
                          .OrderByDescending(item => item.Key == target?.DefName && target?.Kind == SettingsKind.Pawn))
             {
-                if (candidate.Exists == creating || !Matches(candidate.Key, candidate.Label)) continue;
-                items.Add(new("race:" + candidate.Key, candidate.Label, candidate.Key,
+                items.Add(new("race:" + candidate.Key, candidate.Label, candidate.Label == candidate.Key ? "" : candidate.Key,
                     T("US.Panel.Choose"), () =>
                     {
                         bool changed = table?.Key != candidate.Key;
@@ -28,20 +31,22 @@ internal sealed partial class SettingsModel
                         if (changed) Search("");
                     }));
             }
+            if (items.Count == before && (creating || hasTargets))
+                items.Add(new("no-races", T("US.Panel.NoRaces")));
             return;
         }
 
         var root = new SettingsTarget(SettingsKind.Pawn, table.Key);
         var data = queries.Fallback(root);
         bool editable = state.Readable && data.Editable;
-        string heading = table.Label + "  ·  " + table.Key;
+        string heading = table.Label == table.Key ? table.Label : table.Label + "  ·  " + table.Key;
         if (screen == Screen.Sounds)
         {
             SoundChoices(root, heading, data, editable);
             return;
         }
         Heading(heading, () => Navigate(data.Exists ? Screen.FallbackTargets : Screen.CreateTargets), search: data.Exists);
-        if (data.Status.Length != 0) items.Add(new("table-status", data.Status));
+        if (data.Status.Length != 0) items.Add(new("table-status", T("US.Panel.TableStatus"), data.Status));
         if (!data.Exists)
         {
             if (editable)
@@ -83,7 +88,7 @@ internal sealed partial class SettingsModel
         void Add(string key, string? sound, string label)
         {
             bool active = action.Own == sound;
-            Option(key, label, sound ?? "", active, () =>
+            Option(key, label, sound == label ? "" : sound ?? "", active, () =>
             {
                 if (Send(new SetFallback(root, action.Id, sound))) Navigate(Screen.Fallback);
             });

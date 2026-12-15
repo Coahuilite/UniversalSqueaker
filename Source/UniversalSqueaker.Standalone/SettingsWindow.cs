@@ -35,7 +35,9 @@ internal sealed class SettingsWindow : Window
     {
         if (owner.Numbers.Draft != null)
         {
-            if (!recovering) owner.Numbers.Draft = null;
+            // Recovery has explicit discard controls. Esc must not lose either
+            // the rejected text or a new edit made after a failed save.
+            if (!recovering && owner.ReadCloseFailure() == null) owner.Numbers.Draft = null;
             Event.current.Use();
         }
         else if (page.Back()) Event.current.Use();
@@ -119,24 +121,54 @@ internal sealed class SettingsWindow : Window
     // command and text even for advanced fields the basic page doesn't list.
     private void Recover(Rect rect, SettingsDraft draft)
     {
-        var area = rect.ContractedBy(32f);
-        float y = area.y + 44f;
-        Widgets.Label(new Rect(area.x, y, area.width, 60f), draft.Label);
-        y += 64f;
-        string text = Widgets.TextField(new Rect(area.x, y, area.width, 36f), draft.Text);
-        if (text != draft.Text) owner.Numbers.Write(text);
-        y += 48f;
+        string label = draft.Original switch
+        {
+            SetActivity => "US.Native.Frequency".Translate(),
+            SetVolume => "US.Basic.Volume".Translate(),
+            _ => draft.Label
+        };
+        string unit = draft.Original switch
+        {
+            SetVolume => "%",
+            SetActivity or SetAction<double> { Field: SettingsField.Volume or SettingsField.Pitch } => "×",
+            SetAction<double> { Field: SettingsField.InteractionIntervalSeconds } => "s",
+            _ => ""
+        };
+        string reason = "US.Native.ReviewReason".Translate();
         string help = draft.Error.Length > 0 ? draft.Error : UI.NumberEditor.Help(draft.Original);
-        Widgets.Label(new Rect(area.x, y, area.width, 94f), help);
-        y += 104f;
-        if (Widgets.ButtonText(new Rect(area.x, y, 186f, 38f), "US.Panel.Apply".Translate()))
+        float width = Math.Min(580f, rect.width - 96f);
+        float reasonHeight = Text.CalcHeight(reason, width);
+        float labelHeight = Text.CalcHeight(label, width);
+        float helpHeight = Math.Max(50f, Text.CalcHeight(help, width));
+        float height = 166f + reasonHeight + labelHeight + helpHeight;
+        float x = rect.center.x - width / 2f;
+        float y = Math.Max(78f, rect.center.y - height / 2f);
+        Widgets.DrawMenuSection(new Rect(x - 24f, y - 24f, width + 48f, height + 48f));
+        using (new TextBlock(GameFont.Medium, TextAnchor.MiddleLeft))
+            Widgets.Label(new Rect(x, y, width, 36f), "US.Native.ReviewEdit".Translate());
+        y += 44f;
+        Widgets.Label(new Rect(x, y, width, reasonHeight), reason);
+        y += reasonHeight + 22f;
+        Widgets.Label(new Rect(x, y, width, labelHeight), label);
+        y += labelHeight + 6f;
+        var input = new Rect(x, y, Math.Min(262f, width - 32f), 36f);
+        string text = Widgets.TextField(input, draft.Text);
+        using (new TextBlock(TextAnchor.MiddleLeft))
+            Widgets.Label(new Rect(input.xMax + 8f, y, 24f, 36f), unit);
+        if (text != draft.Text) owner.Numbers.Write(text);
+        y += 44f;
+        using (new TextBlock(draft.Error.Length == 0 ? ColoredText.SubtleGrayColor : ColoredText.ThreatColor))
+            Widgets.Label(new Rect(x, y, width, helpHeight), help);
+        y += helpHeight + 12f;
+        if (Widgets.ButtonText(new Rect(x, y, 186f, 38f), "US.Panel.Apply".Translate()))
             recovering = !owner.ResolveDraft(true);
-        if (Widgets.ButtonText(new Rect(area.xMax - 212f, y, 212f, 38f),
+        else if (Widgets.ButtonText(new Rect(x + width - 180f, y, 180f, 38f),
             "US.Panel.DiscardField".Translate(), drawBackground: false))
         {
             owner.Numbers.Draft = null;
             recovering = false;
         }
+        if (!recovering) GUI.FocusControl(null);
     }
 
     private void DrawFooter(Rect rect, SettingsSnapshot? state, string? closeFailure = null)
@@ -144,16 +176,18 @@ internal sealed class SettingsWindow : Window
         float y = rect.height - 40f;
         if (closeFailure != null)
         {
-            string failure = "US.Basic.CloseFailed".Translate() + ": " + closeFailure;
+            string failure = (state?.Save == SettingsSave.Failed ? "US.Native.SaveFailed" : "US.Basic.CloseFailed")
+                .Translate() + ": " + closeFailure;
             using (new TextBlock(ColoredText.ThreatColor))
                 Widgets.Label(new Rect(0f, y - 108f, rect.width, 46f), failure);
             Widgets.Label(new Rect(0f, y - 58f, rect.width, 54f), "US.Basic.DiscardWarning".Translate());
-            if (Widgets.ButtonText(new Rect(0f, y, 145f, 36f), "US.Basic.Retry".Translate()))
+            if (Widgets.ButtonText(new Rect(0f, y, 210f, 36f), "US.Basic.Retry".Translate()))
             {
                 intent = SettingsClose.Retry;
                 Close();
             }
-            else if (Widgets.ButtonText(new Rect(155f, y, rect.width - 155f, 36f), "US.Basic.Discard".Translate()))
+            else if (Widgets.ButtonText(new Rect(rect.width - 252f, y, 252f, 36f), "US.Basic.Discard".Translate(),
+                drawBackground: false))
             {
                 intent = SettingsClose.Discard;
                 Close();

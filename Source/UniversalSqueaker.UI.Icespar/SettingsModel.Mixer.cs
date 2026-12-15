@@ -75,6 +75,7 @@ internal sealed partial class SettingsModel
             new("Field", BindingValueType.String), new("Source", BindingValueType.String),
             new("ValueText", BindingValueType.String), new("Down", BindingValueType.String),
             new("Up", BindingValueType.String), new("EditText", BindingValueType.String),
+            new("EditHint", BindingValueType.String),
             new("Overridden", BindingValueType.Boolean),
             new("Inherited", BindingValueType.Boolean), new("Numeric", BindingValueType.Boolean),
             new("CanDown", BindingValueType.Boolean), new("NoDown", BindingValueType.Boolean),
@@ -147,6 +148,7 @@ internal sealed partial class SettingsModel
                     : restore == null ? "US.Ice.Inherited" : "US.Tuning.RestoreInherit"),
                 2 => reading, 3 => exact == null ? On(false) : "−", 4 => exact == null ? On(true) : "+",
                 5 => edit ?? "",
+                6 when edit != null && field != null => NumericHint(field.Key),
                 _ => ""
             });
 
@@ -159,7 +161,7 @@ internal sealed partial class SettingsModel
                 // The selected segment is intent. The field caption shows its result.
                 8 => field is ActionField<bool> { Own: false },
                 9 => field is ActionField<bool> { Own: true },
-                10 => field is ActionField<double> { Effective: not null },
+                10 => edit == null && field is ActionField<double> { Effective: not null },
                 11 => edit != null, 12 => edit == null,
                 _ => false
             });

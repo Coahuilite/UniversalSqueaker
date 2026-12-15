@@ -12,7 +12,12 @@ namespace UniversalSqueaker;
 internal sealed partial class NativeSettingsPage
 {
     private readonly SettingsWindowOwner owner;
-    internal NativeSettingsPage(SettingsWindowOwner owner) => this.owner = owner;
+    internal NativeSettingsPage(SettingsWindowOwner owner)
+    {
+        this.owner = owner;
+        // After a handoff, return to the native control that shows the resolved value.
+        if (owner.Numbers.Draft?.Original is SetActivity or SetDistanceRange) page = Page.Playback;
+    }
     private enum Page { Packs, Playback, Recent }
     private readonly Assignments assignments = new();
     private readonly QuickSearchWidget search = new() { maxSearchTextLength = 160 };

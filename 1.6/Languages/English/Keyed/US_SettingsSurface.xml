@@ -80,8 +80,15 @@
   <US.Panel.NoPresets>No presets apply to this target.</US.Panel.NoPresets>
   <US.Panel.PickTarget>Choose a target to edit</US.Panel.PickTarget>
   <US.Panel.NewTable>Create a fallback table</US.Panel.NewTable>
+  <US.Panel.NoTables>No fallback tables yet</US.Panel.NoTables>
+  <US.Panel.NoRaces>No matching races</US.Panel.NoRaces>
+  <US.Panel.TableStatus>Table status</US.Panel.TableStatus>
   <US.Panel.Presets>Common values</US.Panel.Presets>
   <US.Panel.DiscardField>Discard this edit</US.Panel.DiscardField>
+  <US.Native.Retained>Retained</US.Native.Retained>
+  <US.Native.ReviewEdit>Finish your last edit</US.Native.ReviewEdit>
+  <US.Native.ReviewReason>This entry is still pending. Check the value and apply it, or discard just this edit.</US.Native.ReviewReason>
+  <US.Native.SaveFailed>Could not write the settings file</US.Native.SaveFailed>
   <US.Panel.Matches>Matches: {0}</US.Panel.Matches>
   <US.Panel.NoMatchAfterRemoval>0 matches · removed</US.Panel.NoMatchAfterRemoval>
   <US.Panel.ActiveRetained>{0} assigned · {1} retained</US.Panel.ActiveRetained>
@@ -173,4 +180,8 @@
   <US.Ice.Input.Pitch>Enter a multiplier greater than 0. Use 1 for the original pitch or leave blank to inherit.</US.Ice.Input.Pitch>
   <US.Ice.Input.InteractionIntervalSeconds>Enter the minimum time between interactions in real seconds. Use 0 for no interval or leave blank to inherit.</US.Ice.Input.InteractionIntervalSeconds>
   <US.Ice.Input.SimulationIntervalTicks>Enter the minimum interval in whole game ticks. Use 0 for no interval or leave blank to inherit.</US.Ice.Input.SimulationIntervalTicks>
+  <US.Ice.Hint.Volume>0 mutes · Blank inherits</US.Ice.Hint.Volume>
+  <US.Ice.Hint.Pitch>Above 0 · Blank inherits</US.Ice.Hint.Pitch>
+  <US.Ice.Hint.InteractionIntervalSeconds>0 s = no wait · Blank inherits</US.Ice.Hint.InteractionIntervalSeconds>
+  <US.Ice.Hint.SimulationIntervalTicks>Whole ticks · 0 = no wait · Blank inherits</US.Ice.Hint.SimulationIntervalTicks>
 </LanguageData>
