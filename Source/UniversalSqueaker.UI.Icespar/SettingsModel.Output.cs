@@ -23,9 +23,14 @@ internal sealed partial class SettingsModel
         Button(Click.Level, captions[Caption.Level], () =>
             Edit("level", new SetVolume(volume), T("US.Panel.VolumeNote")));
         // ResolveEdit may have just changed the level. Step from its readback.
-        void Step(float delta) => Send(new SetVolume(Math.Clamp(state.Output.Volume + delta, 0f, 1f)));
-        actions[Click.Lower] = () => Step(-0.1f);
-        actions[Click.Raise] = () => Step(0.1f);
+        void Step(float points)
+        {
+            float current = state.Output.Volume;
+            float next = Math.Clamp(MathF.Round(current * 100f) + points, 0f, 100f) / 100f;
+            if (next != current) Send(new SetVolume(next));
+        }
+        actions[Click.Lower] = () => Step(-10f);
+        actions[Click.Raise] = () => Step(10f);
     }
 
     private void OutputPage()

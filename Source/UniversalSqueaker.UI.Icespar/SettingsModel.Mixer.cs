@@ -65,7 +65,6 @@ internal sealed partial class SettingsModel
         mixer = next;
         if (mixerList.Keys.IsDefault || !mixerList.Keys.SequenceEqual(next.Keys))
             mixerList = new(mixerList.Revision + 1, [.. next.Keys]);
-        flags[Flag.ShowMixer] = mixer.Count > 0;
         if (mixer.Count == 0) mixing = null;
     }
 

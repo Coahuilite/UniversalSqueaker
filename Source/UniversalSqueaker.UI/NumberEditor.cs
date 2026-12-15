@@ -65,9 +65,10 @@ internal sealed class NumberEditor
                 break;
             case SetAction<double> number:
                 if (text.Length == 0) return number with { Value = null };
-                if (Number(text, out var value) && value >= 0 && (number.Field != SettingsField.Pitch || value > 0))
-                    return number with { Value = value };
-                break;
+                if (!Number(text, out var value) || value < 0) break;
+                if (number.Field == SettingsField.Pitch && value == 0) break;
+                if ((number.Field is SettingsField.Volume or SettingsField.Pitch) && value > float.MaxValue) break;
+                return number with { Value = value == 0 ? 0 : value };
         }
         return null;
     }

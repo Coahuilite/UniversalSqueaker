@@ -15,8 +15,8 @@ internal sealed partial class SettingsModel
         identifiers = false;
     }
 
-    private int ListWidth => contentWidth - 24 - (wide || mixing == null ? 204 : 0)
-        - (mixing != null ? 358 : 0);
+    private int ListWidth => contentWidth - 24 - (flags.GetValueOrDefault(Flag.ShowRail) ? 204 : 0)
+        - (flags.GetValueOrDefault(Flag.ShowMixer) ? 358 : 0);
     private bool Narrow => ListWidth < 470;
     private string FoldLabel(Assignments.Disclosure fold) =>
         Narrow ? (fold.Open ? "− " : "+ ") + fold.Count : fold.Caption;

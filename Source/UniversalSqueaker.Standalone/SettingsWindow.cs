@@ -37,11 +37,24 @@ internal sealed class SettingsWindow : Window
         else if (owner.Numbers.Draft != null)
         {
             if (!recovering && owner.Numbers.CanCancelOnEscape(owner.Session?.Read(), owner.ReadCloseFailure()))
-                owner.Numbers.Draft = null;
+                CancelField();
             Event.current.Use();
         }
         else if (page.Back()) Event.current.Use();
         else base.OnCancelKeyPressed();
+    }
+
+    private void CancelField()
+    {
+        owner.Numbers.Draft = null;
+        recovering = false;
+        GUI.FocusControl(null);
+    }
+
+    private void ApplyField()
+    {
+        recovering = !owner.ResolveDraft(true);
+        if (!recovering) GUI.FocusControl(null);
     }
 
     public override bool OnCloseRequest()
@@ -108,9 +121,9 @@ internal sealed class SettingsWindow : Window
             if (active.Error.Length != 0) recovering = true;
             Widgets.LabelEllipses(new Rect(0f, y, inRect.width - 416f, 40f), active.Label);
             if (Widgets.ButtonText(new Rect(inRect.width - 408f, y, 120f, 36f), "US.Common.Cancel".Translate()))
-                owner.Numbers.Draft = null;
+                CancelField();
             else if (Widgets.ButtonText(new Rect(inRect.width - 280f, y, 126f, 36f), "US.Panel.Apply".Translate()))
-                recovering = !owner.ResolveDraft(true);
+                ApplyField();
             else if (Widgets.ButtonText(new Rect(inRect.width - 140f, y, 140f, 36f), "US.Basic.Close".Translate())) Close();
             return;
         }
@@ -161,14 +174,10 @@ internal sealed class SettingsWindow : Window
             Widgets.Label(new Rect(x, y, width, helpHeight), help);
         y += helpHeight + 12f;
         if (Widgets.ButtonText(new Rect(x, y, 186f, 38f), "US.Panel.Apply".Translate()))
-            recovering = !owner.ResolveDraft(true);
+            ApplyField();
         else if (Widgets.ButtonText(new Rect(x + width - 180f, y, 180f, 38f),
             "US.Panel.DiscardField".Translate(), drawBackground: false))
-        {
-            owner.Numbers.Draft = null;
-            recovering = false;
-        }
-        if (!recovering) GUI.FocusControl(null);
+            CancelField();
     }
 
     private void DrawFooter(Rect rect, SettingsSnapshot? state, string? closeFailure = null)

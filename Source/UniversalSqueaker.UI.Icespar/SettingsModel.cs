@@ -49,14 +49,17 @@ internal sealed partial class SettingsModel
         this.art = art;
         this.close = close;
         this.resetWindow = resetWindow;
+        rateSlot = RowSchemas["Rows"].ResolveRead<float>("Rate");
+        loggingSlot = RowSchemas["Rows"].ResolveRead<float>("Logging");
         state = queries.Read();
         Rebuild();
     }
 
     internal void Fit(float width, float height)
     {
-        // Host dimensions are logical content units, not desktop pixels.
-        bool roomForLogo = height >= 500;
+        // Logical content units: the rail with logo needs 443, plus the
+        // workspace padding, gap and footer. Never clip the bottom input.
+        bool roomForLogo = height >= 517;
         bool roomForRail = width >= 940;
         if (roomForLogo == tall && roomForRail == wide && contentWidth == (int)width) return;
         contentWidth = (int)width;
@@ -68,9 +71,13 @@ internal sealed partial class SettingsModel
 
     private void Arrange()
     {
-        bool mixingHere = flags.GetValueOrDefault(Flag.ShowMixer);
+        // At narrow widths keep the live volume field on screen. Hide only
+        // the panel, not its target or dials, until both fit or editing ends.
+        bool mixingHere = screen == Screen.Voices && dialog == null && mixer.Count > 0
+            && (wide || !flags.GetValueOrDefault(Flag.EditVolume));
         flags[Flag.ShowStation] = tall;
         flags[Flag.ShowRail] = wide || !mixingHere;
+        flags[Flag.ShowMixer] = mixingHere;
         flags[Flag.ShowHeading] = !mixingHere;
         flags[Flag.Summary] = tall && screen == Screen.Voices && !mixingHere && dialog == null;
     }
@@ -174,8 +181,8 @@ internal sealed partial class SettingsModel
         if (!voices && items.Count == 0) items.Add(new Item("empty", T("US.B.NoResults")));
         BindMixer();
         if (Draft is { } edit) BindEdit(edit);
-        PublishRows(voices ? LibraryRows() : items);
         Arrange();
+        PublishRows(voices ? LibraryRows() : items);
     }
 
     private void Button(Click key, string caption, Action clicked)

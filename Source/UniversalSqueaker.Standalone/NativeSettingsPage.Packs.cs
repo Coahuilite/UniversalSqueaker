@@ -41,9 +41,18 @@ internal sealed partial class NativeSettingsPage
         if (Check(Facet(1), T("US.Native.Unassigned"), f.Assigned == false) != (f.Assigned == false))
             f = f.ToggleStatus(false);
         f = f with { Missing = Check(Facet(2), T("US.Panel.Missing"), f.Missing) };
-        bool include = f.ShowPackless.HasValue || f.IncludePackless;
-        if (Check(Facet(3), f.PacklessLabel, include, f.CanShowPackless || f.ShowPackless.HasValue) != include)
-            f = f.TogglePackless();
+        // The check describes the visible rows. A separate × clears a saved
+        // preference even when the current view cannot show packless objects.
+        var packless = Facet(3);
+        if (f.ShowPackless.HasValue)
+        {
+            packless.xMax -= 36f;
+            if (Option(new Rect(packless.xMax, packless.y, 34f, packless.height), "×"))
+                f = f with { ShowPackless = null };
+        }
+        bool include = Check(packless, T("US.Panel.ShowPackless"), f.IncludePackless, f.CanShowPackless);
+        if (include != f.IncludePackless)
+            f = f with { ShowPackless = include == f.Searching ? null : include };
         if (f != assignments.Current) Filter(f);
         assignments.Update(state);
         var columns = new Columns(roster.ContentWidth(area.width), f.ByPack);

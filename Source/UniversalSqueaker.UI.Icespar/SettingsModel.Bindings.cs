@@ -41,7 +41,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         Enum.GetNames<Click>().Select(k => new BindingActionDeclaration("Go" + k, [])),
         Enum.GetNames<Write>().Select(k => new BindingTextWriteDeclaration(k)));
 
-    internal static readonly IReadOnlyDictionary<string, BindingSchema> RowSchemas =
+    // Translate logging choices once per window, not once per process.
+    internal readonly IReadOnlyDictionary<string, BindingSchema> RowSchemas =
         new Dictionary<string, BindingSchema>
         {
             ["Dials"] = MixerRow.Schema,
@@ -81,8 +82,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         };
 
     private static readonly BindingSlot<float> VolumeSlot = Schema.ResolveRead<float>("VolumeBar");
-    private static readonly BindingSlot<float> RateSlot = RowSchemas["Rows"].ResolveRead<float>("Rate");
-    private static readonly BindingSlot<float> LoggingSlot = RowSchemas["Rows"].ResolveRead<float>("Logging");
+    private readonly BindingSlot<float> rateSlot, loggingSlot;
     private readonly Dictionary<Caption, string> captions = new();
     private readonly Dictionary<Flag, bool> flags = new();
     private readonly Dictionary<Click, Action> actions = new();
@@ -304,16 +304,16 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
             });
 
         public BindingReadResult<float> Read(BindingSlot<float> slot) =>
-            BindingReadResult<float>.Success(slot == RateSlot ? value.Rate ?? 1f : (float)(value.Logging ?? SettingsLogging.Auto));
+            BindingReadResult<float>.Success(slot == model.rateSlot ? value.Rate ?? 1f : (float)(value.Logging ?? SettingsLogging.Auto));
 
         public BindingProviderOutcome Request(in BindingSliderRequest request)
         {
             if (model.stopped || model.dialog != null || !model.state.Readable || request.ExpectedStamp != CurrentStamp ||
                 request.Node.ItemKey != value.Key || !ReferenceEquals(model.rows.GetValueOrDefault(value.Key), this))
                 return BindingProviderOutcome.Rejected;
-            if (value.Rate.HasValue && request.Port == RateSlot && request.Value is .5f or 1f or 2f)
+            if (value.Rate.HasValue && request.Port == model.rateSlot && request.Value is .5f or 1f or 2f)
                 return model.Slide(new SetActivity(request.Value));
-            if (value.Logging.HasValue && request.Port == LoggingSlot && request.Value is 0f or 1f or 2f)
+            if (value.Logging.HasValue && request.Port == model.loggingSlot && request.Value is 0f or 1f or 2f)
                 return model.Slide(new SetLogging((SettingsLogging)request.Value));
             return BindingProviderOutcome.Rejected;
         }

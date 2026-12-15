@@ -210,7 +210,7 @@ internal sealed class SettingsPage : IUsSettingsPage
         var preliminary = Project([]);
         var content = IcesparHost.MeasureContent(options, preliminary);
         var compiled = UiBlueprintCompiler.Compile(Document, layout, File.ReadAllText(layout),
-            SettingsModel.Schema, new(content.Width, content.Height), SettingsModel.RowSchemas, new HashSet<string>());
+            SettingsModel.Schema, new(content.Width, content.Height), model.RowSchemas, new HashSet<string>());
         if (!compiled.Succeeded)
         {
             var first = compiled.Diagnostics.FirstOrDefault();
