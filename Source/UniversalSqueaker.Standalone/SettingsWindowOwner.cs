@@ -61,6 +61,8 @@ internal sealed class SettingsWindowOwner(string root)
             }
             return true;
         }
+        // A replacement stack may have dropped the native window without PostClose.
+        if (current != null) Closed(current);
         // A provider can attach a window and later fail to draw it without reporting a close.
         // Let the player bypass it from every original launcher, without changing preferences.
         if (closeFailure == null && Numbers.Draft == null && !Selector.ShiftIsHeld
@@ -109,8 +111,7 @@ internal sealed class SettingsWindowOwner(string root)
     {
         if (!ReferenceEquals(panel, sender)) return;
         bool useBasic = exit == SettingsPageExit.Transfer && transferTo != null && ReferenceEquals(transferTo, Find.WindowStack);
-        if (sender.Draft is { } draft && (draft.Changed || draft.RequiresDecision))
-            Numbers.Draft = draft;
+        Numbers.Recover(sender.Draft);
         ReleasePanel();
         if (fault != null || useBasic)
         {
@@ -182,7 +183,9 @@ internal sealed class SettingsWindowOwner(string root)
 
     internal void Closed(SettingsWindow window)
     {
-        if (ReferenceEquals(current, window)) current = null;
+        if (!ReferenceEquals(current, window)) return;
+        current = null;
+        Numbers.Recover(Numbers.Draft);
     }
 
     internal void DrawShell(Rect rect)

@@ -8,7 +8,15 @@ namespace UniversalSqueaker.UI;
 // Text entry does not touch settings, and returning to the original text is a no-op.
 internal sealed class NumberEditor
 {
-    internal SettingsDraft? Draft { get; set; }
+    internal SettingsDraft? Draft { get; private set; }
+
+    internal void Cancel() => Draft = null;
+
+    // An interrupted field may be valid without having been submitted.
+    // Only a fresh, untouched field can disappear with its window.
+    internal void Recover(SettingsDraft? interrupted) =>
+        Draft = interrupted is { Changed: true } or { RequiresDecision: true }
+            ? interrupted with { RequiresDecision = true } : null;
 
     internal static string Initial(SettingsCommand original) => original switch
     {

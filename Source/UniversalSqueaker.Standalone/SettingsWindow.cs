@@ -8,7 +8,6 @@ internal sealed class SettingsWindow : Window
 {
     private readonly SettingsWindowOwner owner;
     private readonly NativeSettingsPage page;
-    private bool recovering;
     private SettingsClose intent;
     private bool released;
     private string? notice;
@@ -17,7 +16,6 @@ internal sealed class SettingsWindow : Window
     {
         this.owner = owner;
         page = new NativeSettingsPage(owner);
-        recovering = owner.Numbers.Draft != null;
         if (recovered) notice = "US.Panel.Recovered".Translate();
         layer = WindowLayer.Dialog;
         doCloseX = true;
@@ -36,7 +34,7 @@ internal sealed class SettingsWindow : Window
         if (page.CancelConfirmation()) Event.current.Use();
         else if (owner.Numbers.Draft != null)
         {
-            if (!recovering && owner.Numbers.CanCancelOnEscape) CancelField();
+            if (owner.Numbers.CanCancelOnEscape) CancelField();
             Event.current.Use();
         }
         else if (page.Back()) Event.current.Use();
@@ -45,24 +43,21 @@ internal sealed class SettingsWindow : Window
 
     private void CancelField()
     {
-        owner.Numbers.Draft = null;
-        recovering = false;
+        owner.Numbers.Cancel();
         GUI.FocusControl(null);
     }
 
     private void ApplyField()
     {
-        recovering = !owner.ResolveDraft(explicitApply: true);
-        if (!recovering) GUI.FocusControl(null);
+        if (owner.ResolveDraft(explicitApply: true)) GUI.FocusControl(null);
     }
 
     public override bool OnCloseRequest()
     {
         var request = intent;
         intent = SettingsClose.Save;
-        if (released || (released = owner.TryClose(request))) return true;
-        recovering = owner.Numbers.Draft != null;
-        return false;
+        if (!released) released = owner.TryClose(request);
+        return released;
     }
 
     public override void PostClose()
@@ -85,7 +80,7 @@ internal sealed class SettingsWindow : Window
         }
 
         var state = session.Read();
-        if (recovering && owner.Numbers.Draft is { } draft)
+        if (owner.Numbers.Draft is { RequiresDecision: true } draft)
         {
             Recover(inRect, draft);
             return;
@@ -117,7 +112,6 @@ internal sealed class SettingsWindow : Window
         if (owner.Numbers.Draft is { } active)
         {
             var y = inRect.height - 40f;
-            if (active.Error.Length != 0) recovering = true;
             Widgets.LabelEllipses(new Rect(0f, y, inRect.width - 416f, 40f), active.Label);
             if (Widgets.ButtonText(new Rect(inRect.width - 408f, y, 120f, 36f), "US.Common.Cancel".Translate()))
                 CancelField();

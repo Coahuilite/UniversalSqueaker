@@ -138,7 +138,7 @@ internal sealed partial class SettingsModel
 
     private void CancelEdit()
     {
-        numbers.Draft = null;
+        numbers.Cancel();
         editing = null;
         valueOperation = null;
         receipt = "";
