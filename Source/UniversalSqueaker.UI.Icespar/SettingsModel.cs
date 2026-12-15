@@ -86,6 +86,14 @@ internal sealed partial class SettingsModel
     {
         var next = queries.Read();
         if (next == state) return;
+        // Replacing the footer on a timer invalidates a drag between press and release.
+        // Keep the last success on screen until the next rebuild, but only if it expired alone.
+        if (state.Save == SettingsSave.Saved && next.Save == SettingsSave.Idle &&
+            (next with { Save = SettingsSave.Saved }) == state)
+        {
+            state = next;
+            return;
+        }
         bool statusOnly = next.Readable == state.Readable && next.Output == state.Output &&
             ReferenceEquals(next.Domains, state.Domains) && ReferenceEquals(next.PawnDefinitions, state.PawnDefinitions);
         if (state.PublicationPending && !next.PublicationPending) receipt = "";
