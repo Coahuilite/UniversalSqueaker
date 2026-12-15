@@ -8,6 +8,8 @@ internal sealed record SettingsDraft(SettingsCommand Original, string Label, str
     string Error = "")
 {
     internal bool Changed => Text != Initial;
+    // A corrected or transferred field can still need an explicit decision.
+    internal bool RequiresDecision { get; init; }
 }
 
 internal enum SettingsPageExit { Closed, Discarded, Transfer, Interrupted }

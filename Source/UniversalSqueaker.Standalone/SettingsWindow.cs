@@ -36,8 +36,7 @@ internal sealed class SettingsWindow : Window
         if (page.CancelConfirmation()) Event.current.Use();
         else if (owner.Numbers.Draft != null)
         {
-            if (!recovering && owner.Numbers.CanCancelOnEscape(owner.Session?.Read(), owner.ReadCloseFailure()))
-                CancelField();
+            if (!recovering && owner.Numbers.CanCancelOnEscape) CancelField();
             Event.current.Use();
         }
         else if (page.Back()) Event.current.Use();
@@ -53,7 +52,7 @@ internal sealed class SettingsWindow : Window
 
     private void ApplyField()
     {
-        recovering = !owner.ResolveDraft(true);
+        recovering = !owner.ResolveDraft(explicitApply: true);
         if (!recovering) GUI.FocusControl(null);
     }
 

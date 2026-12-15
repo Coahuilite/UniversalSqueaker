@@ -109,7 +109,8 @@ internal sealed class SettingsWindowOwner(string root)
     {
         if (!ReferenceEquals(panel, sender)) return;
         bool useBasic = exit == SettingsPageExit.Transfer && transferTo != null && ReferenceEquals(transferTo, Find.WindowStack);
-        if (sender.Draft is { Changed: true } draft) Numbers.Draft = draft;
+        if (sender.Draft is { } draft && (draft.Changed || draft.RequiresDecision))
+            Numbers.Draft = draft;
         ReleasePanel();
         if (fault != null || useBasic)
         {
@@ -126,8 +127,8 @@ internal sealed class SettingsWindowOwner(string root)
             OpenNative(false);
     }
 
-    internal bool ResolveDraft(bool retry = false) =>
-        Numbers.Draft == null || session != null && Numbers.Resolve(session.Execute, retry);
+    internal bool ResolveDraft(bool explicitApply = false) =>
+        Numbers.Draft == null || session != null && Numbers.Resolve(session.Execute, explicitApply);
 
     private void ReleasePanel()
     {

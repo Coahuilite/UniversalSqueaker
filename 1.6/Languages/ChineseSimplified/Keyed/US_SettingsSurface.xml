@@ -84,7 +84,8 @@
   <US.Panel.NoRaces>没有匹配的种族</US.Panel.NoRaces>
   <US.Panel.TableStatus>回退表状态</US.Panel.TableStatus>
   <US.Panel.Presets>常用值</US.Panel.Presets>
-  <US.Panel.DiscardField>放弃本次输入</US.Panel.DiscardField>
+  <US.Panel.DiscardField>取消本次输入</US.Panel.DiscardField>
+  <US.Panel.ReviewField>请先应用或取消本次输入。</US.Panel.ReviewField>
   <US.Native.Retained>已保留</US.Native.Retained>
   <US.Native.ReviewEdit>请检查上次输入</US.Native.ReviewEdit>
   <US.Native.ReviewReason>这项修改尚未应用。请在这里核对数值后应用，或只放弃本次输入。</US.Native.ReviewReason>

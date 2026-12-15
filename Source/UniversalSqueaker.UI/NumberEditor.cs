@@ -9,7 +9,6 @@ namespace UniversalSqueaker.UI;
 internal sealed class NumberEditor
 {
     internal SettingsDraft? Draft { get; set; }
-    private bool reviewing;
 
     internal static string Initial(SettingsCommand original) => original switch
     {
@@ -25,7 +24,6 @@ internal sealed class NumberEditor
     {
         string initial = Initial(original);
         Draft = new(original, label, initial, initial);
-        reviewing = false;
     }
 
     internal void Write(string value) => Draft = Draft! with { Text = value, Error = "" };
@@ -77,18 +75,17 @@ internal sealed class NumberEditor
     internal void Review(string error, string? text = null)
     {
         if (Draft is not { } edit) return;
-        reviewing = true;
-        Draft = edit with { Text = text ?? edit.Text, Error = error };
+        Draft = edit with { Text = text ?? edit.Text, Error = error, RequiresDecision = true };
     }
 
-    internal bool CanCancelOnEscape(SettingsSnapshot? state, string? closeFailure) =>
-        !reviewing && closeFailure == null && state is not { HasPendingEdits: true, Save: SettingsSave.Failed };
+    // Cancelling a fresh field never discards an earlier failed file write.
+    internal bool CanCancelOnEscape => Draft is { RequiresDecision: false };
 
-    internal bool Resolve(Func<SettingsCommand, SettingsResult> submit, bool retry = false)
+    internal bool Resolve(Func<SettingsCommand, SettingsResult> submit, bool explicitApply)
     {
+        if (Draft is { RequiresDecision: true } && !explicitApply) return false;
         if (Draft is { Changed: true } edit)
         {
-            if (edit.Error.Length > 0 && !retry) return false;
             if (Parse(edit) is not { } command)
             {
                 Review(Help(edit.Original));

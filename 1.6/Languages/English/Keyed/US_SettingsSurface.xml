@@ -84,7 +84,8 @@
   <US.Panel.NoRaces>No matching races</US.Panel.NoRaces>
   <US.Panel.TableStatus>Table status</US.Panel.TableStatus>
   <US.Panel.Presets>Common values</US.Panel.Presets>
-  <US.Panel.DiscardField>Discard this edit</US.Panel.DiscardField>
+  <US.Panel.DiscardField>Cancel this edit</US.Panel.DiscardField>
+  <US.Panel.ReviewField>Apply or cancel this edit before leaving.</US.Panel.ReviewField>
   <US.Native.Retained>Retained</US.Native.Retained>
   <US.Native.ReviewEdit>Finish your last edit</US.Native.ReviewEdit>
   <US.Native.ReviewReason>This entry is still pending. Check the value and apply it, or discard just this edit.</US.Native.ReviewReason>

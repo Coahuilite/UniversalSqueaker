@@ -21,7 +21,7 @@ internal sealed partial class SettingsModel
         if (dialog != null) Dismiss();
         else if (request.Origin == WindowCloseOrigin.Escape && Draft != null)
         {
-            if (EditsSettled(request) && numbers.CanCancelOnEscape(state, closeFailure)) CancelEdit();
+            if (EditsSettled(request) && numbers.CanCancelOnEscape) CancelEdit();
         }
         else return false;
         Rebuild();
@@ -144,10 +144,10 @@ internal sealed partial class SettingsModel
         receipt = "";
     }
 
-    private bool ResolveEdit(bool retry = false)
+    private bool ResolveEdit(bool explicitApply = false)
     {
         if (Draft == null) return true;
-        if (!numbers.Resolve(submit, retry)) return false;
+        if (!numbers.Resolve(submit, explicitApply)) return false;
         CancelEdit();
         state = queries.Read();
         return true;
@@ -159,9 +159,10 @@ internal sealed partial class SettingsModel
         flags[Flag.EditVolume] = editing == "level";
         flags[Flag.ShowLevel] = editing != "level";
         captions[Caption.Value] = edit.Text;
-        captions[Caption.Status] = edit.Error.Length != 0 ? edit.Error : edit.Label;
+        captions[Caption.Status] = edit.Error.Length != 0 ? edit.Error
+            : edit.RequiresDecision ? T("US.Panel.ReviewField") : edit.Label;
         Button(Click.Cancel, T("US.Common.Cancel"), CancelEdit);
-        Button(Click.Accept, T("US.Panel.Apply"), () => ResolveEdit(true));
+        Button(Click.Accept, T("US.Panel.Apply"), () => ResolveEdit(explicitApply: true));
     }
 
     private void Choices<TValue>(SettingsTarget t, SettingsAction action, ActionField<TValue> field, string label, string detail,
