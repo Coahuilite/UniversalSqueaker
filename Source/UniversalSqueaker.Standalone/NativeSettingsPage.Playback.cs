@@ -119,9 +119,12 @@ internal sealed partial class NativeSettingsPage
             Widgets.Label(new Rect(x, y, width, titleHeight), prompt.Title);
         Widgets.Label(new Rect(x, y + titleHeight + 14f, width, height - titleHeight - 76f), prompt.Text);
         var buttons = new Rect(x, y + height - 38f, width, 38f);
-        if (Option(new Rect(x, buttons.y, 140f, buttons.height), T("US.Common.Cancel")))
+        var cancel = new Rect(x, buttons.y, 140f, buttons.height);
+        var accept = new Rect(buttons.xMax - 220f, buttons.y, 220f, buttons.height);
+        bool removing = prompt.Command is RemoveMissingPack;
+        if (removing ? Widgets.ButtonText(cancel, T("US.Common.Cancel")) : Option(cancel, T("US.Common.Cancel")))
             confirmation = null;
-        else if (writable && Widgets.ButtonText(new Rect(buttons.xMax - 220f, buttons.y, 220f, buttons.height), prompt.Accept))
+        else if (writable && (removing ? Option(accept, prompt.Accept) : Widgets.ButtonText(accept, prompt.Accept)))
         {
             if (prompt.Review)
                 confirmation = new(prompt.Title, T("US.Remix.Confirm2.Body"), T("US.Remix.Confirm.Enable"), prompt.Command);

@@ -25,7 +25,7 @@ namespace UniversalSqueaker
     internal enum SettingsKind { Pawn, Thing, WorldObject }
     internal readonly record struct SettingsTarget(SettingsKind Kind, string DefName, string Child = "");
     internal sealed record SettingsPack(string Key, string Label, bool Selected, bool Available,
-        string Author = "", string Source = "", bool HasBoundSounds = false);
+        string Author = "", string Source = "", bool HasBoundSounds = false, bool Missing = false);
     internal sealed record SettingsDomain(SettingsTarget Target, string Label, string Status,
         bool Editable, IReadOnlyList<SettingsPack> Packs);
 
@@ -57,6 +57,7 @@ namespace UniversalSqueaker
 
     internal abstract record SettingsCommand;
     internal sealed record SetPack(SettingsTarget Target, string Key, bool Enabled) : SettingsCommand;
+    internal sealed record RemoveMissingPack(SettingsTarget Target, string Key) : SettingsCommand;
     internal sealed record SetVolume(float Value) : SettingsCommand;
     internal sealed record SetMode(SettingsMode Value) : SettingsCommand;
     internal sealed record SetActivity(double Value) : SettingsCommand;

@@ -12,19 +12,21 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         Voices, Tuning, Mode, System, Volume, Level, First, Second, Third, Filters, Kind, Only,
         Back, Heading, Count, Notice, Previous, Position, Next, Search, Query, Clear, EmptyTitle, Hint, Reset,
         Prompt, Description, Value, Cancel, Accept, Status, Retry, Why, Close, SearchNote,
-        MixTitle, MixNote, Done, FullTuning, MixAction, Packless
+        MixTitle, MixNote, Done, FullTuning, MixAction, Packless, Unassigned, Missing, ClearKind
     }
     private enum Flag
     {
         Browsing, OnVoices, OnTuning, OnMode, OnSystem, CanAdjust, FirstActive, SecondActive, ThirdActive,
         HasThird, FiltersOpen, HasNotice, HasBack, HasPrevious, Paged, HasNext, Searchable, HasQuery, Library, Records,
         Empty, CanReset, Message, HasInput, Confirmation, CanRetry, ShowStation, ShowRail, ShowMixer, Summary,
-        AcceptPrimary, AcceptReview, AcceptDanger, ShowHeading, QuietCancel, CanShowPackless
+        AcceptPrimary, AcceptReview, AcceptDanger, ShowHeading, QuietCancel, CanShowPackless, ShowConditions, ShowAssigned,
+        ShowUnassigned, ShowMissing, ShowKind, HasKind
     }
     private enum Click
     {
         Voices, Tuning, Mode, System, Level, Lower, Raise, First, Second, Third, Filters, Kind, Only,
-        Back, Previous, Next, Clear, Reset, Cancel, Accept, Retry, Why, Close, Done, FullTuning, Packless
+        Back, Previous, Next, Clear, Reset, Cancel, Accept, Retry, Why, Close, Done, FullTuning, Packless,
+        Unassigned, Missing, ClearKind
     }
     private enum Picture { Station, Packs, Faders, Speaker, Settings, Ruler, MixTarget }
     private enum Write { SetQuery, SetValue }
@@ -45,7 +47,6 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
             ["Rows"] = new([
                 new("Label", BindingValueType.String), new("Detail", BindingValueType.String),
                 new("Primary", BindingValueType.String), new("Secondary", BindingValueType.String),
-                new("Partner", BindingValueType.String), new("PartnerNote", BindingValueType.String),
                 new("Info", BindingValueType.String), new("Reading", BindingValueType.String), new("State", BindingValueType.String),
                 new("InfoContext", BindingValueType.String), new("FoldLabel", BindingValueType.String),
                 new("HasPrimary", BindingValueType.Boolean),
@@ -53,12 +54,13 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 new("Inspecting", BindingValueType.Boolean), new("Provenance", BindingValueType.Boolean),
                 new("Parameter", BindingValueType.Boolean), new("CanInherit", BindingValueType.Boolean),
                 new("Effective", BindingValueType.Boolean), new("Indicator", BindingValueType.Boolean),
-                new("Leading", BindingValueType.Boolean), new("Trailing", BindingValueType.Boolean),
-                new("Spread", BindingValueType.Boolean), new("Compact", BindingValueType.Boolean),
+                new("Pair", BindingValueType.Boolean), new("ObjectLine", BindingValueType.Boolean),
+                new("Continuation", BindingValueType.Boolean), new("ShowState", BindingValueType.Boolean),
                 new("Focused", BindingValueType.Boolean), new("Review", BindingValueType.Boolean),
-                new("Danger", BindingValueType.Boolean), new("HasContext", BindingValueType.Boolean),
+                new("Danger", BindingValueType.Boolean), new("ShowHead", BindingValueType.Boolean),
                 new("Definition", BindingValueType.Boolean), new("HasVariants", BindingValueType.Boolean),
-                new("Nested", BindingValueType.Boolean), new("Leaf", BindingValueType.Boolean),
+                new("Nested", BindingValueType.Boolean), new("Linked", BindingValueType.Boolean),
+                new("SmallFold", BindingValueType.Boolean),
                 new("Glyph", BindingValueType.Image), new("Connection", BindingValueType.Image)],
                 [new("Choose", []), new("Other", []), new("Inspect", []), new("ToggleVariants", [])])
         };
@@ -170,8 +172,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         }
     }
 
-    private sealed record Channel(bool ByPack, string Partner, string Note, string State, SettingsDomain Domain,
-        SettingsPack? Pack, bool Expanded, bool Compact = false, bool Focused = false);
+    private sealed record Channel(Assignments.Row Row, string State, bool Expanded, bool Focused);
 
     private sealed record Parameter(RadioArt.Icon Glyph, string Value);
 
@@ -185,17 +186,19 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
     {
         private readonly BindingSourceId id = new(RootId.Value + "/" + item.Key);
         private Item value = item;
+        private bool narrow = model.Narrow;
         private long stamp = 1;
 
         internal void Update(Item next)
         {
-            if (value.Label != next.Label || value.Detail != next.Detail || value.Primary != next.Primary ||
+            if (narrow != model.Narrow || value.Label != next.Label || value.Detail != next.Detail || value.Primary != next.Primary ||
                 value.Secondary != next.Secondary || value.Selected != next.Selected ||
                 value.Patch != next.Patch || value.Dial != next.Dial || value.Indicator != next.Indicator || value.Tone != next.Tone ||
                 value.InfoContext != next.InfoContext || value.Definition != next.Definition ||
                 value.Fold != next.Fold || value.Nested != next.Nested ||
                 (value.Choose == null) != (next.Choose == null) || (value.Other == null) != (next.Other == null))
                 stamp++;
+            narrow = model.Narrow;
             value = next;
         }
 
@@ -204,10 +207,9 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
             BindingReadResult<string>.Success(slot.Index switch
             {
                 0 => value.Label, 1 => value.Detail, 2 => value.Primary, 3 => value.Secondary,
-                4 => value.Patch?.Partner ?? "", 5 => value.Patch?.Note ?? "",
-                6 => T(value.Patch?.Expanded == true ? "US.Ice.Hide" : "US.Ice.Info"),
-                7 => value.Dial?.Value ?? "", 8 => value.Patch?.State ?? "", 9 => value.InfoContext,
-                10 => value.Fold?.Caption ?? "", _ => ""
+                4 => T(value.Patch?.Expanded == true ? "US.Ice.Hide" : "US.Ice.Info"),
+                5 => value.Dial?.Value ?? "", 6 => value.Patch?.State ?? "", 7 => value.InfoContext,
+                8 => value.Fold is { } fold ? model.FoldLabel(fold) : "", _ => ""
             });
         public BindingReadResult<bool> Read(BindingSlot<bool> slot) =>
             BindingReadResult<bool>.Success(slot.Index switch
@@ -219,22 +221,23 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 4 => value.Patch == null && value.Definition == null, 5 => value.Dial != null,
                 6 => value.Dial != null && value.Other != null, 7 => value.Dial != null && value.Other == null,
                 8 => value.Indicator,
-                9 => value.Patch is { ByPack: false, Compact: false },
-                10 => value.Patch is { ByPack: true, Compact: false },
-                11 => value.Patch is { Compact: false }, 12 => value.Patch is { Compact: true },
+                9 => value.Patch != null, 10 => value.Patch is { Row.Continuation: false },
+                11 => value.Patch is { Row.Continuation: true }, 12 => value.Patch is { State.Length: > 0 },
                 13 => value.Patch is { Focused: true },
                 14 => value.Choose != null && value.Tone == Impact.Review,
                 15 => value.Choose != null && value.Tone == Impact.Destructive,
-                16 => value.InfoContext.Length > 0,
+                16 => value.Patch is { Row.Continuation: false } || value.Fold.HasValue,
                 17 => value.Definition != null,
-                18 => value.Fold.HasValue, 19 => value.Nested, 20 => !value.Fold.HasValue,
+                18 => value.Fold.HasValue && !narrow, 19 => value.Nested,
+                20 => value.Patch is { Row.Pack: not null } && (!narrow || !value.Patch.Row.Continuation),
+                21 => value.Fold.HasValue && narrow,
                 _ => false
             });
 
         public BindingReadResult<UiImageSource> Read(BindingSlot<UiImageSource> slot) =>
             BindingReadResult<UiImageSource>.Success(slot.Index switch
             {
-                0 when value.Patch is { } pair => model.art.Thumbnail(pair.Domain.Target),
+                0 when value.Patch is { } pair => model.art.Thumbnail(pair.Row.Domain!.Target),
                 0 when value.Definition is { } d => model.art.Thumbnail(d),
                 0 => model.art[value.Dial?.Glyph ?? RadioArt.Icon.Packs],
                 _ => model.art[value.Selected ? RadioArt.Icon.Linked : RadioArt.Icon.Open]
@@ -257,19 +260,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
     private void PublishRows(IEnumerable<Item> visible)
     {
         var next = new Dictionary<string, Row>(StringComparer.Ordinal);
-        foreach (var entry in visible)
+        foreach (var item in visible)
         {
-            var item = entry;
-            if (flags.GetValueOrDefault(Flag.ShowMixer) && entry.Patch is { } channel)
-            {
-                bool focused = channel.Domain.Target == mixing;
-                item = entry with
-                {
-                    Patch = channel with { Compact = true, Focused = focused },
-                    Secondary = T(focused ? "US.Ice.Mixing" : "US.Ice.SwitchMix"),
-                    Other = focused ? null : entry.Other
-                };
-            }
             if (rows.TryGetValue(item.Key, out var row)) row.Update(item);
             else row = new Row(this, item);
             next.Add(item.Key, row);

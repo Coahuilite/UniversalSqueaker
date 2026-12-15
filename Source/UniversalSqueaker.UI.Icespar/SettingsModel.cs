@@ -22,6 +22,7 @@ internal sealed partial class SettingsModel
     private SettingsTarget? target;
     private string receipt = "";
     private bool tall, wide;
+    private int contentWidth = 984;
     private string Query => searches.GetValueOrDefault(screen, "");
     private int Page { get => pages.GetValueOrDefault(screen); set => pages[screen] = value; }
     private const int PageSize = 10;
@@ -53,15 +54,15 @@ internal sealed partial class SettingsModel
 
     internal void Fit(float width, float height)
     {
-        // Host dimensions are logical content units, not desktop pixels. A resize
-        // changes only presentation: don't replace the input draft or list snapshot.
+        // Host dimensions are logical content units, not desktop pixels.
         bool roomForLogo = height >= 500;
         bool roomForRail = width >= 940;
-        if (roomForLogo == tall && roomForRail == wide) return;
+        if (roomForLogo == tall && roomForRail == wide && contentWidth == (int)width) return;
+        contentWidth = (int)width;
         tall = roomForLogo;
         wide = roomForRail;
-        Arrange();
-        revision++;
+        if (screen == Screen.Voices && dialog == null) Rebuild(statusOnly: true);
+        else { Arrange(); revision++; }
     }
 
     private void Arrange()
@@ -152,10 +153,11 @@ internal sealed partial class SettingsModel
         else if (sys) SystemPage();
         else TuningPage();
 
-        flags[Flag.Library] = voices && assignments.Groups.Count > 0;
+        flags[Flag.Library] = voices && assignments.Rows.Count > 0;
         flags[Flag.Records] = !voices;
         if (!voices && items.Count == 0) items.Add(new Item("empty", T("US.B.NoResults")));
-        int entries = voices ? assignments.Groups.Count : items.Count;
+        // The assignment Scroll owns one continuous list of stable pair keys.
+        int entries = voices ? 0 : items.Count;
         int count = Math.Max(1, (entries + PageSize - 1) / PageSize);
         Page = Math.Clamp(Page, 0, count - 1);
         flags[Flag.Paged] = count > 1;
@@ -164,10 +166,8 @@ internal sealed partial class SettingsModel
         if (Page > 0) Button(Click.Previous, T("US.UI.Previous"), () => Page--);
         if (Page + 1 < count) Button(Click.Next, T("US.UI.Next"), () => Page++);
         captions[Caption.Position] = $"{Page + 1}/{count}";
-        var visible = voices
-            ? assignments.Groups.Skip(Page * PageSize).Take(PageSize).SelectMany(g => g.Visible).Select(LibraryItem)
-            : items.Skip(Page * PageSize).Take(PageSize);
         BindMixer();
+        var visible = voices ? assignments.Rows.Select(LibraryItem) : items.Skip(Page * PageSize).Take(PageSize);
         PublishRows(voices && expanded != null ? WithInfo(visible) : visible);
         Arrange();
     }
@@ -208,6 +208,8 @@ internal sealed partial class SettingsModel
         if (!state.Readable) return false;
         var result = submit(command);
         state = queries.Read();
+        if (command is RemoveMissingPack removed && result.Outcome == SettingsOutcome.Queued)
+            assignments.Removed(removed, state);
         string status = result.Outcome switch
         {
             SettingsOutcome.Rejected => T("US.Panel.Rejected"),

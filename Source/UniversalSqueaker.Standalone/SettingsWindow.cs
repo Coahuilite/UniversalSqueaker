@@ -76,6 +76,8 @@ internal sealed class SettingsWindow : Window
         {
             var result = session.Execute(edit);
             state = session.Read();
+            if (edit is RemoveMissingPack removed && result.Outcome == SettingsOutcome.Queued)
+                page.Removed(removed, state);
             notice = result.Outcome switch
             {
                 SettingsOutcome.Rejected => "US.Panel.Rejected".Translate() + " " + result.Detail,

@@ -54,7 +54,7 @@
   <US.Panel.Assign>Assign</US.Panel.Assign>
   <US.Panel.Assigned>Assigned</US.Panel.Assigned>
   <US.Panel.Assignments>Find a target, pack, author or source. Choose Unassign to remove a selection.</US.Panel.Assignments>
-  <US.Panel.Retained>Unassigned rows stay here until you change the search or filters.</US.Panel.Retained>
+  <US.Panel.Retained>Changed pairs stay until you change the filters.</US.Panel.Retained>
   <US.Panel.NoAssignments>No assigned packs match these filters.</US.Panel.NoAssignments>
   <US.Panel.NoMatches>No matching targets or voice packs.</US.Panel.NoMatches>
   <US.Panel.ClearFilters>Clear all filters</US.Panel.ClearFilters>
@@ -90,8 +90,18 @@
   <US.Panel.Route.Remix>Give each available sound layer equal weight.</US.Panel.Route.Remix>
   <US.Panel.Route.Vanilla>Use only the final fallback table. Keep pack choices.</US.Panel.Route.Vanilla>
   <US.Panel.Route.Disabled>Silence US without clearing pack choices.</US.Panel.Route.Disabled>
-  <US.Panel.SelectedOnly>Assigned only</US.Panel.SelectedOnly>
-  <US.Panel.ShowPackless>Show without packs</US.Panel.ShowPackless>
+  <US.Panel.ShowPackless>Include packless</US.Panel.ShowPackless>
+  <US.Panel.WithPacks>Packs only</US.Panel.WithPacks>
+  <US.Panel.Missing>Missing</US.Panel.Missing>
+  <US.Panel.RetainedKey>Unavailable</US.Panel.RetainedKey>
+  <US.Panel.EmptyPack>No sounds</US.Panel.EmptyPack>
+  <US.Panel.Alternative>Other</US.Panel.Alternative>
+  <US.Panel.CountHits>Other packs on a matching target aren't counted.</US.Panel.CountHits>
+  <US.Panel.Remove>Remove</US.Panel.Remove>
+  <US.Panel.RemoveTitle>Remove this assignment?</US.Panel.RemoveTitle>
+  <US.Panel.RemoveNote>Only this saved assignment will be removed. Other choices and pack files stay as they are.</US.Panel.RemoveNote>
+  <US.Panel.Removed>Assignment removed</US.Panel.Removed>
+  <US.Panel.Replacements>See packs</US.Panel.Replacements>
   <US.Panel.Variants>+ Variants · {0}</US.Panel.Variants>
   <US.Panel.Collapse>− Variants · {0}</US.Panel.Collapse>
   <US.Panel.PacklessCount>{0} without packs</US.Panel.PacklessCount>

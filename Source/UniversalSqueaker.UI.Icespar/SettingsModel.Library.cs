@@ -1,3 +1,4 @@
+using System.Globalization;
 using Verse;
 
 namespace UniversalSqueaker.UI.Icespar;
@@ -14,68 +15,115 @@ internal sealed partial class SettingsModel
         identifiers = false;
     }
 
-    // Insert after paging: opening the last item never moves it to another page.
-    // The extra line is read from the same pair and has no assignment action.
+    // 0.2 has fixed-height list rows. Keep long keys out of the status and
+    // buttons; the disclosure emits as many complete lines as the identity needs.
+    private int ListWidth => contentWidth - 24 - (wide || mixing == null ? 204 : 0)
+        - (mixing != null ? 358 : 0);
+    private bool Narrow => ListWidth < 470;
+    private string FoldLabel(Assignments.Disclosure fold) =>
+        Narrow ? (fold.Open ? "− " : "+ ") + fold.Count : fold.Caption;
+
+    // The binding source can be refreshed outside OnGUI. Size summaries in
+    // logical units without asking Unity for an active GUI style.
+    private static IEnumerable<string> Lines(string text, int width)
+    {
+        int start = 0, used = 0;
+        var chars = StringInfo.GetTextElementEnumerator(text);
+        while (chars.MoveNext())
+        {
+            int i = chars.ElementIndex;
+            int size = text[i] switch
+            {
+                'i' or 'l' or 't' or ' ' or '.' or ':' or '/' => 6,
+                'M' or 'W' or 'm' or 'w' => 16,
+                >= 'A' and <= 'Z' => 13,
+                < '\u0080' => 10,
+                _ => 19
+            };
+            if (i > start && used + size > width)
+            {
+                yield return text[start..i];
+                start = i;
+                used = 0;
+            }
+            used += size;
+        }
+        yield return text[start..];
+    }
+
+    private static string Short(string text, int width)
+    {
+        var first = Lines(text, Math.Max(20, width - 18)).First();
+        return first == text ? text : first + "…";
+    }
+
     private IEnumerable<Item> WithInfo(IEnumerable<Item> visible)
     {
         foreach (var item in visible)
         {
             yield return item;
             if (item.Patch is not { Expanded: true } patch) continue;
-            var d = patch.Domain;
-            var p = patch.Pack;
+            var row = patch.Row;
+            var d = row.Domain!;
+            var p = row.Pack;
             bool credits = p != null && (p.Source.Length > 0 || p.Author.Length > 0);
             bool ids = identifiers || !credits;
-            string label = ids ? Kind(d.Target.Kind) + "  ·  " + Id(d.Target)
-                : T("US.Ice.Source") + "    " + (p!.Source == "" ? "—" : p.Source);
-            string note = ids ? p?.Key ?? d.Status : T("US.Ice.Author") + "    " + (p!.Author == "" ? "—" : p.Author);
-            string context = ids && p != null && mixing == null ? d.Status : CompareSelection(d);
-            yield return new Item("info:" + item.Key, label, note, T(ids ? "US.Ice.Credits" : "US.Ice.Ids"),
-                credits ? () => identifiers = !identifiers : null, InfoContext: context, Nested: item.Nested);
+            var contents = ids
+                ? new[] { row.Identity, p?.Key, d.Label, p?.Label, d.Status, row.Source, row.Definition?.PackageId }
+                : new[] { T("US.Ice.Source") + "   " + p!.Source, T("US.Ice.Author") + "   " + p.Author };
+            var details = contents.Append(CompareSelection(d)).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct()
+                .SelectMany(s => Lines(s!, ListWidth - 80)).ToArray();
+            int index = 0;
+            if (credits)
+            {
+                yield return new Item("switch:" + item.Key, T(ids ? "US.Ice.Ids" : "US.Ice.Credits"), details[index++],
+                    T(ids ? "US.Ice.Credits" : "US.Ice.Ids"), () => identifiers = !identifiers, Nested: item.Nested);
+            }
+            for (; index < details.Length; index += 2)
+                yield return new Item("info:" + index + ":" + item.Key, details[index],
+                    index + 1 < details.Length ? details[index + 1] : "", Nested: item.Nested);
         }
+    }
+
+    private void Filter(Assignments.Filter next)
+    {
+        expanded = null;
+        assignments.Change(next);
     }
 
     private void Voices()
     {
         var f = assignments.Current;
-        bool narrowed = f.Kind != null || f.SelectedOnly || f.CanShowPackless && f.ShowPackless.HasValue;
-        bool searched = !string.IsNullOrWhiteSpace(f.Query);
-        void Filter(Assignments.Filter next)
-        {
-            expanded = null;
-            assignments.Change(next);
-            Page = 0;
-        }
-
         Heading(T("US.Ice.AssignTitle"), search: true);
         Tabs(f.ByPack ? 1 : 0,
             T("US.B.ByObject"), () => Filter(f with { ByPack = false }),
             T("US.Native.ByPack"), () => Filter(f with { ByPack = true }));
         Button(Click.Why, T("US.Native.Why"), () => Navigate(Screen.Diagnostics));
-        Button(Click.Filters, Mark(narrowed, T(filtersOpen ? "US.Panel.Less" : "US.Ice.Filters")),
-            () => filtersOpen = !filtersOpen);
-        flags[Flag.FiltersOpen] = filtersOpen;
-        if (filtersOpen)
-        {
-            Button(Click.Kind, f.Kind is { } kind ? Kind(kind) : T("US.Panel.AllKinds"),
-                () => Filter(f with { Kind = f.Kind switch
-                {
-                    null => SettingsKind.Pawn, SettingsKind.Pawn => SettingsKind.Thing,
-                    SettingsKind.Thing => SettingsKind.WorldObject, _ => null
-                }}));
-            Button(Click.Only, Mark(f.SelectedOnly, T("US.Panel.SelectedOnly")),
-                () => Filter(f.OnlyAssigned(!f.SelectedOnly)));
-            flags[Flag.CanShowPackless] = f.CanShowPackless;
-            if (f.CanShowPackless)
-                Button(Click.Packless, Mark(f.IncludePackless, T("US.Panel.ShowPackless")),
-                    () => Filter(f.WithPackless(!f.IncludePackless)));
-        }
+        Button(Click.Filters, T(filtersOpen ? "US.Panel.Less" : "US.Ice.Filters"), () => filtersOpen = !filtersOpen);
+        // Collapsing the picker leaves every explicit condition visible and removable.
+        flags[Flag.FiltersOpen] = filtersOpen || f.Assigned.HasValue || f.Missing;
+        flags[Flag.ShowAssigned] = filtersOpen || f.Assigned == true;
+        flags[Flag.ShowUnassigned] = filtersOpen || f.Assigned == false;
+        flags[Flag.ShowMissing] = filtersOpen || f.Missing;
+        flags[Flag.ShowConditions] = filtersOpen || f.Kind.HasValue || f.ShowPackless.HasValue;
+        flags[Flag.ShowKind] = filtersOpen || f.Kind.HasValue;
+        flags[Flag.HasKind] = f.Kind.HasValue;
+        flags[Flag.CanShowPackless] = filtersOpen && f.CanShowPackless || f.ShowPackless.HasValue;
+        string Condition(string label, bool active) => active ? label + "  ×" : label;
+        Button(Click.Only, Condition(T("US.Panel.Assigned"), f.Assigned == true), () => Filter(f.ToggleStatus(true)));
+        Button(Click.Unassigned, Condition(T("US.Native.Unassigned"), f.Assigned == false), () => Filter(f.ToggleStatus(false)));
+        Button(Click.Missing, Condition(T("US.Panel.Missing"), f.Missing), () => Filter(f with { Missing = !f.Missing }));
+        Button(Click.Kind, f.KindLabel, () => Filter(f.NextKind()));
+        Button(Click.ClearKind, "×", () => Filter(f with { Kind = null }));
+        Button(Click.Packless, Condition(Mark(f.IncludePackless && f.ShowPackless == null, f.PacklessLabel),
+            f.ShowPackless.HasValue), () => Filter(f.TogglePackless()));
 
         assignments.Update(state);
         captions[Caption.Count] = assignments.PairCount == 0 && assignments.UnpairedCount != 0
             ? "US.Panel.PacklessCount".Translate(assignments.UnpairedCount)
             : "US.Native.AssignedCount".Translate(assignments.AssignedCount, assignments.PairCount);
-        captions[Caption.SearchNote] = T(f.SelectedOnly ? "US.Panel.Retained" : "US.Native.SearchHint");
+        captions[Caption.SearchNote] = T(f.Assigned.HasValue ? "US.Panel.Retained"
+            : f.Searching || f.Missing ? "US.Panel.CountHits" : "US.Native.SearchHint");
         var output = state.Output;
         if (output.Mode is SettingsMode.Disabled or SettingsMode.Vanilla || output.Volume == 0f)
         {
@@ -83,12 +131,11 @@ internal sealed partial class SettingsModel
             captions[Caption.Notice] = output.Mode is SettingsMode.Disabled or SettingsMode.Vanilla
                 ? T("US.Panel.Route." + output.Mode) : T("US.Ice.Muted");
         }
-        if (assignments.Groups.Count > 0) return;
+        if (assignments.Rows.Count > 0) return;
 
-        bool filtered = narrowed || searched;
+        bool filtered = f.Narrowed || f.Searching;
         flags[Flag.Empty] = true;
-        captions[Caption.EmptyTitle] = T(!filtered ? "US.Native.NoPack"
-            : f.SelectedOnly ? "US.Panel.NoAssignments" : "US.Panel.NoMatches");
+        captions[Caption.EmptyTitle] = T(filtered ? "US.Panel.NoMatches" : "US.Native.NoPack");
         captions[Caption.Hint] = filtered ? "" : T("US.Native.NoPacks");
         flags[Flag.CanReset] = filtered || f.ByPack;
         if (flags[Flag.CanReset])
@@ -102,36 +149,61 @@ internal sealed partial class SettingsModel
 
     private Item LibraryItem(Assignments.Row row)
     {
+        int width = ListWidth - (row.Nested ? 64 : 46);
+        int foldWidth = row.Fold.HasValue ? Narrow ? 54 : 114 : 0;
         if (row.Domain is not { } d)
         {
             var definition = row.Definition!;
             string identity = (definition.IsXenotype ? "xenotype:" : "race:") + definition.DefName;
-            return new(identity, row.Label, row.Identity, T("US.Native.NoPack"),
-                InfoContext: row.Source, Definition: definition, Fold: row.Fold, Nested: row.Nested);
-        }
-        var p = row.Pack;
-        bool byPack = assignments.Current.ByPack;
-        var target = d.Target;
-        bool assigned = p?.Selected == true;
-        bool editable = p is { Available: true } && state.Readable && d.Editable;
-        string kind = row.Kind;
-        string pack = p?.Label ?? T("US.Native.NoPack");
-        string status = p == null ? d.Editable ? T("US.B.NoPackHelp") : d.Status
-            : T(assigned ? "US.Panel.Assigned" : "US.Native.Unassigned") +
-            " · " + T(!p.Available ? "US.Basic.Missing" : p.HasBoundSounds ? "US.Native.HasSounds" : "US.Panel.NoBoundEntries");
-        string name = row.Label;
-        if (assignments.Duplicate(d, p))
-        {
-            name += "  ·  " + Id(target);
-            if (p != null) pack += "  ·  " + p.Key;
+            string source = row.MatchNote.Length > 0 ? row.MatchNote : row.Source;
+            return new(identity, Short(row.Label, width - 52 - foldWidth), Short(row.Identity, width - 52 - foldWidth),
+                T("US.Native.NoPack"), InfoContext: Short(source, width - 108), Definition: definition,
+                Fold: row.Fold, Nested: row.Nested);
         }
 
+        var p = row.Pack;
+        var target = d.Target;
+        bool byPack = assignments.Current.ByPack && p != null;
+        bool focused = !row.Continuation && mixing == target;
+        bool tune = !row.Continuation && !row.Recovery && d.Editable;
         string key = "pack:" + Address(target) + ":" + p?.Key;
-        var channel = new Channel(byPack, byPack ? name : pack, byPack ? kind : status, status, d, p, expanded == key);
-        return new(key, byPack ? pack : name, byPack ? status : kind,
-            T(assigned ? "US.Native.Unassign" : "US.Panel.Assign"),
-            editable ? () => Send(new SetPack(target, p!.Key, !assigned)) : null,
-            T("US.B.Tuning"), p != null || d.Editable ? () => Tune(d) : null, assigned, channel,
-            Fold: row.Fold, Nested: row.Nested);
+        string status = row.Recovery || p == null ? "" : p.Missing ? T("US.Panel.Missing")
+            : !p.Available ? T("US.Panel.RetainedKey") : !p.HasBoundSounds ? T("US.Panel.EmptyPack") : row.Status;
+        var channel = new Channel(row, status, expanded == key, focused);
+        string title = row.Label;
+        string name = row.Recovery ? T("US.Panel.Removed") : row.PackLabel;
+        if (row.MatchNote.Length > 0)
+        {
+            if (row.Continuation) name += "  ·  " + row.MatchNote;
+            else title += "  ·  " + row.MatchNote;
+        }
+        else if (!Narrow) title += "  ·  " + row.Kind;
+        string primary = "";
+        Action? choose = null;
+        if (row.Recovery)
+        {
+            primary = T("US.Panel.Replacements");
+            choose = () => Filter(assignments.Current with { ByPack = false });
+        }
+        else if (state.Readable && p is { Missing: true })
+        {
+            primary = T("US.Panel.Remove") + "…";
+            choose = () => dialog = new(T("US.Panel.RemoveTitle"),
+                string.Join("\n", row.Confirmation.Split('\n').SelectMany(s => Lines(s, contentWidth * 4 / 5 - 80))),
+                T("US.Panel.Remove"), () => Send(new RemoveMissingPack(target, p.Key)), Tone: Impact.Destructive);
+        }
+        else if (state.Readable && d.Editable && p is { Available: true })
+        {
+            primary = T(p.Selected ? "US.Native.Unassign" : "US.Panel.Assign");
+            choose = () => Send(new SetPack(target, p.Key, !p.Selected));
+        }
+
+        int lead = width - 86 - foldWidth - (tune ? 76 : 0);
+        int second = width - (Narrow && row.Continuation ? 0 : 34) - (status == "" ? 0 : 96) - (choose == null ? 0 : 98)
+            - (row.Continuation ? 50 : 0);
+        return new(key, Short(byPack ? name : title, lead), Short(byPack ? title : name, second),
+            primary, choose, T(focused ? "US.Ice.Mixing" : mixing == null ? "US.B.Tuning" : "US.Ice.SwitchMix"),
+            tune && !focused ? () => Tune(d) : null, p is { Selected: true, Available: true }, channel,
+            Tone: p?.Missing == true ? Impact.Destructive : Impact.Normal, Fold: row.Fold, Nested: row.Nested);
     }
 }

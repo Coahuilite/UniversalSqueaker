@@ -54,7 +54,7 @@
   <US.Panel.Assign>分配</US.Panel.Assign>
   <US.Panel.Assigned>已分配</US.Panel.Assigned>
   <US.Panel.Assignments>可搜索对象、声音包、作者或来源。点「取消分配」可移除选择。</US.Panel.Assignments>
-  <US.Panel.Retained>取消分配的行会暂时保留，直到你更改搜索或筛选。</US.Panel.Retained>
+  <US.Panel.Retained>已修改的配对会保留到下次更改筛选。</US.Panel.Retained>
   <US.Panel.NoAssignments>当前条件下没有已分配的声音包。</US.Panel.NoAssignments>
   <US.Panel.NoMatches>没有匹配的对象或声音包。</US.Panel.NoMatches>
   <US.Panel.ClearFilters>清除所有筛选</US.Panel.ClearFilters>
@@ -90,8 +90,18 @@
   <US.Panel.Route.Remix>在有声音的各层中等概率选择。</US.Panel.Route.Remix>
   <US.Panel.Route.Vanilla>只使用最终回退表，保留声音包选择。</US.Panel.Route.Vanilla>
   <US.Panel.Route.Disabled>不播放 US 声音，保留声音包选择。</US.Panel.Route.Disabled>
-  <US.Panel.SelectedOnly>只看已分配</US.Panel.SelectedOnly>
   <US.Panel.ShowPackless>显示无包对象</US.Panel.ShowPackless>
+  <US.Panel.WithPacks>只看有包对象</US.Panel.WithPacks>
+  <US.Panel.Missing>缺失</US.Panel.Missing>
+  <US.Panel.RetainedKey>不可用</US.Panel.RetainedKey>
+  <US.Panel.EmptyPack>无可用声音</US.Panel.EmptyPack>
+  <US.Panel.Alternative>备选</US.Panel.Alternative>
+  <US.Panel.CountHits>同一对象下的备选包不计入匹配数。</US.Panel.CountHits>
+  <US.Panel.Remove>移除</US.Panel.Remove>
+  <US.Panel.RemoveTitle>移除这条分配记录？</US.Panel.RemoveTitle>
+  <US.Panel.RemoveNote>只移除下面这条分配记录，保留其他分配和所有声音包文件。</US.Panel.RemoveNote>
+  <US.Panel.Removed>已移除这条分配</US.Panel.Removed>
+  <US.Panel.Replacements>查看备选</US.Panel.Replacements>
   <US.Panel.Variants>+ 异种 · {0}</US.Panel.Variants>
   <US.Panel.Collapse>− 异种 · {0}</US.Panel.Collapse>
   <US.Panel.PacklessCount>无包对象 {0}</US.Panel.PacklessCount>
