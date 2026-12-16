@@ -45,7 +45,8 @@ Keep a lesson when a real error, correction, rework or missed check yields a reu
 
 - [Carrier and dual-target builds](docs/memory/carrier-and-dual-target.md)
 - [Kernel and audio invariants](docs/memory/kernel-and-audio-invariants.md)
-- [UI and diagnostics rules](docs/memory/ui-and-diagnostics-rules.md)
+- [Player-first settings and progressive disclosure](AGENTS.md#player-first-settings-and-progressive-disclosure) · [Settings entry points and ownership](docs/development/specification/implementation.md#设置从哪打开由谁保存)
+- [UI and diagnostics rules for the 0.6.x FL interface](docs/memory/ui-and-diagnostics-rules.md)
 - [Evidence and environment](docs/memory/evidence-and-environment.md)
 - [Spec recovery and axiomatic audit](docs/memory/spec-recovery-and-axiomatic-audit.md)
 

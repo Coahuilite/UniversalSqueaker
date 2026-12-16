@@ -63,6 +63,8 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 ### 设置从哪打开，由谁保存
 
+**设计与交接先看[玩家优先与渐进式披露](../../../AGENTS.md#player-first-settings-and-progressive-disclosure)。** 例如，玩家给某个种族分配声音包、选择回退模式，不必进入回退表编辑器。主动打开调音时要能认出对象和生效范围；回到分配列表时，原来的查找位置应当还在。交接时分开说明玩家路径、创作入口和实际验证范围。下文记录现有实现，不规定下一版的窗口数量。
+
 [Standalone](../../../Source/UniversalSqueaker.Standalone/SettingsWindowOwner.cs)只持有一个窗口会话。主菜单、选项和模组设置都走同一个入口。[未分配判定](../../../Source/UniversalSqueaker/Runtime/SqueakAudioPoolNotificationService.cs)查有声音可用、还没有选包的对象。配置不可写、总音量为零或当前模式不用包时不提醒。入口只改提示，不开会话、不代选；成功关闭设置后本次进程不再提醒。
 
 [原版页](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.cs)和 [Icespar 页](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.cs)都从包管理开始。[列表投影](../../../Source/UniversalSqueaker.UI/Assignments.cs)由两个适配器各自编入，各窗口独立保存搜索、分组和滚动状态。切换视图不改分配。“只看已分配”固定本次筛选的行，分配状态仍来自最新读回。每次操作通过对象和包键定位，不用行号。

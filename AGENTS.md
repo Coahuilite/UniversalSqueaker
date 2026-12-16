@@ -68,6 +68,14 @@ separate authorities.
 - Uninstall safety is a hard rule: removing the mod must never affect a saved game. No permanent data is written into saves; settings and profiles live in the Config folder.
 - Content and core are separate: the complete `Core/**/*.cs` production compile set must not reference Verse/Unity/RimWorld, platform doubles, native objects or mutable process-global state. Canonical contract IDs belong there; audio algorithms contain no product sound keys or race seeds. `SR_*`/Ratkin seed data belongs to SR content packs; US provides data-driven fallback profiles. Game observation, resources and lifecycle belong to the native adapters.
 
+### Player-first settings and progressive disclosure
+
+Design around the task, not the subsystem. The same person can be a player one moment and a creator the next. A player should never have to learn the authoring model to make a sound play.
+
+- **Keep everyday controls easy to find.** Assigning or changing a pack, choosing a playback mode, adjusting volume, response frequency or listening distance, and finding out why nothing played belong on the player path. Keep the current state, affected target and recovery action visible where they matter.
+- **Reveal creator tools on purpose, in context.** Using fallback is a playback choice. Editing a fallback table, tuning individual actions, managing inheritance and presets, or tracing a decision are creator tasks. Offer them from the relevant object or setting without forcing a global mode switch or a second search. Browsing must not silently retarget edits.
+- **Review the journey, not the inventory.** Can a player finish without opening creator tools? Can a creator see exactly what will change, then return to the same selection, filters and position without losing work? Carry these answers and any gaps into UI handoffs. A tab, pane or extra window is a design choice, not the principle.
+
 ## Keep authority and consumers connected
 
 - Production callers must use the existing owner for state, eligibility, commitment/publication and lifetime results. Legal backends/adapters, registry composition, independent author roots and complete synchronous fallback remain supported; they are not competing owners.
