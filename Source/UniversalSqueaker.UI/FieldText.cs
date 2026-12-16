@@ -108,7 +108,9 @@ internal static class FieldText
         if (field.Effective is not { } value) return "—";
         if (field is ActionField<double> { Key: SettingsField.Volume, Effective: 0d })
             return "0× · " + "US.Panel.Muted".Translate();
-        string number = Value(value);
+        string number = field.Key == SettingsField.Volume && value is double level
+            ? level is > 0 and < .1 ? "<0.1" : VolumeNumber(level)
+            : Value(value);
         return field.Key switch
         {
             SettingsField.Volume or SettingsField.Pitch => number + "×",
@@ -118,21 +120,20 @@ internal static class FieldText
         };
     }
 
-    // Compact readouts use two decimal places without rounding a real level to mute or full.
+    // A new adjustment uses tenths in the displayed unit. Reading an old value
+    // never commits it, including when a draft is opened and closed untouched.
+    internal static double RoundLevel(double value) => Math.Round(value, 1, MidpointRounding.AwayFromZero);
+    internal static string VolumeNumber(double value) => RoundLevel(value).ToString("0.0", CultureInfo.InvariantCulture);
+    internal static float VolumeFactor(double percent) => (float)(RoundLevel(Math.Clamp(percent, 0d, 100d)) / 100d);
+
     internal static string VolumeLabel(float factor) => factor switch
     {
-        > 0f and < .0001f => "<0.01%",
-        > .9999f and < 1f => ">99.99%",
-        _ => factor.ToString("0.##%", CultureInfo.InvariantCulture)
+        > 0f and < .001f => "<0.1%",
+        > .999f and < 1f => ">99.9%",
+        _ => VolumeEntry(factor) + "%"
     };
 
-    // Scale the stored float's shortest decimal, not its binary approximation.
-    // Nine significant digits suffice to round-trip a float through the editor.
-    internal static string VolumeEntry(float factor)
-    {
-        double value = double.Parse(Value(factor), CultureInfo.InvariantCulture);
-        return (value * 100d).ToString("G9", CultureInfo.InvariantCulture);
-    }
+    internal static string VolumeEntry(float factor) => VolumeNumber((double)(decimal)factor * 100d);
 
     internal static string Value<T>(T value) where T : struct => value switch
     {

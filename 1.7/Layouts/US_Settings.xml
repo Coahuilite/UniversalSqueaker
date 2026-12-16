@@ -3,54 +3,48 @@
   <Box key="workspace" layout="row" w="fill" h="fill" gap="16" visible="{Browsing}">
     <Panel key="rail" style="US_Rail" w="188px" h="fill" p="12" gap="5" visible="{ShowRail}"
            backdropBlurRadius="14" backdropTint="#07182CB5" backdropHighlight="#8BB3D829" backdropNoise="0.012">
-      <Box key="brand" layout="row" w="fill" h="104px" visible="{ShowStation}">
+      <Box key="brand" layout="row" w="fill" h="68px" visible="{ShowStation}">
         <Box key="brandLeft" w="fill" h="fill" />
-        <Box key="mark" w="78px" h="fill">
-          <Box key="brandTop" w="fill" h="10px" />
-          <Image key="station" w="78px" h="78px" value="{StationArt}" />
+        <Box key="mark" w="64px" h="fill">
+          <Box key="brandTop" w="fill" h="2px" />
+          <Image key="station" w="64px" h="64px" value="{StationArt}" />
         </Box>
         <Box key="brandRight" w="fill" h="fill" />
       </Box>
-      <Box key="voicesLine" layout="row" w="fill" h="40px" gap="8">
-        <Box key="voicesMark" w="3px" h="fill">
-          <Box key="voicesLight" w="fill" h="fill" style="US_Signal" visible="{OnVoices}" />
-        </Box>
+      <Box key="voicesLine" layout="row" w="fill" h="38px" gap="6">
         <Box key="voicesIcon" w="24px" h="fill">
-          <Box key="voicesInset" w="fill" h="8px" />
+          <Box key="voicesInset" w="fill" h="7px" />
           <Image key="voicesArt" w="24px" h="24px" value="{PacksArt}" />
         </Box>
-        <Button key="voices" style="US_Menu" w="fill" h="fill" textAlign="Left" textVAlign="Center" text="{Voices}" onClick="GoVoices" />
+        <Button key="voices" style="US_Menu" w="fill" h="fill" p="7" textAlign="Left" textVAlign="Center" text="{Voices}" visible="{OffVoices}" onClick="GoVoices" />
+        <Button key="voicesActive" style="US_CurrentMenu" w="fill" h="fill" p="7" textAlign="Left" textVAlign="Center" text="{Voices}" visible="{OnVoices}" onClick="GoVoices" />
       </Box>
-      <Box key="tuningLine" layout="row" w="fill" h="40px" gap="8">
-        <Box key="tuningMark" w="3px" h="fill">
-          <Box key="tuningLight" w="fill" h="fill" style="US_Signal" visible="{OnTuning}" />
-        </Box>
-        <Box key="tuningIcon" w="24px" h="fill">
-          <Box key="tuningInset" w="fill" h="8px" />
-          <Image key="tuningArt" w="24px" h="24px" value="{FadersArt}" />
-        </Box>
-        <Button key="tuning" style="US_Menu" w="fill" h="fill" textAlign="Left" textVAlign="Center" text="{Tuning}" onClick="GoTuning" />
-      </Box>
-      <Box key="outputLine" layout="row" w="fill" h="40px" gap="8">
-        <Box key="outputMark" w="3px" h="fill">
-          <Box key="outputLight" w="fill" h="fill" style="US_Signal" visible="{OnMode}" />
-        </Box>
+      <Box key="outputLine" layout="row" w="fill" h="38px" gap="6">
         <Box key="outputIcon" w="24px" h="fill">
-          <Box key="outputInset" w="fill" h="8px" />
+          <Box key="outputInset" w="fill" h="7px" />
           <Image key="outputArt" w="24px" h="24px" value="{SpeakerArt}" />
         </Box>
-        <Button key="output" style="US_Menu" w="fill" h="fill" textAlign="Left" textVAlign="Center" text="{Mode}" onClick="GoMode" />
+        <Button key="output" style="US_Menu" w="fill" h="fill" p="7" textAlign="Left" textVAlign="Center" text="{Mode}" visible="{OffMode}" onClick="GoMode" />
+        <Button key="outputActive" style="US_CurrentMenu" w="fill" h="fill" p="7" textAlign="Left" textVAlign="Center" text="{Mode}" visible="{OnMode}" onClick="GoMode" />
       </Box>
-      <Box key="systemLine" layout="row" w="fill" h="40px" gap="8">
-        <Box key="systemMark" w="3px" h="fill">
-          <Box key="systemLight" w="fill" h="fill" style="US_Signal" visible="{OnSystem}" />
+      <Text key="tools" style="US_Detail" w="fill" h="25px" textVAlign="Center" text="{Tools}" />
+      <Box key="tuningLine" layout="row" w="fill" h="38px" gap="6">
+        <Box key="tuningIcon" w="24px" h="fill">
+          <Box key="tuningInset" w="fill" h="7px" />
+          <Image key="tuningArt" w="24px" h="24px" value="{FadersArt}" />
         </Box>
+        <Button key="tuning" style="US_Menu" w="fill" h="fill" p="7" textAlign="Left" textVAlign="Center" text="{Tuning}" visible="{OffTuning}" onClick="GoTuning" />
+        <Button key="tuningActive" style="US_CurrentMenu" w="fill" h="fill" p="7" textAlign="Left" textVAlign="Center" text="{Tuning}" visible="{OnTuning}" onClick="GoTuning" />
+      </Box>
+      <Box key="systemLine" layout="row" w="fill" h="38px" gap="6">
         <Box key="systemIcon" w="24px" h="fill">
-          <Box key="systemInset" w="fill" h="8px" />
+          <Box key="systemInset" w="fill" h="7px" />
           <Image key="systemArt" w="24px" h="24px" value="{SettingsArt}" />
         </Box>
-        <Button key="system" style="US_Menu" w="fill" h="fill" textAlign="Left" textVAlign="Center" text="{System}" onClick="GoSystem" />
+        <Button key="system" style="US_Menu" w="fill" h="fill" p="7" textAlign="Left" textVAlign="Center" text="{System}" visible="{OffSystem}" onClick="GoSystem" />
+        <Button key="systemActive" style="US_CurrentMenu" w="fill" h="fill" p="7" textAlign="Left" textVAlign="Center" text="{System}" visible="{OnSystem}" onClick="GoSystem" />
       </Box>
+      <Button key="resetWindow" style="US_Link" w="fill" h="30px" textAlign="Center" textVAlign="Center" text="{ResetWindow}" onClick="GoResetWindow" />
       <Box key="space" w="fill" h="fill" />
       <Text key="volume" style="US_Detail" w="fill" h="25px" textAlign="Center" textVAlign="Center" text="{Volume}" />
       <Box key="volumeScale" w="fill" h="47px" visible="{ShowLevel}">
@@ -65,7 +59,7 @@
         <Button key="raise" style="US_Control" w="34px" h="fill" textAlign="Center" textVAlign="Center" text="+" onClick="GoRaise" />
       </Box>
     </Panel>
-    <Box key="work" w="fill" h="fill" gap="10">
+    <Box key="work" visible="{ShowWork}" w="fill" h="fill" gap="10">
       <Box key="context" layout="row" w="fill" h="44px" gap="8">
         <Button key="back" style="US_Control" w="84px" h="36px" textAlign="Center" textVAlign="Center" text="{Back}" visible="{HasBack}" onClick="GoBack" />
         <Text key="heading" style="US_Title" w="fill" h="fill" textVAlign="Center" text="{Heading}" visible="{ShowHeading}" />
@@ -224,6 +218,8 @@
                     <Button key="high" style="US_Control" w="fill" h="fill" p="1" textAlign="Center" textVAlign="Center" text="{High}" onClick="PickHigh" />
                   </Box>
                 </Box>
+                <Button key="switchOn" style="US_ToggleOn" w="76px" h="36px" textAlign="Center" textVAlign="Center" text="{Primary}" visible="{SwitchOn}" onClick="Choose" />
+                <Button key="switchOff" style="US_Control" w="76px" h="36px" textAlign="Center" textVAlign="Center" text="{Primary}" visible="{SwitchOff}" onClick="Choose" />
                 <Box key="main" w="142px" h="fill" visible="{HasPrimary}">
                   <Box key="mainInset" w="fill" h="10px" />
                   <Button key="primary" style="US_Control" w="fill" h="38px" textAlign="Center" textVAlign="Center" text="{Primary}" onClick="Choose" />
@@ -237,7 +233,8 @@
                   <Button key="inspectRisk" style="US_Risk" w="fill" h="38px" textAlign="Center" textVAlign="Center" text="{Primary}" onClick="Choose" />
                 </Box>
               </Box>
-              <Bar key="responseSteps" style="US_Signal" w="fill" h="42px" value="{Rate}" visible="{HasRate}" />
+              <Bar key="playbackMode" style="US_Signal" w="fill" h="42px" value="{PlaybackMode}" visible="{HasMode}" />
+              <Bar key="responseRate" style="US_Signal" w="fill" h="42px" value="{Rate}" visible="{HasRate}" />
               <Bar key="logModes" style="US_Signal" w="fill" h="42px" value="{Logging}" visible="{HasLogging}" />
             </Box>
             <Box key="recordGap" w="fill" h="6px" />
@@ -250,6 +247,7 @@
         <Text key="emptyHint" style="US_Detail" w="fill" h="fill" text="{Hint}" />
       </Panel>
     </Box>
+    <Box key="leftGutter" w="fill" h="fill" visible="{CompactMix}" />
     <Panel key="mixer" style="US_Mixer" w="342px" h="fill" p="12" gap="12" visible="{ShowMixer}"
            backdropBlurRadius="18" backdropTint="#0B1C33EB" backdropHighlight="#A7D3F238" backdropNoise="0.012">
       <Box key="mixHead" layout="row" w="fill" h="52px" gap="8">
@@ -319,6 +317,7 @@
       </Scroll>
       <Button key="advanced" style="US_Control" w="fill" h="40px" textAlign="Center" textVAlign="Center" text="{FullTuning}" onClick="GoFullTuning" />
     </Panel>
+    <Box key="rightGutter" w="fill" h="fill" visible="{CompactMix}" />
   </Box>
 
   <Panel key="report" style="US_Rail" w="fill" h="fill" p="20" gap="12" visible="{Message}">
@@ -357,6 +356,5 @@
     <Button key="discard" style="US_Link" w="104px" h="fill" visible="{CanDiscard}" textAlign="Center" textVAlign="Center" text="{Discard}" onClick="GoDiscard" />
     <Button key="cancelEdit" style="US_Link" w="88px" h="fill" visible="{HasInput}" textAlign="Center" textVAlign="Center" text="{Cancel}" onClick="GoCancel" />
     <Button key="applyEdit" style="US_Primary" w="96px" h="fill" visible="{HasInput}" textAlign="Center" textVAlign="Center" text="{Accept}" onClick="GoAccept" />
-    <Button key="close" style="US_Control" visible="{Browsing}" w="104px" h="fill" textAlign="Center" textVAlign="Center" text="{Close}" onClick="GoClose" />
   </Box>
 </Window>

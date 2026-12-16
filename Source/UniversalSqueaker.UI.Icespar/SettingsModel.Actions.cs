@@ -13,7 +13,7 @@ internal sealed partial class SettingsModel
         bool fallback = screen is Screen.FallbackTargets or Screen.CreateTargets or Screen.Fallback or Screen.Sounds;
         Tabs(actions ? 0 : fallback ? 1 : 2,
             T("US.Panel.Actions"), () => Navigate(target == null ? Screen.Targets : Screen.Actions),
-            T("US.UI.Nav.Fallback"), () => Navigate(Screen.FallbackTargets),
+            T("US.UI.Nav.Fallback"), OpenFallback,
             T("US.UI.Nav.Presets"), () => Navigate(target == null ? Screen.PresetTargets : Screen.Presets));
         if (fallback) { FallbackPage(); return; }
         if (screen is Screen.Targets or Screen.PresetTargets || target == null || Domain == null) { Targets(); return; }
@@ -36,8 +36,7 @@ internal sealed partial class SettingsModel
     private void Targets()
     {
         bool preset = screen is Screen.Presets or Screen.PresetTargets;
-        Heading(T("US.Panel.PickTarget"), () => Navigate(target == null ? Screen.Voices
-            : preset ? Screen.Presets : Screen.Actions), search: true);
+        Heading(T("US.Panel.PickTarget"), () => Navigate(Screen.Voices), search: true);
         foreach (var d in state.Domains)
         {
             if (d.Packs.Count == 0 && !d.Editable && state.Readable && string.IsNullOrWhiteSpace(Query)) continue;
@@ -61,10 +60,9 @@ internal sealed partial class SettingsModel
 
     private void Actions(SettingsTarget t, string title, SettingsBehavior behavior)
     {
-        Heading(title, () => Navigate(Screen.Voices), search: behavior.Actions.Count > 5 || Query.Length > 0);
+        Heading(title, () => Navigate(Screen.Targets), search: behavior.Actions.Count > 5 || Query.Length > 0);
         items.Add(new("target", T(profile ? "US.Panel.ClassDefaults" : "US.Ice.Target"),
             T(profile ? "US.Native.DefaultsNote" : "US.Ice.TargetNote"),
-            T("US.Panel.Change"), () => Navigate(Screen.Targets),
             T(profile ? "US.Panel.ThisTarget" : "US.Panel.ClassDefaults"), () =>
             {
                 profile = !profile;
@@ -137,9 +135,7 @@ internal sealed partial class SettingsModel
 
     private void Presets(SettingsDomain d, SettingsBehavior behavior)
     {
-        Heading(Name(d), () => Navigate(Screen.Actions), search: true);
-        items.Add(new("preset-target", T("US.Panel.ThisTarget"), Name(d), T("US.Panel.Change"),
-            () => Navigate(Screen.PresetTargets)));
+        Heading(Name(d), () => Navigate(Screen.PresetTargets), search: true);
         if (behavior.Presets.Count == 0) items.Add(new("no-presets", T("US.Panel.NoPresets")));
         foreach (var preset in behavior.Presets)
         {

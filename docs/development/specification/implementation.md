@@ -89,9 +89,11 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 搜索命中子项时自动展开所属组，清空查询恢复原来的展开状态。仅作上下文的父行不计入命中数。[分配页](../../../1.7/Layouts/US_Settings.xml)在原行展开详情，[列表绑定](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Bindings.cs)提交每行高度，切换列表前从窗口取得可见行键和偏移。返回时按列表和查询条件恢复锚点。[快速调音](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Mixer.cs)另记对象 `SettingsTarget`（类别、定义名、子项），每次从最新目录核对它是否仍可编辑。展开、搜索和滚动只改变左栏。查看另一行时，另读该对象的选中设置作对照，不触发分配、选中事件或播放。
 
-[调音控件](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Bindings.cs)按目标、动作和字段寻址。开关的三项表示玩家选择，旁边另列当前生效值。数字步进与[原位输入](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Editor.cs)都只改一项。覆盖用 `SetAction<T>` 提交，`null` 才表示继承。总音量按百分比连续调节。[百分比标签](../../../Source/UniversalSqueaker.UI/FieldText.cs)最多两位小数，在端点附近用不等号区分正值和零、未满和满量程；编辑框用能还原原值的十进制数换算百分比。拆分版接受限幅后与原值不同的单精度值，磁盘仍存 0 到 1 的因子；单体旧滑块保留误差阈值。
+拆分版在一个模态窗内使用固定侧栏。声音包和全局声音供日常使用；调音和回退表放在创作工具中，也能从当前对象进入。窄窗一次只显示列表或当前对象的调音面板。侧栏可重置窗口，关闭使用原窗的 × 或 Esc。
 
-频率有 0.5×、1×、2× 三个常用档，精确输入不吸附到档位；日志按名称选模式。清除整行动作覆盖、重置设置、删除或还原回退表时突出“取消”。执行键写明要改什么。
+[调音控件](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Bindings.cs)按目标、动作和字段寻址。开关的三项表示玩家选择，旁边另列当前生效值。数字步进与[原位输入](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Editor.cs)都只改一项。覆盖用 `SetAction<T>` 提交，`null` 才表示继承。总音量按百分比连续调节，动作音量用倍数。新调节按各自单位保留一位小数，[标签](../../../Source/UniversalSqueaker.UI/FieldText.cs)用不等号区分接近端点的旧值。只读或原样关闭编辑框不改写旧值。总音量在磁盘仍存 0 到 1 的因子。
+
+[全局声音](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Output.cs)的四档用于播放模式（回退、混音、原版、禁用）。回应频率的连续滑条覆盖 0.1× 至 3×，也能直接输入范围外的正值。听音距离提供预设，衰减起点和听音上限分别编辑，按同一对距离提交。日志按名称选模式。清除整行动作覆盖、重置设置、删除或还原回退表时突出“取消”。执行键写明要改什么。
 
 [图像资源](../../../Source/UniversalSqueaker.UI.Icespar/RadioArt.cs)按窗口注册、释放。标志读内嵌的 [SVG](../../../Source/UniversalSqueaker.UI.Icespar/UniversalSqueaker.svg)，物品与世界对象的缩略图借用游戏资源，缺图不改变可用性。[远景](../../../Source/UniversalSqueaker.UI.Icespar/Horizon.cs)跟随窗口位置和尺寸对齐，仍有绘制引用时延后释放。音量与参数条显示设置读数，不代表播放进度。
 

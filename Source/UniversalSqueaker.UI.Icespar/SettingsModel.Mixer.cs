@@ -59,7 +59,7 @@ internal sealed partial class SettingsModel
             if (state.Domains.Any(d => d.Target != subject && d.Label == domain.Label))
                 captions[Caption.MixAction] += "  ·  " + Id(subject);
             captions[Caption.MixNote] = T("US.Ice.MixNote");
-            Button(Click.Done, T("US.Ice.HideMixer"), () => mixing = null);
+            Button(Click.Done, T(wide ? "US.Ice.HideMixer" : "US.UI.Back"), () => mixing = null);
             Button(Click.FullTuning, T("US.Ice.FullTuning"), () => SelectTarget(domain.Target));
         }
         mixer = next;
@@ -124,8 +124,9 @@ internal sealed partial class SettingsModel
 
             Action? Step(double delta)
             {
-                // Avoid exposing binary tails on tenths; exact input keeps its full precision.
+                // Only gain uses one decimal; pitch and interval keep their own precision.
                 double n = Math.Round(Math.Max(0, value + delta), 12);
+                if (number.Key == SettingsField.Volume) n = FieldText.RoundLevel(n);
                 if (n == value || number.Key == SettingsField.Pitch && n == 0) return null;
                 return () => model.Send(new SetAction<double>(t, action.Id, number.Key, n));
             }

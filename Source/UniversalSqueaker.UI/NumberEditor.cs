@@ -23,6 +23,7 @@ internal sealed class NumberEditor
         SetVolume volume => FieldText.VolumeEntry(volume.Value),
         SetActivity activity => FieldText.Value(activity.Value),
         SetDistanceRange range => FieldText.Value(range.Start) + " " + FieldText.Value(range.End),
+        SetAction<double> { Field: SettingsField.Volume, Value: { } volumeValue } => FieldText.VolumeNumber(volumeValue),
         SetAction<double> number => number.Value?.ToString("R", CultureInfo.InvariantCulture) ?? "",
         SetAction<long> ticks => ticks.Value?.ToString(CultureInfo.InvariantCulture) ?? "",
         _ => throw new ArgumentOutOfRangeException(nameof(original))
@@ -55,7 +56,7 @@ internal sealed class NumberEditor
         switch (edit.Original)
         {
             case SetVolume when Number(text, out double percent) && percent is >= 0 and <= 100:
-                return new SetVolume((float)(percent / 100d));
+                return new SetVolume(FieldText.VolumeFactor(percent));
             case SetActivity when Number(text, out double activity) && activity > 0:
                 return new SetActivity(activity);
             case SetDistanceRange:
@@ -74,6 +75,7 @@ internal sealed class NumberEditor
                 if (!Number(text, out var value) || value < 0) break;
                 if (number.Field == SettingsField.Pitch && value == 0) break;
                 if ((number.Field is SettingsField.Volume or SettingsField.Pitch) && value > float.MaxValue) break;
+                if (number.Field == SettingsField.Volume) value = FieldText.RoundLevel(value);
                 return number with { Value = value == 0 ? 0 : value };
         }
         return null;

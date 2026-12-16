@@ -196,4 +196,17 @@
   <US.Ice.Hint.Pitch>Above 0 · Blank inherits</US.Ice.Hint.Pitch>
   <US.Ice.Hint.InteractionIntervalSeconds>0 s = no wait · Blank inherits</US.Ice.Hint.InteractionIntervalSeconds>
   <US.Ice.Hint.SimulationIntervalTicks>Whole ticks · 0 = no wait · Blank inherits</US.Ice.Hint.SimulationIntervalTicks>
+  <US.Ice.Tools>Tools</US.Ice.Tools>
+  <US.Ice.Creator>Creator tools</US.Ice.Creator>
+  <US.Ice.Global>Sound</US.Ice.Global>
+  <US.Ice.Settings>Settings</US.Ice.Settings>
+  <US.Ice.PlaybackMode>Playback mode</US.Ice.PlaybackMode>
+  <US.Ice.Distance>Sound falloff</US.Ice.Distance>
+  <US.Ice.FadeStart>Fade start</US.Ice.FadeStart>
+  <US.Ice.FadeEnd>Maximum distance</US.Ice.FadeEnd>
+  <US.Ice.FadeHint>Spatial sounds start fading beyond this point.</US.Ice.FadeHint>
+  <US.Ice.LimitHint>Sets the far end of spatial falloff.</US.Ice.LimitHint>
+  <US.Ice.RangeLimits>Use 15–65. Leave at least 5 between distances.</US.Ice.RangeLimits>
+  <US.Ice.FrequencyHint>1× is normal. Click the value to type.</US.Ice.FrequencyHint>
+  <US.Ice.ExtraSounds>Speech and extras</US.Ice.ExtraSounds>
 </LanguageData>

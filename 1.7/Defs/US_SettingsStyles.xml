@@ -48,11 +48,11 @@
   </Icespar.RimWorld.Defs.UIStyleDef>
   <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
     <defName>US_Rail</defName>
-    <values><fill>#09162AF2</fill><radius>12</radius><border>#355574BD</border><borderWidth>1</borderWidth></values>
+    <values><fill>#172337DA</fill><radius>12</radius></values>
   </Icespar.RimWorld.Defs.UIStyleDef>
   <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
     <defName>US_Channel</defName>
-    <values><fill>#192F49E6</fill><radius>9</radius><border>#668EB35F</border><borderWidth>1</borderWidth></values>
+    <values><fill>#233349F2</fill><radius>10</radius></values>
   </Icespar.RimWorld.Defs.UIStyleDef>
   <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
     <defName>US_Peek</defName>
@@ -137,6 +137,14 @@
     <values><textColor>#D0E6FC</textColor><fill>#21406196</fill><border>#6386A9AA</border><borderWidth>1</borderWidth></values>
   </Icespar.RimWorld.Defs.UIStyleDef>
   <Icespar.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="coahuilite.icespar">
+    <defName>US_CurrentMenu</defName>
+    <values><font><token>@font.action</token></font><fill>#1869C6</fill><textColor>#FFFFFF</textColor><radius>8</radius></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="coahuilite.icespar">
+    <defName>US_ToggleOn</defName>
+    <values><fill>#14765F</fill><textColor>#FFFFFF</textColor><radius>16</radius></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="coahuilite.icespar">
     <defName>US_Menu</defName>
     <values><font><token>@font.action</token></font><textColor>#E4F0FF</textColor></values>
   </Icespar.RimWorld.Defs.UIStyleDef>
@@ -150,7 +158,7 @@
   </Icespar.RimWorld.Defs.UIStyleDef>
   <Icespar.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="coahuilite.icespar">
     <defName>US_Control</defName>
-    <values><fill>#233C59</fill><border>@color.line</border><borderWidth>1</borderWidth></values>
+    <values><fill>#354D69</fill><radius>7</radius></values>
   </Icespar.RimWorld.Defs.UIStyleDef>
   <Icespar.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="coahuilite.icespar">
     <defName>US_Step</defName>
@@ -162,7 +170,7 @@
   </Icespar.RimWorld.Defs.UIStyleDef>
   <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
     <defName>US_Selected</defName>
-    <values><fill>#113942</fill><radius>6</radius><border>#40958D</border><borderWidth>1</borderWidth></values>
+    <values><fill>#133E48</fill><radius>6</radius><border>#40958D</border><borderWidth>1</borderWidth></values>
   </Icespar.RimWorld.Defs.UIStyleDef>
   <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
     <defName>US_Primary</defName>

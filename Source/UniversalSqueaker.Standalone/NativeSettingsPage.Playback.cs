@@ -45,14 +45,14 @@ internal sealed partial class NativeSettingsPage
         CenterLabel(new Rect(value.xMax - 20f, rect.y, 20f, rect.height), "%", Gold);
         if (owner.Numbers.Draft?.Original is SetVolume) return null;
         // The Verse slider changes only on a drag. Keep a click path for small adjustments.
-        float percent = MathF.Round(volume * 100f);
+        double percent = volume * 100d;
         if (Option(new Rect(rect.x + w, rect.center.y - 14f, 28f, 28f), "−") && volume > 0f)
-            return new SetVolume(Math.Max(0f, percent - 10f) / 100f);
+            return new SetVolume(FieldText.VolumeFactor(percent - 10));
         if (Option(new Rect(value.x - 28f, rect.center.y - 14f, 28f, 28f), "+") && volume < 1f)
-            return new SetVolume(Math.Min(100f, percent + 10f) / 100f);
+            return new SetVolume(FieldText.VolumeFactor(percent + 10));
         var slider = new Rect(rect.x + w + 36f, rect.center.y - 6f, rect.width - readout - w - 72f, 20f);
         float next = Widgets.HorizontalSlider(slider, volume, 0f, 1f);
-        return next.Equals(volume) ? null : new SetVolume(next);
+        return next.Equals(volume) ? null : new SetVolume(FieldText.VolumeFactor(next * 100d));
     }
 
     private SettingsCommand? Playback(Rect area, SettingsSnapshot state)

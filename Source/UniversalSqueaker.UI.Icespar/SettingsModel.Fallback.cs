@@ -5,6 +5,25 @@ internal sealed partial class SettingsModel
     private SettingsTable? table;
     private string fallbackAction = "";
 
+    private void OpenFallback()
+    {
+        // Only follow an explicit race edit, never a stale selection from a list
+        // or a class default. Opening the editor does not create a table.
+        if (screen is Screen.Actions or Screen.Fields or Screen.FieldChoices or Screen.Sources or Screen.Presets
+            && (!profile || screen == Screen.Presets) && target is { Kind: SettingsKind.Pawn } subject
+            && queries.FallbackTargets().FirstOrDefault(t => t.Key == subject.DefName) is { } race)
+            ShowTable(race);
+        else Navigate(Screen.FallbackTargets);
+    }
+
+    private void ShowTable(SettingsTable candidate)
+    {
+        bool changed = table?.Key != candidate.Key;
+        table = candidate;
+        Navigate(Screen.Fallback);
+        if (changed) Search("");
+    }
+
     private void FallbackPage()
     {
         if (screen is Screen.FallbackTargets or Screen.CreateTargets || table == null)
@@ -23,13 +42,7 @@ internal sealed partial class SettingsModel
                          .OrderByDescending(item => item.Key == target?.DefName && target?.Kind == SettingsKind.Pawn))
             {
                 items.Add(new("race:" + candidate.Key, candidate.Label, candidate.Label == candidate.Key ? "" : candidate.Key,
-                    T("US.Panel.Choose"), () =>
-                    {
-                        bool changed = table?.Key != candidate.Key;
-                        table = candidate;
-                        Navigate(Screen.Fallback);
-                        if (changed) Search("");
-                    }));
+                    T("US.Panel.Choose"), () => ShowTable(candidate)));
             }
             if (items.Count == before && (creating || hasTargets))
                 items.Add(new("no-races", T("US.Panel.NoRaces")));

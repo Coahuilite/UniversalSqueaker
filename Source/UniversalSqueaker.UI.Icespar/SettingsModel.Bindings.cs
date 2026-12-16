@@ -11,8 +11,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
     {
         Voices, Tuning, Mode, System, Volume, Level, First, Second, Third, Filters, Kind, Only,
         Back, Heading, Count, Notice, Search, Query, Clear, EmptyTitle, Hint, Reset,
-        Prompt, Description, Value, Cancel, Accept, Status, Retry, Why, Close, SearchNote,
-        MixTitle, MixNote, Done, FullTuning, MixAction, Packless, Unassigned, Missing, ClearKind, Discard, OutputBadge
+        Prompt, Description, Value, Cancel, Accept, Status, Retry, Why, ResetWindow, SearchNote,
+        MixTitle, MixNote, Done, FullTuning, MixAction, Packless, Unassigned, Missing, ClearKind, Discard, OutputBadge, Tools
     }
     private enum Flag
     {
@@ -20,12 +20,13 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         HasThird, FiltersOpen, HasNotice, HasBack, Searchable, HasQuery, HasRows,
         Empty, CanReset, Message, HasInput, Confirmation, CanRetry, ShowStation, ShowRail, ShowMixer, Summary,
         AcceptPrimary, AcceptReview, AcceptDanger, ShowHeading, QuietCancel, CanShowPackless, ShowConditions, ShowAssigned,
-        ShowUnassigned, ShowMissing, ShowKind, HasKind, ShowLevel, EditVolume, CanDiscard, ShowWhy, ShowOutputBadge
+        ShowUnassigned, ShowMissing, ShowKind, HasKind, ShowLevel, EditVolume, CanDiscard, ShowWhy, ShowOutputBadge,
+        OffVoices, OffTuning, OffMode, OffSystem, ShowWork, CompactMix
     }
     private enum Click
     {
         Voices, Tuning, Mode, System, Level, Lower, Raise, First, Second, Third, Filters, Kind, Only,
-        Back, Clear, Reset, Cancel, Accept, Retry, Why, Close, Done, FullTuning, Packless,
+        Back, Clear, Reset, Cancel, Accept, Retry, Why, ResetWindow, Done, FullTuning, Packless,
         Unassigned, Missing, ClearKind, Discard
     }
     private enum Picture { Station, Packs, Faders, Speaker, Settings, Ruler, MixTarget }
@@ -43,7 +44,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         Enum.GetNames<Click>().Select(k => new BindingActionDeclaration("Go" + k, [])),
         Enum.GetNames<Write>().Select(k => new BindingTextWriteDeclaration(k)));
 
-    // Translate logging choices once per window, not once per process.
+    // Translate named choices once per window, not once per process.
     internal readonly IReadOnlyDictionary<string, BindingSchema> RowSchemas =
         new Dictionary<string, BindingSchema>
         {
@@ -74,7 +75,12 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 new("HasInfoSwitch", BindingValueType.Boolean),
                 new("ShowMatch", BindingValueType.Boolean),
                 new("TreeRow", BindingValueType.Boolean), new("RecordRow", BindingValueType.Boolean),
-                new("Rate", BindingValueType.Number) { Slider = UiSliderScale.Ticks(.5f, 1, 2) },
+                new("SwitchOn", BindingValueType.Boolean), new("SwitchOff", BindingValueType.Boolean),
+                new("HasMode", BindingValueType.Boolean),
+                new("Rate", BindingValueType.Number) { Slider = UiSliderScale.Continuous(.1f, 3f).WithDisplayDecimals(2) },
+                new("PlaybackMode", BindingValueType.Number) { Slider = UiSliderScale.Choices(
+                    FieldText.Value(SettingsMode.Fallback), FieldText.Value(SettingsMode.Remix),
+                    FieldText.Value(SettingsMode.Vanilla), FieldText.Value(SettingsMode.Disabled)) },
                 new("Logging", BindingValueType.Number) { Slider = UiSliderScale.Choices(
                     FieldText.Value(SettingsLogging.Auto), FieldText.Value(SettingsLogging.Enabled),
                     FieldText.Value(SettingsLogging.Disabled)) },
@@ -84,7 +90,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         };
 
     private static readonly BindingSlot<float> VolumeSlot = Schema.ResolveRead<float>("VolumeBar");
-    private readonly BindingSlot<float> rateSlot, loggingSlot;
+    private readonly BindingSlot<float> rateSlot, loggingSlot, modeSlot;
     private readonly Dictionary<Caption, string> captions = new();
     private readonly Dictionary<Flag, bool> flags = new();
     private readonly Dictionary<Click, Action> actions = new();
@@ -123,7 +129,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         if (stopped || dialog != null || !state.Readable || editing == "level" ||
             request.ExpectedStamp != CurrentStamp || request.Port != VolumeSlot ||
             !flags[Flag.ShowRail] || !(request.Value is >= 0 and <= 100)) return BindingProviderOutcome.Rejected;
-        return Slide(new SetVolume(request.Value / 100f));
+        return Slide(new SetVolume(FieldText.VolumeFactor(request.Value)));
     }
 
     private BindingProviderOutcome Slide(SettingsCommand command)
@@ -184,12 +190,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
             seen.Revision < commandRevision || seen.Revision > revision ||
             !actions.TryGetValue((Click)invocation.Action.Index, out var action))
             return BindingProviderOutcome.Rejected;
-        if ((Click)invocation.Action.Index == Click.Close)
-        {
-            action();
-            return BindingProviderOutcome.Requested;
-        }
-        return Run(action, (Click)invocation.Action.Index is Click.Accept or Click.Cancel);
+        return Run(action, (Click)invocation.Action.Index is Click.Accept or Click.Cancel or Click.ResetWindow);
     }
 
     private BindingProviderOutcome WriteNumber(in BindingTextWriteRequest request)
@@ -199,7 +200,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         return Run(() =>
         {
             valueOperation = operation;
-            numbers.Write(text);
+            numbers.Write(DraftText(text));
         }, keepEdit: true);
     }
 
@@ -236,7 +237,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         Channel? Patch = null, Parameter? Dial = null, bool Indicator = false, Impact Tone = Impact.Normal,
         string InfoContext = "", SettingsDefinition? Definition = null, Assignments.Disclosure? Fold = null,
         bool Nested = false, Segments? Options = null, float? Rate = null, SettingsLogging? Logging = null,
-        string InfoSwitch = "", float Height = 82);
+        string InfoSwitch = "", float Height = 82, bool? Switch = null, int? Mode = null);
 
     private sealed class Row(SettingsModel model, Item item) : IBindingSource, ITextWriteSource, ISliderSource,
         IValueReader<UiImageSource>, IValueReader<float>
@@ -250,7 +251,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         internal void Update(Item next)
         {
             string? text = model.TextFor(next.Key);
-            if (edit != text || value.Options != next.Options || value.Rate != next.Rate || value.Logging != next.Logging ||
+            if (edit != text || value.Switch != next.Switch || value.Mode != next.Mode ||
+                value.Options != next.Options || value.Rate != next.Rate || value.Logging != next.Logging ||
                 narrow != model.Narrow || value.Label != next.Label || value.Detail != next.Detail || value.Primary != next.Primary ||
                 value.Secondary != next.Secondary || value.Selected != next.Selected ||
                 value.Patch != next.Patch || value.Dial != next.Dial || value.Indicator != next.Indicator || value.Tone != next.Tone ||
@@ -280,7 +282,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         public BindingReadResult<bool> Read(BindingSlot<bool> slot) =>
             BindingReadResult<bool>.Success(slot.Index switch
             {
-                0 => edit == null && value.Choose != null && !value.Selected && value.Tone == Impact.Normal,
+                0 => edit == null && value.Switch == null && value.Choose != null && !value.Selected && value.Tone == Impact.Normal,
                 1 => value.Other != null && value.Dial == null,
                 2 => value.Choose != null && value.Selected,
                 3 => value.Patch is { Expanded: true, Focused: false },
@@ -302,19 +304,26 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 27 => value.Patch is { Match.Length: > 0 },
                 28 => value.Patch != null || value.Definition != null,
                 29 => value.Patch == null && value.Definition == null,
+                30 => value.Switch == true, 31 => value.Switch == false, 32 => value.Mode.HasValue,
                 _ => false
             });
 
         public BindingReadResult<float> Read(BindingSlot<float> slot) =>
-            BindingReadResult<float>.Success(slot == model.rateSlot ? value.Rate ?? 1f : (float)(value.Logging ?? SettingsLogging.Auto));
+            BindingReadResult<float>.Success(slot == model.rateSlot ? value.Rate ?? 1f :
+                slot == model.modeSlot ? value.Mode ?? 0 : (float)(value.Logging ?? SettingsLogging.Auto));
 
         public BindingProviderOutcome Request(in BindingSliderRequest request)
         {
             if (model.stopped || model.dialog != null || !model.state.Readable || request.ExpectedStamp != CurrentStamp ||
                 request.Node.ItemKey != value.Key || !ReferenceEquals(model.rows.GetValueOrDefault(value.Key), this))
                 return BindingProviderOutcome.Rejected;
-            if (value.Rate.HasValue && request.Port == model.rateSlot && request.Value is .5f or 1f or 2f)
-                return model.Slide(new SetActivity(request.Value));
+            if (value.Rate.HasValue && request.Port == model.rateSlot && request.Value is >= .1f and <= 3f)
+                return model.Slide(new SetActivity((double)(decimal)request.Value));
+            if (value.Mode.HasValue && request.Port == model.modeSlot && request.Value is 0f or 1f or 2f or 3f)
+            {
+                var mode = Modes[(int)request.Value];
+                return model.Run(() => model.PickMode(mode));
+            }
             if (value.Logging.HasValue && request.Port == model.loggingSlot && request.Value is 0f or 1f or 2f)
                 return model.Slide(new SetLogging((SettingsLogging)request.Value));
             return BindingProviderOutcome.Rejected;
@@ -344,6 +353,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         public BindingProviderOutcome Request(in BindingInvocation invocation)
         {
             if (model.stopped || invocation.ReadView?.Stamp != CurrentStamp || model.dialog != null ||
+                !model.flags.GetValueOrDefault(Flag.ShowWork) ||
                 !ReferenceEquals(model.rows.GetValueOrDefault(value.Key), this))
                 return BindingProviderOutcome.Rejected;
             if (invocation.Action.Index == 2 && value.Patch != null)
@@ -416,7 +426,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
             if (rows.TryGetValue(item.Key, out var row)) row.Update(item);
             else row = new Row(this, item);
             next.Add(item.Key, row);
-            heights.Add(item.Height + (item.Rate.HasValue || item.Logging.HasValue ? 42 : 0));
+            heights.Add(item.Height + (item.Rate.HasValue || item.Mode.HasValue || item.Logging.HasValue ? 42 : 0));
         }
         rows = next;
         UiScrollAnchor? restore = null;

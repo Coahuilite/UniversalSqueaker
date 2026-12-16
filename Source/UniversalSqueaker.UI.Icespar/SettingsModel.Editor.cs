@@ -12,7 +12,22 @@ internal sealed partial class SettingsModel
     private readonly NumberEditor numbers = new();
     private string? editing;
     internal SettingsDraft? Draft => numbers.Draft;
-    private string? TextFor(string key) => editing == key ? Draft?.Text : null;
+    // Keep the complete validated pair for the shared editor and native recovery.
+    // Only the edited endpoint is presented to the Icespar text port.
+    private string? TextFor(string key)
+    {
+        if (editing != key || Draft is not { } draft) return null;
+        if (draft.Original is not SetDistanceRange) return draft.Text;
+        return key == "fade" ? draft.Text[..draft.Text.LastIndexOf(' ')]
+            : draft.Text[(draft.Text.IndexOf(' ') + 1)..];
+    }
+
+    private string DraftText(string text)
+    {
+        if (Draft?.Original is not SetDistanceRange range) return text;
+        return editing == "fade" ? text + " " + FieldText.Value(range.End)
+            : FieldText.Value(range.Start) + " " + text;
+    }
 
     internal IUiWindowHandle? Window { get; set; }
 
@@ -41,13 +56,13 @@ internal sealed partial class SettingsModel
             if (!fault && edit.Pending == null && !edit.IsDirty) continue;
             if (!fault && valueOperation != null && live.Any(now => now.Key == edit.Key &&
                 now.Pending == null && !now.IsDirty && now.OperationId == valueOperation &&
-                now.Committed == edit.Draft && now.Committed == Draft?.Text)) continue;
+                now.Committed == edit.Draft && now.Committed == (editing == null ? null : TextFor(editing)))) continue;
             receipt = T("US.Ice.CheckEdit");
             if (Draft != null)
             {
                 bool mine = editing == "level" ? edit.Key.WritePort == "SetValue"
                     : edit.Key.WritePort == "SetEdit" && edit.Key.Node.ItemKey == editing;
-                numbers.Review(receipt, mine && edit.IsDirty ? edit.Draft : null);
+                numbers.Review(receipt, mine && edit.IsDirty ? DraftText(edit.Draft) : null);
             }
             return false;
         }
@@ -159,7 +174,8 @@ internal sealed partial class SettingsModel
         flags[Flag.EditVolume] = editing == "level";
         flags[Flag.ShowLevel] = editing != "level";
         captions[Caption.Value] = edit.Text;
-        captions[Caption.Status] = edit.Error.Length != 0 ? edit.Error
+        captions[Caption.Status] = edit.Error.Length != 0 ? (edit.Original is SetDistanceRange &&
+            edit.Error == T("US.Panel.RangeNote") ? T("US.Ice.RangeLimits") : edit.Error)
             : edit.RequiresDecision ? T("US.Panel.ReviewField") : edit.Label;
         Button(Click.Cancel, T("US.Common.Cancel"), CancelEdit);
         Button(Click.Accept, T("US.Panel.Apply"), () => ResolveEdit(explicitApply: true));

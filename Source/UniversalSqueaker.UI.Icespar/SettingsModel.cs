@@ -50,6 +50,7 @@ internal sealed partial class SettingsModel
         this.close = close;
         this.resetWindow = resetWindow;
         rateSlot = RowSchemas["Rows"].ResolveRead<float>("Rate");
+        modeSlot = RowSchemas["Rows"].ResolveRead<float>("PlaybackMode");
         loggingSlot = RowSchemas["Rows"].ResolveRead<float>("Logging");
         state = queries.Read();
         Rebuild();
@@ -57,9 +58,7 @@ internal sealed partial class SettingsModel
 
     internal void Fit(float width, float height)
     {
-        // Logical content units: the rail with logo needs 443, plus the
-        // workspace padding, gap and footer. Never clip the bottom input.
-        bool roomForLogo = height >= 517;
+        bool roomForLogo = height >= 540;
         bool roomForRail = width >= 940;
         if (roomForLogo == tall && roomForRail == wide && contentWidth == (int)width) return;
         contentWidth = (int)width;
@@ -71,12 +70,12 @@ internal sealed partial class SettingsModel
 
     private void Arrange()
     {
-        // At narrow widths keep the live volume field on screen. Hide only
-        // the panel, not its target or dials, until both fit or editing ends.
-        bool mixingHere = screen == Screen.Voices && dialog == null && mixer.Count > 0
-            && (wide || !flags.GetValueOrDefault(Flag.EditVolume));
+        // In compact windows the inspector replaces the list, never the navigation.
+        bool mixingHere = screen == Screen.Voices && dialog == null && mixer.Count > 0;
         flags[Flag.ShowStation] = tall;
-        flags[Flag.ShowRail] = wide || !mixingHere;
+        flags[Flag.ShowRail] = true;
+        flags[Flag.ShowWork] = wide || !mixingHere;
+        flags[Flag.CompactMix] = !wide && mixingHere;
         flags[Flag.ShowMixer] = mixingHere;
         flags[Flag.ShowHeading] = !mixingHere;
         flags[Flag.Summary] = tall && screen == Screen.Voices && !mixingHere && dialog == null;
@@ -135,7 +134,8 @@ internal sealed partial class SettingsModel
         flags[Flag.Browsing] = dialog == null;
         flags[Flag.Searchable] = false;
         flags[Flag.HasInput] = false;
-        Button(Click.Close, T("US.Basic.Close"), () => close(SettingsClose.Save, false));
+        Button(Click.ResetWindow, T("US.Ice.ResetBounds"), resetWindow);
+        captions[Caption.Tools] = T("US.Ice.Tools");
         if (!state.HasPendingEdits) closeFailure = null;
         bool failed = state.Save == SettingsSave.Failed;
         flags[Flag.CanRetry] = dialog == null && Draft == null && (failed || closeFailure != null) && state.Readable;
@@ -178,10 +178,22 @@ internal sealed partial class SettingsModel
         flags[Flag.OnMode] = screen == Screen.Output;
         flags[Flag.OnTuning] = !voices && !sys && screen != Screen.Output;
         flags[Flag.OnSystem] = sys;
-        Button(Click.Voices, T("US.Panel.Packs"), () => Navigate(Screen.Voices));
-        Button(Click.Tuning, T("US.B.Tuning"), () => Navigate(tuning));
-        Button(Click.Mode, T("US.UI.Nav.Output"), () => Navigate(Screen.Output));
-        Button(Click.System, T("US.B.System"), () => Navigate(system));
+        flags[Flag.OffVoices] = !voices;
+        flags[Flag.OffMode] = !flags[Flag.OnMode];
+        flags[Flag.OffTuning] = !flags[Flag.OnTuning];
+        flags[Flag.OffSystem] = !sys;
+        Button(Click.Voices, T("US.Panel.Packs"), () =>
+        {
+            mixing = null;
+            Navigate(Screen.Voices);
+        });
+        Button(Click.Tuning, T("US.Ice.Creator"), () =>
+        {
+            if (voices && mixing is { } exact) SelectTarget(exact);
+            else Navigate(tuning);
+        });
+        Button(Click.Mode, T("US.Ice.Global"), () => Navigate(Screen.Output));
+        Button(Click.System, T("US.Ice.Settings"), () => Navigate(system));
         VolumeControls();
 
         if (voices) Voices();
@@ -194,6 +206,11 @@ internal sealed partial class SettingsModel
         BindMixer();
         if (Draft is { } edit) BindEdit(edit);
         Arrange();
+        if (flags[Flag.CompactMix])
+        {
+            LeaveList();
+            return;
+        }
         PublishRows(voices ? LibraryRows() : items);
     }
 

@@ -196,4 +196,17 @@
   <US.Ice.Discard>放弃更改…</US.Ice.Discard>
   <US.Ice.DiscardTitle>放弃尚未保存的更改？</US.Ice.DiscardTitle>
   <US.Ice.DiscardClose>放弃并关闭</US.Ice.DiscardClose>
+  <US.Ice.Tools>工具与偏好</US.Ice.Tools>
+  <US.Ice.Creator>创作工具</US.Ice.Creator>
+  <US.Ice.Global>全局声音</US.Ice.Global>
+  <US.Ice.Settings>设置</US.Ice.Settings>
+  <US.Ice.PlaybackMode>播放模式</US.Ice.PlaybackMode>
+  <US.Ice.Distance>听音距离与衰减</US.Ice.Distance>
+  <US.Ice.FadeStart>开始衰减</US.Ice.FadeStart>
+  <US.Ice.FadeEnd>最大距离</US.Ice.FadeEnd>
+  <US.Ice.FadeHint>声源在此距离内不因距离而减弱。</US.Ice.FadeHint>
+  <US.Ice.LimitHint>控制空间声音的远端衰减范围。</US.Ice.LimitHint>
+  <US.Ice.RangeLimits>范围 15–65，最大距离须比起点至少大 5。</US.Ice.RangeLimits>
+  <US.Ice.FrequencyHint>1× 为正常频率，点击数值可直接输入。</US.Ice.FrequencyHint>
+  <US.Ice.ExtraSounds>谈话能力与彩蛋</US.Ice.ExtraSounds>
 </LanguageData>

@@ -6,8 +6,8 @@ internal sealed partial class SettingsModel
     private Action? Writable(Action action) => state.Readable ? action : null;
 
     private void Toggle(SettingsSwitch key, string label, bool current) =>
-        items.Add(new(key.ToString(), T(label), On(current), T(current ? "US.Ice.TurnOff" : "US.Ice.TurnOn"),
-            Writable(() => Send(new SetSwitch(key, !current)))));
+        items.Add(new(key.ToString(), T(label), "", On(current),
+            Writable(() => Send(new SetSwitch(key, !current))), Switch: current));
 
     private void VolumeControls()
     {
@@ -26,46 +26,59 @@ internal sealed partial class SettingsModel
         void Step(float points)
         {
             float current = state.Output.Volume;
-            float next = Math.Clamp(MathF.Round(current * 100f) + points, 0f, 100f) / 100f;
+            float next = FieldText.VolumeFactor(current * 100d + points);
             if (next != current) Send(new SetVolume(next));
         }
         actions[Click.Lower] = () => Step(-10f);
         actions[Click.Raise] = () => Step(10f);
     }
 
+    private static readonly SettingsMode[] Modes =
+        [SettingsMode.Fallback, SettingsMode.Remix, SettingsMode.Vanilla, SettingsMode.Disabled];
+
     private void OutputPage()
     {
-        Heading(T("US.UI.Output"), () => Navigate(Screen.Voices));
+        Heading(T("US.Ice.Global"));
         var o = state.Output;
-        string frequency = FieldText.Value(o.Activity) + "×";
-        bool active = editing == "activity";
-        float rate = (float)o.Activity;
-        items.Add(new("activity", T("US.Native.Frequency"), active ? frequency + "  ·  " + T("US.Ice.RateHint")
-                : T("US.Ice.RateSteps"), frequency,
-            Writable(() => Edit("activity", new SetActivity(o.Activity), T("US.Native.Frequency") + "  ·  ×")),
-            Indicator: !state.Readable, Rate: state.Readable && !active && rate > 0 && float.IsFinite(rate) ? rate : null));
-        foreach (var mode in new[] { SettingsMode.Fallback, SettingsMode.Remix, SettingsMode.Vanilla, SettingsMode.Disabled })
-        {
-            Option("mode:" + mode, FieldText.Value(mode), T("US.Panel.Route." + mode),
-                o.Mode == mode, Writable(() =>
-                {
-                    if (mode == SettingsMode.Remix) ReviewRemix();
-                    else Send(new SetMode(mode));
-                }));
-        }
+        items.Add(new("mode", T("US.Ice.PlaybackMode"), T("US.Panel.Route." + o.Mode),
+            FieldText.Value(o.Mode), Indicator: !state.Readable,
+            Mode: state.Readable ? Array.IndexOf(Modes, o.Mode) : null));
 
-        items.Add(new("output-more", T("US.Nav.Advanced.Label"), T("US.Panel.AdvancedOutput"),
+        // Only the quick slider has a range. Custom positive multipliers stay editable.
+        string frequency = FieldText.Value(o.Activity) + "×";
+        bool onScale = o.Activity is >= 0.1 and <= 3;
+        items.Add(new("activity", T("US.Native.Frequency"), T(onScale ? "US.Ice.FrequencyHint" : "US.Ice.RateHint"),
+            frequency, Writable(() => Edit("activity", new SetActivity(o.Activity), T("US.Ice.RateHint"))),
+            Indicator: !state.Readable, Rate: state.Readable && onScale ? (float)o.Activity : null));
+
+        items.Add(new("distance-presets", T("US.Ice.Distance"), FieldText.Value(o.Distance),
+            Options: state.Readable ? Presets(o.Distance, SettingsDistance.Conservative,
+                SettingsDistance.Balanced, SettingsDistance.Strong, value => Send(new SetDistancePreset(value))) : null));
+        DistanceField("fade", "US.Ice.FadeStart", "US.Ice.FadeHint", o.Start);
+        DistanceField("limit", "US.Ice.FadeEnd", "US.Ice.LimitHint", o.End);
+
+        items.Add(new("output-more", T("US.Nav.Advanced.Label"), T("US.Ice.ExtraSounds"),
             T(moreOutput ? "US.Panel.Less" : "US.Panel.More"), () => moreOutput = !moreOutput));
         if (!moreOutput) return;
         Toggle(SettingsSwitch.Talking, "US.Tuning.ScaleTalking", o.Talking);
         Toggle(SettingsSwitch.EasterEggs, "US.Tuning.EasterEggs", o.EasterEggs);
-        string range = T("US.Nav.Distance.Label");
-        items.Add(new("distance", range, T("US.Panel.RangeNote"), FieldText.Value(o.Start) + " → " + FieldText.Value(o.End),
-            Writable(() => Edit("distance", new SetDistanceRange(o.Start, o.End), range))));
-        if (state.Readable)
-            items.Add(new("distance-presets", FieldText.Value(o.Distance), Options: Presets(o.Distance,
-                SettingsDistance.Conservative, SettingsDistance.Balanced, SettingsDistance.Strong,
-                value => Send(new SetDistancePreset(value)))));
+    }
+
+    private void DistanceField(string key, string title, string hint, float value)
+    {
+        items.Add(new(key, T(title), T(hint), FieldText.Value(value), Writable(() =>
+        {
+            // Read both ends after the previous field has been resolved.
+            var output = state.Output;
+            Edit(key, new SetDistanceRange(output.Start, output.End), T("US.Ice.RangeLimits"));
+        }), Indicator: !state.Readable));
+    }
+
+    private void PickMode(SettingsMode mode)
+    {
+        if (mode == state.Output.Mode) return;
+        if (mode == SettingsMode.Remix) ReviewRemix();
+        else Send(new SetMode(mode));
     }
 
     private static Segments Presets<T>(T current, T first, T second, T third, Action<T> choose) where T : struct
