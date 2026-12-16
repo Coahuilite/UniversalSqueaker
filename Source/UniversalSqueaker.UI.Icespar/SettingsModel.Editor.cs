@@ -61,7 +61,7 @@ internal sealed partial class SettingsModel
         return true;
     }
 
-    private bool EditsSettled(WindowCloseRequest request)
+    private bool EditsSettled(WindowCloseRequest request, bool saveTypedNumber = false)
     {
         // The SDK owns live text and operation IDs. A pending close may
         // outlast a readback; only the same field and text can settle it.
@@ -74,12 +74,11 @@ internal sealed partial class SettingsModel
             if (!fault && valueOperation != null && live.Any(now => now.Key == edit.Key &&
                 now.Pending == null && !now.IsDirty && now.OperationId == valueOperation &&
                 now.Committed == edit.Draft && now.Committed == (editing == null ? null : TextFor(editing)))) continue;
-            // The title bar is not a blur. The normal save-on-close path may take
-            // the original field only if it is still mounted, settled and not composing.
-            if (request.Origin == WindowCloseOrigin.TitleBar && Draft is { RequiresDecision: false } &&
+            // Input.Snapshot() need not be available while the host defers closing.
+            // Save only the unchanged close snapshot, never a pending or recovered edit.
+            if (saveTypedNumber && Draft is { RequiresDecision: false } &&
                 edit.IsDirty && !fault && edit.Pending == null && OwnsField(edit.Key) &&
-                request.Edits.Contains(edit) && live.Contains(edit) &&
-                request.Window.Input(edit.Key.Node.Key, edit.Key.Node.ItemKey).Snapshot()?.Text == edit.Draft)
+                request.Edits.Contains(edit) && live.Contains(edit))
             {
                 numbers.Write(DraftText(edit.Draft));
                 continue;
@@ -91,9 +90,9 @@ internal sealed partial class SettingsModel
         return true;
     }
 
-    internal bool PrepareEdits(WindowCloseRequest request, SettingsClose intent, bool transfer)
+    internal bool PrepareEdits(WindowCloseRequest request, SettingsClose intent, bool transfer, bool saveTypedNumber)
     {
-        if (!EditsSettled(request)) return false;
+        if (!EditsSettled(request, saveTypedNumber)) return false;
         // A rejected field can still move to the native recovery editor.
         if (!ResolveEdit()) return transfer;
         // A second X after a failed close is not a retry instruction.

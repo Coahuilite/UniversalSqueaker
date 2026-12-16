@@ -21,6 +21,7 @@ internal sealed class SettingsPage : IUsSettingsPage
     private Action<SettingsPageExit, string?>? finished;
     private Func<SettingsClose, string?> prepareClose = null!;
     private WindowCloseRequest? pending;
+    private bool saveTypedNumber;
     private SettingsClose intent;
     private bool transfer, resetRequested;
     private WindowCommandReceipt? resetReceipt;
@@ -75,6 +76,8 @@ internal sealed class SettingsPage : IUsSettingsPage
         // Resolve this request only, outside the input callback. Live writes
         // already accepted by the model must not be re-issued as commands.
         pending = request;
+        saveTypedNumber = request.Origin == WindowCloseOrigin.TitleBar &&
+            string.IsNullOrEmpty(UnityEngine.Input.compositionString);
         model.Stop();
         return WindowCloseDecision.Defer;
     }
@@ -89,7 +92,7 @@ internal sealed class SettingsPage : IUsSettingsPage
         bool allow = false;
         try
         {
-            if (model.PrepareEdits(request, intent, transfer))
+            if (model.PrepareEdits(request, intent, transfer, saveTypedNumber))
             {
                 string? reason = transfer ? null : prepareClose(intent);
                 allow = reason == null;
