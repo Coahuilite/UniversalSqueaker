@@ -2,6 +2,7 @@
 <LanguageData>
   <US.Panel.Basic>修改会自动保存。分配声音包不会改变播放模式。</US.Panel.Basic>
   <US.Panel.Recovered>已切回原版界面，请核对当前选择和保存状态。</US.Panel.Recovered>
+  <US.Panel.IcesparUnavailable>已切回原版设置。请确认只启用了一份兼容的 Icespar。</US.Panel.IcesparUnavailable>
   <US.Panel.EntryAssign>US 语音 · 待分配</US.Panel.EntryAssign>
   <US.Panel.EntryHint>有对象还没分配声音包。打开 US 语音，选择要使用的包。</US.Panel.EntryHint>
   <US.Panel.Shift>按住 Shift 再打开，可直接使用原版界面。</US.Panel.Shift>

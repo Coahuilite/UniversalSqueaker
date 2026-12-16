@@ -2,6 +2,7 @@
 <LanguageData>
   <US.Panel.Basic>Changes save automatically. Assigning a pack keeps your playback mode.</US.Panel.Basic>
   <US.Panel.Recovered>Switched to the native window. Check your assignments and save status.</US.Panel.Recovered>
+  <US.Panel.IcesparUnavailable>Using native settings. Check that only one compatible copy of Icespar is enabled.</US.Panel.IcesparUnavailable>
   <US.Panel.EntryAssign>US Voices\nPacks to assign</US.Panel.EntryAssign>
   <US.Panel.EntryHint>Some targets have no assigned pack. Open US Voices to choose one.</US.Panel.EntryHint>
   <US.Panel.Shift>Hold Shift while opening to use the native window.</US.Panel.Shift>

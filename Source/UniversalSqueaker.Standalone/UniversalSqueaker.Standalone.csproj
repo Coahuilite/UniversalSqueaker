@@ -15,8 +15,6 @@
   <ItemGroup Condition="'$(UsRimWorldTarget)' == 'RimWorld17' and '$(UsTrustedUiMvid)' != ''">
     <AssemblyMetadata Include="US.TrustedUi" Value="$(UsTrustedUi)" />
     <AssemblyMetadata Include="US.TrustedUiMvid" Value="$(UsTrustedUiMvid)" />
-    <AssemblyMetadata Include="US.IcesparCoreMvid" Value="$(UsIcesparCoreMvid)" />
-    <AssemblyMetadata Include="US.IcesparHostMvid" Value="$(UsIcesparHostMvid)" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../UniversalSqueaker.UI/*.cs" />

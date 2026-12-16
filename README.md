@@ -35,7 +35,7 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 
 ### Fine-tune a response
 
-This build pairs with **Icespar 0.3.0+8fc86ca1** (`coahuilite.icespar`). Load it before US for the advanced tools below. If the sidebar disappears after an update, check the build suffix, not just `0.3.0`. Replace both packages together and restart. The native window shares the same settings.
+**Icespar is optional.** For the sidebar and advanced tools, enable one compatible copy of Icespar (`coahuilite.icespar`) before US. You can update Icespar on its own. Replace its entire folder and restart the game. Both windows share your settings.
 
 - Open **Info** for the source and author or **Show IDs** for the exact target and pack. Use **Filters** to narrow the list by type or assignment.
 - For example, after assigning a pack to Steel, click **Tuning** on that row to adjust the selection response for all steel. **Inherit** follows the parent setting. **Off** or **On** overrides only the switch. Click a number to enter an exact value or clear it to inherit.
@@ -46,7 +46,7 @@ This build pairs with **Icespar 0.3.0+8fc86ca1** (`coahuilite.icespar`). Load it
 - **Settings → Diagnostics** shows the last event for a name or instance ID, separately from any later state check. A selection click is distinct from a US voice dispatch.
 - **Reset window** at the bottom left restores only window size and position. If the window is out of reach, hold **Ctrl** while opening US. To drag the whole window instead of an outline, turn on **Settings → Window & menus → Show the window while dragging** and reopen US.
 
-US uses the native window if Icespar is missing, mismatched or reports a failure opening or drawing the page. If a blank window stays open, close it and **hold Shift while opening US** to use the native page for this visit.
+Without Icespar, US opens the native window. If US reports a problem opening the sidebar, you can keep editing there. Check that your Icespar supports saving on focus loss, dragging beyond the slider, moving the whole window and reporting window command results. Some early `0.3.0` builds lack these features. To use the native window just this time, close US and **hold Shift while opening it**.
 
 Click away or press Enter to save a valid number. Esc cancels the current entry. **If US rejects a value or recovers an interrupted edit**, check the field and click **Apply**, or cancel just that edit. Until you decide, Esc, switching pages and closing the window leave the field open.
 

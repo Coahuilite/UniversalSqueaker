@@ -12,11 +12,11 @@ internal sealed class SettingsWindow : Window
     private bool released;
     private string? notice;
 
-    internal SettingsWindow(SettingsWindowOwner owner, bool recovered)
+    internal SettingsWindow(SettingsWindowOwner owner, string? noticeKey)
     {
         this.owner = owner;
         page = new NativeSettingsPage(owner);
-        if (recovered) notice = "US.Panel.Recovered".Translate();
+        if (noticeKey != null) notice = noticeKey.Translate();
         layer = WindowLayer.Dialog;
         doCloseX = true;
         forcePause = true;

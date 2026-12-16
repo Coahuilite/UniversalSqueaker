@@ -65,11 +65,14 @@ internal sealed class SettingsWindowOwner(string root)
         if (current != null) Closed(current);
         // A provider can attach a window and later fail to draw it without reporting a close.
         // Let the player bypass it from every original launcher, without changing preferences.
-        if (closeFailure == null && Numbers.Draft == null && !Selector.ShiftIsHeld
-            && Session is { } editor && OptionalSettingsPage.Resolve(root) is { } type)
+        if (closeFailure == null && Numbers.Draft == null && !Selector.ShiftIsHeld && Session is { } editor)
         {
+            string stage = "Resolve";
             try
             {
+                var type = OptionalSettingsPage.Resolve(root);
+                if (type == null) return OpenNative();
+                stage = "Open";
                 var next = (IUsSettingsPage)Activator.CreateInstance(type, nonPublic: true)!;
                 panel = next;
                 next.Open(root, editor, command => ReferenceEquals(next, panel) ? editor.Execute(command)
@@ -81,22 +84,31 @@ internal sealed class SettingsWindowOwner(string root)
             catch (Exception error)
             {
                 var cause = error.GetBaseException();
-                // Report only the adapter's fixed refusal, never an arbitrary host message.
-                string stage = cause.GetType() == typeof(InvalidOperationException) && cause.Message == "IcesparHostUnavailable"
-                    ? "IcesparHostUnavailable" : "Open";
-                UsLocatorEntry.Report(1, "SettingsPageUnavailable:" + cause.GetType().Name + ":" + stage);
+                // Only fixed diagnostic codes cross the optional UI boundary.
+                string? providerFailure = cause switch
+                {
+                    InvalidOperationException { Message: "IcesparProviderConflict" } => "IcesparProviderConflict",
+                    InvalidOperationException { Message: "IcesparHostUnavailable" } => "IcesparHostUnavailable",
+                    TypeLoadException or MissingMemberException => "IcesparApiUnavailable",
+                    System.IO.FileLoadException load when IsIcespar(load.FileName) => "IcesparApiUnavailable",
+                    System.IO.FileNotFoundException missing when IsIcespar(missing.FileName) => "IcesparApiUnavailable",
+                    _ => null
+                };
+                UsLocatorEntry.Report(1, "SettingsPageUnavailable:" + cause.GetType().Name + ":" + (providerFailure ?? stage));
                 ReleasePanel();
-                return OpenNative(true);
+                return OpenNative(providerFailure == null ? "US.Panel.Recovered" : "US.Panel.IcesparUnavailable");
             }
         }
-        return OpenNative(false);
+        return OpenNative();
     }
 
-    private bool OpenNative(bool recovered)
+    private static bool IsIcespar(string? assembly) => assembly?.StartsWith("Icespar.", StringComparison.Ordinal) == true;
+
+    private bool OpenNative(string? noticeKey = null)
     {
         var stack = Find.WindowStack;
         if (stack == null) return false;
-        var window = new SettingsWindow(this, recovered);
+        var window = new SettingsWindow(this, noticeKey);
         try
         {
             stack.Add(window);
@@ -116,7 +128,7 @@ internal sealed class SettingsWindowOwner(string root)
         if (fault != null || useBasic)
         {
             if (fault != null) UsLocatorEntry.Report(1, "SettingsPageFailed:" + fault);
-            OpenNative(fault != null);
+            OpenNative(fault == null ? null : "US.Panel.Recovered");
         }
         else if (exit is SettingsPageExit.Interrupted or SettingsPageExit.Transfer)
         {
@@ -125,7 +137,7 @@ internal sealed class SettingsWindowOwner(string root)
             if (Numbers.Draft == null && session?.HasPendingEdits != true) TryClose(SettingsClose.Save);
         }
         else if (!TryClose(exit == SettingsPageExit.Discarded ? SettingsClose.Discard : SettingsClose.Save))
-            OpenNative(false);
+            OpenNative();
     }
 
     internal bool ResolveDraft(bool explicitApply = false) =>

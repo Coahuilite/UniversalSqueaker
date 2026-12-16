@@ -18,12 +18,7 @@ internal static class OptionalSettingsPage
     internal static Type? Resolve(string root)
     {
 #if US_RW17
-        if (!DiscoveryRuntime.Ready) return null;
-        try { return ResolvePaired(root); }
-        catch (Exception error)
-        {
-            UsLocatorEntry.Report(1, "SettingsPageUnavailable:" + error.GetBaseException().GetType().Name + ":Resolve");
-        }
+        if (DiscoveryRuntime.Ready) return ResolveAdapter(root);
 #endif
         return null;
     }
@@ -34,30 +29,28 @@ internal static class OptionalSettingsPage
 
     // The carrier must already belong to the active mod. Do not search the disk for it,
     // resolve by simple name alone, or load it ourselves to make the full page available.
-    private static Type? ResolvePaired(string root)
+    private static Type? ResolveAdapter(string root)
     {
         var shell = typeof(OptionalSettingsPage).Assembly;
         var stamps = shell.GetCustomAttributes<AssemblyMetadataAttribute>();
         string Stamp(string key) => stamps.SingleOrDefault(a => a.Key == key)?.Value ?? "";
-        if (!Guid.TryParse(Stamp("US.IcesparCoreMvid"), out var coreId) ||
-            !Guid.TryParse(Stamp("US.IcesparHostMvid"), out var hostId) ||
-            !Guid.TryParse(Stamp("US.TrustedUiMvid"), out var adapterId)) return null;
+        if (!Guid.TryParse(Stamp("US.TrustedUiMvid"), out var adapterId)) return null;
 
-        var mod = LoadedModManager.RunningMods.SingleOrDefault(m =>
-            string.Equals(m.PackageId, "coahuilite.icespar", StringComparison.OrdinalIgnoreCase));
-        if (mod == null) return null;
+        var providers = LoadedModManager.RunningMods.Where(m =>
+            string.Equals(m.PackageId, "coahuilite.icespar", StringComparison.OrdinalIgnoreCase)).ToArray();
+        if (providers.Length == 0) return null;
         var contracts = typeof(IUsSettingsPage).Assembly;
         var active = AppDomain.CurrentDomain.GetAssemblies();
-        AssemblyName Provider(string name, Guid id)
+        // Check ownership and ambiguity, not the SDK build. The CLR binds the adapter's
+        // public API calls to the installed provider when the page opens.
+        bool OwnsUniqueAssembly(string name)
         {
-            var assembly = mod.assemblies.loadedAssemblies.Single(a => a.GetName().Name == name);
-            if (assembly.ManifestModule.ModuleVersionId != id ||
-                !ReferenceEquals(active.Single(a => a.GetName().Name == name), assembly))
-                throw new InvalidOperationException("UnpairedSettingsProvider");
-            return assembly.GetName();
+            var matches = active.Where(a => a.GetName().Name == name).ToArray();
+            var owned = providers[0].assemblies.loadedAssemblies.Where(a => a.GetName().Name == name).ToArray();
+            return matches.Length == 1 && owned.Length == 1 && ReferenceEquals(matches[0], owned[0]);
         }
-        var core = Provider("Icespar.Core", coreId);
-        var host = Provider("Icespar.RimWorld", hostId);
+        if (providers.Length != 1 || !OwnsUniqueAssembly("Icespar.Core") || !OwnsUniqueAssembly("Icespar.RimWorld"))
+            throw new InvalidOperationException("IcesparProviderConflict");
         if (!ReferenceEquals(active.Single(a => a.GetName().Name == contracts.GetName().Name), contracts)
             || contracts.ManifestModule.ModuleVersionId.ToString() != OfficialPair.ContractsMvid
             || !ReferenceEquals(active.SingleOrDefault(a => a.GetName().Name == Adapter), loaded))
@@ -75,12 +68,13 @@ internal static class OptionalSettingsPage
             {
                 var metadata = pe.GetMetadataReader();
                 var identity = metadata.GetAssemblyDefinition();
-                bool RefersTo(AssemblyName required) => metadata.AssemblyReferences
+                bool RefersTo(string name, Version? version = null) => metadata.AssemblyReferences
                     .Select(metadata.GetAssemblyReference).Any(r =>
-                        metadata.GetString(r.Name) == required.Name && r.Version == required.Version);
+                        metadata.GetString(r.Name) == name && (version == null || r.Version == version));
+                var contract = contracts.GetName();
                 if (metadata.GetString(identity.Name) != Adapter || identity.Version != shell.GetName().Version ||
                     metadata.GetGuid(metadata.GetModuleDefinition().Mvid) != adapterId ||
-                    !RefersTo(contracts.GetName()) || !RefersTo(core) || !RefersTo(host))
+                    !RefersTo(contract.Name!, contract.Version) || !RefersTo("Icespar.Core") || !RefersTo("Icespar.RimWorld"))
                     throw new BadImageFormatException("SettingsAdapterMismatch");
             }
             file.Position = 0;
