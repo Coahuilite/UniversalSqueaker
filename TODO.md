@@ -101,6 +101,16 @@ Keep the loaded-race path too: find a missing assignment, remove just that recor
 - [ ] **Protect drafts before close or transfer.** Resolve the [active field](docs/development/specification/implementation.md#关窗前还有哪些修改) before asking the session to save. Escape cancels the innermost interaction first. Keep failed edits with retry and explicit discard. Shift transfers to the native window; it never discards. Restore window bounds with a separate reset gesture.
 - [ ] **Adopt the settings candidate with independent Icespar updates.** The [0.2.0 provider](docs/build-and-debug.md#split-standalone-release-candidate-without-ferritelib) still uses ProjectCalcite identifiers. Bring over the package ID, optional styles, adapter, packaging and upgrade instructions together. Keep provider ownership checks without pinning its build. Use provider support for the title bar, drag feedback, close deferral, step controls and anchored variable-height lists.
 
+### Player troubleshooting and instance tracing
+
+[Design](docs/openspec/changes/us06-unified-subject-and-embedded/design.md#同一次响应两个诊断问题) · [Connection points and gaps](docs/development/specification/implementation.md#拆分版诊断接入检查). The scope below is for the next phase. The split Kernel already exposes recent decisions; it does not ship the monolith's recorder.
+
+- [ ] **Preserve the reason an opportunity stopped early.** Capture known refusals before a response session exists. Distinguish an unobserved action, an entry refusal and a settled decision. A previous success must not explain a later refusal.
+- [ ] **Answer “Why no sound?” in both settings views.** Show the affected object and action, separate the last event from current settings, and link to the relevant fix without changing it. Cover simultaneous off and muted states, inherited action volume and unavailable audio. Never claim a dispatched request was audible.
+- [ ] **Trace one live instance outside settings.** Start from the game or hand off the exact instance after the settings modal closes normally. Support Pawn, other Things and WorldObjects before their first decision. Opening only observes. Pinning or browsing B must not change game selection or redirect a recording of A.
+- [ ] **Record the actual path, independent of logging.** With Dev mode and detailed logs off, compare a dispatched response and a blocked one. Explain the choices, skipped work, output and settlement. Keep maintenance separate. Observation must not sample facts again or change random draws, cooldowns or playback.
+- [ ] **Stop, release and share safely.** Show loss and truncation in bounded history. Check close, target loss, map or world context changes and game replacement. Copy only on request from a frozen revision; a failed copy leaves the evidence available.
+
 ### Earlier candidate evidence
 
 - [x] **Use the same instance session for all targets.** Pawn specializes Thing. [Other Things and WorldObjects](docs/development/specification/implementation.md#从选中到声音位置) accept selection and declared notifications. The real instance owns the cooldown, even when a holder supplies the map location. Two separate local packs target Steel and Settlement.

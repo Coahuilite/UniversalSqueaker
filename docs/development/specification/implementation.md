@@ -97,7 +97,30 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 [开窗参数](../../../Source/UniversalSqueaker.UI.Icespar/SettingsPage.cs)已给出稳定的窗口键，但 `a3cbad6` 传入的默认策略在 Icespar UI 0.2.0 下没有启用 `Persist`。模态窗口本身不禁止恢复。右上角关闭按钮、拖动与缩放由库绘制和处理，不在 US 的页面布局里。
 
-[响应诊断](../../../Source/UniversalSqueaker.Kernel/NativeDiagnostics.cs)保留每个在场会话最近的决定和事件，按最近评估排序，最多返回 100 个匹配实例。剩余冷却是该次判定后的值，声音字段是当次请求，不是混音结果。原版页优先显示最近事件，可展开详情或按记录中的定义名搜索包。异种记录保留种族和异种标识，搜索用种族定义名，以便同时找到种族包和异种包；这仍是文本搜索，不替玩家选择。只读浏览不会选中对象、创建会话、抽音或占用机会。
+### 拆分版诊断接入检查
+
+**两个设置界面已有共用的判定摘要。完整追踪还缺单实例录制和读取通路。** 按 [0.7 诊断分工](../../openspec/changes/us06-unified-subject-and-embedded/design.md#同一次响应两个诊断问题)核对了 RW 1.7 拆分版基线 `a8b038a` 和设置候选 `ac0a09e` 的源码。既有[选中与派发记录](kernel-evolution.md)不覆盖新追踪。[下一阶段任务](../../../TODO.md#player-troubleshooting-and-instance-tracing)另列。
+
+#### 设置页现在能解释什么
+
+- **现在的配置。** [设置查询](../../../Source/UniversalSqueaker.Contracts/SettingsSurface.cs)的 `Read()` 给出输出、分配和发布状态，[Behavior(target)](../../../Source/UniversalSqueaker.Kernel/SettingsSession.Behavior.cs)解释动作与字段来源。它们按配置域查询，不需要这个实例先响一次。配置待发布、包存在、包里有可绑定声音，都不能证明刚才的动作实际用了它。
+- **最近的结果。** [Tick](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) 调用原会话的 `Respond`，返回后由 [RecordOutcome](../../../Source/UniversalSqueaker.Kernel/NativeDiagnostics.cs) 在日志判断前保留最近事件。`Instances(query)` 只列本局已有评估的会话，按最近评估排序，最多返回 100 个匹配实例。用 `LastEvent` 区别于可能已被状态检查更新的 `Latest`。剩余冷却是判定后的值，声音字段是当次请求，不是混音结果。
+- **谁在读。** [原版页](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.Recent.cs)优先显示最近事件，能展开详情、按定义名找包。异种记录保留种族和异种标识，搜索用种族定义名，以便同时找到两级的包；不替玩家选择。[Icespar 页](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Output.cs)可分别打开事件和后续状态。两页共用[原因与详情](../../../Source/UniversalSqueaker.UI/DecisionText.cs)。浏览不选中对象、不创建响应会话、不抽音、不占用机会。
+
+#### 下一阶段需要补什么
+
+| 断点 | 源码观察 | 接入要求 |
+| --- | --- | --- |
+| 进入决定之前 | [Selected / NotifyObject](../../../Source/UniversalSqueaker.Kernel/NativeSubjects.cs) 和 [TryObservedEvent](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) 可能在 `Tick` 前返回，例如对象未准入、没有消费者或选中物品时 US 已关闭。此时旧事件可能仍在。 | 在实际拒绝处保留有界的入口摘要，标明实例、动作、时点和已知原因。与已结算事件分列，不创建会话凑记录。没有收到事实时不能推断被拒，也不能把上一次成功当成本次结果。 |
+| 追踪哪个实例 | [FindNativeSession](../../../Source/UniversalSqueaker.Kernel/NativeSubjects.cs) 在本局按编号空间和编号查找并核对象引用。设置行只有显示身份和配置目标，`Instances` 也不覆盖尚未评估的对象。 | 由 Kernel 在主线程核对原生实例和本局身份，允许查看或开始录制合法但尚未评估的对象。跨窗只传可复核的目标，不持有设置会话，不按名称、行号或旧编号接管新对象。 |
+| 过程证据 | [CaptureDiagnosticEvidence](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) 已区分决定、当前槽和最近维护，但 `DiagnosticEvidence(Pawn)` 不是通用实例读口。字段来源、抽取和缺失事实的详细投影受 [WantsDetails](../../../Source/UniversalSqueaker.Kernel/NativeDiagnostics.cs) 的日志模式和额度限制。[DecisionOutcome](../../../Source/UniversalSqueaker/Core/Responses/ResponseDecision.cs) 的最终原因不能还原每个候选的取舍。 | 单目标录制需求与日志输出资格分开。沿原分支采集实际检查、短路和用过的值，按本次机会关联，保留交互操作与单调秒或模拟 tick，不仅按 tick 合并。结算时冻结，不解析日志、不重跑作者回调或随机数。 |
+| 历史和维护 | [拆分 Kernel](../../../Source/UniversalSqueaker.Kernel/UniversalSqueaker.Kernel.csproj) 编入 `SqueakResponseEvidence`，未带入旧 Overlay；持续音复核和停止的 `RecordMaintenance` 回调在拆分构建中被排除。日志限流的 64 次尝试不是 64 条录制历史。 | 由 Kernel 持有独立录制会话，分别保存已结算历史与最近维护。维护不改历史。补齐停止、对象失效、上下文退出和游戏重建时的释放，以及按同一修订读取和复制的通路。 |
+
+**结果判读。** `NoBoundAudio` 表示未选到可用声音，没有派发回执；`NotRequested` 不是后端拒绝。收到回执才分已派发、已在播放、已拒绝、结果不确定。先查[输出和结算](#三种机会同一结算点)，不要把原版选中音当成 US 已发声的证据。
+
+**下一阶段先接同一实例的两次操作。** 例如第一次选中物品成功派发，第二次在交互冷却内被拦下。两种界面应指向同一次被拦的操作；设置页能解释原因，追踪页还能对照前一次选择的供音。之后改变配置不能改写任一次决定。先核对这条链，再接复杂的持续音与报告展示。
+
+**录制与反馈的边界。** 沿用[既有诊断约束](../../openspec/specs/diagnostics/spec.md)中适用的观察和隐私规则。保留单目标最近 64 条已结算记录，明确标出覆盖、缺失、读取失败和截断。停止或关闭追踪主窗释放录制持有的原生引用，同局只保留脱离游戏对象的记录；目标失效或离开适用场景时说明停止原因。切换视角不等于对象销毁。换局或回主菜单清空，不写存档。仅在用户要求时按白名单复制，限制为 64 KiB UTF-8，不含自定义姓名、私有路径、原始日志或整份配置。复制失败保留记录，不影响声音和业务状态。
 
 ### 关窗前还有哪些修改
 
@@ -199,6 +222,8 @@ US引用FL API范围[0.8.0,0.9.0)、Private=false，产品不夹FL或Harmony DLL
 - 诊断 UI 读同一 owner 的 typed `CaptureDiagnosticEvidence`／Observation 与 Comp 内存 snapshot，不解析日志或全文 DiagnosticText、不重采健康事实或维护 population。旧 DiagnosticText 入口保留，首次 Respond 前准确报 NotEvaluated，不把 null 送入业务字典。仓库没有旧裸 `usdiag response`／OneShot 机器 parser，不建双解析器。fmt=1／2 保未改义字段；`fallback.profile.store_failed` 为 Daily warning，带 target、六具名 store stage、异常类型和清洗原因；未知 payload 只给文件名，不输出 Config 目录，旧两参数入口仍合法。
 
 ## 玩家诊断的真实采用链
+
+> 以下为 0.6 单体与 FL 的路径。0.7 拆分版的查询、录制和反馈能力见[拆分版诊断接入检查](#拆分版诊断接入检查)。
 
 设置诊断 Section 的 `open-response-diagnostics` → native source facade → 原 Overlay.BeginSession／主窗；普通 Release／Dev 均可，不开详细日志。设置窗仍按原合同暂停／持有草稿，玩家正常关闭后留诊断条。旧 Debug Action、IUsDiagnosticsSource、Create/CreateMain/CreateDetail 和旧 row/detail 构造入口保留；新控制是可选 IUsDiagnosticsCaptureSource，不强加给旧 source。
 
