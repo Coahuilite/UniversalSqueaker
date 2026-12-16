@@ -10,6 +10,8 @@ Target native **RimWorld 1.7.5028 rev893 / net10.0**. RW1.6 is no longer an acce
 
 The [current local candidate](docs/development/specification/kernel-evolution.md#新配对的读数和连续拖动) is US `97890e9` with Icespar `0.3.0+fa0ecee2`. The [two windows](docs/development/specification/implementation.md#设置从哪打开由谁保存) share the settings owner. Load `coahuilite.icespar` before US or omit it from the same player setup. Rebuild the optional adapter when the provider build changes.
 
+**Read the player feedback before changing this candidate.** The numbered plan lives in the project TODO on `0.7.x` (`git show 0.7.x:TODO.md`, “Player feedback”, first recorded at `d514634`). The checks below describe this build, not player acceptance. A missing pack on a loaded race did not cover an uninstalled race. Retain the numbered plan when reconciling the branches.
+
 - [ ] **Keep [adoption on hold](docs/development/specification/changes.md#什么时候走规格合入).** All three attempts are spent. The [independent source review](docs/development/specification/kernel-evolution.md#独立观察覆盖了什么) covered `94c7dcd`, not the repairs. Do not repeat the same review. A fresh observation needs authorization, a single frozen pair and verified isolation. Include actual gestures, what changed on screen and what reached disk. Cover assignment, removal, filtering, mute, interrupted edits, consecutive drags and resize. Leave merge and post-merge privacy review pending.
 
 - [x] **Separate mute from off.** On the [paired menu](docs/development/specification/kernel-evolution.md#新配对的读数和连续拖动), a muted Steel action kept its assignment. Restoring inheritance in the native window returned the Icespar mixer to 1×. Setting a very low global volume to zero now writes zero; disabling US remains a separate switch.
