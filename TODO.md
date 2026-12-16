@@ -1,8 +1,18 @@
 # TODO
 
-[US 0.7](docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md) targets **RimWorld 1.7.5028 rev893 / net10.0**. The settings implementation from `ac0a09e` is part of the development branch. [Specification adoption](docs/development/specification/changes.md#什么时候走规格合入), player acceptance and release remain on hold. Use [affected checks](docs/build-and-debug.md#select-the-checks-affected-by-a-local-change), not a monolith result.
+## 0.8.x embedded framework
 
-## Now: native objects and pack assignment
+[Architecture approved](docs/openspec/changes/us08-embedded-framework/design.md). Implementation starts from `0.7.x@5da8c3f`, **RimWorld 1.7.5028 rev893 / net10.0**. The checked-in product still builds as 0.7.0. Track [specification adoption](docs/development/specification/changes.md#什么时候走规格合入), implementation, native acceptance and release separately.
+
+- [ ] **Hosting + Kernel: start without the official Mod.** Separate service attachment from management and file ownership. Route both hosts through Hosting. For Squeaky Ratkin (SR), follow a real notification into the elected service without constructing the US Mod, opening a US window or borrowing its settings file. Verify unavailability before readiness. SR is the intended first host, not a migrated product.
+- [ ] **Packaging + Authoring: enforce the boundary.** Replace V07 in references, manifest, checks and [author compilation](docs/build-and-debug.md#compile-against-the-dll-the-author-receives). Verify the same framework payload serves both packages, with one public type identity and no management entry, UI or Icespar dependency in the embedded payload. Keep SR content and legacy XML adaptation on the SR side.
+- [ ] **RimWorld + Runtime: close the game session.** Address [return to menu](docs/development/specification/open-issues.md#退回主菜单时结束本局). Stay in the menu before starting another game. Check direct save replacement separately. Neither path may wait for the next selection or leave old sessions, sustained audio, recording targets or callbacks alive. Keep the process service.
+- [ ] **Core + adapter: follow the round trip.** Trace the [output port and settlement](docs/openspec/changes/us08-embedded-framework/design.md#一次响应如何返回) with a real subject. The backend returns the receipt; the same session settles it. A blocked opportunity must not reach native audio. Keep game types out of Core.
+- [ ] **Cooperating hosts: elect once and enforce the result.** Reverse load order with SR and the management package. Check actual registrations, one dispatch, rejection of incompatible contributions, correct settings authority and refusal of stale writes. With management removed on restart, read back SR's retained preferences. Do not transfer legacy SR coexistence results.
+
+## Retained 0.7 acceptance
+
+The [0.7 split candidate](docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md) includes the settings implementation from `ac0a09e`. Player acceptance and release remain open. Use [affected checks](docs/build-and-debug.md#select-the-checks-affected-by-a-local-change), not a monolith result.
 
 ### Settings work on 0.7.x
 
@@ -30,12 +40,6 @@ Start with the [player and creator journeys](AGENTS.md#player-first-settings-and
 - [ ] **Trace one live instance outside settings.** Start from the game or hand off the exact instance after the settings modal closes normally. Support Pawn, other Things and WorldObjects before their first decision. Opening only observes. Pinning or browsing B must not change game selection or redirect a recording of A.
 - [ ] **Record the actual path, independent of logging.** With Dev mode and detailed logs off, compare a dispatched response and a blocked one. Explain the choices, skipped work, output and settlement. Keep maintenance separate. Observation must not sample facts again or change random draws, cooldowns or playback.
 - [ ] **Stop, release and share safely.** Show loss and truncation in bounded history. Check close, target loss, map or world context changes and game replacement. Copy only on request from a frozen revision; a failed copy leaves the evidence available.
-
-## Separate delivery: embedded US
-
-The [cooperating-host design](docs/openspec/changes/us06-unified-subject-and-embedded/design.md) is a separate delivery from the standalone settings surface.
-- [ ] **Start without standalone US.** [Compile the author against the intended DLL](docs/build-and-debug.md#compile-against-the-dll-the-author-receives). The Kernel owner needs a cooperating mod to start the service without constructing the standalone Mod or borrowing its settings file. Follow a notification through to the selected service.
-- [ ] **Elect once and enforce the result.** With two cooperating hosts, reverse their load order and follow the [winner](docs/openspec/changes/us06-unified-subject-and-embedded/election.md) through registration, actual output and settings ownership. Keep compatible clients even when their own copy loses. Verify the 1.7 runtime pair before freezing author binaries.
 
 ## Open work and acceptance
 

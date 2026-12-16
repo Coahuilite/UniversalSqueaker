@@ -1,12 +1,14 @@
 # Universal Squeaker 0.6.x 规格
 
+> 版本导航：[0.8.x 研发架构](openspec/changes/us08-embedded-framework/design.md) · [0.7 拆分实现](development/specification/implementation.md)。本页的开发线与 FL 要求指 0.6.x 单体维护范围。
+
 让准确主体在真实事实与合法机会成立时，从允许的声音供给选音，经局部调制和自有原生输出回应；保存、采用、派发和听见分别有自己的含义。
 
 **状态：现行。** 本入口及下列正文自2026-10-29在本地取代旧整编规格。适用US0.6.x／RW1.6（net472）及RW1.7（net10），按下列双目标范围分别构建与验证；API及Config面向首次公开基线。规格采用不是发布或运行验收；[实现偏差与证据](development/specification/open-issues.md)可直接查到。
 
 ## 当前开发线与双目标（2026-11-14采用）
 
-`0.6.x` 是唯一当前开发线，采用 FL API **[0.9.0,0.10.0)** 与 [UI-10](openspec/specs/ui-consumption/spec.md#requirement-ui-10-生产-f09-显式保留准备原生操作保持实时)。r5 独立候选保留其 RW1.6 原貌；当前线合入须保持已有0.6.x提交历史，不以仅1.6候选替换整条版本线。
+该单体线 `0.6.x` 采用 FL API **[0.9.0,0.10.0)** 与 [UI-10](openspec/specs/ui-consumption/spec.md#requirement-ui-10-生产-f09-显式保留准备原生操作保持实时)。r5 独立候选保留其 RW1.6 原貌；当前线合入须保持已有0.6.x提交历史，不以仅1.6候选替换整条版本线。
 
 | 环节 | 现行要求 |
 | --- | --- |

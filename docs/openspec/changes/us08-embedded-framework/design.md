@@ -1,0 +1,95 @@
+# US 0.8 · 同一套声音框架，可选的官方管理端
+
+**0.8.x 研发决议，起点为 0.7.x 的 `5da8c3f`。** 本文描述目标架构；[现有实现](../../../development/specification/implementation.md)、[原生证据](../../../development/specification/kernel-evolution.md)和[待办](../../../../TODO.md)分开记录。首个接入目标是 RimWorld 1.7.5028 rev893 / net10.0。尚未发行嵌入包，也未将本决议归档为[稳定规格](../../../specification.md)。
+
+US 是基于路由、数据驱动、原生可嵌入的音频响应框架。一个模组报告机器完工，另一个包提供铃声，玩家选择用哪个包。三者不必互相引用。机器是响应主体，事件来源、设置归属、声音资源提供者和承载内核的模组都可以不同。
+
+**随宿主提供的是完整框架。US 主模组只多出官方管理端。** 同一游戏目标构建一次框架，两个场景用同一组二进制、同一条接入路径。移除管理端后，宿主仍能独立启动、响应、保存自己的设置并结束本局。
+
+## 六个组件分别决定什么
+
+| 组件 | 拥有的决定 | 边界 |
+| --- | --- | --- |
+| Core | 事实匹配、动作资格、配置继承、音频来源与权重、调制、冷却及结算 | 规则和会话内的领域状态；不接触游戏类型、原生资源、宿主名称或产品种子。 |
+| Kernel | Application 组织响应、内容、设置、扩展和诊断用例；Runtime 管注册、实例会话的取得与释放、生效快照、持续音和证据 | 同一实例的一次机会只交给一个会话。应用层不复制领域状态；内核不要求存在官方 Mod 或窗口。 |
+| Authoring | 让作者以 XML 配音、声明行为，以 C# 通知真实事件或提供事实与规则 | 普通声音包无需引用 DLL、注册宿主或理解内部事务。公开的是机制、输入和结果语义。 |
+| Hosting | 宿主需求、接入、资格与管理范围；内部 Bootstrap 负责发现、校验、选举、装配 | 提供文件、使用服务、贡献内容和管理配置分别授权。唤起选举不等于赢得选举。 |
+| RimWorld | 游戏入口、原生类型发现、事件与主体适配、时钟、资源、存储和音频输出 | 只有第一方入口和菜单属于管理端。平台给事实、执行请求，不代替 Core 选音。 |
+| UI | 窗口、导航、草稿与呈现，原版和 Icespar 共用应用服务 | [玩家优先，渐进披露](../../../../AGENTS.md#player-first-settings-and-progressive-disclosure)。从对象进入调音、回退编辑和追踪，返回时不丢选择。 |
+
+对外区分创作与承载，对内由职责所在组件定义严格契约。例如播放回执由 Core 定义，设置命令与提交结果归 Application，窗口草稿交接归 UI。不要把它们重新聚合成公共 Contracts。产品发行号不决定作者是否需要重编；公开签名、类型身份或结果语义破坏时，才讨论破坏性代际。
+
+## 按加载条件装箱
+
+源码按职责分组，程序集按加载条件划分。下表是目标布局，当前构建脚本仍生成 0.7 产物。
+
+| 谁加载 | 文件 | 放入的内容 |
+| --- | --- | --- |
+| 游戏发现 · 框架 | `Assemblies/UniversalSqueaker.Authoring.dll` | 作者声明、通知和扩展机制。 |
+| 游戏发现 · 框架 | `Assemblies/UniversalSqueaker.Hosting.dll` | 宿主接入和引导。装配前不静态引用候选内核。 |
+| 游戏发现 · 框架 | `Assemblies/UniversalSqueaker.RimWorld.dll` | 游戏必须发现的 Def、Comp 和 GameComponent 外壳。每个原生类型只有一个定义。 |
+| 选举胜出后 · 框架 | `UsKernel/UniversalSqueaker.Core.dll` | 纯领域核心。 |
+| 选举胜出后 · 框架 | `UsKernel/UniversalSqueaker.Kernel.dll` | 应用层与运行时，以及随胜者安装的原生事件补丁和输出适配实现。不让游戏先扫描多套实现。 |
+| 游戏发现 · 仅官方管理端 | `Assemblies/UniversalSqueaker.dll` | `RimWorld/Entry` 中的 `UniversalSqueakerMod : Verse.Mod`、主菜单与 Options 入口、模组设置、共享及原版 UI。 |
+| 按需加载 · 仅官方管理端 | `UsUI/UniversalSqueaker.UI.Icespar.dll` | Icespar 呈现适配器。前置兼容且可用时优先使用，否则走原版；不捆绑库、不设启用开关、不锁外部构建身份。 |
+
+嵌入载体中不出现官方 Mod 类型、管理补丁、窗口、样式、图标或布局。框架不能静态引用管理端或 Icespar。仅在构造函数里判断包名已经太晚：游戏会发现可实例化的 Mod。多个载体同时出现时，先核实作者及原生发现类型的实际身份；后续选举修复不了已分裂的类型。
+
+### 从 0.7 迁出
+
+- [SqueakerMod](../../../../Source/UniversalSqueaker.Standalone/SqueakerMod.cs) 与 Standalone 组件退役。新入口只登记第一方身份、申请管理权并接上 UI，不拥有全局服务。取消平级 Game、综合 Contracts、独立 Application 和 Bootstrap 顶层组件。
+- 将 [AttachStandalone](../../../../Source/UniversalSqueaker.Bootstrap/UsLocatorEntry.cs) 的进程装配与 [KernelComposition.Attach](../../../../Source/UniversalSqueaker.Kernel/KernelComposition.cs) 中读取第一方设置的步骤解开。配置身份由实际管理者显式提供，不从获选 DLL 目录或入口类名猜。不能要求宿主伪造 US Mod。
+- 取消 [Contracts.V07 的命名和版本绑定](../../../../scripts/pack-dev.mjs)，同步改引用、清单、校验器、打包与真实作者编译入口。保留官方载体配对校验，不能把它变成外部依赖的精确构建锁。未发布的 US 可以断开旧入口，无需同名垫片；不得暗改旧字段、覆盖未知配置或借此改动已公开的第三方契约。
+
+## 启动、接管与失效
+
+1. 在游戏发现启用程序集后收齐每个合作包的需求与可选载体。首个调用者只唤起进程级决定；不能按 Mod 构造顺序决定谁有资格。沿用[选举与接管](../us06-unified-subject-and-embedded/election.md)中的需求与报价分离、单次绑定、逐贡献归属和写权原则；其中 V07、固定小版本区间与旧文件名只描述 0.7。
+2. 只装配一组可信、兼容的 Core 与 Kernel。载体落选不取消该宿主的有效需求；不兼容者在注册、声明和调用处都不能生效。绑定后待定义、资源和配置就绪才服务。失败则撤回本次接线并明确不可用，不再启动第二套内核或写入假默认值。
+3. 只有合作宿主时，各自管理授权范围。官方端健康并获权后统一管理，宿主保留原有设置小节，不替官方端写盘。授权变化后在物理写入前拒绝过期请求。排队、落盘、运行时采用分别回读；已落盘但发布失败只修复发布。拒绝或释放一方不撤销其他来源的合法贡献。
+
+## 一次响应如何返回
+
+以下是调用时序，不是静态引用。假设宿主提供了鼠族选中音，玩家选中了一只实际角色。Core 调用自己定义的 [IResponseOutput](../../../../Source/UniversalSqueaker/Core/Responses/ResponseDecision.cs)，运行时注入[游戏适配器](../../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs)。Verse、Waylith、Unity、Harmony 及其原生句柄均留在 Core 之外。
+
+```mermaid
+sequenceDiagram
+    participant R as RimWorld 事件适配
+    participant K as Kernel 应用与运行时
+    participant C as Core 实例会话
+    participant O as IResponseOutput 实现
+    participant G as 游戏音频
+    R->>K: 实际选中对象与机会
+    K->>C: Respond，带本次快照与输出接口
+    C->>C: 匹配、资格、冷却、选音与调制
+    alt 未请求播放
+        C-->>K: DecisionOutcome，保留停止原因
+    else 请求播放
+        C->>O: IResponseOutput.Dispatch(PlaybackRequest)
+        O->>O: 核对对象、位置和资源
+        opt 预检通过
+            O->>G: 原生播放调用
+            G-->>O: 返回或异常
+        end
+        O-->>C: PlaybackReceipt
+        C->>C: 原会话 Settle
+        C-->>K: DecisionOutcome，含回执
+    end
+    K->>K: 保存本次证据，不重新求值
+    K-->>R: 处理结束
+```
+
+预检拒绝是 `Rejected`，不推进派发保护；`AlreadyActive` 不刷新；`Indeterminate` 只保护、不确认；`Dispatched` 才确认派发。已处理、已派发和玩家听见相互独立。设置页解释「为什么没响」，独立窗口追踪真实实例；两者[共用事实，不补播、不重抽](../us06-unified-subject-and-embedded/design.md#同一次响应两个诊断问题)。
+
+## 结束本局不等于结束内核
+
+| 时点 | 应发生的事 |
+| --- | --- |
+| 切换地图或世界视图、转交物品、离图被取消 | 复核输出资格，不能据此清空实例冷却或注销整个会话。确认离场才释放相应对象。 |
+| **退回主菜单，哪怕一直停在菜单** | 在确认本局结束时停止旧局输入，解除 Pawn、普通 Thing 和 WorldObject 的会话、持续音、观察及录制引用，旧局排队回调不能重新挂回。不能等下一局构造、下一次选中或 Tick 才清理。 |
+| 直接换档或新开游戏 | 同一条结束路径只执行一次。新局即使复用对象编号也不能继承旧对象、冷却、录制或延迟回调。保留进程级服务与合法设置，不再选举或重复打补丁。 |
+
+## 第一个合作宿主：Squeaky Ratkin
+
+SR 保留自身 Mod、品牌、内容、设置入口和已发布 XML 的转换责任。以 `SR_OfficialExample_Race` 的 `Select` 为例：SR 提供声明和声音，US 的唯一会话作出决定；迁移后的 SR 不再并行安装旧响应链。US 通用包不携带 SR 资源、类型或种族特判。两者同装时验证管理接管与单次派发；移除管理端后验证 SR 仍能启动并读回本地偏好。
+
+这是目标接入场景，不是 SR 已迁移的证据。旧 SR 的[动作差异](../../../development/specification/sr-comparison.md)、双响共存范围及设置不自动导入的边界单独保留。SR 的现有 net472 载体不能替代本轮 1.7 原生配对。

@@ -51,12 +51,14 @@ Current product contracts start at `docs/specification.md`; applicable adopted c
 
 ## Development-line boundary
 
-The adopted current `0.6.x` scope is FL API [0.9.0,0.10.0), with separate RW1.6/net472 and
+**US 0.8.x development:** start with the [framework decision](docs/openspec/changes/us08-embedded-framework/design.md) and [open work](TODO.md). The source baseline is the 0.7 split build, not the FL monolith. The official Mod adds management to the same embeddable service. Keep author mechanisms separate from private protocols; never require a management window, settings file or Mod instance to run the service. Read architecture as the target, not proof of an available SDK.
+
+**0.6.x maintenance only:** the adopted scope is FL API [0.9.0,0.10.0), with separate RW1.6/net472 and
 RW1.7/net10 compiler inputs and payload routes. Scope adoption is not proof that both targets are
 implemented or accepted: use the current status in [the build guide](docs/build-and-debug.md) and
 [the adopted integration change](docs/openspec/changes/us06-fl09-dual-target/proposal.md).
 The r5 branch preserves its exact RW1.6 candidate and native evidence; do not transfer those claims
-to RW1.7. Keep old0.8 branches, payloads and existing caller contracts intact. Local consumers never rebuild or bundle FL. Development CI may build ordinary Release from an
+to RW1.7. Keep legacy FL 0.8 branches, payloads and existing caller contracts intact. Local consumers never rebuild or bundle FL. Development CI may build ordinary Release from an
 explicit immutable public FL0.9 source commit; formal releases retain their published-carrier pairing gates. Never substitute a1.6 assembly for a1.7/native payload or import another occupied tree's
 uncommitted work. Dependency selection, local engineering, native acceptance and publication remain
 separate authorities.
@@ -87,7 +89,8 @@ Design around the task, not the subsystem. The same person can be a player one m
 
 ## UI, diagnostics and preview
 
-- Adopt the actual FL page/window contracts and US author XML, styles and typed bindings. Use layout,
+- On the split line, native settings work without Icespar. Use the [shared settings semantics](docs/development/specification/implementation.md#设置从哪打开由谁保存). FL page/window and preview requirements below apply to the retained monolith.
+- For FL, adopt the actual page/window contracts and US author XML, styles and typed bindings. Use layout,
   spacing and typography for hierarchy; keep units and effective/inherited values clear, and use existing
   on-demand help instead of adding labels everywhere. Do not shrink text to hide a layout problem.
 - Reuse the production page/binding/edit/lifetime path in offline providers with isolated sample state;

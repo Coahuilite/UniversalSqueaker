@@ -3,8 +3,12 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US project manager, split candidate only.
-- **Reviewed at:** 2026-12-16T22:47:33+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `a98d2cb` → `29a06fc`, including the 0.7.x development merge and documentation consolidation. The settings code, layout and packer match `ac0a09e`. Reviewed [provider replacement and recovery](docs/development/specification/kernel-evolution.md#17-对象与设置候选) on RW1.7.5028 rev893. The [map runs](docs/development/specification/kernel-evolution.md#首屏分配和真实选中) used earlier builds. The [independent observation](docs/development/specification/kernel-evolution.md#独立观察覆盖了什么) predates the repairs. [Player acceptance](TODO.md#settings-work-on-07x) remains open.
+- **Reviewed at:** 2026-12-17T01:55:25+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `29a06fc` → `5da8c3f` (0.7 documentation consolidation, package exclusions and branch delivery), plus the 0.8.x architecture handoff in this change. Checked the split caller, output receipt, map release and session reset against the design. Source review only: [menu teardown](docs/development/specification/open-issues.md#退回主菜单时结束本局), [cooperating hosts](TODO.md#08x-embedded-framework) and [player acceptance](TODO.md#settings-work-on-07x) remain open. The earlier [independent observation](docs/development/specification/kernel-evolution.md#独立观察覆盖了什么) predates the settings repairs.
+
+**Draw the receipt back to the owner.** A Core → game arrow hid the output interface and left settlement out of the diagram. Show [the port, its adapter and the return path](docs/openspec/changes/us08-embedded-framework/design.md#一次响应如何返回) separately from assembly references. A synchronous call out of Core does not justify a platform dependency. **Seen:** 2026-12-17.
+
+**Stop at the menu before loading again.** The next Game constructor resets the session, masking a missing teardown on exit. A map-only release cannot account for a WorldObject. Inspect the original game's outstanding sessions and callbacks while still at the menu; verify replacement separately. [Source and unresolved native check](docs/development/specification/open-issues.md#退回主菜单时结束本局). **Seen:** 2026-12-17.
 
 **Swap the dependency before rebuilding the caller.** On `3bb2889` the native window still worked after an Icespar update, but the sidebar disappeared. An unchanged-source rebuild hid the US lock on external module IDs. Keep the original US package and settings, confirm which window opened and read the edit back. [Check ownership separately from API compatibility](docs/build-and-debug.md#split-standalone-release-candidate-without-ferritelib): on `ac0a09e` two compatible builds worked and an older build with the same version number lacked a required method. **Seen:** 2026-12-16.
 

@@ -8,6 +8,8 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 
 ## Status
 
+[0.8.x development](docs/openspec/changes/us08-embedded-framework/design.md) targets one embeddable framework with optional management. The setup and author instructions below still describe 0.7.
+
 **0.7.0 is an unpublished development candidate for RimWorld 1.7 (net10.0).** It keeps the 0.6 response algorithms in separate assemblies and introduces a new [target declaration](docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md). See [in-game results by build](docs/development/specification/kernel-evolution.md) and [open work](TODO.md).
 
 ## For players

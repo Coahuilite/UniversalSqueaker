@@ -43,6 +43,7 @@ Keep a lesson when a real error, correction, rework or missed check yields a reu
 
 ## Knowledge
 
+- [US 0.8.x architecture: one embeddable service, optional management](docs/openspec/changes/us08-embedded-framework/design.md) · [Implementation baseline and gaps](TODO.md#08x-embedded-framework). US 0.8.x is not the legacy FL 0.8 dependency line.
 - [Carrier and dual-target builds](docs/memory/carrier-and-dual-target.md)
 - [Kernel and audio invariants](docs/memory/kernel-and-audio-invariants.md)
 - [Player-first settings and progressive disclosure](AGENTS.md#player-first-settings-and-progressive-disclosure) · [Settings entry points and ownership](docs/development/specification/implementation.md#设置从哪打开由谁保存)
