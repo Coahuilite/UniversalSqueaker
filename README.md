@@ -35,7 +35,7 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 
 ### Fine-tune a response
 
-One US package includes the native window and an optional adapter. For the advanced tools below, load the matching **Icespar 0.3.0** build (`coahuilite.icespar`) before US. Replace earlier previews rather than loading both. Both windows use the same settings.
+This build pairs with **Icespar 0.3.0+8fc86ca1** (`coahuilite.icespar`). Load it before US for the advanced tools below. If the sidebar disappears after an update, check the build suffix, not just `0.3.0`. Replace both packages together and restart. The native window shares the same settings.
 
 - Open **Info** for the source and author or **Show IDs** for the exact target and pack. Use **Filters** to narrow the list by type or assignment.
 - For example, after assigning a pack to Steel, click **Tuning** on that row to adjust the selection response for all steel. **Inherit** follows the parent setting. **Off** or **On** overrides only the switch. Click a number to enter an exact value or clear it to inherit.

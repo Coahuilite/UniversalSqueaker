@@ -41,7 +41,7 @@ dotnet build Source/UniversalSqueaker.Kernel -c Release -p:UsRimWorldTarget=RimW
 ```
 
 For a loadable candidate, choose a fresh directory under `dist`. Set `$icespar` to the **Icespar/**
-Mod directory inside the **0.3.0+77a0823a SDK**. Start with its README and `Icespar/SKILL.md`.
+Mod directory inside the **0.3.0+8fc86ca1 SDK**. Start with its README and `Icespar/SKILL.md`.
 Look for blur commits, captured numeric drags, `LiveMove` and tracked window commands. Use the folder with `About/` and `1.7/Assemblies/` as the
 `IcesparSdkRoot` compiler input, not the SDK archive root. Compile, validate and play with the same
 build of `Icespar.Core.dll` and `Icespar.RimWorld.dll`. Match the product version including its build
@@ -85,6 +85,15 @@ an ordered manifest of Harmony, the game's `Data/Core`, the paired Icespar Mod, 
 
 Check for `effective / Valid` rather than a raw XML result. This checks the resolved layout, not
 whether a player can read or operate it. See [what a packaged pair proves](development/bootstrap-preflight.md).
+
+**Only the native window opens after an SDK update?** Check both launchers without Shift.
+US [checks the two loaded provider module IDs](../Source/UniversalSqueaker.Standalone/OptionalSettingsPage.cs)
+before it loads the optional UI. The native window can still save when that check fails.
+`SettingsPageUnavailable:InvalidOperationException:Resolve` identifies the resolution stage, not
+the cause. Compare the Core and RimWorld module IDs with the Standalone assembly's
+`US.IcesparCoreMvid` and `US.IcesparHostMvid`. If they differ, rebuild the **whole** US package
+against the installed build, even when the SDK version number and your XML have not changed.
+Restart and verify the sidebar and a saved value. This pairing rule belongs to US.
 
 ### Read the pack list in game
 
