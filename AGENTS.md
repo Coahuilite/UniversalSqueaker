@@ -78,6 +78,7 @@ Design around the task, not the subsystem. The same person can be a player one m
 
 ## Keep authority and consumers connected
 
+- **Treat US as an ordinary SDK consumer.** Direct access to a dependency's author is privileged. Check the distributed documentation, examples, public contracts and validator first. If a private answer is necessary, record the first missing instruction or contract and report it upstream. Check the fix from the delivered package. Assisted integration, a successful upgrade and an unaided first install are different evidence.
 - Production callers must use the existing owner for state, eligibility, commitment/publication and lifetime results. Legal backends/adapters, registry composition, independent author roots and complete synchronous fallback remain supported; they are not competing owners.
 - Storage or a view update is not runtime adoption. Close the actual publisher-to-consumer path; distinguish physical commitment from publication failure and identity facts from audio supply/browse projections. Ordinary pack selection remains configuration filtering, not audio reconstruction. See `docs/specification.md`.
 - Diagnostics never control business results. Isolate only the adopted observation/formatting/output boundary, not the surrounding business command. Do not convert valid callers to a new no-throw prerequisite or swallow real native/command failures.
