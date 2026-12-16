@@ -60,7 +60,7 @@ internal static class UsConfigFormat
         MarkerKey, "audioMode", "outputVolume", "activity", "talkingFrequency", "distancePreset",
         "outputDistance", "eggParticipation", "behaviorSources", "audioSelections", "playerResponses",
         "localizedDebugMenu", "cameraIndicator", "diagnosticLogging", "appearanceSwatch",
-        "overviewIntroCollapsed", "showMainMenuEntry", "showOptionsEntry",
+        "overviewIntroCollapsed", "showMainMenuEntry", "showOptionsEntry", "moveWholeWindow",
     };
 
     internal enum DiskState

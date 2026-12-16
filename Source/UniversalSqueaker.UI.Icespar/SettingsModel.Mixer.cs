@@ -1,4 +1,4 @@
-using ProjectCalcite.Core.Contracts;
+using Icespar.Core.Contracts;
 
 namespace UniversalSqueaker.UI.Icespar;
 
@@ -31,7 +31,7 @@ internal sealed partial class SettingsModel
             if (field is ActionField<bool> { Key: SettingsField.Enabled, Effective: { } enabled })
                 parts.Add(T("US.Ice.Dial.Enabled") + "  " + On(enabled));
             if (field is ActionField<double> { Key: SettingsField.Volume or SettingsField.Pitch, Effective: not null } number)
-                parts.Add(T("US.Ice.Dial." + number.Key) + "  " + Reading(number));
+                parts.Add(T("US.Ice.Dial." + number.Key) + "  " + FieldText.Reading(number));
         }
         return string.Join("   ·   ", parts);
     }
@@ -42,49 +42,58 @@ internal sealed partial class SettingsModel
 
     private void BindMixer()
     {
+        if (screen != Screen.Voices) return;
         var next = new Dictionary<string, MixerRow>(StringComparer.Ordinal);
-        if (screen == Screen.Voices && mixing is { } subject &&
+        if (mixing is { } subject &&
             state.Domains.FirstOrDefault(d => d.Target == subject) is { } domain && Selection(domain) is { } action)
         {
             foreach (var field in action.Fields.Where(QuickField))
             {
-                string key = Address(domain.Target) + "/" + action.Id + "/" + field.Key;
+                string key = FieldKey(domain.Target, action, field);
                 if (!mixer.TryGetValue(key, out var row)) row = new MixerRow(this, key);
                 row.Update(domain, action, field);
                 next.Add(key, row);
             }
-            captions[Caption.MixTitle] = domain.Label;
-            captions[Caption.MixAction] = Kind(subject.Kind) + "  ·  " + action.Label;
-            if (state.Domains.Any(d => d.Target != subject && d.Label == domain.Label))
-                captions[Caption.MixAction] += "  ·  " + Id(subject);
-            captions[Caption.MixNote] = T("US.Ice.MixNote");
-            Button(Click.Done, T("US.Ice.HideMixer"), () => mixing = null);
+            string title = FieldText.Excerpt(domain.Label, 136, subject.Child);
+            bool ambiguous = state.Domains.Any(d => d.Target != subject && d.Label == domain.Label);
+            captions[Caption.MixTitle] = title;
+            captions[Caption.MixAction] = FieldText.Excerpt((ambiguous ? Id(subject) : Kind(subject.Kind))
+                + "  ·  " + action.Label, 158, subject.Child);
+            captions[Caption.MixNote] = ambiguous || title != domain.Label ? domain.Label + "  ·  " + Id(subject)
+                : T("US.Ice.MixNote");
+            Button(Click.Done, T(wide ? "US.Ice.HideMixer" : "US.UI.Back"), () => mixing = null);
             Button(Click.FullTuning, T("US.Ice.FullTuning"), () => SelectTarget(domain.Target));
         }
         mixer = next;
         if (mixerList.Keys.IsDefault || !mixerList.Keys.SequenceEqual(next.Keys))
             mixerList = new(mixerList.Revision + 1, [.. next.Keys]);
-        flags[Flag.ShowMixer] = mixer.Count > 0;
         if (mixer.Count == 0) mixing = null;
     }
 
-    private sealed class MixerRow(SettingsModel model, string key) : IBindingSource, IValueReader<float>
+    private sealed class MixerRow(SettingsModel model, string key) : IBindingSource, ITextWriteSource, IValueReader<float>
     {
         internal static readonly BindingSchema Schema = new([
             new("Field", BindingValueType.String), new("Source", BindingValueType.String),
             new("ValueText", BindingValueType.String), new("Down", BindingValueType.String),
-            new("Up", BindingValueType.String), new("Overridden", BindingValueType.Boolean),
+            new("Up", BindingValueType.String), new("EditText", BindingValueType.String),
+            new("EditHint", BindingValueType.String),
+            new("ApplyLabel", BindingValueType.String),
+            new("Overridden", BindingValueType.Boolean),
             new("Inherited", BindingValueType.Boolean), new("Numeric", BindingValueType.Boolean),
             new("CanDown", BindingValueType.Boolean), new("NoDown", BindingValueType.Boolean),
             new("CanUp", BindingValueType.Boolean), new("NoUp", BindingValueType.Boolean),
             new("Switch", BindingValueType.Boolean), new("IsOff", BindingValueType.Boolean),
             new("IsOn", BindingValueType.Boolean), new("Meter", BindingValueType.Boolean),
+            new("Editing", BindingValueType.Boolean), new("Stepping", BindingValueType.Boolean),
+            new("RetryEdit", BindingValueType.Boolean),
             new("Level", BindingValueType.Number)],
-            [new("Lower", []), new("Raise", []), new("Exact", []), new("Restore", [])]);
+            [new("Lower", []), new("Raise", []), new("Exact", []), new("Restore", []), new("ApplyEdit", [])], [new("SetEdit")]);
 
         private readonly BindingSourceId id = new(RootId.Value + "/mixer/" + key);
         private long stamp;
         private ActionField? field;
+        private string? edit;
+        private bool retry;
         private string label = "", reading = "";
         private Action? down, up, exact, restore;
 
@@ -92,14 +101,18 @@ internal sealed partial class SettingsModel
 
         internal void Update(SettingsDomain domain, SettingsAction action, ActionField current)
         {
-            if (field != current) stamp = model.revision;
+            var text = model.TextFor(key);
+            bool review = text != null && model.Draft?.RequiresDecision == true;
+            if (field != current || text != edit || retry != review) stamp = model.revision;
+            edit = text;
+            retry = review;
             field = current;
             var t = domain.Target;
             label = T("US.Ice.Dial." + current.Key);
             down = up = exact = restore = null;
             if (current is ActionField<bool> toggle)
             {
-                reading = T("US.Panel.Effective") + "  " + Reading(toggle);
+                reading = T("US.Panel.Effective") + "  " + FieldText.Reading(toggle);
                 Action? Set(bool value) => toggle.Own == value || toggle.Choices?.Contains(value) == false
                     ? null : () => model.Send(new SetAction<bool>(t, action.Id, toggle.Key, value));
                 down = Set(false);
@@ -110,7 +123,7 @@ internal sealed partial class SettingsModel
             }
 
             var number = (ActionField<double>)current;
-            reading = Reading(number);
+            reading = FieldText.Reading(number);
             exact = () => model.EditNumber(t, action, number, Name(domain));
             if (number.Own.HasValue)
                 restore = () => model.Send(new SetAction<double>(t, action.Id, number.Key, null));
@@ -118,8 +131,9 @@ internal sealed partial class SettingsModel
 
             Action? Step(double delta)
             {
-                // Avoid exposing binary tails on tenths; exact input keeps its full precision.
+                // Only gain uses one decimal; pitch and interval keep their own precision.
                 double n = Math.Round(Math.Max(0, value + delta), 12);
+                if (number.Key == SettingsField.Volume) n = FieldText.RoundLevel(n);
                 if (n == value || number.Key == SettingsField.Pitch && n == 0) return null;
                 return () => model.Send(new SetAction<double>(t, action.Id, number.Key, n));
             }
@@ -140,6 +154,9 @@ internal sealed partial class SettingsModel
                 1 => T(field is ActionField<bool> ? "US.B.FieldInherit"
                     : restore == null ? "US.Ice.Inherited" : "US.Tuning.RestoreInherit"),
                 2 => reading, 3 => exact == null ? On(false) : "−", 4 => exact == null ? On(true) : "+",
+                5 => edit ?? "",
+                6 when edit != null && field != null => NumericHint(field.Key),
+                7 => T("US.Panel.Apply"),
                 _ => ""
             });
 
@@ -152,14 +169,30 @@ internal sealed partial class SettingsModel
                 // The selected segment is intent. The field caption shows its result.
                 8 => field is ActionField<bool> { Own: false },
                 9 => field is ActionField<bool> { Own: true },
-                10 => field is ActionField<double> { Effective: not null },
+                10 => edit == null && field is ActionField<double> { Effective: not null },
+                11 => edit != null, 12 => edit == null,
+                13 => retry,
                 _ => false
             });
 
+        public BindingReadResult<BindingTextReadback> ReadText(BindingSlot<string> slot) =>
+            BindingReadResult<BindingTextReadback>.Success(new(edit ?? "", CurrentStamp,
+                edit == null ? null : model.valueOperation));
+
+        public BindingProviderOutcome Request(in BindingTextWriteRequest request)
+        {
+            if (edit == null || model.stopped || model.screen != Screen.Voices || model.dialog != null ||
+                request.Field.Node.Key != "dialValue" ||
+                model.editing != key || request.ExpectedRevision != stamp ||
+                !ReferenceEquals(model.mixer.GetValueOrDefault(key), this)) return BindingProviderOutcome.Rejected;
+            return model.WriteNumber(request);
+        }
+
         public BindingProviderOutcome Request(in BindingInvocation invocation)
         {
-            if (model.stopped || model.dialog != null || invocation.ReadView?.Stamp != CurrentStamp ||
+            if (model.screen != Screen.Voices || model.stopped || model.dialog != null || invocation.ReadView?.Stamp != CurrentStamp ||
                 !ReferenceEquals(model.mixer.GetValueOrDefault(key), this)) return BindingProviderOutcome.Rejected;
+            if (invocation.Action.Index == 4) return model.ApplyInline(key, edit);
             var write = invocation.Action.Index switch { 0 => down, 1 => up, 2 => exact, 3 => restore, _ => null };
             return write == null ? BindingProviderOutcome.Rejected : model.Run(write);
         }

@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace UniversalSqueaker.UI.Icespar;
 
 internal sealed partial class SettingsModel
@@ -7,66 +5,92 @@ internal sealed partial class SettingsModel
     private bool moreOutput, showGlobal;
     private Action? Writable(Action action) => state.Readable ? action : null;
 
-    private void Toggle(SettingsSwitch key, string label, bool current) =>
-        items.Add(new(key.ToString(), T(label), On(current), T(current ? "US.Ice.TurnOff" : "US.Ice.TurnOn"),
-            Writable(() => Send(new SetSwitch(key, !current)))));
+    private void Toggle(SettingsSwitch key, string label, bool current, string detail = "") =>
+        items.Add(new(key.ToString(), T(label), detail, On(current),
+            Writable(() => Send(new SetSwitch(key, !current))), Switch: current));
 
     private void VolumeControls()
     {
         float volume = state.Output.Volume;
-        captions[Caption.Level] = volume.ToString("P0");
+        captions[Caption.Level] = FieldText.VolumeLabel(volume);
+        flags[Flag.ShowLevel] = state.Readable;
         captions[Caption.Volume] = (state.Readable ? T("US.Basic.Volume") : captions[Caption.Level])
             + " · " + FieldText.Value(state.Output.Mode);
         flags[Flag.CanAdjust] = state.Readable;
         if (!state.Readable) return;
 
-        // The meter reads the current setting, not the audio signal. The exact editor
-        // and the two coarse steps use the same command and keep the current route.
-        Button(Click.Level, captions[Caption.Level], () => Edit(T("US.Basic.Volume"), T("US.Panel.VolumeNote"),
-            (volume * 100f).ToString("R", CultureInfo.InvariantCulture),
-            s => Number(s, out double n) && n is >= 0 and <= 100 ? new SetVolume((float)(n / 100d)) : null,
-            "US.Panel.VolumeNote"));
-        float percent = MathF.Round(volume * 100f);
-        actions[Click.Lower] = () => { if (volume > 0) Send(new SetVolume(Math.Max(0f, percent - 10f) / 100f)); };
-        actions[Click.Raise] = () => { if (volume < 1) Send(new SetVolume(Math.Min(100f, percent + 10f) / 100f)); };
+        // The rail and exact editor use percentages, not the audio signal.
+        Button(Click.Level, captions[Caption.Level], () =>
+            Edit("level", new SetVolume(volume), T("US.Panel.VolumeNote")));
+        // ResolveEdit may have just changed the level. Step from its readback.
+        void Step(float points)
+        {
+            float current = state.Output.Volume;
+            float next = FieldText.VolumeFactor(current * 100d + points);
+            if (next != current) Send(new SetVolume(next));
+        }
+        actions[Click.Lower] = () => Step(-10f);
+        actions[Click.Raise] = () => Step(10f);
+    }
+
+    private static readonly SettingsMode[] Modes =
+        [SettingsMode.Fallback, SettingsMode.Remix, SettingsMode.Vanilla, SettingsMode.Disabled];
+
+    // The rail shows a compact approximation; opening the field reads the original multiplier.
+    private static string FrequencyLabel(double value)
+    {
+        double shown = value is >= 0.1 and <= 3 ? Math.Round(value, 3) : value;
+        return (shown == value ? "" : "≈") + FieldText.Value(shown) + "×";
     }
 
     private void OutputPage()
     {
-        Heading(T("US.UI.Output"), () => Navigate(Screen.Voices));
+        Heading(T("US.Ice.Global"));
         var o = state.Output;
-        items.Add(new("activity", T("US.Native.Frequency"), T("US.Panel.ActivityNote"), FieldText.Value(o.Activity) + "×",
-            Writable(() => Edit(T("US.Native.Frequency"), T("US.Activity.Note"), FieldText.Value(o.Activity),
-                s => Number(s, out double n) && n > 0 ? new SetActivity(n) : null, "US.Activity.Invalid"))));
-        foreach (var mode in new[] { SettingsMode.Fallback, SettingsMode.Remix, SettingsMode.Vanilla, SettingsMode.Disabled })
-        {
-            Option("mode:" + mode, FieldText.Value(mode), T("US.Panel.Route." + mode),
-                o.Mode == mode, Writable(() =>
-                {
-                    if (mode == SettingsMode.Remix) ReviewRemix();
-                    else Send(new SetMode(mode));
-                }));
-        }
+        items.Add(new("mode", T("US.Ice.PlaybackMode"), T("US.Panel.Route." + o.Mode),
+            FieldText.Value(o.Mode), Indicator: !state.Readable,
+            Mode: state.Readable ? Array.IndexOf(Modes, o.Mode) : null));
 
-        items.Add(new("output-more", T("US.Nav.Advanced.Label"), T("US.Panel.AdvancedOutput"),
+        // Only the quick slider has a range. Custom positive multipliers stay editable.
+        bool onScale = o.Activity is >= 0.1 and <= 3;
+        items.Add(new("activity", T("US.Native.Frequency"), T(onScale ? "US.Ice.FrequencyHint" : "US.Ice.RateHint"),
+            FrequencyLabel(o.Activity), Writable(() => Edit("activity", new SetActivity(o.Activity), T("US.Ice.RateHint"))),
+            Indicator: !state.Readable, Rate: state.Readable && onScale ? (float)o.Activity : null));
+
+        items.Add(new("distance-presets", T("US.Ice.Distance"), FieldText.Value(o.Distance),
+            Options: state.Readable ? Presets(o.Distance, SettingsDistance.Conservative,
+                SettingsDistance.Balanced, SettingsDistance.Strong, value => Send(new SetDistancePreset(value))) : null));
+        DistanceField("fade", "US.Ice.FadeStart", "US.Ice.FadeHint", o.Start);
+        DistanceField("limit", "US.Ice.FadeEnd", "US.Ice.LimitHint", o.End);
+
+        items.Add(new("output-more", T("US.Nav.Advanced.Label"), T("US.Ice.ExtraSounds"),
             T(moreOutput ? "US.Panel.Less" : "US.Panel.More"), () => moreOutput = !moreOutput));
         if (!moreOutput) return;
         Toggle(SettingsSwitch.Talking, "US.Tuning.ScaleTalking", o.Talking);
         Toggle(SettingsSwitch.EasterEggs, "US.Tuning.EasterEggs", o.EasterEggs);
-        items.Add(new("distance", T("US.Nav.Distance.Label"), T("US.Panel.DistanceNote") + $"   {o.Start} → {o.End}",
-            FieldText.Value(o.Distance), Writable(() => Send(new SetDistancePreset(o.Distance switch
-            {
-                SettingsDistance.Conservative => SettingsDistance.Balanced,
-                SettingsDistance.Balanced => SettingsDistance.Strong,
-                _ => SettingsDistance.Conservative
-            }))), T("US.Distance.Preset.Custom"), Writable(() =>
-                Edit(T("US.Nav.Distance.Label"), T("US.Panel.RangeNote"), FieldText.Value(o.Start) + " " + FieldText.Value(o.End),
-                    s =>
-                    {
-                        var pair = s.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                        return pair.Length == 2 && Number(pair[0], out var start) && Number(pair[1], out var end)
-                            && start >= 15 && end <= 65 && end - start >= 5 ? new SetDistanceRange((float)start, (float)end) : null;
-                    }, "US.Panel.RangeNote"))));
+    }
+
+    private void DistanceField(string key, string title, string hint, float value)
+    {
+        items.Add(new(key, T(title), T(hint), FieldText.Value(value), Writable(() =>
+        {
+            // Read both ends after the previous field has been resolved.
+            var output = state.Output;
+            Edit(key, new SetDistanceRange(output.Start, output.End), T("US.Ice.RangeLimits"));
+        }), Indicator: !state.Readable));
+    }
+
+    private void PickMode(SettingsMode mode)
+    {
+        if (mode == state.Output.Mode) return;
+        if (mode == SettingsMode.Remix) ReviewRemix();
+        else Send(new SetMode(mode));
+    }
+
+    private static Segments Presets<T>(T current, T first, T second, T third, Action<T> choose) where T : struct
+    {
+        string Label(T value) => Mark(current.Equals(value), FieldText.Value(value));
+        return new(Label(first), Label(second), Label(third), () => choose(first), () => choose(second), () => choose(third));
     }
 
     private void ReviewRemix() => dialog = new(T("US.Remix.Confirm.Title"), T("US.Panel.ReviewRemix"),
@@ -80,16 +104,19 @@ internal sealed partial class SettingsModel
     private void SystemPage()
     {
         Tabs(screen == Screen.Entries ? 0 : screen == Screen.Diagnostics ? 1 : 2,
-            T("US.Panel.Entries"), () => Navigate(Screen.Entries),
+            T("US.Ice.WindowMenu"), () => Navigate(Screen.Entries),
             T("US.UI.Nav.Diagnostics"), () => Navigate(Screen.Diagnostics),
             T("US.UI.Nav.Restore"), () => Navigate(Screen.Restore));
         var o = state.Output;
         switch (screen)
         {
             case Screen.Entries:
-                Heading(T("US.Panel.Entries"));
+                Heading(T("US.Ice.WindowMenu"));
                 Toggle(SettingsSwitch.MainMenu, "US.UI.MainMenuEntry", o.MainMenu);
                 Toggle(SettingsSwitch.Options, "US.UI.OptionsEntry", o.Options);
+                Toggle(SettingsSwitch.MoveWholeWindow, "US.Ice.MoveWholeWindow", o.MoveWholeWindow,
+                    T(o.MoveWholeWindow ? "US.Ice.MoveLive" : "US.Ice.MoveOutline"));
+                items.Add(new("window", T("US.Ice.WindowBounds"), T("US.Ice.ResetGesture")));
                 items.Add(new("entry-help", T("US.Ice.ModSettings"), T("US.Panel.EntryNote")));
                 break;
             case Screen.Diagnostics:
@@ -105,13 +132,10 @@ internal sealed partial class SettingsModel
     {
         var data = queries.Instances(Query);
         Heading(T("US.Panel.Instances") + (data.Truncated ? "   ·   " + T("US.Panel.Limited") : ""), search: true);
-        items.Add(new("diagnostics", T("US.Diagnostics.Logging.Label"), data.Status,
-            FieldText.Value(o.Logging), Writable(() => Send(new SetLogging(o.Logging switch
-            {
-                SettingsLogging.Auto => SettingsLogging.Enabled,
-                SettingsLogging.Enabled => SettingsLogging.Disabled,
-                _ => SettingsLogging.Auto
-            }))), T("US.UI.Refresh"), () => receipt = ""));
+        items.Add(new("diagnostics", T("US.Diagnostics.Logging.Label"), FieldText.Value(o.Logging),
+            Options: state.Readable ? Presets(o.Logging, SettingsLogging.Disabled, SettingsLogging.Auto,
+                SettingsLogging.Enabled, value => { if (value != o.Logging) Send(new SetLogging(value)); }) : null));
+        items.Add(new("refresh", T("US.Panel.Instances"), data.Status, T("US.UI.Refresh"), () => receipt = ""));
         foreach (var entry in data.Items)
         {
             string label = entry.Label + "  ·  " + entry.Id;
@@ -125,7 +149,7 @@ internal sealed partial class SettingsModel
         foreach (var d in state.Domains)
             foreach (var p in d.Packs)
                 if (!p.Available && p.Selected && Matches(Name(d), p.Key))
-                    items.Add(new("missing:" + Address(d.Target) + "/" + p.Key, d.Label + " · " + T("US.Basic.Missing"), p.Key));
+                    items.Add(new("missing:" + Address(d.Target) + "/" + p.Key, d.Label + " · " + T(p.Missing ? "US.Panel.Missing" : "US.Panel.RetainedKey"), p.Key));
     }
 
     private void Restore()

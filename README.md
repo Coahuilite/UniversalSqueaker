@@ -16,32 +16,41 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 
 1. Load **[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → US → a 0.7 voice pack**. Enable the pack's dependencies, such as its race mod. US ships no recordings. The included Ratkin fallback table uses sounds from the base game.
 2. Open **US Voices** from the main menu or Options, or use Mod Settings. If you see **Packs to assign**, click it. **Installing a pack doesn't assign it.**
-3. Browse by target or pack, or search for a name, Def, author or source. Check the pair on the same row. Click **Assign** or **Unassign**. With **Assigned only** on, the row stays until you change your search or filters.
+3. Browse by target or pack, or search for a name, Def, author or source. Check the target and click **Assign** or **Unassign** beside the pack. With **Assigned** on, a row you unassign stays visible until you change the search or filters.
 4. To try a pawn's selection voice, click an awake, player-controlled pawn that isn't downed. The default 0.3-second cooldown applies to that pawn. You can select another one immediately.
 
-**Can't find a race you installed?** In **By target**, search by name, Def or source. Search includes humanlike races and xenotypes without packs, which are hidden by default. To browse them, choose **Filters → Show without packs**. In the native window, the switch is next to **Assigned only**. With Biotech, **Human** is a race and **Baseliner** is a xenotype. Browsing either doesn't assign a pack.
+**Replacing a missing pack?** In **By target**, search for the target or old pack key, or filter by **Pack missing**. The list shows other packs for that target without counting them as matches. Click **Remove…** and check the target and full key. Confirming removes just that assignment, not the pack's files. Click **Assign** on the replacement you want. **By voice pack** lists matching pairs separately.
+
+**Uninstalled a race?** Choose **Target not loaded**. Check the saved target and pack keys. Keep the assignment for a reinstall, or use **Remove…** and confirm just that pair. Other assignments and tuning stay in place.
+
+**Can't find a race?** Search by name, Def or source, or turn on **Include packless** under **Filters** (directly above the native list). Use **+ Variants** to see a race's xenotypes. With Biotech, **Human** and **Baseliner** share a heading but remain a race and a xenotype. Browsing doesn't assign a pack.
 
 ### Nothing playing?
 
-- **Check the mode and volume.** Assigning a pack doesn't switch modes. In **Output**, use **Fallback** to prefer assigned packs. Check the response frequency there, too. The volume control is at the top of the native window and in the sidebar in Icespar.
+- **Muted** means US volume is zero. Raise it at the top of the native window or in the Icespar sidebar. Click the percentage to enter a value like `12.5`. New adjustments use tenths of a percent. An older value shown as `<0.1%` is still above zero.
+- **Off** means the output mode is **Disabled**. In **Sound** (**Output** in the native window), choose **Fallback** to prefer assigned packs. Check response frequency there, too. Assigning a pack doesn't switch modes. If you see **Off · Muted**, change both settings.
+- **0× · Muted** beside an action means its volume multiplier is zero. Set a positive value. **Inherit** restores the parent value, which can also be zero. The action switch is separate.
 - **Check the last response.** Open **Why no sound?** to review recent events. In the native window, click **Find packs** and open **Actions** on the matching row. A pack may not cover every action. A dispatch means playback was requested.
 - **Restore one field.** Choose **Inherit** to clear just one override. To restore a silenced fallback in the native window, open **Actions → Muted fallbacks** on the race row. Confirming saves the fallback table immediately, separately from other settings.
 
 ### Fine-tune a response
 
-One US package includes the native window and an optional adapter. For the advanced tools below, load the matching **Icespar UI 0.2.0** build (`projectcalcite.core`) separately, before US. Both windows use the same settings.
+**Icespar is optional.** For the sidebar and advanced tools, enable one compatible copy of Icespar (`coahuilite.icespar`) before US. You can update Icespar on its own. Replace its entire folder and restart the game. Both windows share your settings.
 
 - Open **Info** for the source and author or **Show IDs** for the exact target and pack. Use **Filters** to narrow the list by type or assignment.
 - For example, after assigning a pack to Steel, click **Tuning** on that row to adjust the selection response for all steel. **Inherit** follows the parent setting. **Off** or **On** overrides only the switch. Click a number to enter an exact value or clear it to inherit.
 - To compare another target, open **Info** on its row. The mixer stays on Steel, even if you regroup or filter the list. Click **Tune this** to switch targets.
 - For other actions, open **All actions and advanced settings** and choose **Edit** beside an action. Targets without quick controls open the action list directly. Pawn conditions such as drafting and eating don't apply to items.
-- Use **−** or **+** in the sidebar, or click the percentage to enter an exact volume. Expand **Advanced** under **Output** to adjust distance.
-- **Tuning → Fallback or Presets** lets you set a race's fallback sounds or import action parameters. Fallback tables save separately.
-- **System → Diagnostics** shows the last event for a name or instance ID, separately from any later state check. A selection click is distinct from a US voice dispatch.
+- In **Sound**, drag the response frequency slider or click the value to enter a positive multiplier such as `1.375`. **Fade start** and **Maximum distance** set the range over which spatial sounds fade.
+- Use **Creator tools** to edit fallback tables or import action presets. Filter both existing and new tables by source and assignment. Fallback tables save separately.
+- **Settings → Diagnostics** shows the last event for a name or instance ID, separately from any later state check. A selection click is distinct from a US voice dispatch.
+- **Reset window** at the bottom left restores only window size and position. If the window is out of reach, hold **Ctrl** while opening US. To drag the whole window instead of an outline, turn on **Settings → Window & menus → Show the window while dragging** and reopen US.
 
-US uses the native window if Icespar is missing, mismatched or reports a failure opening or drawing the page. If a blank window stays open, close it and **hold Shift while opening US** to use the native page for this visit.
+Without Icespar, US opens the native window. If US reports a problem opening the sidebar, you can keep editing there. Check that your Icespar supports saving on focus loss, dragging beyond the slider, moving the whole window and reporting window command results. Some early `0.3.0` builds lack these features. To use the native window just this time, close US and **hold Shift while opening it**.
 
-After a save failure, retry or discard this window's unsaved changes. Discard never undoes a completed write.
+Click away or press Enter to save a valid number. Esc cancels the current entry. **If US rejects a value or recovers an interrupted edit**, check the field and click **Apply**, or cancel just that edit. Until you decide, Esc, switching pages and closing the window leave the field open.
+
+If US couldn't write the file, resolve the problem and **Retry**. Discarding this window's unsaved changes won't undo a completed write.
 
 To update, quit the game, move the old US directory out of Mods, then put the complete new directory in its place. **Keep the same folder name** to keep your settings. There is no need to clear Config or saves.
 

@@ -32,12 +32,12 @@ internal sealed partial class NativeSettingsPage
     private void Recent(Rect area, SettingsSnapshot state, IUsSettingsQueries queries)
     {
         string route = T("US.Panel.Route." + state.Output.Mode);
-        if (state.Output.Volume == 0f) route = T("US.Native.Muted") + "  " + route;
+        if (state.Output.Status.Muted) route = T("US.Native.Muted") + "  " + route;
         if (Option(new Rect(area.width - 118f, area.y, 118f, 34f), T("US.UI.Refresh")))
         {
             observations = null;
             expanded = null;
-            details.Reset();
+            Details.Reset();
         }
         if (observations == null)
         {
@@ -48,14 +48,14 @@ internal sealed partial class NativeSettingsPage
         string title = T("US.Native.Recent") + (limited ? " · " + T("US.Panel.Limited") : "");
         CenterLabel(new Rect(0f, area.y, area.width - 130f, 34f), title, Gold);
         area.yMin += 42f;
-        Note(ref area, route, state.Output.Volume == 0f ? Gold : Color.white);
+        Note(ref area, route, state.Output.Status.Muted ? Gold : Color.white);
         if (observations.Length == 0)
         {
             Empty(area, T("US.Native.NoEventsTitle"), T("US.Native.NoEvents"), microphone);
             return;
         }
 
-        using var list = details.Begin(area);
+        using var list = Details.Begin(area);
         list.Label(T("US.Native.Checks"), Muted);
         list.Take(6f);
         foreach (var item in observations)

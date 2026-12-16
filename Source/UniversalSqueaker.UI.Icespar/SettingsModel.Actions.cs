@@ -3,6 +3,7 @@ namespace UniversalSqueaker.UI.Icespar;
 internal sealed partial class SettingsModel
 {
     private bool profile;
+    private bool enteredFromPacks;
     private string actionId = "";
     private SettingsField selectedField;
     private bool advanced;
@@ -10,10 +11,11 @@ internal sealed partial class SettingsModel
     private void TuningPage()
     {
         bool actions = screen is Screen.Targets or Screen.Actions or Screen.Fields or Screen.FieldChoices or Screen.Sources;
-        bool fallback = screen is Screen.FallbackTargets or Screen.Fallback or Screen.Sounds;
+        bool fallback = screen is Screen.FallbackTargets or Screen.CreateTargets or Screen.TableSources
+            or Screen.CreateSources or Screen.Fallback or Screen.Sounds;
         Tabs(actions ? 0 : fallback ? 1 : 2,
             T("US.Panel.Actions"), () => Navigate(target == null ? Screen.Targets : Screen.Actions),
-            T("US.UI.Nav.Fallback"), () => Navigate(Screen.FallbackTargets),
+            T("US.UI.Nav.Fallback"), OpenFallback,
             T("US.UI.Nav.Presets"), () => Navigate(target == null ? Screen.PresetTargets : Screen.Presets));
         if (fallback) { FallbackPage(); return; }
         if (screen is Screen.Targets or Screen.PresetTargets || target == null || Domain == null) { Targets(); return; }
@@ -23,6 +25,20 @@ internal sealed partial class SettingsModel
         var t = profile && screen != Screen.Presets ? new SettingsTarget(exact.Kind, "") : exact;
         var behavior = queries.Behavior(t);
         string title = t.DefName == "" ? T("US.Panel.ClassDefaults") + "  ·  " + Kind(t.Kind) : Name(d);
+        // Keep the subject and the scope fixed while actions and fields scroll underneath.
+        // The full address still accompanies the editor, not a shortened display string.
+        flags[Flag.ShowSubject] = true;
+        string subject = t.DefName == "" ? title : d.Label;
+        string scope = t.DefName == "" ? T("US.Ice.DefaultScope")
+            : Kind(t.Kind) + (d.Label == Id(t) ? "" : "  ·  " + Id(t));
+        if (screen is Screen.Fields or Screen.FieldChoices)
+        {
+            var current = behavior.Actions.FirstOrDefault(a => a.Id == actionId);
+            scope = (current?.Label ?? actionId) + (screen == Screen.FieldChoices
+                ? "  ·  " + FieldText.Label(selectedField) : "") + "   /   " + scope;
+        }
+        captions[Caption.Subject] = FieldText.Excerpt(subject, 325, t.Child);
+        captions[Caption.Scope] = FieldText.Excerpt(scope, 385, "");
         switch (screen)
         {
             case Screen.FieldChoices:
@@ -36,8 +52,7 @@ internal sealed partial class SettingsModel
     private void Targets()
     {
         bool preset = screen is Screen.Presets or Screen.PresetTargets;
-        Heading(T("US.Panel.PickTarget"), () => Navigate(target == null ? Screen.Voices
-            : preset ? Screen.Presets : Screen.Actions), search: true);
+        Heading(T("US.Panel.PickTarget"), () => Navigate(Screen.Voices), search: true);
         foreach (var d in state.Domains)
         {
             if (d.Packs.Count == 0 && !d.Editable && state.Readable && string.IsNullOrWhiteSpace(Query)) continue;
@@ -49,22 +64,23 @@ internal sealed partial class SettingsModel
 
     private void SelectTarget(SettingsTarget selection, Screen next = Screen.Actions)
     {
-        target = selection;
-        profile = false;
-        foreach (var part in new[] { Screen.Actions, Screen.Fields, Screen.Presets, Screen.Sources })
+        enteredFromPacks = screen == Screen.Voices;
+        if (target != selection)
         {
-            searches.Remove(part);
-            pages.Remove(part);
+            foreach (var part in new[] { Screen.Actions, Screen.Fields, Screen.Presets, Screen.Sources })
+                searches.Remove(part);
+            target = selection;
         }
+        profile = false;
         Navigate(next);
     }
 
     private void Actions(SettingsTarget t, string title, SettingsBehavior behavior)
     {
-        Heading(title, () => Navigate(Screen.Voices), search: behavior.Actions.Count > 5 || Query.Length > 0);
+        Heading(title, () => Navigate(enteredFromPacks ? Screen.Voices : Screen.Targets),
+            search: behavior.Actions.Count > 5 || Query.Length > 0);
         items.Add(new("target", T(profile ? "US.Panel.ClassDefaults" : "US.Ice.Target"),
             T(profile ? "US.Native.DefaultsNote" : "US.Ice.TargetNote"),
-            T("US.Panel.Change"), () => Navigate(Screen.Targets),
             T(profile ? "US.Panel.ThisTarget" : "US.Panel.ClassDefaults"), () =>
             {
                 profile = !profile;
@@ -78,6 +94,9 @@ internal sealed partial class SettingsModel
             string detail = action.Status.Length == 0 ? action.Id : action.Status;
             if (enabled?.Effective != null && enabled.Source.Length > 0 && action.Status.Length == 0 && Query.Length == 0)
                 detail = FieldText.Source(enabled.Source);
+            if (action.Fields.OfType<ActionField<double>>().FirstOrDefault(f => f.Key == SettingsField.Volume)
+                is { Effective: 0d } muted)
+                detail = FieldText.Reading(muted) + "   ·   " + detail;
             if (enabled?.Effective != null)
                 detail = On(enabled.Effective.Value) + (detail.Length > 0 ? "   ·   " + detail : "");
             items.Add(new(Address(t) + "/" + action.Id, action.Label, detail, T("US.Panel.Edit"), () =>
@@ -85,7 +104,6 @@ internal sealed partial class SettingsModel
                 actionId = action.Id;
                 advanced = false;
                 Navigate(Screen.Fields);
-                Page = 0;
             }));
         }
         if (!profile && (behavior.CanChangeSource || behavior.SourceId != null))
@@ -111,7 +129,7 @@ internal sealed partial class SettingsModel
         if (action.Fields.Any(Extra))
         {
             items.Add(new("more", T("US.Panel.Modulation"), "", T(advanced ? "US.Panel.Less" : "US.Panel.More"),
-                () => { advanced = !advanced; Page = 0; }));
+                () => advanced = !advanced));
         }
         if (state.Readable && (t.DefName == "" || Domain?.Editable == true))
             Offer("reset", T("US.Ice.ActionOverrides"), T("US.Panel.ResetActionNote"),
@@ -135,9 +153,7 @@ internal sealed partial class SettingsModel
 
     private void Presets(SettingsDomain d, SettingsBehavior behavior)
     {
-        Heading(Name(d), () => Navigate(Screen.Actions), search: true);
-        items.Add(new("preset-target", T("US.Panel.ThisTarget"), Name(d), T("US.Panel.Change"),
-            () => Navigate(Screen.PresetTargets)));
+        Heading(Name(d), () => Navigate(enteredFromPacks ? Screen.Voices : Screen.PresetTargets), search: true);
         if (behavior.Presets.Count == 0) items.Add(new("no-presets", T("US.Panel.NoPresets")));
         foreach (var preset in behavior.Presets)
         {

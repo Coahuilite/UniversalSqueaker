@@ -50,7 +50,7 @@ internal static class Patch_USMainMenuEntry
 
 #if US_SPLIT_STANDALONE
     private sealed class VoicesOption(SqueakerMod mod)
-        : ListableOption((SqueakerMod.SuggestAssignment ? "US.Panel.EntryAssign" : "US.UI.Entry").Translate(), mod.OpenSettings)
+        : ListableOption(SqueakerMod.EntryLabel(mainMenu: true), mod.OpenSettings)
     {
         public override float DrawOption(Vector2 pos, float width)
         {
@@ -67,7 +67,11 @@ internal static class Patch_USMainMenuEntry
 [HarmonyPatch(typeof(Dialog_Options), nameof(Dialog_Options.DoWindowContents))]
 internal static class Patch_USOptionsEntry
 {
+#if US_SPLIT_STANDALONE
+    private static Texture2D? microphone;
+#else
     private static readonly Lazy<Texture2D> Microphone = new(() => ContentFinder<Texture2D>.Get("UI/Icons/USMicrophone", false));
+#endif
     private static readonly FieldInfo? HasModSettings = AccessTools.Field(typeof(Dialog_Options), "hasModSettings");
     private static void Postfix(Dialog_Options __instance, Rect inRect)
     {
@@ -107,15 +111,21 @@ internal static class Patch_USOptionsEntry
                 SoundDefOf.Click.PlayOneShotOnCamera();
                 SqueakerMod.Instance.OpenSettings();
             }
-            Texture2D icon = Microphone.Value;
 #if US_SPLIT_STANDALONE
-            if (icon is not null) Widgets.DrawTextureFitted(new Rect(rect.x + 10f, rect.y + (rect.height - 20f) * .5f, 20f, 20f), icon, 1f);
+            // A language reload can unload borrowed game textures. Use the native null check.
+            if (microphone == null) microphone = ContentFinder<Texture2D>.Get("UI/Icons/USMicrophone", false);
+            if (microphone != null && microphone != BaseContent.BadTex)
+                Widgets.DrawTextureFitted(new Rect(rect.x + 10f, rect.y + (rect.height - 20f) * .5f, 20f, 20f), microphone, 1f);
 #else
+            Texture2D icon = Microphone.Value;
             if (icon != null) GUI.DrawTexture(new Rect(rect.x + 10f, rect.y + (rect.height - 20f) * .5f, 20f, 20f), icon);
 #endif
-            Widgets.Label(new Rect(rect.x + 40f, rect.y, rect.width - 50f, rect.height), "US.UI.Entry".Translate());
+            var labelRect = new Rect(rect.x + 40f, rect.y, rect.width - 50f, rect.height);
 #if US_SPLIT_STANDALONE
+            Widgets.Label(labelRect, SqueakerMod.EntryLabel());
             TooltipHandler.TipRegion(rect, SqueakerMod.EntryHint);
+#else
+            Widgets.Label(labelRect, "US.UI.Entry".Translate());
 #endif
         }
         finally

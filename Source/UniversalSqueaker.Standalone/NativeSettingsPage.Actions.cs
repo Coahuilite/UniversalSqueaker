@@ -40,7 +40,6 @@ internal sealed partial class NativeSettingsPage
         {
             if (!Option(new Rect(index * segment, area.y, segment, 32f), label, layer == choice)) return;
             layer = choice;
-            details.Reset();
         }
         Choose(0, Layer.Target, T("US.Panel.ThisTarget"));
         Choose(1, Layer.Defaults, T("US.Panel.ClassDefaults") + " · " + T("US.Panel.Kind." + selected.Kind));
@@ -55,7 +54,7 @@ internal sealed partial class NativeSettingsPage
         var at = defaults ? new SettingsTarget(selected.Kind, "") : selected;
         var behavior = queries.Behavior(at);
         SettingsCommand? change = null;
-        using var list = details.Begin(area);
+        using var list = Details.Begin(area);
         list.Label(T(defaults ? "US.Native.DefaultsNote" : "US.Native.ActionsNote"), Muted);
         if (behavior.Status.Length != 0) list.Label(behavior.Status);
         foreach (var action in behavior.Actions)
@@ -106,7 +105,7 @@ internal sealed partial class NativeSettingsPage
     // clearing one empty entry is a separate, immediate write, not a window-journal edit.
     private void MutedFallbacks(Rect area, SettingsTarget race, SettingsFallback table)
     {
-        using var list = details.Begin(area);
+        using var list = Details.Begin(area);
         if (table.Status != "") list.Label(table.Status);
         if (!table.Editable) return;
         if (!table.Exists || !table.Actions.Any(a => a.Own == ""))
@@ -132,7 +131,7 @@ internal sealed partial class NativeSettingsPage
     private static Rect Field<TValue>(ScrollList list, string label, ActionField<TValue> field,
         string status = "") where TValue : struct
     {
-        string value = field.Effective.HasValue ? FieldText.Value(field.Effective.Value) : "—";
+        string value = FieldText.Reading(field);
         string text = T("US.Panel.Effective") + " · " + value;
         if (field.Source != "") text += "  ·  " + FieldText.Source(field.Source);
         if (status != "") text += "  ·  " + status;

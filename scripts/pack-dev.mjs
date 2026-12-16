@@ -162,8 +162,8 @@ async function packSplit(root, f) {
       '-p:UsTrustedContracts=' + contracts.hash, '-p:UsTrustedContractsMvid=' + contracts.mvid,
     ];
     await build('UniversalSqueaker.Bootstrap', [...properties, ...trust]);
-    // Only this optional assembly sees Icespar. Stamp the exact adapter and the two
-    // provider module identities into the shell; the provider itself stays in its own Mod.
+    // Use one coherent SDK to compile the adapter. Only the US-owned payload is
+    // pinned in Standalone; players can update a compatible Icespar independently.
     const uiTrust = [];
     if (sdk) {
       const provider = (simple) => {
@@ -174,20 +174,19 @@ async function packSplit(root, f) {
         }
         return id;
       };
-      const api = provider('ProjectCalcite.Core');
-      const host = provider('ProjectCalcite.RimWorld');
+      const api = provider('Icespar.Core');
+      const host = provider('Icespar.RimWorld');
       if (api.productVersion !== host.productVersion || api.assemblyVersion !== host.assemblyVersion) {
         throw new Error('Icespar provider DLLs must come from the same build.');
       }
-      await build('UniversalSqueaker.UI.Icespar', [...properties, '-p:CalciteSdkRoot=' + sdk, '-p:BuildProjectReferences=false']);
+      await build('UniversalSqueaker.UI.Icespar', [...properties, '-p:IcesparSdkRoot=' + sdk, '-p:BuildProjectReferences=false']);
       const required = [contractName, api.simpleName, host.simpleName];
       // Only the adapter maps screen pixels to the Icespar backdrop's UVs (Matrix3x2).
       const ui = stagePayload('UI', 'UniversalSqueaker.UI.Icespar', release,
         [...bcl, ...native, 'System.Collections.Immutable', 'System.Numerics.Vectors', ...required], path.join(target, 'UsUI'));
       if (required.some(name => !ui.refs.includes(name))) throw new Error('Incomplete UI contract references.');
-      uiTrust.push('-p:UsTrustedUi=' + ui.hash, '-p:UsTrustedUiMvid=' + ui.mvid,
-        '-p:UsIcesparCoreMvid=' + api.mvid, '-p:UsIcesparHostMvid=' + host.mvid);
-      for (const file of ['1.7/Layouts/US_Settings.xml', '1.7/Defs/US_SettingsStyles.xml', 'Calcite.Validation.json']) {
+      uiTrust.push('-p:UsTrustedUi=' + ui.hash, '-p:UsTrustedUiMvid=' + ui.mvid);
+      for (const file of ['1.7/Layouts/US_Settings.xml', '1.7/Defs/US_SettingsStyles.xml', 'Icespar.Validation.json']) {
         copy(path.join(root, file), path.join(stage, file));
       }
     }

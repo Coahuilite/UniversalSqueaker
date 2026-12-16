@@ -6,25 +6,27 @@ internal sealed partial class SettingsModel
 {
     private enum Screen
     {
-        Voices, Targets, Actions, Fields, FieldChoices, Sources, Output, FallbackTargets, Fallback, Sounds,
+        Voices, Targets, Actions, Fields, FieldChoices, Sources, Output, FallbackTargets, CreateTargets,
+        TableSources, CreateSources, Fallback, Sounds,
         PresetTargets, Presets, Entries, Diagnostics, Restore
     }
 
     private readonly IUsSettingsQueries queries;
     private readonly Func<SettingsCommand, SettingsResult> submit;
-    private readonly Action close;
+    private readonly Action<SettingsClose, bool> close;
+    private readonly Action resetWindow;
+    private string? closeFailure;
     private readonly RadioArt art;
     private readonly Assignments assignments = new();
     private readonly Dictionary<Screen, string> searches = new();
-    private readonly Dictionary<Screen, int> pages = new();
     private SettingsSnapshot state;
+    internal bool MoveWholeWindow => state.Output.MoveWholeWindow;
     private Screen screen, tuning = Screen.Targets, system = Screen.Entries;
     private SettingsTarget? target;
     private string receipt = "";
     private bool tall, wide;
+    private int contentWidth = 984;
     private string Query => searches.GetValueOrDefault(screen, "");
-    private int Page { get => pages.GetValueOrDefault(screen); set => pages[screen] = value; }
-    private const int PageSize = 10;
     private static string T(string key) => key.Translate();
     private static string Mark(bool active, string text) => active ? "•  " + text : text;
     private static string On(bool on) => FieldText.Value(on);
@@ -41,42 +43,58 @@ internal sealed partial class SettingsModel
     private bool Matches(params string[] texts) =>
         Query.Length == 0 || texts.Any(t => t.Contains(Query.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    internal SettingsModel(IUsSettingsQueries queries, Func<SettingsCommand, SettingsResult> submit, RadioArt art, Action close)
+    internal SettingsModel(IUsSettingsQueries queries, Func<SettingsCommand, SettingsResult> submit, RadioArt art,
+        Action<SettingsClose, bool> close, Action resetWindow)
     {
         this.queries = queries;
         this.submit = submit;
         this.art = art;
         this.close = close;
+        this.resetWindow = resetWindow;
+        rateSlot = RowSchemas["Rows"].ResolveRead<float>("Rate");
+        modeSlot = RowSchemas["Rows"].ResolveRead<float>("PlaybackMode");
         state = queries.Read();
         Rebuild();
     }
 
     internal void Fit(float width, float height)
     {
-        // Host dimensions are logical content units, not desktop pixels. A resize
-        // changes only presentation: don't replace the input draft or list snapshot.
-        bool roomForLogo = height >= 500;
+        bool roomForLogo = height >= 540;
         bool roomForRail = width >= 940;
-        if (roomForLogo == tall && roomForRail == wide) return;
+        if (roomForLogo == tall && roomForRail == wide && contentWidth == (int)width) return;
+        contentWidth = (int)width;
         tall = roomForLogo;
         wide = roomForRail;
-        Arrange();
-        revision++;
+        if (screen == Screen.Voices && dialog == null) Rebuild(statusOnly: true);
+        else { Arrange(); revision++; }
     }
 
     private void Arrange()
     {
-        bool mixingHere = flags.GetValueOrDefault(Flag.ShowMixer);
+        // In compact windows the inspector replaces the list, never the navigation.
+        bool mixingHere = screen == Screen.Voices && dialog == null && mixer.Count > 0;
         flags[Flag.ShowStation] = tall;
-        flags[Flag.ShowRail] = wide || !mixingHere;
-        flags[Flag.ShowHeading] = !mixingHere;
+        flags[Flag.ShowRail] = true;
+        flags[Flag.ShowWork] = wide || !mixingHere;
+        flags[Flag.CompactMix] = !wide && mixingHere;
+        flags[Flag.ShowMixer] = mixingHere;
+        flags[Flag.ShowHeading] = !mixingHere && !flags.GetValueOrDefault(Flag.ShowSubject);
         flags[Flag.Summary] = tall && screen == Screen.Voices && !mixingHere && dialog == null;
     }
 
     internal void Refresh()
     {
+        FinishNumericWrite();
         var next = queries.Read();
         if (next == state) return;
+        // Replacing the footer on a timer invalidates a drag between press and release.
+        // Keep the last success on screen until the next rebuild, but only if it expired alone.
+        if (state.Save == SettingsSave.Saved && next.Save == SettingsSave.Idle &&
+            (next with { Save = SettingsSave.Saved }) == state)
+        {
+            state = next;
+            return;
+        }
         bool statusOnly = next.Readable == state.Readable && next.Output == state.Output &&
             ReferenceEquals(next.Domains, state.Domains) && ReferenceEquals(next.PawnDefinitions, state.PawnDefinitions);
         if (state.PublicationPending && !next.PublicationPending) receipt = "";
@@ -90,6 +108,13 @@ internal sealed partial class SettingsModel
         Rebuild();
     }
 
+    internal void AcknowledgeReset(bool applied)
+    {
+        if (Draft != null || state.PublicationPending) return;
+        receipt = T(applied ? "US.Ice.BoundsRestored" : "US.Ice.BoundsQueued");
+        Rebuild(statusOnly: true);
+    }
+
     private void Navigate(Screen next)
     {
         screen = next;
@@ -101,10 +126,8 @@ internal sealed partial class SettingsModel
     private void Search(string query)
     {
         searches[screen] = query;
-        Page = 0;
         if (screen == Screen.Voices)
         {
-            expanded = null;
             assignments.Change(assignments.Current with { Query = query });
         }
     }
@@ -120,17 +143,38 @@ internal sealed partial class SettingsModel
         flags[Flag.Browsing] = dialog == null;
         flags[Flag.Searchable] = false;
         flags[Flag.HasInput] = false;
-        Button(Click.Close, T("US.Basic.Close"), close);
+        Button(Click.ResetWindow, T("US.Ice.ResetBounds"), resetWindow);
+        if (!state.HasPendingEdits) closeFailure = null;
         bool failed = state.Save == SettingsSave.Failed;
-        flags[Flag.CanRetry] = failed && state.Readable;
-        if (flags[Flag.CanRetry]) Button(Click.Retry, T("US.UI.Retry"), () => Send(new RetrySave()));
+        flags[Flag.CanRetry] = dialog == null && Draft == null && (failed || closeFailure != null) && state.Readable;
+        if (flags[Flag.CanRetry])
+        {
+            Button(Click.Retry, T("US.UI.Retry"), () =>
+            {
+                if (closeFailure == null) Send(new RetrySave());
+                else close(SettingsClose.Retry, false);
+            });
+            if (state.HasPendingEdits)
+            {
+                flags[Flag.CanDiscard] = true;
+                Button(Click.Discard, T("US.Ice.Discard"), () =>
+                    dialog = new(T("US.Ice.DiscardTitle"), T("US.Basic.DiscardWarning"),
+                        T("US.Ice.DiscardClose"), () => { close(SettingsClose.Discard, false); return true; },
+                        Impact.Destructive));
+            }
+        }
         string save = state.Save == SettingsSave.Idle ? "" : T("US.Footer.SaveStatus." + state.Save);
         if (state.PublicationPending) save += "  " + T("US.Panel.Applying");
-        string note = !state.Readable ? T("US.Basic.ReadOnly") : failed ? state.Failure : receipt;
+        string note = !state.Readable ? T("US.Basic.ReadOnly") : closeFailure ?? (failed ? state.Failure : receipt);
         if (save.Length == 0 && note.Length == 0 && dialog == null) note = T("US.Native.Autosave");
         captions[Caption.Status] = (save + "   " + note).Trim();
+        // Keep output state separate from transient receipts, even with the rail hidden.
+        string badge = FieldText.OutputLabel(state.Output.Status);
+        flags[Flag.ShowOutputBadge] = badge.Length != 0;
+        if (badge.Length != 0) captions[Caption.OutputBadge] = "US · " + badge;
         if (dialog != null)
         {
+            LeaveList();
             DrawDialog(dialog);
             return;
         }
@@ -138,13 +182,27 @@ internal sealed partial class SettingsModel
         bool voices = screen == Screen.Voices;
         bool sys = screen >= Screen.Entries;
         flags[Flag.OnVoices] = voices;
+        flags[Flag.ShowWhy] = voices && !flags[Flag.CanRetry] && Draft == null;
         flags[Flag.OnMode] = screen == Screen.Output;
         flags[Flag.OnTuning] = !voices && !sys && screen != Screen.Output;
         flags[Flag.OnSystem] = sys;
-        Button(Click.Voices, T("US.Panel.Packs"), () => Navigate(Screen.Voices));
-        Button(Click.Tuning, T("US.B.Tuning"), () => Navigate(tuning));
-        Button(Click.Mode, T("US.UI.Nav.Output"), () => { Navigate(Screen.Output); Page = 0; });
-        Button(Click.System, T("US.B.System"), () => Navigate(system));
+        flags[Flag.OffVoices] = !voices;
+        flags[Flag.OffMode] = !flags[Flag.OnMode];
+        flags[Flag.OffTuning] = !flags[Flag.OnTuning];
+        flags[Flag.OffSystem] = !sys;
+        Button(Click.Voices, T("US.Panel.Packs"), () =>
+        {
+            mixing = null;
+            Navigate(Screen.Voices);
+        });
+        Button(Click.Tuning, T("US.Ice.Creator"), () =>
+        {
+            if (voices && mixing is { } exact) SelectTarget(exact);
+            else if (voices) Navigate(Screen.Targets);
+            else Navigate(tuning);
+        });
+        Button(Click.Mode, T("US.Ice.Global"), () => Navigate(Screen.Output));
+        Button(Click.System, T("US.Ice.Settings"), () => Navigate(system));
         VolumeControls();
 
         if (voices) Voices();
@@ -152,24 +210,17 @@ internal sealed partial class SettingsModel
         else if (sys) SystemPage();
         else TuningPage();
 
-        flags[Flag.Library] = voices && assignments.Groups.Count > 0;
-        flags[Flag.Records] = !voices;
+        flags[Flag.HasRows] = !voices || assignments.Rows.Count > 0;
         if (!voices && items.Count == 0) items.Add(new Item("empty", T("US.B.NoResults")));
-        int entries = voices ? assignments.Groups.Count : items.Count;
-        int count = Math.Max(1, (entries + PageSize - 1) / PageSize);
-        Page = Math.Clamp(Page, 0, count - 1);
-        flags[Flag.Paged] = count > 1;
-        flags[Flag.HasPrevious] = Page > 0;
-        flags[Flag.HasNext] = Page + 1 < count;
-        if (Page > 0) Button(Click.Previous, T("US.UI.Previous"), () => Page--);
-        if (Page + 1 < count) Button(Click.Next, T("US.UI.Next"), () => Page++);
-        captions[Caption.Position] = $"{Page + 1}/{count}";
-        var visible = voices
-            ? assignments.Groups.Skip(Page * PageSize).Take(PageSize).SelectMany(g => g.Visible).Select(LibraryItem)
-            : items.Skip(Page * PageSize).Take(PageSize);
         BindMixer();
-        PublishRows(voices && expanded != null ? WithInfo(visible) : visible);
+        if (Draft is { } edit) BindEdit(edit);
         Arrange();
+        if (flags[Flag.CompactMix])
+        {
+            LeaveList();
+            return;
+        }
+        PublishRows(voices ? LibraryRows() : items);
     }
 
     private void Button(Click key, string caption, Action clicked)
@@ -208,6 +259,8 @@ internal sealed partial class SettingsModel
         if (!state.Readable) return false;
         var result = submit(command);
         state = queries.Read();
+        if (command is RemoveMissingPack removed && result.Outcome == SettingsOutcome.Queued)
+            assignments.Removed(removed, state);
         string status = result.Outcome switch
         {
             SettingsOutcome.Rejected => T("US.Panel.Rejected"),

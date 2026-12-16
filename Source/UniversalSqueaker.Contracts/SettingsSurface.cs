@@ -9,7 +9,7 @@ namespace UniversalSqueaker
         SettingsSnapshot Read();
         SettingsBehavior Behavior(SettingsTarget target);
         // Eligible Pawn roots (Key = DefName), including candidates without a table or pack.
-        IReadOnlyList<SettingsOption> FallbackTargets();
+        IReadOnlyList<SettingsTable> FallbackTargets();
         SettingsFallback Fallback(SettingsTarget target);
         SettingsInstances Instances(string query);
     }
@@ -18,6 +18,7 @@ namespace UniversalSqueaker
     {
         bool HasPendingEdits { get; }
         SettingsResult Execute(SettingsCommand command);
+        string? PrepareClose(SettingsClose intent);
         SettingsCloseResult Close(SettingsClose intent);
     }
 
@@ -25,9 +26,14 @@ namespace UniversalSqueaker
     internal enum SettingsKind { Pawn, Thing, WorldObject }
     internal readonly record struct SettingsTarget(SettingsKind Kind, string DefName, string Child = "");
     internal sealed record SettingsPack(string Key, string Label, bool Selected, bool Available,
-        string Author = "", string Source = "", bool HasBoundSounds = false);
+        string Author = "", string Source = "", bool HasBoundSounds = false, bool Missing = false);
     internal sealed record SettingsDomain(SettingsTarget Target, string Label, string Status,
-        bool Editable, IReadOnlyList<SettingsPack> Packs);
+        bool Editable, IReadOnlyList<SettingsPack> Packs)
+    {
+        // Neither a disabled DLC nor a catalog entry without playable audio proves absence.
+        internal bool TargetUnloaded { get; init; }
+        internal bool Dormant { get; init; }
+    }
 
     // RaceGroup is a directory heading only. Only a SettingsDomain supplies a target.
     internal sealed record SettingsDefinition(string DefName, string Label, string Source, string PackageId,
@@ -36,9 +42,20 @@ namespace UniversalSqueaker
     internal enum SettingsMode { Vanilla, Fallback, Remix, Disabled }
     internal enum SettingsDistance { Conservative, Balanced, Strong, Custom }
     internal enum SettingsLogging { Auto, Enabled, Disabled }
+    // The output route and the stored level are independent, including while off.
+    internal readonly record struct OutputStatus(bool Off, bool Muted)
+    {
+        internal static OutputStatus From(SettingsMode mode, float volume) =>
+            new(mode == SettingsMode.Disabled, volume == 0f);
+    }
+
     internal sealed record SettingsOutput(float Volume, SettingsMode Mode, double Activity,
         SettingsDistance Distance, float Start, float End, bool Talking, bool EasterEggs,
-        bool MainMenu, bool Options, SettingsLogging Logging);
+        bool MainMenu, bool Options, SettingsLogging Logging)
+    {
+        internal bool MoveWholeWindow { get; init; }
+        internal OutputStatus Status => OutputStatus.From(Mode, Volume);
+    }
 
     internal enum SettingsSave { Idle, Dirty, Saving, Saved, Failed }
     internal sealed record SettingsSnapshot(bool Readable, SettingsOutput Output,
@@ -46,6 +63,7 @@ namespace UniversalSqueaker
         string Failure = "")
     {
         internal IReadOnlyList<SettingsDefinition> PawnDefinitions { get; init; } = System.Array.Empty<SettingsDefinition>();
+        internal bool HasPendingEdits { get; init; }
     }
 
     // A command receipt describes only this operation. Read back current state after editing.
@@ -57,12 +75,14 @@ namespace UniversalSqueaker
 
     internal abstract record SettingsCommand;
     internal sealed record SetPack(SettingsTarget Target, string Key, bool Enabled) : SettingsCommand;
+    internal sealed record RemoveMissingPack(SettingsTarget Target, string Key) : SettingsCommand;
+    internal sealed record ForgetUnloadedAssignment(SettingsTarget Target, string Key) : SettingsCommand;
     internal sealed record SetVolume(float Value) : SettingsCommand;
     internal sealed record SetMode(SettingsMode Value) : SettingsCommand;
     internal sealed record SetActivity(double Value) : SettingsCommand;
     internal sealed record SetDistancePreset(SettingsDistance Value) : SettingsCommand;
     internal sealed record SetDistanceRange(float Start, float End) : SettingsCommand;
-    internal enum SettingsSwitch { Talking, EasterEggs, MainMenu, Options }
+    internal enum SettingsSwitch { Talking, EasterEggs, MainMenu, Options, MoveWholeWindow }
     internal sealed record SetSwitch(SettingsSwitch Key, bool Value) : SettingsCommand;
     internal sealed record SetLogging(SettingsLogging Value) : SettingsCommand;
     internal sealed record RetrySave : SettingsCommand;
@@ -83,6 +103,11 @@ namespace UniversalSqueaker
     internal sealed record SettingsAction(string Id, string Label, IReadOnlyList<ActionField> Fields,
         string Status = "");
     internal sealed record SettingsOption(string Key, string Label);
+    internal sealed record SettingsTable(string Key, string Label, bool Exists)
+    {
+        internal string Source { get; init; } = "";
+        internal string PackageId { get; init; } = "";
+    }
     internal sealed record SettingsBehavior(IReadOnlyList<SettingsAction> Actions,
         IReadOnlyList<SettingsOption> Sources, string? SourceId, bool CanChangeSource,
         IReadOnlyList<SettingsOption> Presets, string Status = "");

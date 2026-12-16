@@ -11,12 +11,29 @@ namespace UniversalSqueaker;
 // Neither the search nor the current action target is a saved preference.
 internal sealed partial class NativeSettingsPage
 {
+    private readonly SettingsWindowOwner owner;
+    internal NativeSettingsPage(SettingsWindowOwner owner)
+    {
+        this.owner = owner;
+        // After a handoff, return to the native control that shows the resolved value.
+        if (owner.Numbers.Draft?.Original is SetActivity or SetDistanceRange) page = Page.Playback;
+    }
     private enum Page { Packs, Playback, Recent }
     private readonly Assignments assignments = new();
     private readonly QuickSearchWidget search = new() { maxSearchTextLength = 160 };
-    private readonly ScrollList roster = new(), details = new();
+    private readonly ScrollList roster = new();
+    private readonly Dictionary<(Page, SettingsTarget?, Layer), ScrollList> viewports = new();
+    private ScrollList Details
+    {
+        get
+        {
+            var key = (page, target, layer);
+            if (!viewports.TryGetValue(key, out var view)) viewports.Add(key, view = new ScrollList());
+            return view;
+        }
+    }
     // Changing the game language unloads textures. Reacquire the mod icon for each window.
-    private readonly Texture2D? microphone = ContentFinder<Texture2D>.Get("UI/Icons/USMicrophone", false);
+    private readonly Texture2D? microphone = ContentFinder<Texture2D>.Get("UI/Icons/USMicrophoneLarge", false);
     private readonly List<TabRecord> tabs = new()
     {
         new(T("US.Native.Packs"), null, true),
@@ -27,9 +44,15 @@ internal sealed partial class NativeSettingsPage
     private SettingsTarget? target;
     internal string SaveHint => T(page == Page.Packs && target == null ? "US.Panel.Basic" : "US.Native.Autosave");
 
+    internal bool CancelConfirmation()
+    {
+        if (confirmation == null) return false;
+        confirmation = null;
+        return true;
+    }
+
     internal bool Back()
     {
-        if (confirmation != null) { confirmation = null; return true; }
         if (target != null || page != Page.Packs) { Navigate(Page.Packs); return true; }
         if (search.CurrentlyFocused()) { search.Unfocus(); return true; }
         if (!search.filter.Active) return false;
@@ -40,18 +63,23 @@ internal sealed partial class NativeSettingsPage
 
     private void Navigate(Page next, SettingsTarget? selection = null)
     {
+        if (!owner.ResolveDraft()) return;
         search.Unfocus();
         page = next;
         target = selection;
         layer = Layer.Target;
         observations = null;
         expanded = null;
-        details.Reset();
     }
 
     internal SettingsCommand? Draw(Rect body, Rect mixer, SettingsSnapshot state, IUsSettingsQueries queries)
     {
-        if (confirmation != null) return Confirm(body, state.Readable);
+        if (confirmation != null)
+        {
+            if (owner.ResolveDraft()) return Confirm(body, state.Readable);
+            confirmation = null;
+            return null;
+        }
         var volume = Volume(mixer, state);
         body.yMin += TabDrawer.TabHeight;
         Widgets.DrawMenuSection(body);
@@ -85,13 +113,19 @@ internal sealed partial class NativeSettingsPage
 
     private static string T(string key) => key.Translate();
 
-    internal void Heading(Rect rect)
+    internal void Heading(Rect rect, OutputStatus status)
     {
         if (microphone != null)
         {
             using var tint = new TextBlock(Gold);
             Widgets.DrawTextureFitted(new Rect(-7f, rect.center.y - 25f, 50f, 50f), microphone, 1f);
             rect.xMin += 44f;
+        }
+        string badge = FieldText.OutputLabel(status);
+        if (badge.Length != 0)
+        {
+            rect.height = 30f;
+            CenterLabel(new Rect(rect.x, rect.yMax, rect.width, 22f), badge, Gold);
         }
         using var heading = new TextBlock(GameFont.Medium, TextAnchor.MiddleLeft);
         Widgets.Label(rect, T("US.SettingsCategory"));

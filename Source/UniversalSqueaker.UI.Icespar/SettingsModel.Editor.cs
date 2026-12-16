@@ -1,4 +1,5 @@
-using System.Globalization;
+using Icespar.Core.Contracts;
+using Icespar.RimWorld.Api;
 
 namespace UniversalSqueaker.UI.Icespar;
 
@@ -7,18 +8,120 @@ internal sealed partial class SettingsModel
     private enum Impact { Normal, Review, Destructive }
 
     private sealed record Dialog(string Title, string Detail, string Accept = "", Func<bool>? Confirm = null,
-        bool Input = false, Impact Tone = Impact.Normal);
+        Impact Tone = Impact.Normal);
     private Dialog? dialog;
-    private string draft = "";
+    private readonly NumberEditor numbers = new();
+    private string? editing;
+    internal SettingsDraft? Draft => numbers.Draft;
+    private string? TextFor(string key) => editing == key && Draft is { } draft
+        ? NumberEditor.FieldTextOf(draft, key == "limit") : null;
+
+    private string DraftText(string text) => numbers.WithField(text, editing == "limit");
+
+    internal IUiWindowHandle? Window { get; set; }
+
+    // Keep the field mounted through the SDK readback. Only this edit's acknowledged
+    // blur/Enter may save it when there is no following action (e.g. a blank click).
+    private void FinishNumericWrite()
+    {
+        if (stopped || editing == null || valueOperation == null ||
+            Draft is not { RequiresDecision: false } || Window == null) return;
+        foreach (var field in Window.GetEdits())
+        {
+            if (field.OperationId != valueOperation || !OwnsField(field.Key) || field.IsDirty ||
+                field.Pending != null || HasFault(field) || field.Committed != TextFor(editing)) continue;
+            Run(() => ResolveEdit(), keepEdit: true);
+            return;
+        }
+    }
+
+    private static bool HasFault(WindowEdit edit) => edit.Conflict || edit.PendingUnknown ||
+        !string.IsNullOrEmpty(edit.WriteFailure) || !string.IsNullOrEmpty(edit.BindingFault) ||
+        !string.IsNullOrEmpty(edit.Error);
+
+    private bool OwnsField(UiEditKey key) => key.Node.Key switch
+    {
+        "levelEntry" => editing == "level" && key.Source == RootId && key.WritePort == "SetValue",
+        "dialValue" => editing != null && key.Node.ItemKey == editing && key.WritePort == "SetEdit" &&
+            mixer.TryGetValue(editing, out var dial) && key.Source == dial.CurrentStamp.Source,
+        "rowValue" => editing != null && key.Node.ItemKey == editing && key.WritePort == "SetEdit" &&
+            rows.TryGetValue(editing, out var row) && key.Source == row.CurrentStamp.Source,
+        _ => false
+    };
+
+    internal bool CancelInner(WindowCloseRequest request)
+    {
+        if (dialog != null) Dismiss();
+        else if (request.Origin == WindowCloseOrigin.Escape && Draft != null)
+        {
+            if (EditsSettled(request) && numbers.CanCancelOnEscape) CancelEdit();
+        }
+        else return false;
+        Rebuild();
+        return true;
+    }
+
+    private bool EditsSettled(WindowCloseRequest request, bool saveTypedNumber = false)
+    {
+        // The SDK owns live text and operation IDs. A pending close may
+        // outlast a readback; only the same field and text can settle it.
+        var live = request.Window.GetEdits();
+        foreach (var edit in request.Edits.Concat(live).Distinct())
+        {
+            if (edit.Key.WritePort == "SetQuery") continue;
+            bool fault = HasFault(edit);
+            if (!fault && edit.Pending == null && !edit.IsDirty) continue;
+            if (!fault && valueOperation != null && live.Any(now => now.Key == edit.Key &&
+                now.Pending == null && !now.IsDirty && now.OperationId == valueOperation &&
+                now.Committed == edit.Draft && now.Committed == (editing == null ? null : TextFor(editing)))) continue;
+            // Input.Snapshot() need not be available while the host defers closing.
+            // Save only the unchanged close snapshot, never a pending or recovered edit.
+            if (saveTypedNumber && Draft is { RequiresDecision: false } &&
+                edit.IsDirty && !fault && edit.Pending == null && OwnsField(edit.Key) &&
+                request.Edits.Contains(edit) && live.Contains(edit))
+            {
+                numbers.Write(DraftText(edit.Draft));
+                continue;
+            }
+            receipt = T("US.Ice.CheckEdit");
+            numbers.Review(receipt, OwnsField(edit.Key) && edit.IsDirty ? DraftText(edit.Draft) : null);
+            return false;
+        }
+        return true;
+    }
+
+    internal bool PrepareEdits(WindowCloseRequest request, SettingsClose intent, bool transfer, bool saveTypedNumber)
+    {
+        if (!EditsSettled(request, saveTypedNumber)) return false;
+        // A rejected field can still move to the native recovery editor.
+        if (!ResolveEdit()) return transfer;
+        // A second X after a failed close is not a retry instruction.
+        return transfer || intent != SettingsClose.Save || closeFailure == null || !queries.Read().HasPendingEdits;
+    }
+
+    internal void SaveFailed(string reason) => closeFailure = T("US.Basic.CloseFailed") + ": " + reason;
+
+    internal void Resume(string? reason)
+    {
+        if (Fault != null) return;
+        stopped = false;
+        state = queries.Read();
+        if (reason == "EditsChanged")
+        {
+            receipt = T("US.Ice.CheckEdit");
+            numbers.Review(receipt);
+        }
+        else if (!string.IsNullOrEmpty(reason) && reason != "Denied")
+            receipt = T("US.Panel.Rejected") + "  " + reason;
+        Rebuild();
+    }
 
     private void DrawDialog(Dialog current)
     {
         captions[Caption.Prompt] = current.Title;
         captions[Caption.Description] = current.Detail;
-        captions[Caption.Value] = draft;
-        flags[Flag.HasInput] = current.Input;
         flags[Flag.Message] = current.Confirm == null;
-        if (!current.Input && current.Confirm != null)
+        if (current.Confirm != null)
         {
             // In a destructive decision the primary action is to keep the current settings.
             flags[Flag.Confirmation] = true;
@@ -35,12 +138,7 @@ internal sealed partial class SettingsModel
             });
     }
 
-    private void Dismiss()
-    {
-        dialog = null;
-        draft = "";
-        valueOperation = null;
-    }
+    private void Dismiss() => dialog = null;
 
     // Choose the wording and emphasis from the operation, not its translated caption.
     // The entry previews the consequence; only the named final action writes anything.
@@ -67,22 +165,48 @@ internal sealed partial class SettingsModel
         items.Add(new(key, name, detail, T(active ? "US.B.Selected" : "US.Panel.Choose"),
             active ? null : select, Indicator: active));
 
-    private void Edit(string label, string message, string initial, Func<string, SettingsCommand?> parse,
-        string error = "US.UI.RowInvalid")
+    private void Edit(string key, SettingsCommand command, string label)
     {
-        draft = initial;
+        editing = key;
         valueOperation = null;
-        dialog = new(label, message, T("US.Panel.Apply"), () =>
-        {
-            var command = parse(draft.Trim());
-            if (command != null) return Send(command);
-            receipt = T(error);
-            return false;
-        }, Input: true);
+        numbers.Begin(command, label);
     }
 
-    private static bool Number(string text, out double value) =>
-        double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) && double.IsFinite(value);
+    private void CancelEdit()
+    {
+        numbers.Cancel();
+        editing = null;
+        valueOperation = null;
+        receipt = "";
+    }
+
+    private bool ResolveEdit(bool explicitApply = false)
+    {
+        if (Draft == null) return true;
+        if (!numbers.Resolve(submit, explicitApply)) return false;
+        CancelEdit();
+        state = queries.Read();
+        return true;
+    }
+
+    private BindingProviderOutcome ApplyInline(string key, string? displayed) =>
+        displayed == null || key != editing || displayed != TextFor(key)
+            ? BindingProviderOutcome.Rejected
+            : Run(() => ResolveEdit(explicitApply: true), keepEdit: true);
+
+    private void BindEdit(SettingsDraft edit)
+    {
+        flags[Flag.HasInput] = edit.RequiresDecision;
+        flags[Flag.RetryLevel] = edit.RequiresDecision && editing == "level";
+        flags[Flag.EditVolume] = editing == "level";
+        flags[Flag.ShowLevel] = editing != "level";
+        captions[Caption.Value] = edit.Text;
+        captions[Caption.Status] = edit.Error.Length != 0 ? (edit.Original is SetDistanceRange &&
+            edit.Error == T("US.Panel.RangeNote") ? T("US.Ice.RangeLimits") : edit.Error)
+            : edit.RequiresDecision ? T("US.Panel.ReviewField") : edit.Label;
+        Button(Click.Cancel, T("US.Common.Cancel"), CancelEdit);
+        Button(Click.Accept, T("US.Panel.Apply"), () => ResolveEdit(explicitApply: true));
+    }
 
     private void Choices<TValue>(SettingsTarget t, SettingsAction action, ActionField<TValue> field, string label, string detail,
         IReadOnlyList<TValue> choices) where TValue : struct
@@ -129,35 +253,24 @@ internal sealed partial class SettingsModel
             detail += "  " + FieldText.Value(own);
         if (field.Source.Length > 0) detail += "   ·   " + FieldText.Source(field.Source);
         bool canInherit = enabled && field.Own.HasValue;
-        items.Add(new(Address(t) + "/" + action.Id + "/" + field.Key,
+        string key = FieldKey(t, action, field);
+        if (editing == key) detail = NumericHint(field.Key);
+        items.Add(new(key,
             label, detail, T("US.Panel.Edit"), enabled ? edit : null,
             T(canInherit ? "US.Tuning.RestoreInherit" : "US.Panel.Effective"),
             canInherit ? () => Send(new SetAction<TValue>(t, action.Id, field.Key, null)) : null,
-            Dial: new(icon, Reading(field))));
+            Dial: new(icon, FieldText.Reading(field))));
     }
 
-    private static string Reading<TValue>(ActionField<TValue> field) where TValue : struct
-    {
-        if (field.Effective is not { } value) return "—";
-        string number = FieldText.Value(value);
-        return field.Key switch
-        {
-            SettingsField.Volume or SettingsField.Pitch => number + "×",
-            SettingsField.InteractionIntervalSeconds => number + " s",
-            _ => number
-        };
-    }
+    private static string NumericHint(SettingsField field) => T("US.Ice.Hint." + field);
 
     private static string Detail<TValue>(ActionField<TValue> field) where TValue : struct =>
-        T("US.Panel.Effective") + "  " + Reading(field)
+        T("US.Panel.Effective") + "  " + FieldText.Reading(field)
         + (field.Source.Length == 0 ? "" : "   ·   " + FieldText.Source(field.Source));
 
     private void AddField(SettingsTarget t, SettingsAction action, ActionField field, string context)
     {
         string label = FieldText.Label(field.Key);
-        string title = action.Label + "   ·   " + label;
-        string Instructions(string effective) =>
-            context + "\n" + effective + "\n\n" + T("US.Ice.Input." + field.Key);
         switch (field)
         {
             case ActionField<bool> flag:
@@ -176,12 +289,9 @@ internal sealed partial class SettingsModel
                 Choices(t, action, drugs, label, Detail(drugs), Enum.GetValues<EatDrugScope>());
                 break;
             case ActionField<long> ticks:
-                string tickValue = ticks.Own?.ToString(CultureInfo.InvariantCulture) ?? "";
                 AddField(t, action, ticks, label, () =>
-                    Edit(title, Instructions(Detail(ticks)), tickValue, s => s.Length == 0
-                        ? new SetAction<long>(t, action.Id, ticks.Key, null)
-                        : long.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out long n)
-                            ? new SetAction<long>(t, action.Id, ticks.Key, n) : null, "US.Ice.Input." + field.Key));
+                    Edit(FieldKey(t, action, ticks), new SetAction<long>(t, action.Id, ticks.Key, ticks.Own),
+                        EditLabel(context, action, ticks)));
                 break;
             case ActionField<double> number:
                 AddField(t, action, number, label, () => EditNumber(t, action, number, context));
@@ -189,17 +299,13 @@ internal sealed partial class SettingsModel
         }
     }
 
-    private void EditNumber(SettingsTarget t, SettingsAction action, ActionField<double> number, string context)
-    {
-        string title = action.Label + "   ·   " + FieldText.Label(number.Key);
-        string help = "US.Ice.Input." + number.Key;
-        string instructions = context + "\n" + Detail(number) + "\n\n" + T(help);
-        string value = number.Own?.ToString("R", CultureInfo.InvariantCulture) ?? "";
-        Edit(title, instructions, value, s =>
-        {
-            if (s.Length == 0) return new SetAction<double>(t, action.Id, number.Key, null);
-            if (!Number(s, out double n) || n < 0 || number.Key == SettingsField.Pitch && n == 0) return null;
-            return new SetAction<double>(t, action.Id, number.Key, n);
-        }, help);
-    }
+    private static string FieldKey(SettingsTarget t, SettingsAction action, ActionField field) =>
+        Address(t) + "/" + action.Id + "/" + field.Key;
+
+    private static string EditLabel(string context, SettingsAction action, ActionField field) =>
+        FieldText.Label(field.Key) + " · " + action.Label + " · " + context;
+
+    private void EditNumber(SettingsTarget target, SettingsAction action, ActionField<double> field, string context)
+        => Edit(FieldKey(target, action, field), new SetAction<double>(target, action.Id, field.Key, field.Own),
+            EditLabel(context, action, field));
 }

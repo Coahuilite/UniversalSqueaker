@@ -40,11 +40,12 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
         var output = new A.SettingsOutput(settings.globalVolumeFactor, (A.SettingsMode)settings.voicePackMode,
             settings.activity, (A.SettingsDistance)settings.distancePreset, settings.distanceRange.min,
             settings.distanceRange.max, settings.scaleFrequencyWithTalking, settings.allowEasterEggSounds,
-            settings.showMainMenuEntry, settings.showOptionsEntry, (A.SettingsLogging)settings.devLoggingMode);
+            settings.showMainMenuEntry, settings.showOptionsEntry, (A.SettingsLogging)settings.devLoggingMode)
+            { MoveWholeWindow = settings.moveWholeWindow };
         return new A.SettingsSnapshot(!closed && persistence.WindowWritable, output, Domains(), save,
             owner.PublicationPending, save == A.SettingsSave.Failed ? owner.Failure : "")
         {
-            PawnDefinitions = PawnDefinitions()
+            PawnDefinitions = PawnDefinitions(), HasPendingEdits = HasPendingEdits
         };
     }
 
@@ -74,6 +75,8 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
         switch (command)
         {
             case A.SetPack change: return Assign(change);
+            case A.RemoveMissingPack remove: return RemoveMissing(remove);
+            case A.ForgetUnloadedAssignment forget: return ForgetUnloaded(forget);
             case A.SetVolume volume when float.IsFinite(volume.Value): settings.SetGlobalVolume(volume.Value); break;
             case A.SetMode mode when Enum.IsDefined(mode.Value): settings.CommitVoicePackMode((SqueakVoicePackMode)mode.Value); break;
             case A.SetActivity activity when double.IsFinite(activity.Value) && activity.Value > 0:
@@ -86,6 +89,7 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
             case A.SetSwitch { Key: A.SettingsSwitch.EasterEggs } s: settings.SetAllowEasterEggSounds(s.Value); break;
             case A.SetSwitch { Key: A.SettingsSwitch.MainMenu } s: settings.SetMainMenuEntry(s.Value); break;
             case A.SetSwitch { Key: A.SettingsSwitch.Options } s: settings.SetOptionsEntry(s.Value); break;
+            case A.SetSwitch { Key: A.SettingsSwitch.MoveWholeWindow } s: settings.SetMoveWholeWindow(s.Value); break;
             case A.SetLogging logging when Enum.IsDefined(logging.Value):
                 settings.SetDevLoggingMode((SqueakDevLoggingMode)logging.Value); break;
             case A.ResetSettings reset when Enum.IsDefined(reset.Area):
@@ -100,14 +104,23 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
 
     public bool HasPendingEdits => !closed && persistence.HasPendingEdits(token);
 
-    public A.SettingsCloseResult Close(A.SettingsClose intent)
+    // Flush only this window's outstanding decision. A host may still refuse
+    // removal after the flush, so the editor stays live until actual Closed.
+    public string? PrepareClose(A.SettingsClose intent)
     {
-        if (closed) return new(true, persistence.Owner.PublicationPending);
-        if (!GameRuntime.IsOwnerThread || !Enum.IsDefined(intent)) return new(false, false, "InvalidSettingsClose");
-        closed = intent == A.SettingsClose.Discard
+        if (closed || !GameRuntime.IsOwnerThread || !Enum.IsDefined(intent)) return "InvalidSettingsClose";
+        if (!HasPendingEdits) return null;
+        bool ready = intent == A.SettingsClose.Discard
             ? persistence.TryDiscardWindow(token, out var detail)
             : persistence.TryCommitForClose(token, intent == A.SettingsClose.Retry, out detail);
-        return new(closed, persistence.Owner.PublicationPending, detail);
+        return ready ? null : detail;
+    }
+
+    public A.SettingsCloseResult Close(A.SettingsClose intent)
+    {
+        string? failure = closed ? null : PrepareClose(intent);
+        closed = failure == null;
+        return new(closed, persistence.Owner.PublicationPending, failure ?? "");
     }
 
     private (object? Definitions, object? Language, bool Biotech) definitionKey;
@@ -194,22 +207,36 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
         return domains;
     }
 
+    private static Def? DefinitionFor(A.SettingsTarget target) => target.Kind == A.SettingsKind.WorldObject
+        ? DefDatabase<WorldObjectDef>.GetNamedSilentFail(target.DefName)
+        : DefDatabase<ThingDef>.GetNamedSilentFail(target.DefName);
+
+    // A catalog refresh can hide an otherwise loaded pack or xenotype. Only
+    // the definition databases establish that the saved target is absent.
+    private static bool Unloaded(A.SettingsTarget target, Def? definition) =>
+        target.Child.Length == 0 ? definition == null : ModsConfig.BiotechActive &&
+            (definition == null || DefDatabase<XenotypeDef>.GetNamedSilentFail(target.Child) == null);
+
     private A.SettingsDomain Project(A.SettingsTarget target, IEnumerable<VoicePackInfo> candidates, List<string>? keys)
     {
-        Def? definition = target.Kind == A.SettingsKind.WorldObject
-            ? DefDatabase<WorldObjectDef>.GetNamedSilentFail(target.DefName)
-            : DefDatabase<ThingDef>.GetNamedSilentFail(target.DefName);
-        bool available = target.Kind == A.SettingsKind.Pawn
-            ? definition is ThingDef pawn && IsRace(pawn)
-            : definition != null && candidates.Any();
+        Def? definition = DefinitionFor(target);
+        bool loaded = definition?.defName == target.DefName && definition switch
+        {
+            ThingDef pawn when target.Kind == A.SettingsKind.Pawn => IsRace(pawn),
+            ThingDef thing => thing.category != ThingCategory.Pawn && thing.thingClass != null &&
+                typeof(Thing).IsAssignableFrom(thing.thingClass) && !typeof(Pawn).IsAssignableFrom(thing.thingClass),
+            WorldObjectDef world => world.worldObjectClass != null && typeof(WorldObject).IsAssignableFrom(world.worldObjectClass),
+            _ => false
+        };
         string label = definition?.LabelCap.ToString() ?? target.DefName;
         bool dormant = target.Child.Length != 0 && !ModsConfig.BiotechActive;
         if (target.Child.Length != 0)
         {
-            available &= SqueakXenotypeCatalog.Current.XenotypeByDefName.TryGetValue(target.Child, out var child);
-            available &= !dormant;
+            loaded &= SqueakXenotypeCatalog.Current.XenotypeByDefName.TryGetValue(target.Child, out var child);
+            loaded &= !dormant;
             label += " / " + (child?.LabelCap.ToString() ?? target.Child);
         }
+        bool available = loaded && (target.Kind == A.SettingsKind.Pawn || candidates.Any());
         var packs = new List<A.SettingsPack>();
         var missing = new HashSet<string>(keys ?? Enumerable.Empty<string>(), StringComparer.Ordinal);
         foreach (var pack in candidates)
@@ -220,13 +247,25 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
                 missing.Remove(id), available, source?.ModMetaData?.AuthorsString ?? "", source?.Name ?? "",
                 pack.HasBoundSounds));
         }
-        foreach (string id in missing) packs.Add(new(id, id, true, false));
-        string status = (dormant ? "US.B.Dormant" : !available ? "US.B.Unavailable"
-            : missing.Count != 0 ? "US.B.Orphan" : packs.Count > 0 && packs.All(p => !p.HasBoundSounds)
+        // A dormant or absent target cannot establish that its selection is stale.
+        // Also retain admitted packs hidden by a duplicate key or a failed catalog refresh.
+        foreach (string id in missing)
+        {
+            bool absent = loaded && !VoicePackDirectory.Directory.Any(p =>
+                Target(p) == target && p.TryGetPackKey(out var key) && key == id);
+            packs.Add(new(id, id, true, false, Missing: absent));
+        }
+        string status = (dormant ? "US.B.Dormant" : !loaded ? "US.B.Unavailable"
+            : packs.Any(p => p.Missing) ? "US.B.Orphan" : missing.Count != 0 ? "US.Basic.Missing"
+            : packs.Count > 0 && packs.All(p => !p.HasBoundSounds)
                 ? "US.Panel.NoBoundEntries" : "US.Basic.Available").Translate().ToString();
         if (keys == null || keys.Count == 0) status += " · " + "US.Basic.NoSelection".Translate();
         status += " · " + ("US.Tuning.Mode." + settings.voicePackMode).Translate();
-        return new(target, label, status, available && persistence.WindowWritable, packs.AsReadOnly());
+        return new(target, label, status, available && persistence.WindowWritable, packs.AsReadOnly())
+        {
+            TargetUnloaded = !loaded && Unloaded(target, definition),
+            Dormant = dormant
+        };
     }
 
     private static bool IsRace(ThingDef def) => def.category == ThingCategory.Pawn && def.race != null && def.thingClass != null
@@ -238,14 +277,37 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
         var pack = row?.Packs.FirstOrDefault(p => p.Key == change.Key && p.Available);
         if (pack == null) return Rejected("UnavailablePack");
         if (pack.Selected == change.Enabled) return Unchanged;
-        var domain = Domain(change.Target).Identity;
+        return Select(change.Target, pack.Key, change.Enabled);
+    }
+
+    private A.SettingsResult RemoveMissing(A.RemoveMissingPack remove)
+    {
+        var row = Domains().FirstOrDefault(r => r.Target == remove.Target);
+        if (row == null || !row.Packs.Any(p => p.Key == remove.Key && p.Selected && p.Missing))
+            return Rejected("NotMissingPack");
+        return Select(remove.Target, remove.Key, false);
+    }
+
+    private A.SettingsResult ForgetUnloaded(A.ForgetUnloadedAssignment forget)
+    {
+        var row = Domains().FirstOrDefault(r => r.Target == forget.Target);
+        if (row is not { TargetUnloaded: true } || !row.Packs.Any(p => p.Key == forget.Key && p.Selected)
+            || !Unloaded(row.Target, DefinitionFor(row.Target)))
+            return Rejected("NotUnloadedAssignment");
+        // Select also checks that the exact key still belongs to this saved domain.
+        return Select(row.Target, forget.Key, false);
+    }
+
+    private A.SettingsResult Select(A.SettingsTarget target, string key, bool enabled)
+    {
+        var domain = Domain(target).Identity;
         var keys = settings.voicePackSelections.LastOrDefault(r => r.TryDomain(out var id) && id == domain)
             ?.enabledPackKeys.ToList() ?? new List<string>();
-        if (change.Enabled) keys.Add(pack.Key);
-        else keys.RemoveAll(id => id == pack.Key);
+        if (enabled) keys.Add(key);
+        else if (keys.RemoveAll(id => id == key) == 0) return Unchanged;
         if (domain.IsNonPawn) settings.SetObjectSelection(domain, keys);
-        else settings.SetVoicePackSelection(change.Target.Child.Length == 0 ? SqueakVoicePackScope.Race
-            : SqueakVoicePackScope.Xenotype, change.Target.DefName, change.Target.Child, keys);
+        else settings.SetVoicePackSelection(target.Child.Length == 0 ? SqueakVoicePackScope.Race
+            : SqueakVoicePackScope.Xenotype, target.DefName, target.Child, keys);
         return Unchanged;
     }
 }

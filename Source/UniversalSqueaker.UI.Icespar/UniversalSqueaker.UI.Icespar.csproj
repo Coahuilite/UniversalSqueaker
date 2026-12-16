@@ -15,12 +15,12 @@
     <EmbeddedResource Include="UniversalSqueaker.svg" LogicalName="UniversalSqueaker.svg" />
     <EmbeddedResource Include="Horizon.png" LogicalName="Horizon.png" />
     <ProjectReference Include="../UniversalSqueaker.Contracts/UniversalSqueaker.Contracts.csproj" Private="false" />
-    <Reference Include="ProjectCalcite.Core" HintPath="$(CalciteSdkRoot)/1.7/Assemblies/ProjectCalcite.Core.dll" Private="false" />
-    <Reference Include="ProjectCalcite.RimWorld" HintPath="$(CalciteSdkRoot)/1.7/Assemblies/ProjectCalcite.RimWorld.dll" Private="false" />
+    <Reference Include="Icespar.Core" HintPath="$(IcesparSdkRoot)/1.7/Assemblies/Icespar.Core.dll" Private="false" />
+    <Reference Include="Icespar.RimWorld" HintPath="$(IcesparSdkRoot)/1.7/Assemblies/Icespar.RimWorld.dll" Private="false" />
   </ItemGroup>
   <Target Name="RequireIcespar" BeforeTargets="ResolveAssemblyReferences">
     <Error Condition="'$(UsRimWorldTarget)' != 'RimWorld17'" Text="The Icespar adapter targets RimWorld17 only." />
-    <Error Condition="'$(CalciteSdkRoot)' == '' Or !Exists('$(CalciteSdkRoot)/1.7/Assemblies/ProjectCalcite.Core.dll') Or !Exists('$(CalciteSdkRoot)/1.7/Assemblies/ProjectCalcite.RimWorld.dll')" Text="Select the paired ProjectCalcite mod with CalciteSdkRoot." />
+    <Error Condition="'$(IcesparSdkRoot)' == '' Or !Exists('$(IcesparSdkRoot)/1.7/Assemblies/Icespar.Core.dll') Or !Exists('$(IcesparSdkRoot)/1.7/Assemblies/Icespar.RimWorld.dll')" Text="Set IcesparSdkRoot to the Icespar Mod directory in the SDK." />
   </Target>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>

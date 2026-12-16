@@ -40,11 +40,17 @@ Keep evidence for unchanged inputs. Only the monolith uses the [full FL workflow
 dotnet build Source/UniversalSqueaker.Kernel -c Release -p:UsRimWorldTarget=RimWorld17 "-p:RimWorld17Dir=$rw17"
 ```
 
-For a loadable candidate, choose a fresh directory under `dist`. Set `$icespar` to the matching
-**ProjectCalcite Mod root** from Icespar UI 0.2.0, the directory with `About/` and `1.7/Assemblies/`.
-Check the DLL product version: the preview still uses assembly version `0.1.0.0`. Compile, validate
-and load with the same SDK build. To roll back, restore the previous US package (including its
-layout) and its matching provider together, then restart the game.
+For a loadable candidate, choose a fresh directory under `dist`. Set `$icespar` to the **Icespar/**
+Mod directory containing `About/` and `1.7/Assemblies/` inside a compatible SDK (for example,
+`0.3.0+8fc86ca1`). See its README and `Icespar/SKILL.md`. The adapter uses `mode="blur"`,
+`WithCapturedDrag`, `WithPreviewText`, `LiveMove` and `ExecuteTracked` with command receipts.
+Use Core, RimWorld and the validator from one SDK for the build. The packer checks that the two
+compiler references belong together. **This does not pin the player's Icespar build.**
+
+To update Icespar, replace its whole Mod folder and restart. Keep US unchanged if the new runtime
+supports the public APIs and layout semantics US uses. A build suffix alone neither grants nor denies
+compatibility. Before rolling **US** back to a version without `moveWholeWindow`, turn off
+**Show the window while dragging** and save. Its default is omitted; older writers refuse unfamiliar fields.
 
 The player package includes both the native window and the optional adapter. Test it without Icespar by leaving the
 provider out of the load order, not by rebuilding US. Omitting the last argument pair produces a
@@ -64,19 +70,38 @@ Harmony compiler reference. Keep the whole `$out/UniversalSqueaker` directory to
   actual Core and Kernel in `1.7/UsKernel`. A direct, unsealed Bootstrap build cannot start them.
 - With `--icespar-root`, the package adds `1.7/UsUI/UniversalSqueaker.UI.Icespar.dll`,
   [the settings layout](../1.7/Layouts/US_Settings.xml), [its optional styles](../1.7/Defs/US_SettingsStyles.xml)
-  and [its SDK declaration](../Calcite.Validation.json). The `US_RadioTheme` and its named
-  styles require the active `projectcalcite.core` package. Only the US window selects this theme.
-  Only this adapter references the two ProjectCalcite DLLs. Standalone records the adapter identity
-  and the provider module IDs. To use the full UI, load that same ProjectCalcite Mod before US.
+  and [its SDK declaration](../Icespar.Validation.json). The `US_RadioTheme` and its named
+  styles require the active `coahuilite.icespar` package. Only the US window selects this theme.
+  Only this adapter references the two Icespar DLLs. Standalone seals the US adapter, not the provider.
+  Load one compatible Icespar Mod before US.
   Keep the adapter out of `Assemblies`: a missing provider must not break game discovery.
-- The packer routes shared source content from `1.6/Defs` and `1.6/Languages` into the 1.7 payload.
+- The packer routes shared Defs, languages and textures from `1.6` into the 1.7 payload.
   It does not ship an older assembly, a second target, Harmony, Icespar or FerriteLib.
 
 For a UI change, use the provider's `Validate-Mod.ps1` from a writable copy of the SDK tools.
 The script copies game references into its own worker directory. Pass the staged Mod root and
-an ordered manifest of Harmony, the game's `Data/Core`, the paired ProjectCalcite Mod and US.
+an ordered manifest of Harmony, the game's `Data/Core`, the selected Icespar Mod, other active dependencies and US. The SDK guide gives the manifest format.
+
+```powershell
+& (Join-Path (Split-Path $icespar) 'Validate-Mod.ps1') -GameRoot $rw17 -ModRoot "$out/UniversalSqueaker" -LoadOrder $manifest
+```
+
 Check for `effective / Valid` rather than a raw XML result. This checks the resolved layout, not
 whether a player can read or operate it. See [what a packaged pair proves](development/bootstrap-preflight.md).
+
+**Only the native window opens after an update?** Try both launchers without Shift. No enabled
+provider is a normal native launch. On a failed open, read the final field of `SettingsPageUnavailable`:
+
+- `IcesparProviderConflict`: [the loader](../Source/UniversalSqueaker.Standalone/OptionalSettingsPage.cs)
+  must find exactly one loaded Core and RimWorld assembly, both owned by the active `coahuilite.icespar` Mod.
+- `IcesparApiUnavailable` or `IcesparHostUnavailable`: check API availability or host startup, respectively.
+  The CLR binds the adapter's references. US does not impose an additional assembly-version or module-ID match.
+- `Resolve` or `Open` identifies a stage, not a cause. Check the exception type and the integrity of the
+  US installation. Older US builds that pinned provider IDs need a one-time US update.
+
+To verify a compatible upgrade, keep the packaged US, load order and settings fixed. Swap only Icespar,
+restart, open the sidebar, edit a value and read it back through the other launcher. Recompiling US first
+would hide a dependency on the original SDK build. Check the native window separately when a required API is missing.
 
 ### Read the pack list in game
 
@@ -86,6 +111,9 @@ only label is a technical key. Inspect both assignment states and both list orde
 window with the mixer open, then expand details. Names, identifiers, status and actions must
 remain distinct at normal text size. Check that the full key is reachable even if the summary
 is short. A long unbroken key can overlap the status when an ordinary name still fits.
+
+For sidebar changes, compare the thumb with the first, middle and last marks. Check the widest
+percentage at normal size, then reopen the editor to see the saved precision.
 
 Assign and unassign a pack, reopen and verify the same target, then follow a real selection
 through its receipt. Check the native window separately without the provider.

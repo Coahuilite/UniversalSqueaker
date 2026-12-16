@@ -1,7 +1,9 @@
+using System.Globalization;
+using System.Text;
 using System.Xml.Linq;
-using ProjectCalcite.Core.Contracts;
-using ProjectCalcite.RimWorld.Api;
-using ProjectCalcite.RimWorld.Draw;
+using Icespar.Core.Contracts;
+using Icespar.RimWorld.Api;
+using Icespar.RimWorld.Draw;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -16,7 +18,7 @@ internal sealed class RadioArt : IImageProvider, IDisposable
 
     private const string Provider = "radio";
     private const string Objects = "subjects";
-    private const long Revision = 4;
+    private const long Revision = 6;
     private readonly Dictionary<Icon, UiImageSource> sources = new();
     private readonly Dictionary<string, Texture2D> icons = new(StringComparer.Ordinal);
     private readonly PawnIcons pawnIcons = new();
@@ -59,7 +61,7 @@ internal sealed class RadioArt : IImageProvider, IDisposable
         icons.TryGetValue(request.Source.ResourceKey, out var icon) && icon != null
             ? ImageResolution.Ready(icon) : ImageResolution.Unavailable;
 
-    internal void Register(ICalciteClient client)
+    internal void Register(IUiClient client)
     {
         subjects = client.Images.Qualify(Objects);
         leases.Add(client.Images.Register(Objects, this));
@@ -118,10 +120,25 @@ internal sealed class RadioArt : IImageProvider, IDisposable
     private static VectorIcon LineArt(string path) =>
         new(new(0, 0, 32, 32), [Stroke(path, new(168, 208, 236, 255), 2.2f)]);
 
-    // The major ticks align with the ten-point step of the volume control.
-    private static VectorIcon Ruler() => new(new(0, 0, 164, 13), [
-        Stroke("M2 12V2 M18 12V5 M34 12V5 M50 12V5 M66 12V5 M82 12V2 M98 12V5 M114 12V5 M130 12V5 M146 12V5 M162 12V2",
-            new(175, 201, 230, 255), 1.5f),
-        Stroke("M10 12V9 M26 12V9 M42 12V9 M58 12V9 M74 12V9 M90 12V9 M106 12V9 M122 12V9 M138 12V9 M154 12V9",
-            new(122, 154, 187, 255), 1.2f)]);
+    // Logical content size of levelBar in the fixed rail. The scale artwork
+    // shares its origin; the provider owns the thumb inset and hit testing.
+    private static VectorIcon Ruler()
+    {
+        const float width = 164, barHeight = 34;
+        float inset = UiSliderScale.TrackInset(width, barHeight);
+        var major = new StringBuilder();
+        var minor = new StringBuilder();
+        for (int percent = 0; percent <= 100; percent += 5)
+        {
+            float position = SettingsModel.VolumeScale.PositionOf(percent)
+                ?? throw new InvalidOperationException("Tick outside the volume scale.");
+            float x = inset + (width - 2 * inset) * position;
+            bool step = percent % 10 == 0;
+            int top = percent % 50 == 0 ? 2 : step ? 5 : 9;
+            (step ? major : minor).Append(CultureInfo.InvariantCulture, $"M{x:0.###} 12V{top}");
+        }
+        return new(new(0, 0, width, 13), [
+            Stroke(major.ToString(), new(188, 211, 237, 255), 1.6f),
+            Stroke(minor.ToString(), new(130, 164, 197, 255), 1.2f)]);
+    }
 }

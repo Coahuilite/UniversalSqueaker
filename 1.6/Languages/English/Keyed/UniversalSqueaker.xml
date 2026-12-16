@@ -51,7 +51,7 @@
   <US.Diagnostics.Tier.RacePack>Race pack</US.Diagnostics.Tier.RacePack>
   <US.Diagnostics.Tier.PackFallback>Pack fallback</US.Diagnostics.Tier.PackFallback>
   <US.Diagnostics.Tier.Vanilla>Vanilla</US.Diagnostics.Tier.Vanilla>
-  <US.Diagnostics.Logging.Label>Developer log level</US.Diagnostics.Logging.Label>
+  <US.Diagnostics.Logging.Label>Developer logging</US.Diagnostics.Logging.Label>
   <US.Diagnostics.Logging.Auto>Auto</US.Diagnostics.Logging.Auto>
   <US.Diagnostics.Logging.Enabled>Enabled</US.Diagnostics.Logging.Enabled>
   <US.Diagnostics.Logging.Disabled>Disabled</US.Diagnostics.Logging.Disabled>
@@ -192,7 +192,7 @@
   <US.VF1.State.Maintainer>shipped</US.VF1.State.Maintainer>
   <US.VF1.State.NoSound>no sound</US.VF1.State.NoSound>
   <US.VF1.Status.Saved>Saved; this race uses the new mapping at its next legal selection.</US.VF1.Status.Saved>
-  <US.VF1.Status.SavedRestart>Saved; a race newly supported by this table starts routing at the next full game start.</US.VF1.Status.SavedRestart>
+  <US.VF1.Status.SavedRestart>Saved. Newly supported races need a full game restart.</US.VF1.Status.SavedRestart>
   <US.VF1.Status.CreatedRestart>Table created; it starts routing at the next full game start.</US.VF1.Status.CreatedRestart>
   <US.VF1.Status.Restored>Player overrides cleared; shipped data restored.</US.VF1.Status.Restored>
   <US.VF1.Status.NoMaintainerData>This is a player table - delete it instead of restoring.</US.VF1.Status.NoMaintainerData>
