@@ -85,6 +85,7 @@ internal sealed partial class SettingsModel
             new("Switch", BindingValueType.Boolean), new("IsOff", BindingValueType.Boolean),
             new("IsOn", BindingValueType.Boolean), new("Meter", BindingValueType.Boolean),
             new("Editing", BindingValueType.Boolean), new("Stepping", BindingValueType.Boolean),
+            new("RetryEdit", BindingValueType.Boolean),
             new("Level", BindingValueType.Number)],
             [new("Lower", []), new("Raise", []), new("Exact", []), new("Restore", []), new("ApplyEdit", [])], [new("SetEdit")]);
 
@@ -92,6 +93,7 @@ internal sealed partial class SettingsModel
         private long stamp;
         private ActionField? field;
         private string? edit;
+        private bool retry;
         private string label = "", reading = "";
         private Action? down, up, exact, restore;
 
@@ -100,8 +102,10 @@ internal sealed partial class SettingsModel
         internal void Update(SettingsDomain domain, SettingsAction action, ActionField current)
         {
             var text = model.TextFor(key);
-            if (field != current || text != edit) stamp = model.revision;
+            bool review = text != null && model.Draft?.RequiresDecision == true;
+            if (field != current || text != edit || retry != review) stamp = model.revision;
             edit = text;
+            retry = review;
             field = current;
             var t = domain.Target;
             label = T("US.Ice.Dial." + current.Key);
@@ -167,6 +171,7 @@ internal sealed partial class SettingsModel
                 9 => field is ActionField<bool> { Own: true },
                 10 => edit == null && field is ActionField<double> { Effective: not null },
                 11 => edit != null, 12 => edit == null,
+                13 => retry,
                 _ => false
             });
 
@@ -177,6 +182,7 @@ internal sealed partial class SettingsModel
         public BindingProviderOutcome Request(in BindingTextWriteRequest request)
         {
             if (edit == null || model.stopped || model.screen != Screen.Voices || model.dialog != null ||
+                request.Field.Node.Key != "dialValue" ||
                 model.editing != key || request.ExpectedRevision != stamp ||
                 !ReferenceEquals(model.mixer.GetValueOrDefault(key), this)) return BindingProviderOutcome.Rejected;
             return model.WriteNumber(request);

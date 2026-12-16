@@ -19,14 +19,16 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 3. Browse by target or pack, or search for a name, Def, author or source. Check the target and click **Assign** or **Unassign** beside the pack. With **Assigned** on, a row you unassign stays visible until you change the search or filters.
 4. To try a pawn's selection voice, click an awake, player-controlled pawn that isn't downed. The default 0.3-second cooldown applies to that pawn. You can select another one immediately.
 
-**Replacing a missing pack?** In **By target**, search for the target or old pack key, or filter by **Missing**. The list shows other packs for that target without counting them as matches. Click **Remove…** and check the target and full key. Confirming removes just that assignment, not the pack's files. Click **Assign** on the replacement you want. **By voice pack** lists matching pairs separately.
+**Replacing a missing pack?** In **By target**, search for the target or old pack key, or filter by **Pack missing**. The list shows other packs for that target without counting them as matches. Click **Remove…** and check the target and full key. Confirming removes just that assignment, not the pack's files. Click **Assign** on the replacement you want. **By voice pack** lists matching pairs separately.
+
+**Uninstalled a race?** Choose **Target not loaded**. Check the saved target and pack keys. Keep the assignment for a reinstall, or use **Remove…** and confirm just that pair. Other assignments and tuning stay in place.
 
 **Can't find a race?** Search by name, Def or source, or turn on **Include packless** under **Filters** (directly above the native list). Use **+ Variants** to see a race's xenotypes. With Biotech, **Human** and **Baseliner** share a heading but remain a race and a xenotype. Browsing doesn't assign a pack.
 
 ### Nothing playing?
 
-- **Muted** means US volume is zero. Raise it at the top of the native window or in the Icespar sidebar. A reading of `<0.01%` is still above zero. Click the percentage to edit the exact value.
-- **Off** means the output mode is **Disabled**. In **Output**, choose **Fallback** to prefer assigned packs. Check response frequency there, too. Assigning a pack doesn't switch modes. If you see **Off · Muted**, change both settings.
+- **Muted** means US volume is zero. Raise it at the top of the native window or in the Icespar sidebar. Click the percentage to enter a value like `12.5`. New adjustments use tenths of a percent. An older value shown as `<0.1%` is still above zero.
+- **Off** means the output mode is **Disabled**. In **Sound** (**Output** in the native window), choose **Fallback** to prefer assigned packs. Check response frequency there, too. Assigning a pack doesn't switch modes. If you see **Off · Muted**, change both settings.
 - **0× · Muted** beside an action means its volume multiplier is zero. Set a positive value. **Inherit** restores the parent value, which can also be zero. The action switch is separate.
 - **Check the last response.** Open **Why no sound?** to review recent events. In the native window, click **Find packs** and open **Actions** on the matching row. A pack may not cover every action. A dispatch means playback was requested.
 - **Restore one field.** Choose **Inherit** to clear just one override. To restore a silenced fallback in the native window, open **Actions → Muted fallbacks** on the race row. Confirming saves the fallback table immediately, separately from other settings.
@@ -39,14 +41,14 @@ One US package includes the native window and an optional adapter. For the advan
 - For example, after assigning a pack to Steel, click **Tuning** on that row to adjust the selection response for all steel. **Inherit** follows the parent setting. **Off** or **On** overrides only the switch. Click a number to enter an exact value or clear it to inherit.
 - To compare another target, open **Info** on its row. The mixer stays on Steel, even if you regroup or filter the list. Click **Tune this** to switch targets.
 - For other actions, open **All actions and advanced settings** and choose **Edit** beside an action. Targets without quick controls open the action list directly. Pawn conditions such as drafting and eating don't apply to items.
-- Click or drag the volume slider. In **Output**, choose a common frequency or type a positive multiplier such as `1.375`. Expand **Advanced** to adjust distance.
-- **Tuning → Fallback or Presets** lets you set a race's fallback sounds or import action parameters. Fallback tables save separately.
-- **System → Diagnostics** shows the last event for a name or instance ID, separately from any later state check. A selection click is distinct from a US voice dispatch.
-- **System → Menu entries → Reset window** restores the window's size and position without changing your sound settings.
+- In **Sound**, drag the response frequency slider or click the value to enter a positive multiplier such as `1.375`. **Fade start** and **Maximum distance** set the range over which spatial sounds fade.
+- Use **Creator tools** to edit fallback tables or import action presets. Filter both existing and new tables by source and assignment. Fallback tables save separately.
+- **Settings → Diagnostics** shows the last event for a name or instance ID, separately from any later state check. A selection click is distinct from a US voice dispatch.
+- **Reset window** at the bottom left restores only window size and position. If the window is out of reach, hold **Ctrl** while opening US. To drag the whole window instead of an outline, turn on **Settings → Window & menus → Show the window while dragging** and reopen US.
 
 US uses the native window if Icespar is missing, mismatched or reports a failure opening or drawing the page. If a blank window stays open, close it and **hold Shift while opening US** to use the native page for this visit.
 
-Closing the window saves a normal, valid entry. **If US rejects a value or recovers an interrupted edit**, check the field and click **Apply**, or cancel just that edit. Until you decide, Esc, switching pages and closing the window leave the field open.
+Click away or press Enter to save a valid number. Esc cancels the current entry. **If US rejects a value or recovers an interrupted edit**, check the field and click **Apply**, or cancel just that edit. Until you decide, Esc, switching pages and closing the window leave the field open.
 
 If US couldn't write the file, resolve the problem and **Retry**. Discarding this window's unsaved changes won't undo a completed write.
 

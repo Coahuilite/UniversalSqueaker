@@ -115,6 +115,7 @@
           { "name": "CompactMix", "type": "Boolean" },
           { "name": "ShowTableSource", "type": "Boolean" },
           { "name": "HasTableSource", "type": "Boolean" },
+          { "name": "RetryLevel", "type": "Boolean" },
           { "name": "StationArt", "type": "Image" },
           { "name": "PacksArt", "type": "Image" },
           { "name": "FadersArt", "type": "Image" },
@@ -122,7 +123,7 @@
           { "name": "SettingsArt", "type": "Image" },
           { "name": "RulerArt", "type": "Image" },
           { "name": "MixTargetArt", "type": "Image" },
-          { "name": "VolumeBar", "type": "Number", "slider": { "continuous": [0, 100], "hideReadout": true } },
+          { "name": "VolumeBar", "type": "Number", "slider": { "continuous": [0, 100], "hideReadout": true, "capturedDrag": true, "previewText": "level" } },
           { "name": "Rows", "type": "List" },
           { "name": "Dials", "type": "List" }
         ],
@@ -216,7 +217,8 @@
             { "name": "SwitchOn", "type": "Boolean" },
             { "name": "SwitchOff", "type": "Boolean" },
             { "name": "HasMode", "type": "Boolean" },
-            { "name": "Rate", "type": "Number", "slider": { "continuous": [0.1, 3], "hideReadout": true } },
+            { "name": "RetryEdit", "type": "Boolean" },
+            { "name": "Rate", "type": "Number", "slider": { "continuous": [0.1, 3], "hideReadout": true, "capturedDrag": true, "previewText": "primary" } },
             { "name": "PlaybackMode", "type": "Number", "slider": { "choices": ["Fallback", "Remix", "Vanilla", "Disabled"] } },
             { "name": "Glyph", "type": "Image" },
             { "name": "Connection", "type": "Image" }
@@ -257,6 +259,7 @@
             { "name": "Meter", "type": "Boolean" },
             { "name": "Editing", "type": "Boolean" },
             { "name": "Stepping", "type": "Boolean" },
+            { "name": "RetryEdit", "type": "Boolean" },
             { "name": "Level", "type": "Number" }
           ],
           "actions": [

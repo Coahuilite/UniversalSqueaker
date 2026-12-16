@@ -101,7 +101,7 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 [图像资源](../../../Source/UniversalSqueaker.UI.Icespar/RadioArt.cs)按窗口注册、释放。标志读内嵌的 [SVG](../../../Source/UniversalSqueaker.UI.Icespar/UniversalSqueaker.svg)，物品与世界对象的缩略图借用游戏资源，缺图不改变可用性。[远景](../../../Source/UniversalSqueaker.UI.Icespar/Horizon.cs)跟随窗口位置和尺寸对齐，仍有绘制引用时延后释放。音量与参数条显示设置读数，不代表播放进度。
 
-总音量用 `WithoutReadout()` 收回右侧数字和占位，下方只显示已提交值。尺子和滑轨共用内容区原点，刻度按 `TrackInset` 和同一尺度的 `PositionOf` 定位。更换前置或调整栏宽时，依次对照 0%、50%、100% 的实心滑块和长刻度。空圈预览和松手提交仍由 Icespar 处理，不按刻度取整。
+总音量用 `WithoutReadout()` 收回右侧数字和占位。尺子和滑轨共用内容区原点，刻度按 `TrackInset` 和同一尺度的 `PositionOf` 定位。更换前置或调整栏宽时，依次对照 0%、50%、100% 的实心滑块和长刻度。总音量和频率通过 `WithCapturedDrag()` 和 `WithPreviewText()` 让滑块和原处读数一起预览。上下移出仍跟手，横向越界钳到端点。松手才提交；预览不改草稿和声音设置。四档播放模式不使用数值捕获。
 
 原版页用同一组查询和命令调整输出、入口和常用动作。动作开关、音量与适用范围分别继承；恢复开关不会顺带清除静音或其他覆盖。只有主动查看种族的回退静音时才查询 VF1，确认后用 `SetFallback` 把单个显式空值改回继承，不重置整表。精细参数、预设和完整回退表编辑留在可选适配器中。两种呈现都不决定准入、选音、写入或何时生效。
 
@@ -109,7 +109,9 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 [开窗参数](../../../Source/UniversalSqueaker.UI.Icespar/SettingsPage.cs)按包名和 `settings` 窗口键启用 `Persist`。标题栏、移动、缩放和位置恢复归 Icespar。底栏左端的“重置窗口”和按住 Ctrl 开窗都通过同一 `ResetBounds` 复位，不修改声音设置。按住 Shift 仍走原版入口。
 
-Icespar 页在数字框旁提供“应用”。点击其他操作时先校验原对象的草稿；当前适配器收不到点击空白处的失焦通知。[原版页的数字编辑](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.Playback.cs)使用游戏输入框。普通数字在点别处或确认时按原地址提交，组合输入不作为确认；Esc 取消。衰减起点和最大距离分框显示，草稿保留整对数值以便校验和接续。[恢复界面](../../../Source/UniversalSqueaker.Standalone/SettingsWindow.cs)要求显式决定，不能因再次失焦重试已拒绝的写入。
+“拖动时显示整个窗口”是独立的玩家偏好。下次开窗按它设置 `LiveMove`。`moveWholeWindow` 缺省为关，使用外框预览。与入口开关相同，它经过保存队列与放弃恢复，不发布声音策略。重置所有玩家设置会还原它，单独重置窗口不会。
+
+Icespar 页用 `mode="blur"` 接收切焦或确认键提交的原文。先核对源、行、写口与版本，按操作号读回原文，再由原对象的数字编辑器校验。只有被拒或需要核对时才在原位保留“应用”。搜索仍用 `live`。[原版页的数字编辑](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.Playback.cs)使用游戏输入框。普通数字在点别处或确认时按原地址提交，组合输入不作为确认；Esc 取消。衰减起点和最大距离分框显示，草稿保留整对数值以便校验和接续。[恢复界面](../../../Source/UniversalSqueaker.Standalone/SettingsWindow.cs)要求显式决定，不能因再次失焦重试已拒绝的写入。
 
 [响应诊断](../../../Source/UniversalSqueaker.Kernel/NativeDiagnostics.cs)保留每个在场会话最近的决定和事件，按最近评估排序，最多返回 100 个匹配实例。剩余冷却是该次判定后的值，声音字段是当次请求，不是混音结果。原版页优先显示最近事件，可展开详情或按记录中的定义名搜索包。异种记录保留种族和异种标识，搜索用种族定义名，以便同时找到种族包和异种包；这仍是文本搜索，不替玩家选择。只读浏览不会选中对象、创建会话、抽音或占用机会。
 

@@ -53,6 +53,7 @@ namespace UniversalSqueaker
         SettingsDistance Distance, float Start, float End, bool Talking, bool EasterEggs,
         bool MainMenu, bool Options, SettingsLogging Logging)
     {
+        internal bool MoveWholeWindow { get; init; }
         internal OutputStatus Status => OutputStatus.From(Mode, Volume);
     }
 
@@ -81,7 +82,7 @@ namespace UniversalSqueaker
     internal sealed record SetActivity(double Value) : SettingsCommand;
     internal sealed record SetDistancePreset(SettingsDistance Value) : SettingsCommand;
     internal sealed record SetDistanceRange(float Start, float End) : SettingsCommand;
-    internal enum SettingsSwitch { Talking, EasterEggs, MainMenu, Options }
+    internal enum SettingsSwitch { Talking, EasterEggs, MainMenu, Options, MoveWholeWindow }
     internal sealed record SetSwitch(SettingsSwitch Key, bool Value) : SettingsCommand;
     internal sealed record SetLogging(SettingsLogging Value) : SettingsCommand;
     internal sealed record RetrySave : SettingsCommand;

@@ -20,6 +20,35 @@ internal sealed partial class SettingsModel
 
     internal IUiWindowHandle? Window { get; set; }
 
+    // Keep the field mounted through the SDK readback. Only this edit's acknowledged
+    // blur/Enter may save it when there is no following action (e.g. a blank click).
+    private void FinishNumericWrite()
+    {
+        if (stopped || editing == null || valueOperation == null ||
+            Draft is not { RequiresDecision: false } || Window == null) return;
+        foreach (var field in Window.GetEdits())
+        {
+            if (field.OperationId != valueOperation || !OwnsField(field.Key) || field.IsDirty ||
+                field.Pending != null || HasFault(field) || field.Committed != TextFor(editing)) continue;
+            Run(() => ResolveEdit(), keepEdit: true);
+            return;
+        }
+    }
+
+    private static bool HasFault(WindowEdit edit) => edit.Conflict || edit.PendingUnknown ||
+        !string.IsNullOrEmpty(edit.WriteFailure) || !string.IsNullOrEmpty(edit.BindingFault) ||
+        !string.IsNullOrEmpty(edit.Error);
+
+    private bool OwnsField(UiEditKey key) => key.Node.Key switch
+    {
+        "levelEntry" => editing == "level" && key.Source == RootId && key.WritePort == "SetValue",
+        "dialValue" => editing != null && key.Node.ItemKey == editing && key.WritePort == "SetEdit" &&
+            mixer.TryGetValue(editing, out var dial) && key.Source == dial.CurrentStamp.Source,
+        "rowValue" => editing != null && key.Node.ItemKey == editing && key.WritePort == "SetEdit" &&
+            rows.TryGetValue(editing, out var row) && key.Source == row.CurrentStamp.Source,
+        _ => false
+    };
+
     internal bool CancelInner(WindowCloseRequest request)
     {
         if (dialog != null) Dismiss();
@@ -37,22 +66,26 @@ internal sealed partial class SettingsModel
         // The SDK owns live text and operation IDs. A pending close may
         // outlast a readback; only the same field and text can settle it.
         var live = request.Window.GetEdits();
-        foreach (var edit in request.Edits.Concat(live))
+        foreach (var edit in request.Edits.Concat(live).Distinct())
         {
             if (edit.Key.WritePort == "SetQuery") continue;
-            bool fault = edit.Conflict || edit.PendingUnknown || !string.IsNullOrEmpty(edit.WriteFailure)
-                || !string.IsNullOrEmpty(edit.BindingFault) || !string.IsNullOrEmpty(edit.Error);
+            bool fault = HasFault(edit);
             if (!fault && edit.Pending == null && !edit.IsDirty) continue;
             if (!fault && valueOperation != null && live.Any(now => now.Key == edit.Key &&
                 now.Pending == null && !now.IsDirty && now.OperationId == valueOperation &&
                 now.Committed == edit.Draft && now.Committed == (editing == null ? null : TextFor(editing)))) continue;
-            receipt = T("US.Ice.CheckEdit");
-            if (Draft != null)
+            // The title bar is not a blur. The normal save-on-close path may take
+            // the original field only if it is still mounted, settled and not composing.
+            if (request.Origin == WindowCloseOrigin.TitleBar && Draft is { RequiresDecision: false } &&
+                edit.IsDirty && !fault && edit.Pending == null && OwnsField(edit.Key) &&
+                request.Edits.Contains(edit) && live.Contains(edit) &&
+                request.Window.Input(edit.Key.Node.Key, edit.Key.Node.ItemKey).Snapshot()?.Text == edit.Draft)
             {
-                bool mine = editing == "level" ? edit.Key.WritePort == "SetValue"
-                    : edit.Key.WritePort == "SetEdit" && edit.Key.Node.ItemKey == editing;
-                numbers.Review(receipt, mine && edit.IsDirty ? DraftText(edit.Draft) : null);
+                numbers.Write(DraftText(edit.Draft));
+                continue;
             }
+            receipt = T("US.Ice.CheckEdit");
+            numbers.Review(receipt, OwnsField(edit.Key) && edit.IsDirty ? DraftText(edit.Draft) : null);
             return false;
         }
         return true;
@@ -164,7 +197,8 @@ internal sealed partial class SettingsModel
 
     private void BindEdit(SettingsDraft edit)
     {
-        flags[Flag.HasInput] = true;
+        flags[Flag.HasInput] = edit.RequiresDecision;
+        flags[Flag.RetryLevel] = edit.RequiresDecision && editing == "level";
         flags[Flag.EditVolume] = editing == "level";
         flags[Flag.ShowLevel] = editing != "level";
         captions[Caption.Value] = edit.Text;

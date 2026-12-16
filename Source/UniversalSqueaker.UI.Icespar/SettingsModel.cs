@@ -20,6 +20,7 @@ internal sealed partial class SettingsModel
     private readonly Assignments assignments = new();
     private readonly Dictionary<Screen, string> searches = new();
     private SettingsSnapshot state;
+    internal bool MoveWholeWindow => state.Output.MoveWholeWindow;
     private Screen screen, tuning = Screen.Targets, system = Screen.Entries;
     private SettingsTarget? target;
     private string receipt = "";
@@ -83,6 +84,7 @@ internal sealed partial class SettingsModel
 
     internal void Refresh()
     {
+        FinishNumericWrite();
         var next = queries.Read();
         if (next == state) return;
         // Replacing the footer on a timer invalidates a drag between press and release.

@@ -5,8 +5,8 @@ internal sealed partial class SettingsModel
     private bool moreOutput, showGlobal;
     private Action? Writable(Action action) => state.Readable ? action : null;
 
-    private void Toggle(SettingsSwitch key, string label, bool current) =>
-        items.Add(new(key.ToString(), T(label), "", On(current),
+    private void Toggle(SettingsSwitch key, string label, bool current, string detail = "") =>
+        items.Add(new(key.ToString(), T(label), detail, On(current),
             Writable(() => Send(new SetSwitch(key, !current))), Switch: current));
 
     private void VolumeControls()
@@ -36,6 +36,13 @@ internal sealed partial class SettingsModel
     private static readonly SettingsMode[] Modes =
         [SettingsMode.Fallback, SettingsMode.Remix, SettingsMode.Vanilla, SettingsMode.Disabled];
 
+    // The rail shows a compact approximation; opening the field reads the original multiplier.
+    private static string FrequencyLabel(double value)
+    {
+        double shown = value is >= 0.1 and <= 3 ? Math.Round(value, 3) : value;
+        return (shown == value ? "" : "≈") + FieldText.Value(shown) + "×";
+    }
+
     private void OutputPage()
     {
         Heading(T("US.Ice.Global"));
@@ -46,11 +53,8 @@ internal sealed partial class SettingsModel
 
         // Only the quick slider has a range. Custom positive multipliers stay editable.
         bool onScale = o.Activity is >= 0.1 and <= 3;
-        // The button is the single readout; the editor still opens the exact multiplier.
-        double shown = onScale ? Math.Round(o.Activity, 3) : o.Activity;
-        string frequency = (shown == o.Activity ? "" : "≈") + FieldText.Value(shown) + "×";
         items.Add(new("activity", T("US.Native.Frequency"), T(onScale ? "US.Ice.FrequencyHint" : "US.Ice.RateHint"),
-            frequency, Writable(() => Edit("activity", new SetActivity(o.Activity), T("US.Ice.RateHint"))),
+            FrequencyLabel(o.Activity), Writable(() => Edit("activity", new SetActivity(o.Activity), T("US.Ice.RateHint"))),
             Indicator: !state.Readable, Rate: state.Readable && onScale ? (float)o.Activity : null));
 
         items.Add(new("distance-presets", T("US.Ice.Distance"), FieldText.Value(o.Distance),
@@ -100,16 +104,18 @@ internal sealed partial class SettingsModel
     private void SystemPage()
     {
         Tabs(screen == Screen.Entries ? 0 : screen == Screen.Diagnostics ? 1 : 2,
-            T("US.Panel.Entries"), () => Navigate(Screen.Entries),
+            T("US.Ice.WindowMenu"), () => Navigate(Screen.Entries),
             T("US.UI.Nav.Diagnostics"), () => Navigate(Screen.Diagnostics),
             T("US.UI.Nav.Restore"), () => Navigate(Screen.Restore));
         var o = state.Output;
         switch (screen)
         {
             case Screen.Entries:
-                Heading(T("US.Panel.Entries"));
+                Heading(T("US.Ice.WindowMenu"));
                 Toggle(SettingsSwitch.MainMenu, "US.UI.MainMenuEntry", o.MainMenu);
                 Toggle(SettingsSwitch.Options, "US.UI.OptionsEntry", o.Options);
+                Toggle(SettingsSwitch.MoveWholeWindow, "US.Ice.MoveWholeWindow", o.MoveWholeWindow,
+                    T(o.MoveWholeWindow ? "US.Ice.MoveLive" : "US.Ice.MoveOutline"));
                 items.Add(new("window", T("US.Ice.WindowBounds"), T("US.Ice.ResetGesture")));
                 items.Add(new("entry-help", T("US.Ice.ModSettings"), T("US.Panel.EntryNote")));
                 break;

@@ -49,16 +49,16 @@
       </Box>
       <Box key="space" w="fill" h="fill" />
       <Text key="volume" style="US_Detail" w="fill" h="25px" textAlign="Center" textVAlign="Center" text="{Volume}" />
-      <Box key="volumeScale" w="fill" h="47px" visible="{ShowLevel}">
+      <Box key="volumeScale" w="fill" h="47px" visible="{CanAdjust}">
         <Image key="scale" w="fill" h="13px" value="{RulerArt}" />
         <Bar key="levelBar" style="US_Signal" w="fill" h="34px" value="{VolumeBar}" />
       </Box>
-      <Text key="volumeBefore" style="US_Reading" w="fill" h="34px" textAlign="Center" textVAlign="Center" text="{Level}" visible="{EditVolume}" />
       <Box key="gain" layout="row" w="fill" h="38px" gap="4" visible="{CanAdjust}">
         <Button key="lower" style="US_Control" w="34px" h="fill" textAlign="Center" textVAlign="Center" text="−" onClick="GoLower" visible="{ShowLevel}" />
         <Button key="level" style="US_Level" w="fill" h="fill" p="2" textAlign="Center" textVAlign="Center" text="{Level}" onClick="GoLevel" visible="{ShowLevel}" />
-        <Input key="levelEntry" style="US_Field" w="fill" h="fill" bind="{Value}" mode="live" onChange="SetValue" visible="{EditVolume}" p="3" role="Panel" />
-        <Button key="applyLevel" style="US_Primary" w="66px" h="fill" textAlign="Center" textVAlign="Center" text="{Accept}" onClick="GoAccept" visible="{EditVolume}" />
+        <Input key="levelEntry" style="US_Field" w="fill" h="fill" bind="{Value}" mode="blur" onChange="SetValue" visible="{EditVolume}" p="3" role="Panel" />
+        <Text key="volumeUnit" style="US_Detail" w="18px" h="fill" textVAlign="Center" text="%" visible="{EditVolume}" />
+        <Button key="applyLevel" style="US_Primary" w="66px" h="fill" textAlign="Center" textVAlign="Center" text="{Accept}" onClick="GoAccept" visible="{RetryLevel}" />
         <Button key="raise" style="US_Control" w="34px" h="fill" textAlign="Center" textVAlign="Center" text="+" onClick="GoRaise" visible="{ShowLevel}" />
       </Box>
     </Panel>
@@ -225,8 +225,8 @@
                 <Box key="inlineEntry" w="198px" h="fill" visible="{Editing}">
                   <Box key="inlineInset" w="fill" h="10px" />
                   <Box key="rowEdit" layout="row" w="fill" h="38px" gap="6">
-                    <Input key="rowValue" style="US_Field" w="fill" h="fill" p="6" role="Panel" bind="{EditText}" mode="live" onChange="SetEdit" />
-                    <Button key="applyRow" style="US_Primary" w="68px" h="fill" textAlign="Center" textVAlign="Center" text="{ApplyLabel}" onClick="ApplyEdit" />
+                    <Input key="rowValue" style="US_Field" w="fill" h="fill" p="6" role="Panel" bind="{EditText}" mode="blur" onChange="SetEdit" />
+                    <Button key="applyRow" style="US_Primary" w="68px" h="fill" textAlign="Center" textVAlign="Center" text="{ApplyLabel}" onClick="ApplyEdit" visible="{RetryEdit}" />
                   </Box>
                 </Box>
                 <Box key="choices" w="66%" h="fill" visible="{Options}">
@@ -312,8 +312,8 @@
           <Box key="calibrated" w="fill" h="fill" visible="{Numeric}">
             <Box key="stepInset" w="fill" h="8px" />
             <Box key="dialEdit" layout="row" w="fill" h="36px" gap="6" visible="{Editing}">
-              <Input key="dialValue" style="US_Field" w="fill" h="fill" p="6" role="Panel" bind="{EditText}" mode="live" onChange="SetEdit" />
-              <Button key="applyDial" style="US_Primary" w="68px" h="fill" textAlign="Center" textVAlign="Center" text="{ApplyLabel}" onClick="ApplyEdit" />
+              <Input key="dialValue" style="US_Field" w="fill" h="fill" p="6" role="Panel" bind="{EditText}" mode="blur" onChange="SetEdit" />
+              <Button key="applyDial" style="US_Primary" w="68px" h="fill" textAlign="Center" textVAlign="Center" text="{ApplyLabel}" onClick="ApplyEdit" visible="{RetryEdit}" />
             </Box>
             <Text key="dialHint" style="US_Detail" w="fill" h="fill" textVAlign="Center" text="{EditHint}" visible="{Editing}" />
             <Box key="steps" layout="row" w="fill" h="36px" gap="4" visible="{Stepping}">

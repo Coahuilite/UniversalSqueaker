@@ -22,7 +22,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         Empty, CanReset, Message, HasInput, Confirmation, CanRetry, ShowStation, ShowRail, ShowMixer, Summary,
         AcceptPrimary, AcceptReview, AcceptDanger, ShowHeading, ShowSubject, QuietCancel, CanShowPackless, ShowConditions, ShowAssigned,
         ShowUnassigned, ShowIssues, ShowKind, HasKind, ShowLevel, EditVolume, CanDiscard, ShowWhy, ShowOutputBadge,
-        OffVoices, OffTuning, OffMode, OffSystem, ShowWork, CompactMix, ShowTableSource, HasTableSource
+        OffVoices, OffTuning, OffMode, OffSystem, ShowWork, CompactMix, ShowTableSource, HasTableSource, RetryLevel
     }
     private enum Click
     {
@@ -34,7 +34,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
     private enum Write { SetQuery, SetValue }
     private static readonly BindingSourceId RootId = new("coahuilite.universalsqueaker:settings");
 
-    internal static readonly UiSliderScale VolumeScale = UiSliderScale.Continuous(0, 100).WithoutReadout();
+    internal static readonly UiSliderScale VolumeScale = UiSliderScale.Continuous(0, 100).WithoutReadout()
+        .WithCapturedDrag().WithPreviewText("level", value => FieldText.VolumeLabel(FieldText.VolumeFactor(value)));
 
     internal static readonly BindingSchema Schema = new(
         [.. Enum.GetNames<Caption>().Select(k => new BindingReadDeclaration(k, BindingValueType.String)),
@@ -79,7 +80,9 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 new("TreeRow", BindingValueType.Boolean), new("RecordRow", BindingValueType.Boolean),
                 new("SwitchOn", BindingValueType.Boolean), new("SwitchOff", BindingValueType.Boolean),
                 new("HasMode", BindingValueType.Boolean),
-                new("Rate", BindingValueType.Number) { Slider = UiSliderScale.Continuous(.1f, 3f).WithoutReadout() },
+                new("RetryEdit", BindingValueType.Boolean),
+                new("Rate", BindingValueType.Number) { Slider = UiSliderScale.Continuous(.1f, 3f).WithoutReadout()
+                    .WithCapturedDrag().WithPreviewText("primary", value => FrequencyLabel((double)(decimal)value)) },
                 new("PlaybackMode", BindingValueType.Number) { Slider = UiSliderScale.Choices(
                     FieldText.Value(SettingsMode.Fallback), FieldText.Value(SettingsMode.Remix),
                     FieldText.Value(SettingsMode.Vanilla), FieldText.Value(SettingsMode.Disabled)) },
@@ -126,7 +129,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
 
     public BindingProviderOutcome Request(in BindingSliderRequest request)
     {
-        if (stopped || dialog != null || !state.Readable || editing == "level" ||
+        if (stopped || dialog != null || !state.Readable || Draft?.RequiresDecision == true ||
             request.ExpectedStamp != CurrentStamp || request.Port != VolumeSlot ||
             !flags[Flag.ShowRail] || !(request.Value is >= 0 and <= 100)) return BindingProviderOutcome.Rejected;
         return Slide(new SetVolume(FieldText.VolumeFactor(request.Value)));
@@ -195,6 +198,8 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
 
     private BindingProviderOutcome WriteNumber(in BindingTextWriteRequest request)
     {
+        if (!state.Readable || Draft == null || !OwnsField(request.Field) || request.OperationId == valueOperation)
+            return BindingProviderOutcome.Rejected;
         var text = request.Value;
         var operation = request.OperationId;
         return Run(() =>
@@ -246,12 +251,14 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         private Item value = item;
         private bool narrow = model.Narrow;
         private string? edit = model.TextFor(item.Key);
+        private bool retry = model.editing == item.Key && model.Draft?.RequiresDecision == true;
         private long stamp = 1;
 
         internal void Update(Item next)
         {
             string? text = model.TextFor(next.Key);
-            if (edit != text || value.Switch != next.Switch || value.Mode != next.Mode ||
+            bool review = text != null && model.Draft?.RequiresDecision == true;
+            if (edit != text || retry != review || value.Switch != next.Switch || value.Mode != next.Mode ||
                 value.Options != next.Options || value.Rate != next.Rate ||
                 narrow != model.Narrow || value.Label != next.Label || value.Detail != next.Detail || value.Primary != next.Primary ||
                 value.Secondary != next.Secondary || value.Selected != next.Selected ||
@@ -263,6 +270,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 stamp++;
             narrow = model.Narrow;
             edit = text;
+            retry = review;
             value = next;
         }
 
@@ -307,6 +315,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 28 => value.Patch != null || value.Definition != null,
                 29 => value.Patch == null && value.Definition == null,
                 30 => value.Switch == true, 31 => value.Switch == false, 32 => value.Mode.HasValue,
+                33 => retry,
                 _ => false
             });
 
@@ -344,6 +353,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         public BindingProviderOutcome Request(in BindingTextWriteRequest request)
         {
             if (edit == null || model.stopped || model.dialog != null || request.ExpectedRevision != stamp ||
+                request.Field.Node.Key != "rowValue" ||
                 model.editing != value.Key || !ReferenceEquals(model.rows.GetValueOrDefault(value.Key), this))
                 return BindingProviderOutcome.Rejected;
             return model.WriteNumber(request);

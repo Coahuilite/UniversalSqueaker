@@ -35,7 +35,7 @@ internal sealed class SettingsJournal
         private readonly SqueakDistancePreset preset;
         private readonly Verse.FloatRange distance;
         private readonly SqueakDevLoggingMode logging;
-        private readonly bool talking, eggs, menu, options, indicator, localized, intro;
+        private readonly bool talking, eggs, menu, options, indicator, localized, intro, moveWholeWindow;
         private readonly string swatch;
 
         internal WindowOptions(GameSettings s)
@@ -43,6 +43,7 @@ internal sealed class SettingsJournal
             mode = s.voicePackMode; activity = s.activity; preset = s.distancePreset; distance = s.distanceRange;
             logging = s.devLoggingMode; talking = s.scaleFrequencyWithTalking; eggs = s.allowEasterEggSounds;
             menu = s.showMainMenuEntry; options = s.showOptionsEntry; indicator = s.showCameraIndicator;
+            moveWholeWindow = s.moveWholeWindow;
             localized = s.localizeDebugActions; intro = s.uiIntroCollapsed; swatch = s.uiSwatchId;
         }
 
@@ -57,6 +58,7 @@ internal sealed class SettingsJournal
             if (eggs != prior?.eggs) s.allowEasterEggSounds = eggs;
             if (menu != prior?.menu) s.showMainMenuEntry = menu;
             if (options != prior?.options) s.showOptionsEntry = options;
+            if (moveWholeWindow != prior?.moveWholeWindow) s.moveWholeWindow = moveWholeWindow;
             if (indicator != prior?.indicator) s.showCameraIndicator = indicator;
             if (localized != prior?.localized) s.localizeDebugActions = localized;
             if (intro != prior?.intro) s.uiIntroCollapsed = intro;

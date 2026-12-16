@@ -40,7 +40,8 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
         var output = new A.SettingsOutput(settings.globalVolumeFactor, (A.SettingsMode)settings.voicePackMode,
             settings.activity, (A.SettingsDistance)settings.distancePreset, settings.distanceRange.min,
             settings.distanceRange.max, settings.scaleFrequencyWithTalking, settings.allowEasterEggSounds,
-            settings.showMainMenuEntry, settings.showOptionsEntry, (A.SettingsLogging)settings.devLoggingMode);
+            settings.showMainMenuEntry, settings.showOptionsEntry, (A.SettingsLogging)settings.devLoggingMode)
+            { MoveWholeWindow = settings.moveWholeWindow };
         return new A.SettingsSnapshot(!closed && persistence.WindowWritable, output, Domains(), save,
             owner.PublicationPending, save == A.SettingsSave.Failed ? owner.Failure : "")
         {
@@ -88,6 +89,7 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
             case A.SetSwitch { Key: A.SettingsSwitch.EasterEggs } s: settings.SetAllowEasterEggSounds(s.Value); break;
             case A.SetSwitch { Key: A.SettingsSwitch.MainMenu } s: settings.SetMainMenuEntry(s.Value); break;
             case A.SetSwitch { Key: A.SettingsSwitch.Options } s: settings.SetOptionsEntry(s.Value); break;
+            case A.SetSwitch { Key: A.SettingsSwitch.MoveWholeWindow } s: settings.SetMoveWholeWindow(s.Value); break;
             case A.SetLogging logging when Enum.IsDefined(logging.Value):
                 settings.SetDevLoggingMode((SqueakDevLoggingMode)logging.Value); break;
             case A.ResetSettings reset when Enum.IsDefined(reset.Area):

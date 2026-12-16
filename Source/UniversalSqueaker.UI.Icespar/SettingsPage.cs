@@ -23,6 +23,7 @@ internal sealed class SettingsPage : IUsSettingsPage
     private WindowCloseRequest? pending;
     private SettingsClose intent;
     private bool transfer, resetRequested;
+    private WindowCommandReceipt? resetReceipt;
     private SettingsModel model = null!;
     public SettingsDraft? Draft => model?.Draft;
     private string layout = "";
@@ -149,14 +150,18 @@ internal sealed class SettingsPage : IUsSettingsPage
                 CloseAtHostFrame();
                 return;
             }
-            if (resetRequested)
+            if (resetRequested && resetReceipt == null)
             {
                 resetRequested = false;
-                var reset = window.Execute(WindowCommand.ResetBounds());
-                if (reset.Status is WindowResultStatus.Applied or WindowResultStatus.Queued)
-                    model.AcknowledgeReset(reset.Status == WindowResultStatus.Applied);
-                else
-                    model.HostFailure(reset.Reason ?? reset.Status.ToString());
+                resetReceipt = window.ExecuteTracked(WindowCommand.ResetBounds());
+                if (resetReceipt.IsPending) model.AcknowledgeReset(false);
+            }
+            if (resetReceipt is { IsPending: false } completed)
+            {
+                resetReceipt = null;
+                var reset = completed.Result;
+                if (reset.Status == WindowResultStatus.Applied) model.AcknowledgeReset(true);
+                else model.HostFailure(reset.Reason ?? reset.Status.ToString());
             }
             if (focusRequested)
             {
@@ -209,7 +214,7 @@ internal sealed class SettingsPage : IUsSettingsPage
         float height = Math.Min(720f, Verse.UI.screenHeight - 24f);
         var bounds = new UiRect((Verse.UI.screenWidth - width) / 2, (Verse.UI.screenHeight - height) / 2, width, height);
         var options = new IcesparWindowOptions(new(Package, "settings"), "US.SettingsCategory".Translate(),
-            bounds, new(740, 510), new UiWindowPolicy { Persist = true },
+            bounds, new(740, 510), new UiWindowPolicy { Persist = true, LiveMove = model.MoveWholeWindow },
             BackdropKey: horizon.Mount(client!, bounds), Context: scope, Modal: true) { CloseGuard = Guard };
         var preliminary = Project([]);
         var content = IcesparHost.MeasureContent(options, preliminary);

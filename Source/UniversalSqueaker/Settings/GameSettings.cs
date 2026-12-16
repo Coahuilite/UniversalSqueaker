@@ -23,6 +23,13 @@ public partial class GameSettings : ModSettings
     // Visibility only. Missing fields default on; an explicitly saved false is never repaired away.
     public bool showMainMenuEntry = true;
     public bool showOptionsEntry = true;
+    internal bool moveWholeWindow;
+    internal void SetMoveWholeWindow(bool value)
+    {
+        if (moveWholeWindow == value) return;
+        moveWholeWindow = value;
+        QueuePersistence();
+    }
     public void SetMainMenuEntry(bool value)
     {
         if (showMainMenuEntry == value) return;

@@ -55,6 +55,7 @@ public partial class GameSettings
         Scribe_Values.Look(ref uiIntroCollapsed, "overviewIntroCollapsed", false);
         Scribe_Values.Look(ref showMainMenuEntry, "showMainMenuEntry", true);
         Scribe_Values.Look(ref showOptionsEntry, "showOptionsEntry", true);
+        Scribe_Values.Look(ref moveWholeWindow, "moveWholeWindow", false);
         if (Scribe.mode != LoadSaveMode.PostLoadInit) return;
         configurationUnreadable = configurationFormat != UsConfigFormat.Supported;
         if (configurationUnreadable) { SqueakLog.ConfigurationUnsupported(configurationFormat); return; }

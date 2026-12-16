@@ -41,11 +41,12 @@ dotnet build Source/UniversalSqueaker.Kernel -c Release -p:UsRimWorldTarget=RimW
 ```
 
 For a loadable candidate, choose a fresh directory under `dist`. Set `$icespar` to the **Icespar/**
-Mod directory inside the **0.3.0+fa0ecee2 SDK** (or a matching build with `WithoutReadout`
-and `TrackInset`), the one with `About/` and `1.7/Assemblies/`. This is the
+Mod directory inside the **0.3.0+77a0823a SDK**. Start with its README and `Icespar/SKILL.md`.
+Look for blur commits, captured numeric drags, `LiveMove` and tracked window commands. Use the folder with `About/` and `1.7/Assemblies/` as the
 `IcesparSdkRoot` compiler input, not the SDK archive root. Compile, validate and play with the same
 build of `Icespar.Core.dll` and `Icespar.RimWorld.dll`. Match the product version including its build
-suffix. To roll back, restore the previous US package (including its layout) and its matching provider
+suffix. Before rolling back to a build without `moveWholeWindow`, turn off **Show the window while dragging**
+and save. Its default is omitted; older writers refuse unfamiliar fields. To roll back, restore the previous US package (including its layout) and its matching provider
 together, then restart the game. Do not load both providers.
 
 The player package includes both the native window and the optional adapter. Test it without Icespar by leaving the
@@ -76,7 +77,12 @@ Harmony compiler reference. Keep the whole `$out/UniversalSqueaker` directory to
 
 For a UI change, use the provider's `Validate-Mod.ps1` from a writable copy of the SDK tools.
 The script copies game references into its own worker directory. Pass the staged Mod root and
-an ordered manifest of Harmony, the game's `Data/Core`, the paired Icespar Mod and US.
+an ordered manifest of Harmony, the game's `Data/Core`, the paired Icespar Mod, other active dependencies and US. The SDK guide gives the manifest format.
+
+```powershell
+& (Join-Path (Split-Path $icespar) 'Validate-Mod.ps1') -GameRoot $rw17 -ModRoot "$out/UniversalSqueaker" -LoadOrder $manifest
+```
+
 Check for `effective / Valid` rather than a raw XML result. This checks the resolved layout, not
 whether a player can read or operate it. See [what a packaged pair proves](development/bootstrap-preflight.md).
 

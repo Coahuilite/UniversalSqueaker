@@ -154,6 +154,10 @@
   <US.Ice.AssignTitle>Assign voice packs</US.Ice.AssignTitle>
   <US.Ice.Filters>Filters</US.Ice.Filters>
   <US.Ice.WindowBounds>Window size and position</US.Ice.WindowBounds>
+  <US.Ice.WindowMenu>Window &amp; menus</US.Ice.WindowMenu>
+  <US.Ice.MoveWholeWindow>Show the window while dragging</US.Ice.MoveWholeWindow>
+  <US.Ice.MoveLive>Next time you open US, the window will follow the pointer.</US.Ice.MoveLive>
+  <US.Ice.MoveOutline>Next time you open US, only the outline will move.</US.Ice.MoveOutline>
   <US.Ice.RateHint>Enter any multiplier above 0.</US.Ice.RateHint>
   <US.Ice.ResetBounds>Reset window</US.Ice.ResetBounds>
   <US.Ice.BoundsRestored>Window size and position restored.</US.Ice.BoundsRestored>
@@ -185,7 +189,7 @@
   <US.Ice.Reset.Basics>Reset basic settings</US.Ice.Reset.Basics>
   <US.Ice.Reset.Diagnostics>Reset diagnostics</US.Ice.Reset.Diagnostics>
   <US.Ice.Reset.All>Reset all player settings</US.Ice.Reset.All>
-  <US.Ice.ResetAllNote>This removes all voice pack assignments and action overrides, including preset anchors. You cannot undo it here.\n\nResets playback mode, volume, distance, frequency, talking scaling, Easter eggs, camera indicator, appearance, launchers and diagnostics.\n\nKeeps author sources and their last working snapshots, fallback tables and mappings, author definitions and migration records.</US.Ice.ResetAllNote>
+  <US.Ice.ResetAllNote>This removes all voice pack assignments and action overrides, including preset anchors. You cannot undo it here.\n\nResets playback mode, volume, distance, frequency, talking scaling, Easter eggs, camera indicator, appearance, window dragging, launchers and diagnostics.\n\nKeeps author sources and their last working snapshots, fallback tables and mappings, author definitions and migration records.</US.Ice.ResetAllNote>
   <US.Ice.ActionOverrides>Custom settings for this action</US.Ice.ActionOverrides>
   <US.Ice.Clear>Clear</US.Ice.Clear>
   <US.Ice.ClearAction>Clear action overrides</US.Ice.ClearAction>

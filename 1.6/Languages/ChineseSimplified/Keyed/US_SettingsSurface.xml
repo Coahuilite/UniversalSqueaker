@@ -176,7 +176,7 @@
   <US.Ice.Reset.Basics>重置常用设置</US.Ice.Reset.Basics>
   <US.Ice.Reset.Diagnostics>重置诊断设置</US.Ice.Reset.Diagnostics>
   <US.Ice.Reset.All>重置所有玩家设置</US.Ice.Reset.All>
-  <US.Ice.ResetAllNote>这会取消所有声音包分配，清除全部动作覆盖（含预设锚点）。本窗口无法撤销。\n\n播放模式、总音量、距离、回应频率、说话缩放、彩蛋、相机指示器、外观、入口和诊断将恢复默认。\n\n保留作者来源选择及上次有效快照、最终回退表与映射、作者定义和迁移记录。</US.Ice.ResetAllNote>
+  <US.Ice.ResetAllNote>这会取消所有声音包分配，清除全部动作覆盖（含预设锚点）。本窗口无法撤销。\n\n播放模式、总音量、距离、回应频率、说话缩放、彩蛋、相机指示器、外观、拖窗方式、入口和诊断将恢复默认。\n\n保留作者来源选择及上次有效快照、最终回退表与映射、作者定义和迁移记录。</US.Ice.ResetAllNote>
   <US.Ice.ActionOverrides>此动作的自定义设置</US.Ice.ActionOverrides>
   <US.Ice.Clear>清除覆盖</US.Ice.Clear>
   <US.Ice.ClearAction>清除此动作的覆盖</US.Ice.ClearAction>
@@ -199,6 +199,10 @@
   <US.Ice.Hint.InteractionIntervalSeconds>0 秒无间隔 · 留空继承</US.Ice.Hint.InteractionIntervalSeconds>
   <US.Ice.Hint.SimulationIntervalTicks>整数 tick · 0 无间隔 · 留空继承</US.Ice.Hint.SimulationIntervalTicks>
   <US.Ice.WindowBounds>窗口大小与位置</US.Ice.WindowBounds>
+  <US.Ice.WindowMenu>窗口与入口</US.Ice.WindowMenu>
+  <US.Ice.MoveWholeWindow>拖动时显示整个窗口</US.Ice.MoveWholeWindow>
+  <US.Ice.MoveLive>下次打开时，窗口会跟着鼠标移动。</US.Ice.MoveLive>
+  <US.Ice.MoveOutline>下次打开时，拖动只显示外框。</US.Ice.MoveOutline>
   <US.Ice.RateHint>可输入任意大于 0 的倍数。</US.Ice.RateHint>
   <US.Ice.ResetBounds>重置窗口</US.Ice.ResetBounds>
   <US.Ice.BoundsRestored>已恢复默认窗口大小和位置。</US.Ice.BoundsRestored>
