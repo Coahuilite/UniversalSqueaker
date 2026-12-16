@@ -37,6 +37,8 @@ internal sealed class SettingsPage : IUsSettingsPage
             throw new InvalidOperationException("IcesparHostUnavailable");
         this.finished = finished;
         this.prepareClose = prepareClose;
+        // Remember the launcher gesture here. The first mounted frame runs after the click.
+        resetRequested = UnityEngine.Event.current?.control == true;
         layout = Path.Combine(root, "1.7", "Layouts", "US_Settings.xml");
         model = new SettingsModel(queries, submit, art, QueueClose, () => resetRequested = true);
         client.OwnerInvalidated += Invalidated;

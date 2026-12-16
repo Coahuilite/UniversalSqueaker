@@ -6,7 +6,8 @@ internal sealed partial class SettingsModel
 {
     private enum Screen
     {
-        Voices, Targets, Actions, Fields, FieldChoices, Sources, Output, FallbackTargets, CreateTargets, Fallback, Sounds,
+        Voices, Targets, Actions, Fields, FieldChoices, Sources, Output, FallbackTargets, CreateTargets,
+        TableSources, CreateSources, Fallback, Sounds,
         PresetTargets, Presets, Entries, Diagnostics, Restore
     }
 
@@ -51,7 +52,6 @@ internal sealed partial class SettingsModel
         this.resetWindow = resetWindow;
         rateSlot = RowSchemas["Rows"].ResolveRead<float>("Rate");
         modeSlot = RowSchemas["Rows"].ResolveRead<float>("PlaybackMode");
-        loggingSlot = RowSchemas["Rows"].ResolveRead<float>("Logging");
         state = queries.Read();
         Rebuild();
     }
@@ -77,7 +77,7 @@ internal sealed partial class SettingsModel
         flags[Flag.ShowWork] = wide || !mixingHere;
         flags[Flag.CompactMix] = !wide && mixingHere;
         flags[Flag.ShowMixer] = mixingHere;
-        flags[Flag.ShowHeading] = !mixingHere;
+        flags[Flag.ShowHeading] = !mixingHere && !flags.GetValueOrDefault(Flag.ShowSubject);
         flags[Flag.Summary] = tall && screen == Screen.Voices && !mixingHere && dialog == null;
     }
 
@@ -142,7 +142,6 @@ internal sealed partial class SettingsModel
         flags[Flag.Searchable] = false;
         flags[Flag.HasInput] = false;
         Button(Click.ResetWindow, T("US.Ice.ResetBounds"), resetWindow);
-        captions[Caption.Tools] = T("US.Ice.Tools");
         if (!state.HasPendingEdits) closeFailure = null;
         bool failed = state.Save == SettingsSave.Failed;
         flags[Flag.CanRetry] = dialog == null && Draft == null && (failed || closeFailure != null) && state.Readable;
@@ -197,6 +196,7 @@ internal sealed partial class SettingsModel
         Button(Click.Tuning, T("US.Ice.Creator"), () =>
         {
             if (voices && mixing is { } exact) SelectTarget(exact);
+            else if (voices) Navigate(Screen.Targets);
             else Navigate(tuning);
         });
         Button(Click.Mode, T("US.Ice.Global"), () => Navigate(Screen.Output));

@@ -9,15 +9,28 @@ namespace UniversalSqueaker.UI;
 // cannot create a domain, write a selection or choose an editing target.
 internal sealed class Assignments
 {
+    internal enum Issue { None, MissingPack, UnloadedTarget }
+
     internal readonly record struct Filter(string Query = "", SettingsKind? Kind = null,
-        bool? Assigned = null, bool Missing = false, bool ByPack = false, bool? ShowPackless = null)
+        bool? Assigned = null, Issue Problem = Issue.None, bool ByPack = false, bool? ShowPackless = null)
     {
         internal bool Searching => !string.IsNullOrWhiteSpace(Query);
-        internal bool Narrowed => Kind != null || Assigned.HasValue || Missing || ShowPackless.HasValue;
-        internal bool CanShowPackless => !ByPack && Kind is null or SettingsKind.Pawn && Assigned == null && !Missing;
+        internal bool Missing => Problem == Issue.MissingPack;
+        internal bool Unloaded => Problem == Issue.UnloadedTarget;
+        internal bool Narrowed => Kind != null || Assigned.HasValue || Problem != Issue.None || ShowPackless.HasValue;
+        internal bool CanShowPackless => !ByPack && Kind is null or SettingsKind.Pawn && Assigned == null && Problem == Issue.None;
         internal bool IncludePackless => CanShowPackless && (ShowPackless ?? Searching);
         internal Filter TogglePackless() => this with { ShowPackless = ShowPackless.HasValue ? null : !Searching };
-        internal Filter ToggleStatus(bool value) => this with { Assigned = Assigned == value ? null : value };
+        internal Filter ToggleStatus(bool value) => this with
+        {
+            Assigned = Assigned == value ? null : value,
+            Problem = value ? Problem : Issue.None
+        };
+        internal Filter ToggleIssue(Issue value) => this with
+        {
+            Problem = Problem == value ? Issue.None : value,
+            Assigned = Assigned == false ? null : Assigned
+        };
         internal Filter NextKind() => this with { Kind = Kind switch
         {
             null => SettingsKind.Pawn, SettingsKind.Pawn => SettingsKind.Thing,
@@ -46,18 +59,24 @@ internal sealed class Assignments
         internal bool PackMatch { get; init; }
         internal string MatchNote => !Hit || Continuation && !PackMatch ? "" : Reason ?? "";
         internal bool Alternative => Pack != null && !Hit;
+        internal bool Unloaded => Domain is { TargetUnloaded: true } && Pack is { Selected: true };
+        internal bool CanRemove => Pack is { Missing: true } || Unloaded;
+        internal SettingsCommand Removal => Unloaded
+            ? new ForgetUnloadedAssignment(Domain!.Target, Pack!.Key)
+            : new RemoveMissingPack(Domain!.Target, Pack!.Key);
         internal string PackLabel
         {
             get
             {
                 if (Pack == null) return Status;
-                if (!Pack.Missing) return Pack.Label;
+                if (!CanRemove) return Pack.Label;
                 // Prefer the distinguishing Def name to a shared package prefix.
                 int split = Pack.Key.LastIndexOf(':');
                 return split > 0 && split + 1 < Pack.Key.Length ? Pack.Key[(split + 1)..] : Pack.Key;
             }
         }
-        internal string Status => (Pack switch
+        internal string Status => (Unloaded ? "US.Panel.Unloaded"
+            : Domain is { Dormant: true } ? "US.Panel.Dormant" : Pack switch
         {
             { Missing: true } => "US.Panel.Missing",
             { Available: false } => "US.Panel.RetainedKey",
@@ -74,9 +93,9 @@ internal sealed class Assignments
             + (Baseline == null ? "" : " / " + Baseline.DefName);
         internal string Source => Definition == null ? "" : FieldText.DefinitionSource(Definition) +
             (Baseline == null ? "" : " · " + FieldText.DefinitionSource(Baseline));
-        internal string Confirmation => "US.Panel.RemoveNote".Translate() + "\n\n" +
-            Domain!.Label + " · " + ("US.Panel.Kind." + Domain.Target.Kind).Translate() +
-            " · " + FieldText.Id(Domain.Target) + "\n" + Pack!.Key;
+        internal string Confirmation => (Unloaded ? "US.Panel.ForgetNote" : "US.Panel.RemoveNote").Translate()
+            + "\n\n" + (Label == FieldText.Id(Domain!.Target) ? "" : Label + " · ")
+            + ("US.Panel.Kind." + Domain.Target.Kind).Translate() + " · " + FieldText.Id(Domain.Target) + "\n" + Pack!.Key;
         internal string? Parent => Domain == null ? Definition!.RaceGroup
             : Domain.Target.Child.Length == 0 ? null : Domain.Target.DefName;
         internal (SettingsKind Kind, string Root, bool Standalone) GroupKey =>
@@ -105,11 +124,15 @@ internal sealed class Assignments
     internal int AssignedCount { get; private set; }
     internal int RetainedCount { get; private set; }
     internal int UnpairedCount { get; private set; }
+    internal int MissingCount { get; private set; }
+    internal int UnloadedCount { get; private set; }
+    internal string MissingLabel => "US.Panel.PackMissing".Translate(MissingCount);
+    internal string UnloadedLabel => "US.Panel.TargetUnloaded".Translate(UnloadedCount);
     internal string Summary
     {
         get
         {
-            if (Current.Searching || Current.Missing)
+            if (Current.Searching || Current.Problem != Issue.None)
             {
                 if (PairCount == 0 && UnpairedCount == 0 && removed.Count != 0)
                     return "US.Panel.NoMatchAfterRemoval".Translate();
@@ -161,7 +184,7 @@ internal sealed class Assignments
 
         string query = Current.Query.Trim();
         var candidates = Candidates(state);
-        PairCount = AssignedCount = RetainedCount = UnpairedCount = 0;
+        PairCount = AssignedCount = RetainedCount = UnpairedCount = MissingCount = UnloadedCount = 0;
         if (Current.ByPack)
         {
             var pairs = candidates.SelectMany(row => MatchObject(row, query, false))
@@ -241,11 +264,16 @@ internal sealed class Assignments
         var others = new List<SettingsPack>();
         foreach (var pack in domain.Packs)
         {
-            bool eligible = (!Current.Assigned.HasValue || status.Contains((domain.Target, pack.Key)))
-                && (!Current.Missing || pack.Missing);
-            var hit = eligible ? reason ?? Find(query, pack.Label, pack.Key, pack.Author, pack.Source) : null;
+            var hit = reason ?? Find(query, pack.Label, pack.Key, pack.Author, pack.Source);
+            // Counts preview the two independent recovery routes for this search
+            // and target kind. Choosing either route clears "unassigned".
+            bool unloaded = domain.TargetUnloaded && pack.Selected;
+            if (hit != null && pack.Missing) MissingCount++;
+            if (hit != null && unloaded) UnloadedCount++;
+            if (Current.Assigned.HasValue && !status.Contains((domain.Target, pack.Key))
+                || Current.Missing && !pack.Missing || Current.Unloaded && !unloaded) hit = null;
             if (hit != null) matches.Add(row with { Pack = pack, Hit = true, Reason = hit, PackMatch = reason == null });
-            else if (pack.Available && !Current.ByPack) others.Add(pack);
+            else if (!Current.ByPack && (pack.Available || pack.Selected)) others.Add(pack);
         }
         bool recover = removed.Contains(domain.Target);
         if (matches.Count == 0 && !recover) return [];
@@ -255,7 +283,7 @@ internal sealed class Assignments
         // Match the object through an exact pair first, then show its alternatives.
         // Status filters alone keep their pinned set. An orphan needs a way out
         // even when the selected-only filter would otherwise hide the replacement.
-        bool alternatives = Current.Assigned == null || query.Length > 0 || recover || matches.Any(m => m.Pack!.Missing);
+        bool alternatives = Current.Assigned == null || query.Length > 0 || recover || matches.Any(m => m.CanRemove);
         if (alternatives) foreach (var pack in others) matches.Add(row with { Pack = pack });
         return matches.Select((item, i) => item with { Continuation = i > 0 }).ToArray();
     }

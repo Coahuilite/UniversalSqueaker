@@ -54,11 +54,13 @@ internal sealed partial class SettingsModel
                 row.Update(domain, action, field);
                 next.Add(key, row);
             }
-            captions[Caption.MixTitle] = domain.Label;
-            captions[Caption.MixAction] = Kind(subject.Kind) + "  ·  " + action.Label;
-            if (state.Domains.Any(d => d.Target != subject && d.Label == domain.Label))
-                captions[Caption.MixAction] += "  ·  " + Id(subject);
-            captions[Caption.MixNote] = T("US.Ice.MixNote");
+            string title = FieldText.Excerpt(domain.Label, 136, subject.Child);
+            bool ambiguous = state.Domains.Any(d => d.Target != subject && d.Label == domain.Label);
+            captions[Caption.MixTitle] = title;
+            captions[Caption.MixAction] = FieldText.Excerpt((ambiguous ? Id(subject) : Kind(subject.Kind))
+                + "  ·  " + action.Label, 158, subject.Child);
+            captions[Caption.MixNote] = ambiguous || title != domain.Label ? domain.Label + "  ·  " + Id(subject)
+                : T("US.Ice.MixNote");
             Button(Click.Done, T(wide ? "US.Ice.HideMixer" : "US.UI.Back"), () => mixing = null);
             Button(Click.FullTuning, T("US.Ice.FullTuning"), () => SelectTarget(domain.Target));
         }
@@ -75,6 +77,7 @@ internal sealed partial class SettingsModel
             new("ValueText", BindingValueType.String), new("Down", BindingValueType.String),
             new("Up", BindingValueType.String), new("EditText", BindingValueType.String),
             new("EditHint", BindingValueType.String),
+            new("ApplyLabel", BindingValueType.String),
             new("Overridden", BindingValueType.Boolean),
             new("Inherited", BindingValueType.Boolean), new("Numeric", BindingValueType.Boolean),
             new("CanDown", BindingValueType.Boolean), new("NoDown", BindingValueType.Boolean),
@@ -83,7 +86,7 @@ internal sealed partial class SettingsModel
             new("IsOn", BindingValueType.Boolean), new("Meter", BindingValueType.Boolean),
             new("Editing", BindingValueType.Boolean), new("Stepping", BindingValueType.Boolean),
             new("Level", BindingValueType.Number)],
-            [new("Lower", []), new("Raise", []), new("Exact", []), new("Restore", [])], [new("SetEdit")]);
+            [new("Lower", []), new("Raise", []), new("Exact", []), new("Restore", []), new("ApplyEdit", [])], [new("SetEdit")]);
 
         private readonly BindingSourceId id = new(RootId.Value + "/mixer/" + key);
         private long stamp;
@@ -149,6 +152,7 @@ internal sealed partial class SettingsModel
                 2 => reading, 3 => exact == null ? On(false) : "−", 4 => exact == null ? On(true) : "+",
                 5 => edit ?? "",
                 6 when edit != null && field != null => NumericHint(field.Key),
+                7 => T("US.Panel.Apply"),
                 _ => ""
             });
 
@@ -182,6 +186,7 @@ internal sealed partial class SettingsModel
         {
             if (model.screen != Screen.Voices || model.stopped || model.dialog != null || invocation.ReadView?.Stamp != CurrentStamp ||
                 !ReferenceEquals(model.mixer.GetValueOrDefault(key), this)) return BindingProviderOutcome.Rejected;
+            if (invocation.Action.Index == 4) return model.ApplyInline(key, edit);
             var write = invocation.Action.Index switch { 0 => down, 1 => up, 2 => exact, 3 => restore, _ => null };
             return write == null ? BindingProviderOutcome.Rejected : model.Run(write);
         }

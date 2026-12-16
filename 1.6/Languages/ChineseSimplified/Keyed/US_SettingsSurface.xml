@@ -17,6 +17,7 @@
   <US.Native.Unassign>取消分配</US.Native.Unassign>
   <US.Native.Unassigned>未分配</US.Native.Unassigned>
   <US.Native.Frequency>回应频率</US.Native.Frequency>
+  <US.Native.FinishNumber>回车或点别处保存，Esc 取消</US.Native.FinishNumber>
   <US.Native.FrequencyNote>1× 为正常频率。调高后更容易触发回应，动作条件和冷却时间不变。</US.Native.FrequencyNote>
   <US.Native.HasSounds>有可用声音</US.Native.HasSounds>
   <US.Native.NoPacks>请在模组列表中启用适用于 US 0.7 的声音包和它的前置。</US.Native.NoPacks>
@@ -82,6 +83,9 @@
   <US.Panel.NewTable>新建回退表</US.Panel.NewTable>
   <US.Panel.NoTables>还没有回退表</US.Panel.NoTables>
   <US.Panel.NoRaces>没有匹配的种族</US.Panel.NoRaces>
+  <US.Panel.TableSource>来源模组</US.Panel.TableSource>
+  <US.Panel.AllSources>全部来源</US.Panel.AllSources>
+  <US.Panel.UnknownSource>来源未知</US.Panel.UnknownSource>
   <US.Panel.TableStatus>回退表状态</US.Panel.TableStatus>
   <US.Panel.Presets>常用值</US.Panel.Presets>
   <US.Panel.DiscardField>取消本次输入</US.Panel.DiscardField>
@@ -93,7 +97,7 @@
   <US.Panel.Matches>匹配 {0} 项</US.Panel.Matches>
   <US.Panel.NoMatchAfterRemoval>匹配 0 项 · 已移除</US.Panel.NoMatchAfterRemoval>
   <US.Panel.ActiveRetained>已分配 {0} · 保留记录 {1}</US.Panel.ActiveRetained>
-  <US.Panel.RangeNote>输入两个相机高度，用空格分隔。范围 15–65，间隔至少 5，例如 15 50。</US.Panel.RangeNote>
+  <US.Panel.RangeNote>输入衰减起点和最大距离，用空格分隔。范围 15–65，间隔至少 5，例如 15 50。</US.Panel.RangeNote>
   <US.Panel.Reset.Distance>输出音量和距离</US.Panel.Reset.Distance>
   <US.Panel.Reset.Basics>播放参数和角色通用条件</US.Panel.Reset.Basics>
   <US.Panel.Reset.Diagnostics>诊断设置</US.Panel.Reset.Diagnostics>
@@ -110,6 +114,10 @@
   <US.Panel.ShowPackless>显示无包对象</US.Panel.ShowPackless>
   <US.Panel.WithPacks>只看有包对象</US.Panel.WithPacks>
   <US.Panel.Missing>缺失</US.Panel.Missing>
+  <US.Panel.PackMissing>声音包缺失 · {0}</US.Panel.PackMissing>
+  <US.Panel.TargetUnloaded>对象未加载 · {0}</US.Panel.TargetUnloaded>
+  <US.Panel.Unloaded>未加载</US.Panel.Unloaded>
+  <US.Panel.Dormant>休眠</US.Panel.Dormant>
   <US.Panel.RetainedKey>不可用</US.Panel.RetainedKey>
   <US.Panel.EmptyPack>无可用声音</US.Panel.EmptyPack>
   <US.Panel.Alternative>备选</US.Panel.Alternative>
@@ -117,6 +125,7 @@
   <US.Panel.Remove>移除</US.Panel.Remove>
   <US.Panel.RemoveTitle>移除这条分配记录？</US.Panel.RemoveTitle>
   <US.Panel.RemoveNote>只移除下面这条分配记录，保留其他分配和所有声音包文件。</US.Panel.RemoveNote>
+  <US.Panel.ForgetNote>对象未加载。移除后，即使装回模组也要重新分配。其他分配、调音和回退表不变。</US.Panel.ForgetNote>
   <US.Panel.Removed>已移除这条分配</US.Panel.Removed>
   <US.Panel.Replacements>查看备选</US.Panel.Replacements>
   <US.Panel.Variants>+ 异种 · {0}</US.Panel.Variants>
@@ -149,6 +158,7 @@
   <US.Ice.Credits>查看来源</US.Ice.Credits>
   <US.Ice.Ids>查看标识</US.Ice.Ids>
   <US.Ice.Target>对象设置</US.Ice.Target>
+  <US.Ice.DefaultScope>适用于未单独设置的同类对象</US.Ice.DefaultScope>
   <US.Ice.TargetNote>适用于这个定义的所有实例，不影响其他对象。</US.Ice.TargetNote>
   <US.Ice.MixNote>只调这类对象，不改分配。点数值精调。</US.Ice.MixNote>
   <US.Ice.Mixing>调音中</US.Ice.Mixing>
@@ -197,7 +207,7 @@
   <US.Ice.Discard>放弃更改…</US.Ice.Discard>
   <US.Ice.DiscardTitle>放弃尚未保存的更改？</US.Ice.DiscardTitle>
   <US.Ice.DiscardClose>放弃并关闭</US.Ice.DiscardClose>
-  <US.Ice.Tools>工具与偏好</US.Ice.Tools>
+  <US.Ice.ResetGesture>按住 Ctrl 打开 US，恢复默认窗口大小和位置。</US.Ice.ResetGesture>
   <US.Ice.Creator>创作工具</US.Ice.Creator>
   <US.Ice.Global>全局声音</US.Ice.Global>
   <US.Ice.Settings>设置</US.Ice.Settings>

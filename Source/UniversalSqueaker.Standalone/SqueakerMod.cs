@@ -52,6 +52,7 @@ public sealed class SqueakerMod : Mod
     }
 
     internal static string EntryHint => (SuggestAssignment ? "US.Panel.EntryHint".Translate().ToString() + "\n" : "")
-        + "US.Panel.Shift".Translate().ToString();
+        + "US.Panel.Shift".Translate().ToString()
+        + (ModsConfig.IsActive("coahuilite.icespar") ? "\n" + "US.Ice.ResetGesture".Translate() : "");
     internal static bool SettingsOpen => Instance?.windows.IsOpen == true;
 }

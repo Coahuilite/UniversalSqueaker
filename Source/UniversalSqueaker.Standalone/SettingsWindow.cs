@@ -52,6 +52,14 @@ internal sealed class SettingsWindow : Window
         if (owner.ResolveDraft(explicitApply: true)) GUI.FocusControl(null);
     }
 
+    public override void OnAcceptKeyPressed()
+    {
+        if (!string.IsNullOrEmpty(Input.compositionString)) return;
+        if (owner.Numbers.Draft == null) { base.OnAcceptKeyPressed(); return; }
+        if (!owner.Numbers.Draft.RequiresDecision) ApplyField();
+        Event.current.Use();
+    }
+
     public override bool OnCloseRequest()
     {
         var request = intent;
@@ -112,12 +120,7 @@ internal sealed class SettingsWindow : Window
         if (owner.Numbers.Draft is { } active)
         {
             var y = inRect.height - 40f;
-            Widgets.LabelEllipses(new Rect(0f, y, inRect.width - 416f, 40f), active.Label);
-            if (Widgets.ButtonText(new Rect(inRect.width - 408f, y, 120f, 36f), "US.Common.Cancel".Translate()))
-                CancelField();
-            else if (Widgets.ButtonText(new Rect(inRect.width - 280f, y, 126f, 36f), "US.Panel.Apply".Translate()))
-                ApplyField();
-            else if (Widgets.ButtonText(new Rect(inRect.width - 140f, y, 140f, 36f), "US.Basic.Close".Translate())) Close();
+            Widgets.LabelEllipses(new Rect(0f, y, inRect.width, 40f), active.Label + "  ·  " + "US.Native.FinishNumber".Translate());
             return;
         }
         DrawFooter(inRect, state, closeFailure);
@@ -203,7 +206,7 @@ internal sealed class SettingsWindow : Window
             string status = state.Save == SettingsSave.Idle ? "" : ("US.Footer.SaveStatus." + state.Save).Translate().ToString();
             if (state.PublicationPending) status += "  " + "US.Panel.Applying".Translate();
             string detail = failed ? state.Failure : notice ?? "";
-            var label = new Rect(0f, y - 6f, rect.width - (failed ? 285f : 145f), 48f);
+            var label = new Rect(0f, y - 6f, rect.width - (failed ? 148f : 0f), 48f);
             string line = (status + "  " + detail).Trim();
             var ink = failed ? ColoredText.ThreatColor : Color.white;
             if (line.Length == 0 && state.Readable)
@@ -216,9 +219,8 @@ internal sealed class SettingsWindow : Window
             using (new TextBlock(TextAnchor.MiddleLeft, ink))
                 Widgets.LabelEllipses(label, line);
             if (line.Length > 0) TooltipHandler.TipRegion(label, line);
-            if (failed && state.Readable && Widgets.ButtonText(new Rect(rect.width - 280f, y, 132f, 36f), "US.UI.Retry".Translate()))
+            if (failed && state.Readable && Widgets.ButtonText(new Rect(rect.width - 140f, y, 140f, 36f), "US.UI.Retry".Translate()))
                 owner.Session!.Execute(new RetrySave());
         }
-        if (Widgets.ButtonText(new Rect(rect.width - 140f, y, 140f, 36f), "US.Basic.Close".Translate())) Close();
     }
 }

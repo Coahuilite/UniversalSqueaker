@@ -25,7 +25,7 @@ internal sealed partial class SettingsModel
     // logical units without asking Unity for an active GUI style.
     private static IEnumerable<string> Lines(string text, int width)
     {
-        int start = 0, used = 0;
+        int start = 0, used = 0, afterSpace = 0, usedAtSpace = 0;
         var chars = StringInfo.GetTextElementEnumerator(text);
         while (chars.MoveNext())
         {
@@ -40,11 +40,18 @@ internal sealed partial class SettingsModel
             };
             if (i > start && used + size > width)
             {
-                yield return text[start..i];
-                start = i;
-                used = 0;
+                // Prefer word boundaries in prose, but still wrap unbroken identifiers.
+                int end = afterSpace > start ? afterSpace : i;
+                yield return text[start..end].TrimEnd();
+                used = end == i ? 0 : used - usedAtSpace;
+                start = end;
             }
             used += size;
+            if (text[i] == ' ')
+            {
+                afterSpace = i + 1;
+                usedAtSpace = used;
+            }
         }
         yield return text[start..];
     }
@@ -80,6 +87,7 @@ internal sealed partial class SettingsModel
     private void Voices()
     {
         var f = assignments.Current;
+        assignments.Update(state);
         Heading(T("US.Ice.AssignTitle"), search: true);
         Tabs(f.ByPack ? 1 : 0,
             T("US.B.ByObject"), () => Filter(f with { ByPack = false }),
@@ -87,10 +95,11 @@ internal sealed partial class SettingsModel
         Button(Click.Why, T("US.Native.Why"), () => Navigate(Screen.Diagnostics));
         Button(Click.Filters, T(filtersOpen ? "US.Panel.Less" : "US.Ice.Filters"), () => filtersOpen = !filtersOpen);
         // Collapsing the picker leaves every explicit condition visible and removable.
-        flags[Flag.FiltersOpen] = filtersOpen || f.Assigned.HasValue || f.Missing;
+        flags[Flag.FiltersOpen] = filtersOpen || f.Assigned.HasValue;
         flags[Flag.ShowAssigned] = filtersOpen || f.Assigned == true;
         flags[Flag.ShowUnassigned] = filtersOpen || f.Assigned == false;
-        flags[Flag.ShowMissing] = filtersOpen || f.Missing;
+        flags[Flag.ShowIssues] = filtersOpen || f.Missing || f.Unloaded
+            || assignments.UnloadedCount > 0 || assignments.MissingCount > 0;
         flags[Flag.ShowConditions] = filtersOpen || f.Kind.HasValue || f.ShowPackless.HasValue;
         flags[Flag.ShowKind] = filtersOpen || f.Kind.HasValue;
         flags[Flag.HasKind] = f.Kind.HasValue;
@@ -98,16 +107,18 @@ internal sealed partial class SettingsModel
         string Condition(string label, bool active) => active ? label + "  ×" : label;
         Button(Click.Only, Condition(T("US.Panel.Assigned"), f.Assigned == true), () => Filter(f.ToggleStatus(true)));
         Button(Click.Unassigned, Condition(T("US.Native.Unassigned"), f.Assigned == false), () => Filter(f.ToggleStatus(false)));
-        Button(Click.Missing, Condition(T("US.Panel.Missing"), f.Missing), () => Filter(f with { Missing = !f.Missing }));
+        Button(Click.Missing, Condition(assignments.MissingLabel, f.Missing),
+            () => Filter(f.ToggleIssue(Assignments.Issue.MissingPack)));
+        Button(Click.Unloaded, Condition(assignments.UnloadedLabel, f.Unloaded),
+            () => Filter(f.ToggleIssue(Assignments.Issue.UnloadedTarget)));
         Button(Click.Kind, f.KindLabel, () => Filter(f.NextKind()));
         Button(Click.ClearKind, "×", () => Filter(f with { Kind = null }));
         Button(Click.Packless, Condition(Mark(f.IncludePackless && f.ShowPackless == null, f.PacklessLabel),
             f.ShowPackless.HasValue), () => Filter(f.TogglePackless()));
 
-        assignments.Update(state);
         captions[Caption.Count] = assignments.Summary;
         captions[Caption.SearchNote] = T(f.Assigned.HasValue ? "US.Panel.Retained"
-            : !f.ByPack && (f.Searching || f.Missing) ? "US.Panel.CountHits" : "US.Native.SearchHint");
+            : !f.ByPack && (f.Searching || f.Missing || f.Unloaded) ? "US.Panel.CountHits" : "US.Native.SearchHint");
         var output = state.Output;
         if (output.Mode is SettingsMode.Disabled or SettingsMode.Vanilla || output.Status.Muted)
         {
@@ -131,21 +142,7 @@ internal sealed partial class SettingsModel
             });
     }
 
-    private IEnumerable<Item> LibraryRows()
-    {
-        // The shared list marks the last pack before the xenotypes. On this
-        // surface the disclosure belongs beside the object's only heading.
-        var visible = assignments.Rows;
-        for (int first = 0; first < visible.Count;)
-        {
-            int end = first + 1;
-            while (end < visible.Count && visible[end].Continuation) end++;
-            var fold = visible[end - 1].Fold;
-            for (int i = first; i < end; i++)
-                yield return LibraryItem(visible[i] with { Fold = i == first ? fold : null });
-            first = end;
-        }
-    }
+    private IEnumerable<Item> LibraryRows() => assignments.Rows.Select(LibraryItem);
 
     private Item LibraryItem(Assignments.Row row)
     {
@@ -175,8 +172,8 @@ internal sealed partial class SettingsModel
         bool focused = !row.Continuation && mixing == target;
         bool tune = !row.Continuation && !row.Recovery && d.Editable;
         string key = "pack:" + Address(target) + ":" + p?.Key;
-        string status = row.Recovery || p == null ? "" : p.Missing ? T("US.Panel.Missing")
-            : !p.Available ? T("US.Panel.RetainedKey") : !p.HasBoundSounds ? T("US.Panel.EmptyPack") : row.Status;
+        string status = row.Recovery || p == null ? ""
+            : p.Available && !p.HasBoundSounds ? T("US.Panel.EmptyPack") : row.Status;
         if (row.Alternative && p is { Available: true, Selected: false, HasBoundSounds: true })
             status = T("US.Panel.Alternative");
         string title = row.Label;
@@ -188,12 +185,12 @@ internal sealed partial class SettingsModel
             primary = T("US.Panel.Replacements");
             choose = () => Filter(assignments.Current with { ByPack = false });
         }
-        else if (state.Readable && p is { Missing: true })
+        else if (state.Readable && row.CanRemove)
         {
             primary = T("US.Panel.Remove") + "…";
             choose = () => dialog = new(T("US.Panel.RemoveTitle"),
-                row.Confirmation[..^p.Key.Length] + string.Join("\n", Lines(p.Key, contentWidth * 4 / 5 - 80)),
-                T("US.Panel.Remove"), () => Send(new RemoveMissingPack(target, p.Key)), Tone: Impact.Destructive);
+                string.Join("\n", row.Confirmation.Split('\n').SelectMany(line => Lines(line, contentWidth * 4 / 5 - 80))),
+                T("US.Panel.Remove"), () => Send(row.Removal), Tone: Impact.Destructive);
         }
         else if (state.Readable && d.Editable && p is { Available: true })
         {
@@ -210,7 +207,7 @@ internal sealed partial class SettingsModel
         // A missing key is a summary, not a pack title. Only give it a separate
         // line when the mixer leaves too little space for a useful excerpt.
         string summary = Clip(byPack ? title : name, second);
-        bool more = row.Continuation && name != summary && (p?.Missing != true || second < 88);
+        bool more = row.Continuation && name != summary && (!row.CanRemove || second < 88);
         bool compact = row.Continuation && !more;
         string first = more ? Clip(name, width)
             : row.Continuation ? "" : Clip(byPack ? name : title, lead, heading: true);
@@ -228,7 +225,8 @@ internal sealed partial class SettingsModel
         return WithInfo(new(key, first, detail,
             primary, choose, T(focused ? "US.Ice.Mixing" : mixing == null ? "US.B.Tuning" : "US.Ice.SwitchMix"),
             tune && !focused ? () => Tune(d) : null, p is { Selected: true, Available: true }, channel,
-            Tone: p?.Missing == true ? Impact.Destructive : Impact.Normal, Fold: row.Fold, Nested: row.Nested,
-            Height: (compact ? 46 : 78) + (note.Length > 0 ? 24 : 0)));
+            Tone: row.CanRemove ? Impact.Destructive : Impact.Normal, Fold: row.Fold, Nested: row.Nested,
+            Height: (compact ? 46 : 78) + (note.Length > 0 ? 24 : 0)
+                + (row.Continuation && row.Fold.HasValue ? 34 : 0)));
     }
 }

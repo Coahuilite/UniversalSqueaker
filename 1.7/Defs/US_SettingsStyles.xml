@@ -47,6 +47,10 @@
     <values><fill>#101F35</fill></values>
   </Icespar.RimWorld.Defs.UIStyleDef>
   <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Divider</defName>
+    <values><fill>@color.line</fill></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
     <defName>US_Rail</defName>
     <values><fill>#172337DA</fill><radius>12</radius></values>
   </Icespar.RimWorld.Defs.UIStyleDef>
@@ -139,6 +143,10 @@
   <Icespar.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="coahuilite.icespar">
     <defName>US_CurrentMenu</defName>
     <values><font><token>@font.action</token></font><fill>#1869C6</fill><textColor>#FFFFFF</textColor><radius>8</radius></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="coahuilite.icespar">
+    <defName>US_ToggleOff</defName>
+    <values><fill>#34485E</fill><textColor>#EFF6FF</textColor><radius>16</radius></values>
   </Icespar.RimWorld.Defs.UIStyleDef>
   <Icespar.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="coahuilite.icespar">
     <defName>US_ToggleOn</defName>

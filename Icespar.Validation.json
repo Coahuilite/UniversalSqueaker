@@ -29,6 +29,8 @@
           { "name": "Only", "type": "String" },
           { "name": "Back", "type": "String" },
           { "name": "Heading", "type": "String" },
+          { "name": "Subject", "type": "String" },
+          { "name": "Scope", "type": "String" },
           { "name": "Count", "type": "String" },
           { "name": "Notice", "type": "String" },
           { "name": "Search", "type": "String" },
@@ -58,7 +60,9 @@
           { "name": "ClearKind", "type": "String" },
           { "name": "Discard", "type": "String" },
           { "name": "OutputBadge", "type": "String" },
-          { "name": "Tools", "type": "String" },
+          { "name": "Unloaded", "type": "String" },
+          { "name": "TableSource", "type": "String" },
+          { "name": "ClearSource", "type": "String" },
           { "name": "Browsing", "type": "Boolean" },
           { "name": "OnVoices", "type": "Boolean" },
           { "name": "OnTuning", "type": "Boolean" },
@@ -89,12 +93,13 @@
           { "name": "AcceptReview", "type": "Boolean" },
           { "name": "AcceptDanger", "type": "Boolean" },
           { "name": "ShowHeading", "type": "Boolean" },
+          { "name": "ShowSubject", "type": "Boolean" },
           { "name": "QuietCancel", "type": "Boolean" },
           { "name": "CanShowPackless", "type": "Boolean" },
           { "name": "ShowConditions", "type": "Boolean" },
           { "name": "ShowAssigned", "type": "Boolean" },
           { "name": "ShowUnassigned", "type": "Boolean" },
-          { "name": "ShowMissing", "type": "Boolean" },
+          { "name": "ShowIssues", "type": "Boolean" },
           { "name": "ShowKind", "type": "Boolean" },
           { "name": "HasKind", "type": "Boolean" },
           { "name": "ShowLevel", "type": "Boolean" },
@@ -108,6 +113,8 @@
           { "name": "OffSystem", "type": "Boolean" },
           { "name": "ShowWork", "type": "Boolean" },
           { "name": "CompactMix", "type": "Boolean" },
+          { "name": "ShowTableSource", "type": "Boolean" },
+          { "name": "HasTableSource", "type": "Boolean" },
           { "name": "StationArt", "type": "Image" },
           { "name": "PacksArt", "type": "Image" },
           { "name": "FadersArt", "type": "Image" },
@@ -147,7 +154,10 @@
           { "name": "GoUnassigned", "dependencies": [] },
           { "name": "GoMissing", "dependencies": [] },
           { "name": "GoClearKind", "dependencies": [] },
-          { "name": "GoDiscard", "dependencies": [] }
+          { "name": "GoDiscard", "dependencies": [] },
+          { "name": "GoUnloaded", "dependencies": [] },
+          { "name": "GoTableSource", "dependencies": [] },
+          { "name": "GoClearSource", "dependencies": [] }
         ],
         "textWrites": [
           "SetQuery",
@@ -172,6 +182,7 @@
             { "name": "High", "type": "String" },
             { "name": "InfoSwitch", "type": "String" },
             { "name": "MatchNote", "type": "String" },
+            { "name": "ApplyLabel", "type": "String" },
             { "name": "HasPrimary", "type": "Boolean" },
             { "name": "HasSecondary", "type": "Boolean" },
             { "name": "Selected", "type": "Boolean" },
@@ -197,7 +208,7 @@
             { "name": "Editing", "type": "Boolean" },
             { "name": "Options", "type": "Boolean" },
             { "name": "HasRate", "type": "Boolean" },
-            { "name": "HasLogging", "type": "Boolean" },
+            { "name": "ContinuationFold", "type": "Boolean" },
             { "name": "HasInfoSwitch", "type": "Boolean" },
             { "name": "ShowMatch", "type": "Boolean" },
             { "name": "TreeRow", "type": "Boolean" },
@@ -207,7 +218,6 @@
             { "name": "HasMode", "type": "Boolean" },
             { "name": "Rate", "type": "Number", "slider": { "continuous": [0.1, 3], "hideReadout": true } },
             { "name": "PlaybackMode", "type": "Number", "slider": { "choices": ["Fallback", "Remix", "Vanilla", "Disabled"] } },
-            { "name": "Logging", "type": "Number", "slider": { "choices": ["Auto", "Enabled", "Disabled"] } },
             { "name": "Glyph", "type": "Image" },
             { "name": "Connection", "type": "Image" }
           ],
@@ -219,7 +229,8 @@
             { "name": "PickLow", "dependencies": [] },
             { "name": "PickMiddle", "dependencies": [] },
             { "name": "PickHigh", "dependencies": [] },
-            { "name": "SwitchInfo", "dependencies": [] }
+            { "name": "SwitchInfo", "dependencies": [] },
+            { "name": "ApplyEdit", "dependencies": [] }
           ],
           "textWrites": ["SetEdit"]
         },
@@ -232,6 +243,7 @@
             { "name": "Up", "type": "String" },
             { "name": "EditText", "type": "String" },
             { "name": "EditHint", "type": "String" },
+            { "name": "ApplyLabel", "type": "String" },
             { "name": "Overridden", "type": "Boolean" },
             { "name": "Inherited", "type": "Boolean" },
             { "name": "Numeric", "type": "Boolean" },
@@ -251,7 +263,8 @@
             { "name": "Lower", "dependencies": [] },
             { "name": "Raise", "dependencies": [] },
             { "name": "Exact", "dependencies": [] },
-            { "name": "Restore", "dependencies": [] }
+            { "name": "Restore", "dependencies": [] },
+            { "name": "ApplyEdit", "dependencies": [] }
           ],
           "textWrites": ["SetEdit"]
         }

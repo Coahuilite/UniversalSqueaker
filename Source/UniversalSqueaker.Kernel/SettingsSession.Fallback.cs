@@ -29,7 +29,10 @@ internal sealed partial class SettingsSession
         // for every candidate while browsing the directory.
         var existing = new HashSet<string>(Store.SupportedRaceDefNames(), StringComparer.Ordinal);
         races = Array.AsReadOnly(RaceDefinitionCatalog.Current.Races
-            .Select(r => new A.SettingsTable(r.DefName, r.Label, existing.Contains(r.DefName)))
+            .Select(r => new A.SettingsTable(r.DefName, r.Label, existing.Contains(r.DefName))
+            {
+                Source = r.SourcePackageName, PackageId = r.SourcePackageId
+            })
             .OrderBy(r => r.Label, StringComparer.CurrentCulture).ToArray());
         raceKey = key;
         return races;

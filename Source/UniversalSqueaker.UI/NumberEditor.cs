@@ -37,6 +37,16 @@ internal sealed class NumberEditor
 
     internal void Write(string value) => Draft = Draft! with { Text = value, Error = "" };
 
+    // Distance is one transaction, even though the player edits one endpoint.
+    // Preserve the complete pair across a hand-off, including an empty endpoint.
+    internal static string FieldTextOf(SettingsDraft draft, bool end) =>
+        draft.Original is not SetDistanceRange ? draft.Text :
+        end ? draft.Text[(draft.Text.IndexOf(' ') + 1)..] : draft.Text[..draft.Text.LastIndexOf(' ')];
+
+    internal string WithField(string text, bool end) =>
+        Draft?.Original is not SetDistanceRange range ? text :
+        end ? FieldText.Value(range.Start) + " " + text : text + " " + FieldText.Value(range.End);
+
     internal static string Help(SettingsCommand command) => (command switch
     {
         SetVolume => "US.Panel.VolumeNote",

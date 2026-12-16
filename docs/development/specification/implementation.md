@@ -69,15 +69,19 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 **静音和关闭分开读。** 入口从 Kernel 读取 `EntryStatus`，两套设置页从会话快照读[同样的两个标志](../../../Source/UniversalSqueaker.Contracts/SettingsSurface.cs)。总音量为零才标静音，模式为 `Disabled` 才标已关闭，两者可同时成立。原版模式只走回退表。动作旁的 `0× · 静音` 看该项生效倍率，包括继承值；不改动作开关，不据此给整个模组标静音。标识说的是当前设置，保存和等待应用仍看各自回执。
 
-[原版页](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.cs)和 [Icespar 页](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.cs)都从分配开始，共用[列表投影](../../../Source/UniversalSqueaker.UI/Assignments.cs)，各自维护搜索、分组和滚动位置。已分配和未分配互斥，缺失筛选可以叠加。分配状态筛选固定当时的配对，勾选仍读最新值。清空搜索词保留其他条件。
+[原版页](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.cs)和 [Icespar 页](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.cs)都从分配开始，共用[列表投影](../../../Source/UniversalSqueaker.UI/Assignments.cs)，各自维护搜索、分组和滚动位置。已分配和未分配互斥。分配状态筛选固定当时的配对，勾选仍读最新值。清空搜索词保留其他条件。“声音包缺失”和“对象未加载”分别统计当前类型和搜索词命中的已存配对。两者可切换，选择其中一个会解除“未分配”。
 
 [设置会话](../../../Source/UniversalSqueaker.Kernel/SettingsSession.cs)分开提供两张表。声音包、保留的选择、已有回退表和实际子域的父种族构成 `Domains`，用来核对操作资格。`PawnDefinitions` 来自游戏启动时[采集的定义](../../../Source/UniversalSqueaker/Catalog/VerseDefinitionCollector.cs)，列出已加载的类人种族和启用 Biotech 时的异种。它不增加可编辑目标，不挂组件。原版人类按 `ThingDefOf.Human` 的对象身份识别，即便 HAR 替换了定义类型也不变。异种按自己的定义和来源展示；没有配对时不补一个人类父域。
 
-[原版分配行](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.Packs.cs)和 [Icespar 分配行](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Library.cs)按对象把包排在一起。搜中某个包时，同一对象的其他可用包留作备选，不计入命中数。按包则只列命中的配对。声波和连线表示配对关系，不代表试听或派发。
+[原版分配行](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.Packs.cs)和 [Icespar 分配行](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Library.cs)按对象把包排在一起。搜中某个包时，同一对象的其他可用包和保留的分配留在原组，不计入命中数。按包则只列命中的配对。种族有多个包时，展开按钮接在该组最后一个包上，下一行就是子项。声波和连线表示配对关系，不代表试听或派发。
 
 按对象搜索时，名称、定义名、来源名称和包 ID 都能匹配加载的定义，默认先列有包的结果。主动开启“显示无包对象”时，两种界面先列无包对象。也可以只展开一个已有声音包的种族。定义行只读；已有回退表的种族仍按原资格打开动作。保留的选包记录即使缺包也不按无包行隐藏。
 
 **什么可以移除？** 普通分配与取消分配走 `SetPack`。只有目标已加载、已选键在该目标的声明目录里确实不存在，才标为缺失。目标未加载、异种休眠、没有绑定声音都不等于缺包。确认移除时，[设置会话](../../../Source/UniversalSqueaker.Kernel/SettingsSession.cs)的 `RemoveMissing` 再查一次对象和完整包键。只从这个域的选择中删去该键，不清理整行或删除包文件。最后一条匹配消失后仍可找到备选，另点分配才启用。
+
+**卸载种族后怎样清理？** [选包记录](../../../Source/UniversalSqueaker/Models/SqueakVoicePackModels.cs)中的对象和包键都是字符串。即使没有对应的定义，仍可按原键搜索和查看详情。不操作就保留原选择。两种界面都必须先展示完整目标和包键，再由玩家确认。独立命令 `ForgetUnloadedAssignment` 复查原生定义确实未加载且该域仍选中了这个键，走原来的选包写入、保存与恢复路径。没有启用 Biotech 的异种不走这条路径。调音、回退表和包文件不变。
+
+[回退表列表](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Fallback.cs)和新建列表只从[已加载的种族目录](../../../Source/UniversalSqueaker.Kernel/SettingsSession.Fallback.cs)取候选，分别记住搜索词、筛选和位置。来源是种族定义所属模组；已分配指种族本身选中了可用包，异种单独的选择不算。浏览列表、切换来源都不会写回退表。
 
 [异种分组](../../../Source/UniversalSqueaker.Kernel/VerseDefinitionCollector.Groups.cs)只决定浏览位置。启用 Biotech 时，原版与官方 DLC 异种归入 Human。模组异种先查补丁生效后的角色类型生成表，以及基本成员采用的派系生成表。只看显式正权重；多个种族都声明时保留独立条目，不按包名、共同基因或默认剩余概率猜测。
 
@@ -89,7 +93,7 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 搜索命中子项时自动展开所属组，清空查询恢复原来的展开状态。仅作上下文的父行不计入命中数。[分配页](../../../1.7/Layouts/US_Settings.xml)在原行展开详情，[列表绑定](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Bindings.cs)提交每行高度，切换列表前从窗口取得可见行键和偏移。返回时按列表和查询条件恢复锚点。[快速调音](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Mixer.cs)另记对象 `SettingsTarget`（类别、定义名、子项），每次从最新目录核对它是否仍可编辑。展开、搜索和滚动只改变左栏。查看另一行时，另读该对象的选中设置作对照，不触发分配、选中事件或播放。
 
-拆分版在一个模态窗内使用固定侧栏。声音包和全局声音供日常使用；调音和回退表放在创作工具中，也能从当前对象进入。窄窗一次只显示列表或当前对象的调音面板。侧栏可重置窗口，关闭使用原窗的 × 或 Esc。
+拆分版在一个模态窗内使用固定侧栏。声音包和全局声音供日常使用；调音和回退表放在创作工具中，也能从当前对象进入。窄窗一次只显示列表或当前对象的调音面板。进入全部动作后，对象和生效范围固定在滚动区外，返回时回到原来的分配或创作列表。两种窗口都通过原窗的 × 或 Esc 关闭。
 
 [调音控件](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Bindings.cs)按目标、动作和字段寻址。开关的三项表示玩家选择，旁边另列当前生效值。数字步进与[原位输入](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Editor.cs)都只改一项。覆盖用 `SetAction<T>` 提交，`null` 才表示继承。总音量按百分比连续调节，动作音量用倍数。新调节按各自单位保留一位小数，[标签](../../../Source/UniversalSqueaker.UI/FieldText.cs)用不等号区分接近端点的旧值。只读或原样关闭编辑框不改写旧值。总音量在磁盘仍存 0 到 1 的因子。
 
@@ -103,7 +107,9 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 [可选适配器](../../../Source/UniversalSqueaker.Standalone/OptionalSettingsPage.cs)只在开窗时核对活动的 `coahuilite.icespar`、两个前置程序集和打包时的模块标识，验证后加载 `UsUI` 下的界面。缺失、版本不符、挂载失败或 US 捕获页面故障时，原版页接续同一会话，不重放命令。
 
-[开窗参数](../../../Source/UniversalSqueaker.UI.Icespar/SettingsPage.cs)按包名和 `settings` 窗口键启用 `Persist`。标题栏、移动、缩放和位置恢复归 Icespar。系统页的窗口复位只发 `ResetBounds`，不修改 US 偏好。
+[开窗参数](../../../Source/UniversalSqueaker.UI.Icespar/SettingsPage.cs)按包名和 `settings` 窗口键启用 `Persist`。标题栏、移动、缩放和位置恢复归 Icespar。底栏左端的“重置窗口”和按住 Ctrl 开窗都通过同一 `ResetBounds` 复位，不修改声音设置。按住 Shift 仍走原版入口。
+
+Icespar 页在数字框旁提供“应用”。点击其他操作时先校验原对象的草稿；当前适配器收不到点击空白处的失焦通知。[原版页的数字编辑](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.Playback.cs)使用游戏输入框。普通数字在点别处或确认时按原地址提交，组合输入不作为确认；Esc 取消。衰减起点和最大距离分框显示，草稿保留整对数值以便校验和接续。[恢复界面](../../../Source/UniversalSqueaker.Standalone/SettingsWindow.cs)要求显式决定，不能因再次失焦重试已拒绝的写入。
 
 [响应诊断](../../../Source/UniversalSqueaker.Kernel/NativeDiagnostics.cs)保留每个在场会话最近的决定和事件，按最近评估排序，最多返回 100 个匹配实例。剩余冷却是该次判定后的值，声音字段是当次请求，不是混音结果。原版页优先显示最近事件，可展开详情或按记录中的定义名搜索包。异种记录保留种族和异种标识，搜索用种族定义名，以便同时找到种族包和异种包；这仍是文本搜索，不替玩家选择。只读浏览不会选中对象、创建会话、抽音或占用机会。
 

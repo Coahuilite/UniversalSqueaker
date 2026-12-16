@@ -9,26 +9,38 @@ internal sealed partial class NativeSettingsPage
 {
     private static readonly SettingsMode[] modes =
         { SettingsMode.Fallback, SettingsMode.Remix, SettingsMode.Vanilla, SettingsMode.Disabled };
-    private static readonly double[] activityChoices = { .5, 1, 2 };
+    private bool editingEnd;
     private sealed record Confirmation(string Title, string Text, string Accept, SettingsCommand Command, bool Review = false);
     private Confirmation? confirmation;
 
     // Only the three global controls use native inline entry. Advanced edits
     // handed off by the provider retain their own exact address in Recover.
-    private void Numeric(Rect rect, SettingsCommand original, string label)
+    private void Numeric(Rect rect, SettingsCommand original, string label, bool end = false)
     {
         var editor = owner.Numbers;
-        bool active = editor.Draft?.Original.GetType() == original.GetType();
-        string text = active ? editor.Draft!.Text : NumberEditor.Initial(original);
+        bool active = editor.Draft?.Original.GetType() == original.GetType() && editingEnd == end;
+        string text = active ? NumberEditor.FieldTextOf(editor.Draft!, end) :
+            original is SetDistanceRange range ? FieldText.Value(end ? range.End : range.Start) :
+            NumberEditor.Initial(original);
+        var ev = Event.current;
+        if (active && ev.type == EventType.MouseDown && !rect.Contains(ev.mousePosition)
+            && string.IsNullOrEmpty(Input.compositionString))
+        {
+            if (owner.ResolveDraft()) GUI.FocusControl(null);
+            else ev.Use();
+        }
         string next = Widgets.TextField(rect, text);
-        TooltipHandler.TipRegion(rect, NumberEditor.Help(original));
+        TooltipHandler.TipRegion(rect, original is SetDistanceRange ? T("US.Ice.RangeLimits") : NumberEditor.Help(original));
         if (next == text) return;
-        if (!active)
+        if (!active || editor.Draft == null)
         {
             if (!owner.ResolveDraft()) return;
+            if (original is SetDistanceRange && owner.Session?.Read().Output is { } current)
+                original = new SetDistanceRange(current.Start, current.End);
             editor.Begin(original, label);
+            editingEnd = end;
         }
-        editor.Write(next);
+        editor.Write(editor.WithField(next, end));
     }
 
     private SettingsCommand? Volume(Rect rect, SettingsSnapshot state)
@@ -86,22 +98,37 @@ internal sealed partial class NativeSettingsPage
         if (state.Readable) Numeric(custom, new SetActivity(output.Activity), frequency);
         else CenterLabel(custom, FieldText.Value(output.Activity));
         CenterLabel(new Rect(custom.xMax + 4f, activity.y, 24f, 40f), "×");
-        for (int i = 0; i < activityChoices.Length && state.Readable; i++)
+        if (state.Readable && output.Activity is >= .1 and <= 3 && owner.Numbers.Draft?.Original is not SetActivity)
         {
-            double value = activityChoices[i];
-            var rect = new Rect(activity.xMax - 246f + i * 82f, activity.y + 4f, 82f, 32f);
-            if (Option(rect, FieldText.Value(value) + "×", value == output.Activity)) edit = new SetActivity(value);
+            var track = new Rect(activity.xMax - 246f, activity.y + 10f, 246f, 20f);
+            float rate = (float)output.Activity;
+            float moved = Widgets.HorizontalSlider(track, rate, .1f, 3f);
+            if (moved != rate) edit = new SetActivity((double)(decimal)moved);
         }
         list.Label(T("US.Native.FrequencyNote"), Muted);
 
         if (state.Readable)
         {
-            var range = list.Take(42f);
-            string label = T("US.Nav.Distance.Label");
-            CenterLabel(new Rect(0f, range.y, range.width - 230f, 42f), label + " · " + FieldText.Value(output.Distance));
-            Numeric(new Rect(range.xMax - 220f, range.y + 5f, 220f, 32f),
-                new SetDistanceRange(output.Start, output.End), label);
-            list.Label(T("US.Panel.RangeNote"), Muted);
+            list.Section(T("US.Ice.Distance") + " · " + FieldText.Value(output.Distance));
+            var presets = list.Take(42f);
+            foreach (var preset in new[] { SettingsDistance.Conservative, SettingsDistance.Balanced, SettingsDistance.Strong })
+            {
+                float width = presets.width / 3f;
+                if (Option(new Rect((int)preset * width, presets.y, width, 34f),
+                    FieldText.Value(preset), preset == output.Distance) && preset != output.Distance)
+                    edit = new SetDistancePreset(preset);
+            }
+            var pair = new SetDistanceRange(output.Start, output.End);
+            void Endpoint(string key, bool end)
+            {
+                var row = list.Take(40f);
+                string title = T(key);
+                CenterLabel(new Rect(0f, row.y, row.width - 170f, 40f), title);
+                Numeric(new Rect(row.xMax - 160f, row.y + 4f, 160f, 32f), pair, title, end);
+            }
+            Endpoint("US.Ice.FadeStart", false);
+            Endpoint("US.Ice.FadeEnd", true);
+            list.Label(T("US.Ice.RangeLimits"), Muted);
             var log = list.Take(44f);
             CenterLabel(new Rect(0f, log.y, log.width - 322f, 44f), T("US.Diagnostics.Logging.Label"));
             foreach (var level in Enum.GetValues<SettingsLogging>())
@@ -159,7 +186,7 @@ internal sealed partial class NativeSettingsPage
         var buttons = new Rect(x, y + height - 38f, width, 38f);
         var cancel = new Rect(x, buttons.y, 140f, buttons.height);
         var accept = new Rect(buttons.xMax - 220f, buttons.y, 220f, buttons.height);
-        bool removing = prompt.Command is RemoveMissingPack or ResetSettings;
+        bool removing = prompt.Command is RemoveMissingPack or ForgetUnloadedAssignment or ResetSettings;
         if (removing ? Widgets.ButtonText(cancel, T("US.Common.Cancel")) : Option(cancel, T("US.Common.Cancel")))
             confirmation = null;
         else if (writable && (removing ? Option(accept, prompt.Accept) : Widgets.ButtonText(accept, prompt.Accept)))

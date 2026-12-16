@@ -28,7 +28,12 @@ namespace UniversalSqueaker
     internal sealed record SettingsPack(string Key, string Label, bool Selected, bool Available,
         string Author = "", string Source = "", bool HasBoundSounds = false, bool Missing = false);
     internal sealed record SettingsDomain(SettingsTarget Target, string Label, string Status,
-        bool Editable, IReadOnlyList<SettingsPack> Packs);
+        bool Editable, IReadOnlyList<SettingsPack> Packs)
+    {
+        // Neither a disabled DLC nor a catalog entry without playable audio proves absence.
+        internal bool TargetUnloaded { get; init; }
+        internal bool Dormant { get; init; }
+    }
 
     // RaceGroup is a directory heading only. Only a SettingsDomain supplies a target.
     internal sealed record SettingsDefinition(string DefName, string Label, string Source, string PackageId,
@@ -70,6 +75,7 @@ namespace UniversalSqueaker
     internal abstract record SettingsCommand;
     internal sealed record SetPack(SettingsTarget Target, string Key, bool Enabled) : SettingsCommand;
     internal sealed record RemoveMissingPack(SettingsTarget Target, string Key) : SettingsCommand;
+    internal sealed record ForgetUnloadedAssignment(SettingsTarget Target, string Key) : SettingsCommand;
     internal sealed record SetVolume(float Value) : SettingsCommand;
     internal sealed record SetMode(SettingsMode Value) : SettingsCommand;
     internal sealed record SetActivity(double Value) : SettingsCommand;
@@ -96,7 +102,11 @@ namespace UniversalSqueaker
     internal sealed record SettingsAction(string Id, string Label, IReadOnlyList<ActionField> Fields,
         string Status = "");
     internal sealed record SettingsOption(string Key, string Label);
-    internal sealed record SettingsTable(string Key, string Label, bool Exists);
+    internal sealed record SettingsTable(string Key, string Label, bool Exists)
+    {
+        internal string Source { get; init; } = "";
+        internal string PackageId { get; init; } = "";
+    }
     internal sealed record SettingsBehavior(IReadOnlyList<SettingsAction> Actions,
         IReadOnlyList<SettingsOption> Sources, string? SourceId, bool CanChangeSource,
         IReadOnlyList<SettingsOption> Presets, string Status = "");

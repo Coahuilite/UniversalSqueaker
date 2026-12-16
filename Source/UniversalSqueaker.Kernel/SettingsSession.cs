@@ -75,6 +75,7 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
         {
             case A.SetPack change: return Assign(change);
             case A.RemoveMissingPack remove: return RemoveMissing(remove);
+            case A.ForgetUnloadedAssignment forget: return ForgetUnloaded(forget);
             case A.SetVolume volume when float.IsFinite(volume.Value): settings.SetGlobalVolume(volume.Value); break;
             case A.SetMode mode when Enum.IsDefined(mode.Value): settings.CommitVoicePackMode((SqueakVoicePackMode)mode.Value); break;
             case A.SetActivity activity when double.IsFinite(activity.Value) && activity.Value > 0:
@@ -204,11 +205,19 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
         return domains;
     }
 
+    private static Def? DefinitionFor(A.SettingsTarget target) => target.Kind == A.SettingsKind.WorldObject
+        ? DefDatabase<WorldObjectDef>.GetNamedSilentFail(target.DefName)
+        : DefDatabase<ThingDef>.GetNamedSilentFail(target.DefName);
+
+    // A catalog refresh can hide an otherwise loaded pack or xenotype. Only
+    // the definition databases establish that the saved target is absent.
+    private static bool Unloaded(A.SettingsTarget target, Def? definition) =>
+        target.Child.Length == 0 ? definition == null : ModsConfig.BiotechActive &&
+            (definition == null || DefDatabase<XenotypeDef>.GetNamedSilentFail(target.Child) == null);
+
     private A.SettingsDomain Project(A.SettingsTarget target, IEnumerable<VoicePackInfo> candidates, List<string>? keys)
     {
-        Def? definition = target.Kind == A.SettingsKind.WorldObject
-            ? DefDatabase<WorldObjectDef>.GetNamedSilentFail(target.DefName)
-            : DefDatabase<ThingDef>.GetNamedSilentFail(target.DefName);
+        Def? definition = DefinitionFor(target);
         bool loaded = definition?.defName == target.DefName && definition switch
         {
             ThingDef pawn when target.Kind == A.SettingsKind.Pawn => IsRace(pawn),
@@ -250,7 +259,11 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
                 ? "US.Panel.NoBoundEntries" : "US.Basic.Available").Translate().ToString();
         if (keys == null || keys.Count == 0) status += " · " + "US.Basic.NoSelection".Translate();
         status += " · " + ("US.Tuning.Mode." + settings.voicePackMode).Translate();
-        return new(target, label, status, available && persistence.WindowWritable, packs.AsReadOnly());
+        return new(target, label, status, available && persistence.WindowWritable, packs.AsReadOnly())
+        {
+            TargetUnloaded = !loaded && Unloaded(target, definition),
+            Dormant = dormant
+        };
     }
 
     private static bool IsRace(ThingDef def) => def.category == ThingCategory.Pawn && def.race != null && def.thingClass != null
@@ -271,6 +284,16 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
         if (row == null || !row.Packs.Any(p => p.Key == remove.Key && p.Selected && p.Missing))
             return Rejected("NotMissingPack");
         return Select(remove.Target, remove.Key, false);
+    }
+
+    private A.SettingsResult ForgetUnloaded(A.ForgetUnloadedAssignment forget)
+    {
+        var row = Domains().FirstOrDefault(r => r.Target == forget.Target);
+        if (row is not { TargetUnloaded: true } || !row.Packs.Any(p => p.Key == forget.Key && p.Selected)
+            || !Unloaded(row.Target, DefinitionFor(row.Target)))
+            return Rejected("NotUnloadedAssignment");
+        // Select also checks that the exact key still belongs to this saved domain.
+        return Select(row.Target, forget.Key, false);
     }
 
     private A.SettingsResult Select(A.SettingsTarget target, string key, bool enabled)

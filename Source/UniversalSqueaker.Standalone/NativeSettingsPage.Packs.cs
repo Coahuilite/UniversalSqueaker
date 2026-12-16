@@ -34,16 +34,23 @@ internal sealed partial class NativeSettingsPage
             f = f with { ByPack = true };
         if (Option(new Rect(x + 240f, area.y + 1f, 132f, 32f), f.KindLabel)) f = f.NextKind();
         if (f.Kind.HasValue && Option(new Rect(x + 374f, area.y + 1f, 34f, 32f), "×")) f = f with { Kind = null };
-        float width = area.width / 4f;
+        assignments.Update(state);
+        float width = (area.width - 48f) / 5f;
         Rect Facet(int i) => new(width * i, area.y + 38f, width, 32f);
         if (Check(Facet(0), T("US.Panel.Assigned"), f.Assigned == true) != (f.Assigned == true))
             f = f.ToggleStatus(true);
         if (Check(Facet(1), T("US.Native.Unassigned"), f.Assigned == false) != (f.Assigned == false))
             f = f.ToggleStatus(false);
-        f = f with { Missing = Check(Facet(2), T("US.Panel.Missing"), f.Missing) };
+        if (Check(Facet(2), assignments.MissingLabel, f.Missing) != f.Missing)
+            f = f.ToggleIssue(Assignments.Issue.MissingPack);
+        var unloaded = Facet(3);
+        unloaded.width += 48f;
+        if (Check(unloaded, assignments.UnloadedLabel, f.Unloaded) != f.Unloaded)
+            f = f.ToggleIssue(Assignments.Issue.UnloadedTarget);
         // The check describes the visible rows. A separate × clears a saved
         // preference even when the current view cannot show packless objects.
-        var packless = Facet(3);
+        var packless = Facet(4);
+        packless.x += 48f;
         if (f.ShowPackless.HasValue)
         {
             packless.xMax -= 36f;
@@ -53,8 +60,11 @@ internal sealed partial class NativeSettingsPage
         bool include = Check(packless, T("US.Panel.ShowPackless"), f.IncludePackless, f.CanShowPackless);
         if (include != f.IncludePackless)
             f = f with { ShowPackless = include == f.Searching ? null : include };
-        if (f != assignments.Current) Filter(f);
-        assignments.Update(state);
+        if (f != assignments.Current)
+        {
+            Filter(f);
+            assignments.Update(state);
+        }
         var columns = new Columns(roster.ContentWidth(area.width), f.ByPack);
         PrepareRows();
         search.noResultsMatched = lines.Count == 0;
@@ -165,7 +175,7 @@ internal sealed partial class NativeSettingsPage
                 continue;
             }
             Link(columns.LinkX, rect.center.y, assigned ? ink : new Color32(113, 129, 136, 255));
-            if (pack.Missing)
+            if (item.CanRemove)
             {
                 var tag = new Rect(packCell.x, packCell.y, 82f, packCell.height);
                 CenterLabel(tag, item.Status, Gold);
@@ -177,7 +187,7 @@ internal sealed partial class NativeSettingsPage
                 Cell(packCell, summary, "");
                 if (state.Readable && Option(action, T("US.Panel.Remove") + "…"))
                     confirmation = new(T("US.Panel.RemoveTitle"), item.Confirmation,
-                        T("US.Panel.Remove"), new RemoveMissingPack(item.Domain!.Target, pack.Key));
+                        T("US.Panel.Remove"), item.Removal);
             }
             else
             {
@@ -258,7 +268,7 @@ internal sealed partial class NativeSettingsPage
 
     private sealed record Line(Assignments.Row Item, Texture2D Icon, string Identity, string Summary, string Detail, string Tip, bool Shaded)
     {
-        internal float Height => Item.Continuation && Item.Pack!.Missing ? 42f
+        internal float Height => Item.Continuation && Item.CanRemove ? 42f
             : Item.Fold.HasValue && !Item.Continuation ? 94f : 62f;
     }
 

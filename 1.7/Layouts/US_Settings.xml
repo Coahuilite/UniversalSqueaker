@@ -27,7 +27,10 @@
         <Button key="output" style="US_Menu" w="fill" h="fill" p="7" textAlign="Left" textVAlign="Center" text="{Mode}" visible="{OffMode}" onClick="GoMode" />
         <Button key="outputActive" style="US_CurrentMenu" w="fill" h="fill" p="7" textAlign="Left" textVAlign="Center" text="{Mode}" visible="{OnMode}" onClick="GoMode" />
       </Box>
-      <Text key="tools" style="US_Detail" w="fill" h="25px" textVAlign="Center" text="{Tools}" />
+      <Box key="navBreak" w="fill" h="15px">
+        <Box key="dividerSpace" w="fill" h="7px" />
+        <Box key="divider" style="US_Divider" w="fill" h="1px" />
+      </Box>
       <Box key="tuningLine" layout="row" w="fill" h="38px" gap="6">
         <Box key="tuningIcon" w="24px" h="fill">
           <Box key="tuningInset" w="fill" h="7px" />
@@ -44,7 +47,6 @@
         <Button key="system" style="US_Menu" w="fill" h="fill" p="7" textAlign="Left" textVAlign="Center" text="{System}" visible="{OffSystem}" onClick="GoSystem" />
         <Button key="systemActive" style="US_CurrentMenu" w="fill" h="fill" p="7" textAlign="Left" textVAlign="Center" text="{System}" visible="{OnSystem}" onClick="GoSystem" />
       </Box>
-      <Button key="resetWindow" style="US_Link" w="fill" h="30px" textAlign="Center" textVAlign="Center" text="{ResetWindow}" onClick="GoResetWindow" />
       <Box key="space" w="fill" h="fill" />
       <Text key="volume" style="US_Detail" w="fill" h="25px" textAlign="Center" textVAlign="Center" text="{Volume}" />
       <Box key="volumeScale" w="fill" h="47px" visible="{ShowLevel}">
@@ -53,16 +55,24 @@
       </Box>
       <Text key="volumeBefore" style="US_Reading" w="fill" h="34px" textAlign="Center" textVAlign="Center" text="{Level}" visible="{EditVolume}" />
       <Box key="gain" layout="row" w="fill" h="38px" gap="4" visible="{CanAdjust}">
-        <Button key="lower" style="US_Control" w="34px" h="fill" textAlign="Center" textVAlign="Center" text="−" onClick="GoLower" />
+        <Button key="lower" style="US_Control" w="34px" h="fill" textAlign="Center" textVAlign="Center" text="−" onClick="GoLower" visible="{ShowLevel}" />
         <Button key="level" style="US_Level" w="fill" h="fill" p="2" textAlign="Center" textVAlign="Center" text="{Level}" onClick="GoLevel" visible="{ShowLevel}" />
         <Input key="levelEntry" style="US_Field" w="fill" h="fill" bind="{Value}" mode="live" onChange="SetValue" visible="{EditVolume}" p="3" role="Panel" />
-        <Button key="raise" style="US_Control" w="34px" h="fill" textAlign="Center" textVAlign="Center" text="+" onClick="GoRaise" />
+        <Button key="applyLevel" style="US_Primary" w="66px" h="fill" textAlign="Center" textVAlign="Center" text="{Accept}" onClick="GoAccept" visible="{EditVolume}" />
+        <Button key="raise" style="US_Control" w="34px" h="fill" textAlign="Center" textVAlign="Center" text="+" onClick="GoRaise" visible="{ShowLevel}" />
       </Box>
     </Panel>
     <Box key="work" visible="{ShowWork}" w="fill" h="fill" gap="10">
       <Box key="context" layout="row" w="fill" h="44px" gap="8">
         <Button key="back" style="US_Control" w="84px" h="36px" textAlign="Center" textVAlign="Center" text="{Back}" visible="{HasBack}" onClick="GoBack" />
         <Text key="heading" style="US_Title" w="fill" h="fill" textVAlign="Center" text="{Heading}" visible="{ShowHeading}" />
+        <Box key="subjectHeader" layout="row" w="fill" h="fill" gap="10" visible="{ShowSubject}">
+          <Box key="subjectLine" style="US_Signal" w="3px" h="fill" />
+          <Box key="subjectIdentity" w="fill" h="fill">
+            <Text key="currentSubject" style="US_Label" w="fill" h="24px" textVAlign="Center" text="{Subject}" />
+            <Text key="currentScope" style="US_Detail" w="fill" h="fill" textVAlign="Center" text="{Scope}" />
+          </Box>
+        </Box>
         <Text key="compactCount" style="US_Count" w="fill" h="fill" textVAlign="Center" text="{Count}" visible="{ShowMixer}" />
         <Box key="grouping" style="US_Tabs" layout="row" w="238px" h="fill" p="3" gap="8" visible="{OnVoices}">
           <Box key="byTargetTab" w="96px" h="38px">
@@ -105,7 +115,12 @@
       <Box key="facets" layout="row" w="fill" h="34px" gap="6" visible="{FiltersOpen}">
         <Button key="assignedOnly" style="US_Control" w="fill" h="fill" p="2" textAlign="Center" textVAlign="Center" visible="{ShowAssigned}" text="{Only}" onClick="GoOnly" />
         <Button key="unassignedOnly" style="US_Control" w="fill" h="fill" p="2" textAlign="Center" textVAlign="Center" visible="{ShowUnassigned}" text="{Unassigned}" onClick="GoUnassigned" />
-        <Button key="missingOnly" style="US_Control" w="fill" h="fill" p="2" textAlign="Center" textVAlign="Center" visible="{ShowMissing}" text="{Missing}" onClick="GoMissing" />
+        <Button key="tableSource" style="US_Control" w="fill" h="fill" p="2" textAlign="Center" textVAlign="Center" visible="{ShowTableSource}" text="{TableSource}" onClick="GoTableSource" />
+        <Button key="clearSource" style="US_Link" w="34px" h="fill" p="2" textAlign="Center" textVAlign="Center" visible="{HasTableSource}" text="{ClearSource}" onClick="GoClearSource" />
+      </Box>
+      <Box key="issues" layout="row" w="fill" h="34px" gap="6" visible="{ShowIssues}">
+        <Button key="missingOnly" style="US_Control" w="fill" h="fill" p="2" textAlign="Center" textVAlign="Center" text="{Missing}" onClick="GoMissing" />
+        <Button key="unloadedOnly" style="US_Control" w="fill" h="fill" p="2" textAlign="Center" textVAlign="Center" text="{Unloaded}" onClick="GoUnloaded" />
       </Box>
       <Box key="conditions" layout="row" w="fill" h="34px" gap="6" visible="{ShowConditions}">
         <Button key="kind" style="US_Control" w="fill" h="fill" p="2" visible="{ShowKind}" textAlign="Center" textVAlign="Center" text="{Kind}" onClick="GoKind" />
@@ -182,6 +197,7 @@
                   </Box>
                 </Box>
               </Box>
+              <Button key="lastPackFold" style="US_Control" w="fill" h="34px" p="2" visible="{ContinuationFold}" textAlign="Center" textVAlign="Center" text="{FoldLabel}" onClick="ToggleVariants" />
               <Box key="channelGap" w="fill" h="4px" />
             </Box>
           </Box>
@@ -206,9 +222,12 @@
                   <Button key="inherit" style="US_Revert" w="fill" h="fill" p="4" textAlign="Center" textVAlign="Center" text="{Secondary}" onClick="Other" visible="{CanInherit}" />
                 </Box>
                 <Text key="indicator" style="US_Reading" w="124px" h="fill" textAlign="Center" textVAlign="Center" text="{Primary}" visible="{Indicator}" />
-                <Box key="inlineEntry" w="142px" h="fill" visible="{Editing}">
+                <Box key="inlineEntry" w="198px" h="fill" visible="{Editing}">
                   <Box key="inlineInset" w="fill" h="10px" />
-                  <Input key="rowValue" style="US_Field" w="fill" h="38px" p="6" role="Panel" bind="{EditText}" mode="live" onChange="SetEdit" />
+                  <Box key="rowEdit" layout="row" w="fill" h="38px" gap="6">
+                    <Input key="rowValue" style="US_Field" w="fill" h="fill" p="6" role="Panel" bind="{EditText}" mode="live" onChange="SetEdit" />
+                    <Button key="applyRow" style="US_Primary" w="68px" h="fill" textAlign="Center" textVAlign="Center" text="{ApplyLabel}" onClick="ApplyEdit" />
+                  </Box>
                 </Box>
                 <Box key="choices" w="66%" h="fill" visible="{Options}">
                   <Box key="choicesInset" w="fill" h="9px" />
@@ -219,7 +238,7 @@
                   </Box>
                 </Box>
                 <Button key="switchOn" style="US_ToggleOn" w="76px" h="36px" textAlign="Center" textVAlign="Center" text="{Primary}" visible="{SwitchOn}" onClick="Choose" />
-                <Button key="switchOff" style="US_Control" w="76px" h="36px" textAlign="Center" textVAlign="Center" text="{Primary}" visible="{SwitchOff}" onClick="Choose" />
+                <Button key="switchOff" style="US_ToggleOff" w="76px" h="36px" textAlign="Center" textVAlign="Center" text="{Primary}" visible="{SwitchOff}" onClick="Choose" />
                 <Box key="main" w="142px" h="fill" visible="{HasPrimary}">
                   <Box key="mainInset" w="fill" h="10px" />
                   <Button key="primary" style="US_Control" w="fill" h="38px" textAlign="Center" textVAlign="Center" text="{Primary}" onClick="Choose" />
@@ -235,7 +254,6 @@
               </Box>
               <Bar key="playbackMode" style="US_Signal" w="fill" h="42px" value="{PlaybackMode}" visible="{HasMode}" />
               <Bar key="responseRate" style="US_Signal" w="fill" h="42px" value="{Rate}" visible="{HasRate}" />
-              <Bar key="logModes" style="US_Signal" w="fill" h="42px" value="{Logging}" visible="{HasLogging}" />
             </Box>
             <Box key="recordGap" w="fill" h="6px" />
           </Box>
@@ -293,7 +311,10 @@
           </Box>
           <Box key="calibrated" w="fill" h="fill" visible="{Numeric}">
             <Box key="stepInset" w="fill" h="8px" />
-            <Input key="dialValue" style="US_Field" w="fill" h="36px" p="6" role="Panel" bind="{EditText}" mode="live" onChange="SetEdit" visible="{Editing}" />
+            <Box key="dialEdit" layout="row" w="fill" h="36px" gap="6" visible="{Editing}">
+              <Input key="dialValue" style="US_Field" w="fill" h="fill" p="6" role="Panel" bind="{EditText}" mode="live" onChange="SetEdit" />
+              <Button key="applyDial" style="US_Primary" w="68px" h="fill" textAlign="Center" textVAlign="Center" text="{ApplyLabel}" onClick="ApplyEdit" />
+            </Box>
             <Text key="dialHint" style="US_Detail" w="fill" h="fill" textVAlign="Center" text="{EditHint}" visible="{Editing}" />
             <Box key="steps" layout="row" w="fill" h="36px" gap="4" visible="{Stepping}">
               <Button key="subtract" style="US_Step" w="36px" h="fill" textAlign="Center" textVAlign="Center" text="{Down}" visible="{CanDown}" onClick="Lower" />
@@ -349,12 +370,12 @@
     <Box key="rightMargin" w="10%" h="fill" />
   </Box>
   <Box key="footer" layout="row" w="fill" h="40px" gap="8">
-    <Button key="why" style="US_Link" w="188px" h="fill" textAlign="Center" textVAlign="Center" text="{Why}" visible="{ShowWhy}" onClick="GoWhy" />
+    <Button key="resetWindow" style="US_Revert" w="188px" h="fill" textAlign="Center" textVAlign="Center" text="{ResetWindow}" visible="{Browsing}" onClick="GoResetWindow" />
     <Text key="outputBadge" style="US_Notice" w="140px" h="fill" textAlign="Center" textVAlign="Center" text="{OutputBadge}" visible="{ShowOutputBadge}" />
     <Text key="receipt" style="US_Detail" w="fill" h="fill" textVAlign="Center" text="{Status}" />
+    <Button key="why" style="US_Link" w="156px" h="fill" textAlign="Center" textVAlign="Center" text="{Why}" visible="{ShowWhy}" onClick="GoWhy" />
     <Button key="retry" style="US_Primary" w="120px" h="fill" visible="{CanRetry}" textAlign="Center" textVAlign="Center" text="{Retry}" onClick="GoRetry" />
     <Button key="discard" style="US_Link" w="104px" h="fill" visible="{CanDiscard}" textAlign="Center" textVAlign="Center" text="{Discard}" onClick="GoDiscard" />
     <Button key="cancelEdit" style="US_Link" w="88px" h="fill" visible="{HasInput}" textAlign="Center" textVAlign="Center" text="{Cancel}" onClick="GoCancel" />
-    <Button key="applyEdit" style="US_Primary" w="96px" h="fill" visible="{HasInput}" textAlign="Center" textVAlign="Center" text="{Accept}" onClick="GoAccept" />
   </Box>
 </Window>

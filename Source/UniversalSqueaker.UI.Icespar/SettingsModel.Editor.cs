@@ -1,3 +1,4 @@
+using Icespar.Core.Contracts;
 using Icespar.RimWorld.Api;
 
 namespace UniversalSqueaker.UI.Icespar;
@@ -12,22 +13,10 @@ internal sealed partial class SettingsModel
     private readonly NumberEditor numbers = new();
     private string? editing;
     internal SettingsDraft? Draft => numbers.Draft;
-    // Keep the complete validated pair for the shared editor and native recovery.
-    // Only the edited endpoint is presented to the Icespar text port.
-    private string? TextFor(string key)
-    {
-        if (editing != key || Draft is not { } draft) return null;
-        if (draft.Original is not SetDistanceRange) return draft.Text;
-        return key == "fade" ? draft.Text[..draft.Text.LastIndexOf(' ')]
-            : draft.Text[(draft.Text.IndexOf(' ') + 1)..];
-    }
+    private string? TextFor(string key) => editing == key && Draft is { } draft
+        ? NumberEditor.FieldTextOf(draft, key == "limit") : null;
 
-    private string DraftText(string text)
-    {
-        if (Draft?.Original is not SetDistanceRange range) return text;
-        return editing == "fade" ? text + " " + FieldText.Value(range.End)
-            : FieldText.Value(range.Start) + " " + text;
-    }
+    private string DraftText(string text) => numbers.WithField(text, editing == "limit");
 
     internal IUiWindowHandle? Window { get; set; }
 
@@ -167,6 +156,11 @@ internal sealed partial class SettingsModel
         state = queries.Read();
         return true;
     }
+
+    private BindingProviderOutcome ApplyInline(string key, string? displayed) =>
+        displayed == null || key != editing || displayed != TextFor(key)
+            ? BindingProviderOutcome.Rejected
+            : Run(() => ResolveEdit(explicitApply: true), keepEdit: true);
 
     private void BindEdit(SettingsDraft edit)
     {

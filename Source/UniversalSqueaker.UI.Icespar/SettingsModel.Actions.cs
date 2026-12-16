@@ -3,6 +3,7 @@ namespace UniversalSqueaker.UI.Icespar;
 internal sealed partial class SettingsModel
 {
     private bool profile;
+    private bool enteredFromPacks;
     private string actionId = "";
     private SettingsField selectedField;
     private bool advanced;
@@ -10,7 +11,8 @@ internal sealed partial class SettingsModel
     private void TuningPage()
     {
         bool actions = screen is Screen.Targets or Screen.Actions or Screen.Fields or Screen.FieldChoices or Screen.Sources;
-        bool fallback = screen is Screen.FallbackTargets or Screen.CreateTargets or Screen.Fallback or Screen.Sounds;
+        bool fallback = screen is Screen.FallbackTargets or Screen.CreateTargets or Screen.TableSources
+            or Screen.CreateSources or Screen.Fallback or Screen.Sounds;
         Tabs(actions ? 0 : fallback ? 1 : 2,
             T("US.Panel.Actions"), () => Navigate(target == null ? Screen.Targets : Screen.Actions),
             T("US.UI.Nav.Fallback"), OpenFallback,
@@ -23,6 +25,20 @@ internal sealed partial class SettingsModel
         var t = profile && screen != Screen.Presets ? new SettingsTarget(exact.Kind, "") : exact;
         var behavior = queries.Behavior(t);
         string title = t.DefName == "" ? T("US.Panel.ClassDefaults") + "  ·  " + Kind(t.Kind) : Name(d);
+        // Keep the subject and the scope fixed while actions and fields scroll underneath.
+        // The full address still accompanies the editor, not a shortened display string.
+        flags[Flag.ShowSubject] = true;
+        string subject = t.DefName == "" ? title : d.Label;
+        string scope = t.DefName == "" ? T("US.Ice.DefaultScope")
+            : Kind(t.Kind) + (d.Label == Id(t) ? "" : "  ·  " + Id(t));
+        if (screen is Screen.Fields or Screen.FieldChoices)
+        {
+            var current = behavior.Actions.FirstOrDefault(a => a.Id == actionId);
+            scope = (current?.Label ?? actionId) + (screen == Screen.FieldChoices
+                ? "  ·  " + FieldText.Label(selectedField) : "") + "   /   " + scope;
+        }
+        captions[Caption.Subject] = FieldText.Excerpt(subject, 325, t.Child);
+        captions[Caption.Scope] = FieldText.Excerpt(scope, 385, "");
         switch (screen)
         {
             case Screen.FieldChoices:
@@ -48,6 +64,7 @@ internal sealed partial class SettingsModel
 
     private void SelectTarget(SettingsTarget selection, Screen next = Screen.Actions)
     {
+        enteredFromPacks = screen == Screen.Voices;
         if (target != selection)
         {
             foreach (var part in new[] { Screen.Actions, Screen.Fields, Screen.Presets, Screen.Sources })
@@ -60,7 +77,8 @@ internal sealed partial class SettingsModel
 
     private void Actions(SettingsTarget t, string title, SettingsBehavior behavior)
     {
-        Heading(title, () => Navigate(Screen.Targets), search: behavior.Actions.Count > 5 || Query.Length > 0);
+        Heading(title, () => Navigate(enteredFromPacks ? Screen.Voices : Screen.Targets),
+            search: behavior.Actions.Count > 5 || Query.Length > 0);
         items.Add(new("target", T(profile ? "US.Panel.ClassDefaults" : "US.Ice.Target"),
             T(profile ? "US.Native.DefaultsNote" : "US.Ice.TargetNote"),
             T(profile ? "US.Panel.ThisTarget" : "US.Panel.ClassDefaults"), () =>
@@ -135,7 +153,7 @@ internal sealed partial class SettingsModel
 
     private void Presets(SettingsDomain d, SettingsBehavior behavior)
     {
-        Heading(Name(d), () => Navigate(Screen.PresetTargets), search: true);
+        Heading(Name(d), () => Navigate(enteredFromPacks ? Screen.Voices : Screen.PresetTargets), search: true);
         if (behavior.Presets.Count == 0) items.Add(new("no-presets", T("US.Panel.NoPresets")));
         foreach (var preset in behavior.Presets)
         {

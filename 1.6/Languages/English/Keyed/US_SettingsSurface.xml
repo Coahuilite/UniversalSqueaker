@@ -17,6 +17,7 @@
   <US.Native.Unassign>Unassign</US.Native.Unassign>
   <US.Native.Unassigned>Unassigned</US.Native.Unassigned>
   <US.Native.Frequency>Response frequency</US.Native.Frequency>
+  <US.Native.FinishNumber>Enter or click elsewhere to save. Esc cancels.</US.Native.FinishNumber>
   <US.Native.FrequencyNote>1× is normal. Higher values encourage more responses without changing conditions or cooldowns.</US.Native.FrequencyNote>
   <US.Native.HasSounds>Has sounds</US.Native.HasSounds>
   <US.Native.NoPacks>Enable a US 0.7 voice pack and its dependencies in the Mods list.</US.Native.NoPacks>
@@ -82,6 +83,9 @@
   <US.Panel.NewTable>Create a fallback table</US.Panel.NewTable>
   <US.Panel.NoTables>No fallback tables yet</US.Panel.NoTables>
   <US.Panel.NoRaces>No matching races</US.Panel.NoRaces>
+  <US.Panel.TableSource>Source mod</US.Panel.TableSource>
+  <US.Panel.AllSources>All sources</US.Panel.AllSources>
+  <US.Panel.UnknownSource>Unknown source</US.Panel.UnknownSource>
   <US.Panel.TableStatus>Table status</US.Panel.TableStatus>
   <US.Panel.Presets>Common values</US.Panel.Presets>
   <US.Panel.DiscardField>Cancel this edit</US.Panel.DiscardField>
@@ -93,7 +97,7 @@
   <US.Panel.Matches>Matches: {0}</US.Panel.Matches>
   <US.Panel.NoMatchAfterRemoval>0 matches · removed</US.Panel.NoMatchAfterRemoval>
   <US.Panel.ActiveRetained>{0} assigned · {1} retained</US.Panel.ActiveRetained>
-  <US.Panel.RangeNote>Enter two camera heights separated by a space. Use 15–65 with a gap of at least 5, e.g. 15 50.</US.Panel.RangeNote>
+  <US.Panel.RangeNote>Enter fade start and maximum distance separated by a space. Use 15–65 with a gap of at least 5, e.g. 15 50.</US.Panel.RangeNote>
   <US.Panel.Reset.Distance>Output volume and distance</US.Panel.Reset.Distance>
   <US.Panel.Reset.Basics>Playback and Pawn defaults</US.Panel.Reset.Basics>
   <US.Panel.Reset.Diagnostics>Diagnostics settings</US.Panel.Reset.Diagnostics>
@@ -110,6 +114,10 @@
   <US.Panel.ShowPackless>Include packless</US.Panel.ShowPackless>
   <US.Panel.WithPacks>Packs only</US.Panel.WithPacks>
   <US.Panel.Missing>Missing</US.Panel.Missing>
+  <US.Panel.PackMissing>Pack missing · {0}</US.Panel.PackMissing>
+  <US.Panel.TargetUnloaded>Target not loaded · {0}</US.Panel.TargetUnloaded>
+  <US.Panel.Unloaded>Unloaded</US.Panel.Unloaded>
+  <US.Panel.Dormant>Dormant</US.Panel.Dormant>
   <US.Panel.RetainedKey>Unavailable</US.Panel.RetainedKey>
   <US.Panel.EmptyPack>No sounds</US.Panel.EmptyPack>
   <US.Panel.Alternative>Other</US.Panel.Alternative>
@@ -117,6 +125,7 @@
   <US.Panel.Remove>Remove</US.Panel.Remove>
   <US.Panel.RemoveTitle>Remove this assignment?</US.Panel.RemoveTitle>
   <US.Panel.RemoveNote>Only this saved assignment will be removed. Other choices and pack files stay as they are.</US.Panel.RemoveNote>
+  <US.Panel.ForgetNote>After reinstalling the mod, you’ll need to assign this pack again.\nOther assignments, tuning and fallback tables won’t change.</US.Panel.ForgetNote>
   <US.Panel.Removed>Assignment removed</US.Panel.Removed>
   <US.Panel.Replacements>See packs</US.Panel.Replacements>
   <US.Panel.Variants>+ Variants · {0}</US.Panel.Variants>
@@ -158,6 +167,7 @@
   <US.Ice.Credits>Source</US.Ice.Credits>
   <US.Ice.Ids>Show IDs</US.Ice.Ids>
   <US.Ice.Target>Target settings</US.Ice.Target>
+  <US.Ice.DefaultScope>Applies to targets without overrides</US.Ice.DefaultScope>
   <US.Ice.TargetNote>Applies to every instance of this target. Other targets keep their settings.</US.Ice.TargetNote>
   <US.Ice.MixNote>Tunes this target, not the pack. Click a value for precise input.</US.Ice.MixNote>
   <US.Ice.Mixing>Editing</US.Ice.Mixing>
@@ -197,7 +207,7 @@
   <US.Ice.Hint.Pitch>Above 0 · Blank inherits</US.Ice.Hint.Pitch>
   <US.Ice.Hint.InteractionIntervalSeconds>0 s = no wait · Blank inherits</US.Ice.Hint.InteractionIntervalSeconds>
   <US.Ice.Hint.SimulationIntervalTicks>Whole ticks · 0 = no wait · Blank inherits</US.Ice.Hint.SimulationIntervalTicks>
-  <US.Ice.Tools>Tools</US.Ice.Tools>
+  <US.Ice.ResetGesture>Hold Ctrl when opening US to restore the default window size and position.</US.Ice.ResetGesture>
   <US.Ice.Creator>Creator tools</US.Ice.Creator>
   <US.Ice.Global>Sound</US.Ice.Global>
   <US.Ice.Settings>Settings</US.Ice.Settings>

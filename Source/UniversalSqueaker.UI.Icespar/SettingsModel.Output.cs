@@ -110,7 +110,7 @@ internal sealed partial class SettingsModel
                 Heading(T("US.Panel.Entries"));
                 Toggle(SettingsSwitch.MainMenu, "US.UI.MainMenuEntry", o.MainMenu);
                 Toggle(SettingsSwitch.Options, "US.UI.OptionsEntry", o.Options);
-                items.Add(new("window", T("US.Ice.WindowBounds"), "", T("US.Ice.ResetBounds"), resetWindow));
+                items.Add(new("window", T("US.Ice.WindowBounds"), T("US.Ice.ResetGesture")));
                 items.Add(new("entry-help", T("US.Ice.ModSettings"), T("US.Panel.EntryNote")));
                 break;
             case Screen.Diagnostics:
@@ -127,7 +127,8 @@ internal sealed partial class SettingsModel
         var data = queries.Instances(Query);
         Heading(T("US.Panel.Instances") + (data.Truncated ? "   ·   " + T("US.Panel.Limited") : ""), search: true);
         items.Add(new("diagnostics", T("US.Diagnostics.Logging.Label"), FieldText.Value(o.Logging),
-            Logging: state.Readable ? o.Logging : null));
+            Options: state.Readable ? Presets(o.Logging, SettingsLogging.Disabled, SettingsLogging.Auto,
+                SettingsLogging.Enabled, value => { if (value != o.Logging) Send(new SetLogging(value)); }) : null));
         items.Add(new("refresh", T("US.Panel.Instances"), data.Status, T("US.UI.Refresh"), () => receipt = ""));
         foreach (var entry in data.Items)
         {
