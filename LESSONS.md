@@ -3,8 +3,10 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US project manager, split candidate only.
-- **Reviewed at:** 2026-12-16T02:12:39+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `a98d2cb` on RW1.7.5028 rev893. Reviewed the [paired menu and map runs](TODO.md#settings-work-on-07x) on US `97890e9` and Icespar `0.3.0+fa0ecee2`: build, effective validation, slider travel, retired controls, Steel dispatch, normal map changes and the native window. The [original integration](docs/development/specification/kernel-evolution.md#17-对象与设置候选) included provider guidance. The [independent review](docs/development/specification/kernel-evolution.md#独立观察覆盖了什么) predates the repairs. [Live handoff and the earlier idle-input failure](TODO.md#in-game-checks-still-open) remain open.
+- **Reviewed at:** 2026-12-16T22:47:33+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `a98d2cb` → `29a06fc`, including the 0.7.x development merge and documentation consolidation. The settings code, layout and packer match `ac0a09e`. Reviewed [provider replacement and recovery](docs/development/specification/kernel-evolution.md#17-对象与设置候选) on RW1.7.5028 rev893. The [map runs](docs/development/specification/kernel-evolution.md#首屏分配和真实选中) used earlier builds. The [independent observation](docs/development/specification/kernel-evolution.md#独立观察覆盖了什么) predates the repairs. [Player acceptance](TODO.md#settings-work-on-07x) remains open.
+
+**Swap the dependency before rebuilding the caller.** On `3bb2889` the native window still worked after an Icespar update, but the sidebar disappeared. An unchanged-source rebuild hid the US lock on external module IDs. Keep the original US package and settings, confirm which window opened and read the edit back. [Check ownership separately from API compatibility](docs/build-and-debug.md#split-standalone-release-candidate-without-ferritelib): on `ac0a09e` two compatible builds worked and an older build with the same version number lacked a required method. **Seen:** 2026-12-16.
 
 **Follow the draft separately from the file.** In `a3cbad6` closing from the title bar lost a typed 1.375× because the [draft was outside the save journal](docs/development/specification/implementation.md#关窗前还有哪些修改). In `94c7dcd` clearing an error message also let the window submit the correction. Follow fresh input, rejection and correction through close and reopen. Check what Escape cancels while another value awaits a retry. Returning a rejected value to its original text still requires an explicit choice. **Seen:** 2026-12-15, 2026-12-16.
 

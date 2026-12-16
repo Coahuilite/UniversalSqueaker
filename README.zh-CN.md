@@ -8,7 +8,7 @@ Universal Squeaker（US）让 RimWorld 里的角色、物品、建筑和世界�
 
 ## 当前状态
 
-**0.7.0 开发候选，尚未发布。** 目标是 RimWorld 1.7（net10.0）。本版沿用 0.6 的响应算法，改用分体程序集和新的[对象声明](docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md)。[已验证范围和待办](TODO.md)按候选版本分别记录。
+**0.7.0 开发候选，尚未发布。** 目标是 RimWorld 1.7（net10.0）。本版沿用 0.6 的响应算法，改用分体程序集和新的[对象声明](docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md)。[实机结果](docs/development/specification/kernel-evolution.md)按版本列出，[待办](TODO.md)只列未完成项。
 
 ## 给玩家
 

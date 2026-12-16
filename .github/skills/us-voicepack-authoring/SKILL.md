@@ -8,7 +8,7 @@ description: >-
 
 # Universal Squeaker 语音包制作
 
-0.7 先读[声音包指南](../../../docs/voice-packs-zh.md)和[拆分版变更](../../../docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md)。维护 0.6 时看[原规格](../../../docs/specification.md)和 `488e14b` 的示例。只有明确面向已发布 0.5 包时才使用[旧指南](../../../docs/voicepack-authoring-0.5-zh.md)。
+0.7 先读[声音包指南](../../../docs/voice-packs-zh.md)和[拆分版变更](../../../docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md)。维护 0.6 时看[原规格](../../../docs/specification.md)和 `488e14b` 的示例。只有明确面向已发布 0.5 包时才使用[旧指南](../../../docs/history/README.md)（`git show 29a06fc:docs/voicepack-authoring-0.5-zh.md`）。
 
 ## 执行约定
 

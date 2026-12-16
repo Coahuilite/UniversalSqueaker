@@ -1,12 +1,8 @@
-# 使用固定 FL 0.8 构建当前 US
+# 旧单体：使用固定 FL 0.8
 
-> 历史参考：本页记录固定的 FL 0.8 候选。现行 0.6.x／FL 0.9 双目标入口见[构建与调试](build-and-debug.md)。
+仅适用于当时的 US 0.6 / FL **[0.8.0,0.9.0)**，AssemblyVersion `0.8.0.0`。请在对应历史源码上使用以下命令。0.6 后续双目标使用 FL 0.9，0.7 拆分版不依赖 FL，见[构建与调试](build-and-debug.md)。
 
-US0.6首次公开基线消费FL0.8 API、AssemblyVersion0.8.0.0及生产Require范围[0.8.0,0.9.0)，Private=false、单一显式carrier不变。实际编译依赖以候选嵌入收据和标准stage为准，不由邻库移动HEAD推断。3e42本地Release准备使用固定6ec0c31生产者；这不是已发布rc2／未来mainSHA。生产启动只检查API范围，Host runner／stage才核完整编译收据，不能混成一个启动门。
-
-本次发布门窄修明确使用`ferritelib/dist/release-gate-20261101/producer-release-r1/FerriteLib`，不回退旧生产者。US Release编译与现有Host运行实际消费同一固定FL，产品接口和收据见当时本地忽略目录中的 `dist/release-gate-20261101/INTERFACE-r1.md`（公开检出不包含该产物）。未变中性Core／Pawn through证据复用；NonPawn高层、上游精确故障组合及原生人验限制各保原边界。
-
-此前833c14f4／local.incremental4的真实消费与已接受性能、A009r2的US68b30e3／FL36fa7ad恢复对保各自原身份；704c4c1／local.incremental3未放行。已发布rc1资产与本地输入是不同坐标，后续云端更改由维护者处理，不退回旧0.7。1.6 adapter可用不表示已交付1.7 adapter；原生视觉／配置／声音及十五逐项人验保持真实缺口，不重新打开已接受性能。
+运行时检查 API 范围，Host 和打包阶段才核完整编译引用。`Private=false`，不要从邻库当前分支推断配对。旧候选的实际载体、回退与发布核验记录见 `git show 29a06fc:docs/fl08-consumer-migration-zh.md`。
 
 ## 安装运行前置
 
@@ -70,9 +66,9 @@ Overlay／DiagnosticsMark 不是设置页，RemixConfirm 是独立确认流程�
 
 现有 manifest 场景保留原调用序列与断言，用于真实 US Host／嵌入页面的固定输入对照。各次运行证据保留实际载荷身份；旧 `704c4c1` 日志不重标为 `833c14f4` 通过。未观察到的 sparse 候选不以库内小例子代签 US 稀疏修改收益。旧 `36fa` 没有新 `work-total` 字段，不能伪造其 full／copy 前值；该限制与原生日志／FPS 边界分别保留。
 
-## 当前验证入口与边界
+## 验证入口与边界
 
-2026-11-05 WO r7收口B两组导航与真实动态field-topic来源，完整UiLogic、Workspace及受影响帮助检查通过；必要source pin和locator保原断言意图迁移，漏anchor修产品，不删技术解释。r6的scope两例仍为当前B物化 `b-action-scope` 的真实点击及公开owner事实，18／20证据复用。作者两旧popup没有采用相同半窗口截断合同的当前入口，原断言和失败保留；当前来源列表搜索／选择／长来源可读性未被它们证明。历史结果和准确source/check保留在delivery-r5，该Release已撤回推荐。新Dev WO r2下，A009实际编译A008目标／报告修复并消费固定producer-r5-dev，形成delivery-r6-dev；现行Host亦编入US_DEV，诊断575含独立outline／隔离分支、shell13、Remix11及UiLogic通过，不签整套roots。A007的Settings32-pass仍沿原HostAttached／Detached能力，旧factory无需新参数，Remix无采样能力时不可用。Report新连续pending、原位采样动态与native仍未覆盖，具体功能／目标／门／预算及准确source/check见[当前实施检查点](development/ui-diagnostics-20261105.md)。
+旧 `b-action-scope` 场景覆盖物化下拉项的实际点击，不能替代 `b-source-query` 和 `b-source-rows` 的搜索、选择及长名称检查。两个已退役作者弹出框的几何断言保留原失败。开发面板、报告、采样和工作台的配对见[单体操作指南](development/monolith-ui-zh.md)。
 
 `tools/UniversalSqueakerKernelHostTests` 当前入口为 `--fixed-fl`，或 `--lane=<分组关键词>`，例如 `--lane=preservation`、`--lane=confirmation`、`--lane=proxy`。原有检查迁回的入口为 `--lane=existing`（诊断与R4-B预设）、`--lane=existing-GroupFold`（按原诊断方法筛选）、`--lane=roots`（受改旧根反例）、`--lane=old-v4`（原双语真实页面尺寸检查）。调用时同时显式选择 `FerriteLibArtifactPath` 与已构建的 `UsProductArtifactPath`；`UsProductAlreadyBuilt=true` 避免覆写候选。
 
@@ -84,10 +80,4 @@ Release 夹具不启用 Dev-only `GeometryEnabled`：既有控件定位读取公
 
 仅需读取既有场景工作摘要时，可为该 runner 进程设置 `US_TRACE_EXISTING_LAYOUT=1`，再使用原 `--lane=manifest` 入口。它只在原 Page.Draw 调用之后输出已有 arrange timing 事件，不增加页面、操作、断言或测量调用。`work-total` 是同 Host/session 累计同步工作，包含原显式 MeasureAndArrange；相邻值作差，不把它当 GUI 帧、分配字节或 FPS。旧载荷无计数时明确输出 unavailable。正常检查与普通玩家运行不自动启用该 trace。
 
-## 真实 RC 获取与远端 CI 分工
-
-两个 workflow 已移除旧 0.7 固定值，先要求维护者配置 `FERRITELIB_CARRIER_REPOSITORY / FERRITELIB_CARRIER_TAG / FERRITELIB_CARRIER_COMMIT`；空输入在 checkout 前拒绝，源码按完整 commit 获取。既有 acquire 流程仍检查明确 tag 对应的 `FerriteLib-<tag>.zip`、平台 digest、闭集、版本、Release 配置和源码配对，不从默认分支再造 runtime。
-
-实际 `v0.8.0-rc1` 资产已沿该入口下载并完成完整性／Release／源码配对检查。本地以该 Release DLL 跑现有 37 门并标准 stage；本地结果与维护者随后执行的远端 CI、原生及人工验收分开。CI 保留 main，并在 0.6.x push／PR-base 上运行同一 gates job；隐私 workflow 已覆盖所有分支。US 的远端推送、tag 和发布仍由维护者独占。
-
-该 RC 阶段记录不代表本次 `local.incremental4` 跑过完整 37 门。当前已知旧 V4 `Missing content-scroll` 夹具缺口单列保留；本次只运行实际受影响的既有消费者入口，不以其他入口成功覆盖它。
+发布版载体与开发 CI 的取用方式不同，按[构建指南](build-and-debug.md#development-ci-is-not-the-release-acquisition-path)选择。旧 rc1 的检查结果不外推到其他版本。`local.incremental4` 没有跑完整 37 门；原 V4 的 `Missing content-scroll` 失败保留在该输入上。

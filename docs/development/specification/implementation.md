@@ -107,6 +107,8 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 [可选适配器](../../../Source/UniversalSqueaker.Standalone/OptionalSettingsPage.cs)只在开窗时加载。US 对自带的 `UsUI` 适配器核对文件摘要、版本、模块标识和 Contracts 引用。对外部 Icespar 只核对来源和唯一性：活动的 `coahuilite.icespar` 必须持有当前进程中唯一的 Core 和 RimWorld 程序集。公开 API 由运行时绑定，US 不再用编译时的前置模块标识或精确版本号拒绝兼容更新。编译时两份引用仍取自同一套 SDK。
 
+**怎样判断前置能力不足？** 先用公开合同判断能否组合出所需交互。自定义包装能实现的功能不算自由度受限。若必须重做整套窗口管理，再单列重复实现的代价。模态设置阻止点击穿透到选项是游戏边界，不是 US 要绕过的限制。
+
 未启用前置或按住 Shift 时直接使用原版页。前置来源冲突、缺少所需 API 或宿主不可用时，[窗口所有者](../../../Source/UniversalSqueaker.Standalone/SettingsWindowOwner.cs)记录固定原因，在原版页提示检查 Icespar。挂载失败或 US 捕获页面故障时也由原版页接续同一会话，不重放命令。
 
 [开窗参数](../../../Source/UniversalSqueaker.UI.Icespar/SettingsPage.cs)按包名和 `settings` 窗口键启用 `Persist`。标题栏、移动、缩放和位置恢复归 Icespar。底栏左端的“重置窗口”和按住 Ctrl 开窗都通过同一 `ResetBounds` 复位，不修改声音设置。按住 Shift 仍走原版入口。
@@ -202,9 +204,9 @@ Icespar 0.3 的[关窗回调](../../../Source/UniversalSqueaker.UI.Icespar/Setti
 
 具体原版方法／参数／事实与Unknown见[facts](facts.md)；Core完整原版工作清单在[GAMEWORK附录](../../openspec/specs/game-work/spec.md)。逐源码删除／替代映射继续保留[refactor-removals.csv](../../refactor-removals.csv)，它不是现行规则清单。
 
-## 持续授权与设置发布恢复（2026-11-09）
+## 单体对照：持续授权与设置发布恢复
 
-下文记录各版实现来历。2026-10-29 的输入为 `3e42cc180f91f5f58b040724e4ad76ea060802e6` 和当时的未提交修改；B 维护线的 FL 0.8 配对仅适用于历史候选。当前双目标按[构建指南](../../build-and-debug.md)选择输入。
+以下是 0.6 维护线的实现与验证范围。拆分版的[配置采用](#改了设置下一次读什么)和[持续音复核](#持续音为什么还在或为什么停了)按各自的调用入口核对。
 
 RESP-08的Audio身份变化现经`PublishFallbackAudio → PawnResponseAdapter.Maintain → ResponseSession.Review → AudioCatalog／SqueakPoolRegistry.Authorizes`到达原持续槽。adapter比较配置和Audio对象引用，不比局部revision；目录定义由该adapter的只读catalog持有。有效Sustainer建立时，槽仅增加保存原中性AudioCandidate，结束或自然失活后释放该引用。
 
@@ -214,30 +216,18 @@ K2的`GameSettingsPersistence.Tick`与显式`Flush`各只进入一次`RepairPubl
 
 D1现由`GameBootstrap`在主线程启动完成后把原persistence交给`GameSettingsMaintenance.Start`。唯一Harmony接缝为1.6 `Verse.Root.Update` postfix；Entry／Play的base.Update使暂停和无地图仍有服务机会。仅就绪、主线程、非destroyed root、长事件／Scribe空闲时运行；同Unity frame重复回调合并一次，真实秒仍由原owner判断，不以帧号计防抖。Start同owner幂等，不订阅窗口／地图事件；scene／窗口退出不注销Mod服务，进程退出自然释放。设置主窗和备用壳不再Tick，显式WriteSettings／Retry／关闭Flush及旧内部显式维护入口保留。准确1.6.4871引用元数据确认Root.Update和protected destroyed字段；1.6.4850方法体核Entry／Play的base调用，目标编译与真实1.6现场验证分列。
 
-两条宿主线采用相同业务源码。现有Core／OneShot与AudioBinding through入口可分别核保存owner和持续配置复核；它们没有Audio单独换引用／撤回供给或同Tick发布次数的精确场景，不能冒称这些分支已有动态前失败／后成功。固定R1依赖、实际构建／运行与原生未验边界由本切片交付收据记录；旧冻结包不更新。
-
-## B维护线与独立09消费的边界
-
-本根保持FL0.8／net472维护路径、c3-dev及原r6恢复配对；[工作台](../offline-workbench-20261106.md)和[屏幕标记](../diagnostics-screen-mark-20261106.md)持真实Core样例、紧凑行、K4对象内缓存及session-owned屏幕绘制的实际接线和证据。US业务Kernel、Overlay单录制slot、原窗口采样／日志与内嵌Dev入口保原owner和原使用条件，未因独立Tools或09窗壳而迁走。
-
-2026-11-08修订CORE-07／DIAG及预览正文只明确这些职责、成本含义和显式预算能力的适用边界；本根没有移植09完整窗／纯自然叶预算，也没有产品代码变化。独立09已由US r6／FL v3经Tools r13实际消费并获PM技术核收，用户待验不等于本地从未运行；这些仍不是B线运行证据。B的世界投影／UIScale／Pawn与Map寿命／浏览B录制A、UI层级、收展采样、Report连续链／原位32-pass／partial继续由原候选及原owner承担。
+现有 Core、OneShot 和 AudioBinding through 入口能检查保存与持续配置复核，不覆盖单独更换 Audio 引用、撤回供给或同一 tick 的发布次数。原 FL 0.8 单体的[工作台、诊断标记和实机缺口](../monolith-ui-zh.md)与后续 FL 0.9 单体及 0.7 可选适配器分别判断。
 
 ## 保留名称的不同含义
 ActionPlan是不可变动作输入，不是会话／请求／成立证明。BehaviorValues是稀疏贡献，EffectiveBehavior是fold结果与归因，BehaviorConfiguration是配置修订，RuntimeView是三个引用。PlaybackRequest与Receipt分别是输出申请与四结果。XML sound／sounds是SoundDef引用，EntryKey保条目身份，AudioId保真实资源身份。UsBehaviorPresetDef是玩家显式复制模板，不是绑定作者来源。
 
-通知原Notify已为TryProcess；Mod Change／Override现为TryCommit…，GameSettings普通行现为TryReplace…。Help目录使用Ref／TitleKey／OverviewKey／LabelKey／TextKey；HelpPanelDisplay才含TitleText／LabelText／BodyText。当前public FL消费用HelpRef／CurrentHelpRef／CurrentHelpSource／PublishHelp／HelpGracePasses／BeginHelpPass／ActiveTabBind与*Bind，详见[固定消费者指南](../../fl08-consumer-migration-zh.md)。
+通知原Notify已为TryProcess；Mod Change／Override现为TryCommit…，GameSettings普通行现为TryReplace…。Help目录使用Ref／TitleKey／OverviewKey／LabelKey／TextKey；HelpPanelDisplay才含TitleText／LabelText／BodyText。旧 FL 0.8 界面用 HelpRef／CurrentHelpRef／CurrentHelpSource／PublishHelp／HelpGracePasses／BeginHelpPass／ActiveTabBind与*Bind，详见[固定消费者指南](../../fl08-consumer-migration-zh.md)。
 
 2026-10-31对象与动作修复保原CLR入口：DefinitionCatalog在XML／C#成功声明时登记通知ActionId→FactId，并跨定义修订保留；原字符串TryProcess仅消费真实声明，不拿HasAction或C#私有字典代替。已声明通知不再根key过滤，独立根、子合同和嵌套混合显式事实消费者参与同owner择一。状态Stop在已有选约时与四回执结算使用同一CheckShared；选约前失败保既有共享下界。
 
 普通相位仅由Kernel计算并排程：首次、成功、未请求／资格／概率／无音重试、四回执及真正提高H且超过旧机会后的抬期均只向后对齐。每个新排程保存其窗口与主体pattern，后到H不采新速度、不追加W；首次H抬期用初次采样倍率的短重试预算，不能复用600。adapter另供独立TargetSpeedFactor，原StateRhythmFactor→StateWaitFactor→W计算仍只乘一次速度。已采用预算与单位以POL-02/03为准，固定uint32混合和精确归一化映射以RESP-07为准；新输入晚就绪只影响后续排程，Stop只管资源。原四窗口显式构造和旧无seed入口均保留。
 
-A002按CO明确许可仅补既有AudioBinding RuntimeDoubles的Current.Game／Find.World／World.info／WorldInfo.persistentRandomValue与TickRateMultiplier形状，默认null／1f，不造世界、seed场景或新case，原through场景和断言保持。最终Release、既有Core和同一through已重新运行；证据与新的固定工程接口在`dist/rw16-17-action-ux-20261031/INTERFACE-r4.md`。through默认null只证明legacy无ready路径，真实seed输入、归一化窗口分支和原生听感不由这些旧绿项代签；A001固定r3及原失败保留原依据。
-
-## 固定依赖与公开边界
-2026-11-01发布门窄修显式消费FL的`dist/release-gate-20261101/producer-release-r1/FerriteLib`（MVID `f9235665-740f-4946-a45a-fa1c52512c12`）。US保持Private=false，实际Release与Host运行核同一编译引用收据；新固定产品、源码形式及相关检查边界统一见`dist/release-gate-20261101/INTERFACE-r1.md`。这是HEAD+dirty本地工程交付，不是正式rc资产；下列历史配对不被改签。
-
-US引用FL API范围[0.8.0,0.9.0)、Private=false，产品不夹FL或Harmony DLL，实际编译输入以该候选嵌入收据为准。3e42原本地Release准备使用固定6ec0c31生产者；它不是未来已发布rc2/mainSHA。2026-10-29合同修复技术配对为US3e42+dirty／FLcf1cf64+dirty：US显式消费FL固定producer-release-r1，实际Dev／Release编译、完整当前Host1747项及DLL-only作者编译通过，staging带同一FL目录；这不是clean release或已发布资产。此前ea610fa／FL833c14f4总体内部试玩与增量性能接受保持原身份；A009r2 US68b30e3／FL36fa恢复包亦不改签。此处不由移动FL HEAD推断载荷。
-
+AudioBinding 的 RuntimeDoubles 默认没有世界种子。原通过结果覆盖旧的未就绪路径，不证明真实 seed 输入、归一化窗口或最终听感。按[构建指南](../../build-and-debug.md)区分旧版编译依赖和当前目标；配对原件索引见 `git show 29a06fc:docs/development/specification/implementation.md`。
 
 ## 当前日志协议与读取方
 

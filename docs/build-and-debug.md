@@ -2,6 +2,8 @@
 
 For everyday Kernel work, run only the checks that exercise your change. For a **0.7 split package**, [build and compile the external author](#compile-against-the-dll-the-author-receives). Passing the monolith verifier alone says nothing about V07.
 
+Run commands from the matching checkout with PowerShell 7, Node.js 20+ and the .NET 10 SDK. Keep packaged Mods, dependency DLLs, local test inputs and archives out of Git. Build in ignored `dist/`; commit the source, author examples and authored assets instead.
+
 ## Select the checks affected by a local change
 
 Start at the [Kernel/Core caller map](development/specification/implementation.md#kernel-与-core).
@@ -134,12 +136,10 @@ binary compatibility, output or persistence.
 
 ## Monolith with FerriteLib: separate 1.6 and 1.7 inputs
 
-The adopted [dual-target scope](openspec/changes/us06-fl09-dual-target/proposal.md) uses FL API
+These instructions cover the **0.6.x monolith**, not the 0.7 player package. Select the source and dependencies for that version first. The adopted [dual-target scope](openspec/changes/us06-fl09-dual-target/proposal.md) uses FL API
 **[0.9.0,0.10.0)**. The original project entry remains RW1.6/net472/Krafs1.6.4871; explicitly select
 `UsRimWorldTarget=RimWorld17` for net10 with the exact1.7 `Assembly-CSharp`, `UnityStubs`, `RimWorld`
-and `Waylith` references. Its restore graph and output are separate. Neither game DLLs, Harmony nor
-FL are copied into US. The target/reference seam is adapted from remote `48b8fab`, not its separate
-UI/diagnostics design or the occupied1.7 tree's work.
+and `Waylith` references. Its restore graph and output are separate. US does not bundle game DLLs, Harmony or FL.
 
 `Directory.Build.props` owns the product version and carrier bounds. Ask the product project
 for its evaluated identity with `./scripts/resolve-carrier.ps1 -BuildIdentity`; add
@@ -158,8 +158,7 @@ and release readiness checks the matching startup contract.
 
 Native1.7 accepts an optional `Harmony17ArtifactPath` compiler-reference override. Omission retains
 the original Lib.Harmony2.4.2 build graph and entry conditions;1.6 retains that package regardless
-of this native1.7-only option. For the current5011 candidate, explicitly select the fixed official
-Harmony3/net10 main assembly as shown below; the prepared six-package5011 candidate fixes that selection.
+of this 1.7-only option. The 5011 candidate uses the fixed official Harmony 3 / net10 main assembly as shown below.
 An explicitly selected missing path fails instead of choosing another reference. Ordinary native1.7 Release
 enables the window-owned UI-03 Fallback memo without diagnostics or logging. Unattached callers
 retain the synchronous path; selected tables retain live player-delta reads. Closing/replacing the
@@ -210,139 +209,11 @@ CI checks the clean checkout, builds ordinary net472 Release and verifies the as
 `acquire-ferritelib-carrier.mjs`. Keep the release asset, version, digest and source paired.
 Never create a release tag to get a development compiler input.
 
-### Current local engineering evidence (2026-11-14)
+### Retained monolith checks
 
-Ordinary Release product source `e2951228bb3d599eee79e64774c7a3773d16d773` compiled both targets
-against FL source `5d12091c8a0a74059b050cdc434e4360b8974543`. Both product builds and the original
-Host build had zero warnings/errors. Native1.7 used the PM-identified original1.7.5000 rev1275
-references, not the current1.6 installation or platform doubles.
+**The PackCards Host case remains red.** The preservation case expects `pack-card-row-expand#us.sang`, absent from the page. It failed with r5 and the FL 0.9 pair (US `e295122` / FL `5d12091`). A separate full run stopped at Gate 2 when ConfigCopy could not create its temporary directory. Neither result represents a complete pass. Keep both the case and the full verification entry.
 
-| Actual pair | US MVID | FL MVID |
-| --- | --- | --- |
-| RW1.6 / net472 | `6dff2948-fa21-401a-86a0-53d41bdbbaaa` | `4627453c-7da5-4800-b431-dcd2fa2887df` |
-| RW1.7 / net10 | `36971a09-10ec-4f3f-9ed0-258ddfa81450` | `bfff0d2c-f296-4151-97c0-846386885c94` |
-
-The local `dist/pub14-dual-target/UniversalSqueaker` is the combined US stage; its two actual DLLs
-route through distinct1.6/1.7 LoadFolders. Both compiler-reference receipts were checked by the
-ordinary stager. The original one-carrier stage still supports only1.6. The existing dual Dev caller,
-artifact-selection acceptance/refusal/retention check, and UI-logic suite passed. Existing consumer
-ordinary32, manifest479, dynamic55, shell13 and old-v4 thirteen assertions passed; the latter reaches
-the actual Output/Presets scroll containers that replaced the failed old `content-scroll` fixture.
-
-Two existing source-invariant pins were repaired to follow already-adopted production: field-topic
-now goes through `Read<T>` (which still registers `BindReadOnly`), and the developer panel's exact
-count is12 including `dev-operation`/`dev-operation-end` from `9c36401`. The original help bidirectional
-coverage, binding-owner proof, case set and strict count remain; no test cases were added.
-
-**The complete Host suite remains red** at the retained preservation case's old
-`pack-card-row-expand#us.sang` input, absent from the accepted current page. The same failure was
-observed with r5 before this target change and with the new fixed FL. It is not skipped or converted
-to a pass: `verify-local.ps1` and development CI keep their complete entry. A local rehearsal of that complete entry passed gate1, then stopped at gate2 because the existing ConfigCopy executable was denied creation of its isolated temporary directory (UnauthorizedAccessException); gates3 onward were not reached in that run. The direct Host result above is separate from that environment failure. The scoped
-build/consumer/staging evidence above is not a green full-CI or release conclusion. Native1.6/1.7
-rendering, audio and performance acceptance still require their actual runtime owner; no game ran.
-
-### Preserved r5 RW1.6 engineering route
-
-The independent `feat/rw16-fl09-display-snapshot-20261111` branch consumes **FL API [0.9.0,0.10.0)**,
-net472/x64 against RimWorld1.6.4871. Select the FL owner's fixed ordinary RW1.6 Release DLL explicitly;
-do not use Neutral/net10, the other US tree, or an old0.8 DLL. The bootstrap/resolver/readiness gates
-enforce this new range only here. US still has Private=false and never builds or bundles FL.
-
-```powershell
-dotnet build Source/UniversalSqueaker/UniversalSqueaker.csproj -c Release --no-incremental -p:FerriteLibArtifactPath=<fixed-FL09-net472-DLL>
-```
-
-The existing RecordFerriteLibReference target records the exact resolved compiler input. Preserve
-the fixed source commit, ordinary Release configuration, both actual MVIDs and the existing receipt.
-Build the existing KernelHost consumer against the same FL and new US; select the affected
-`ordinary getters`, `manifest`, `dynamic` and `SettingsWindowShellCarriesTheFailureContract` lanes.
-They cover original/fallback callers with identified platform doubles, not the new production
-participant or native performance. No new test cases/probes are introduced.
-
-The actual factory is GameSettingsWindow → UsKernelSettingsHost.Create → b-actions. Public creation
-enrolls the concrete production source; unknown sources remain unregistered. Its private CreateCore
-retains a no-attach branch; the real source's attachment may also be safely disposed for the same-generation
-off path. No player toggle/menu/guard bypass is added. Exact native adoption timing and the off transition
-are recorded by the runtime owner before matched samples, never replaced with an old0.8 pair.
-See [UI-10](openspec/specs/ui-consumption/spec.md#requirement-ui-10-生产-f09-显式保留准备原生操作保持实时)
-and its [implementation tasks](openspec/changes/rw16-fl09-display-snapshot/tasks.md).
-An API-only carrier reporting Fallback/legacy-layout can establish compilation, not RETAIN performance.
-
-## Retained0.8 baseline history
-
-The following records keep their old branch/artifact identities and are not this branch's FL0.9 build input. Paths under `dist/` identify historical, locally ignored outputs relative to the repository root; a public checkout does not include them.
-
-
-Select the fixed FerriteLib 0.8 package you intend to test with, then build US against that exact DLL. US does not build or ship FerriteLib. Game use also requires the external [Harmony mod](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) (`brrainz.harmony`); the Lib.Harmony compilation reference does not supply the game runtime. Neither `0Harmony.dll` nor `FerriteLib.UiKit.dll` is bundled with US. The historical identity and migration conditions are in the [0.8 consumer guide](fl08-consumer-migration-zh.md).
-
-The RW17 basic-compatibility candidate explicitly maps both game versions to the shared `1.6` payload. It still targets net472 and compiles against Krafs.Rimworld.Ref 1.6.4871; the 1.7 API/IL review is a separate evidence layer. The release-gate repair uses the fixed `ferritelib/dist/release-gate-20261101/producer-release-r1/FerriteLib` input with `Private=false`; its actual US compiler/runtime pairing is recorded in the fixed interface (`dist/release-gate-20261101/INTERFACE-r1.md`). The earlier `rw17-basic-compat-20261030` input remains a preserved historical candidate. Native 1.7 sound and rendering remain awaiting human verification.
-
-## Published FL rc2 Release baseline
-
-The ordinary fixed input is [Coahuilite/FerriteLib v0.8.0-rc2](https://github.com/Coahuilite/FerriteLib/releases/tag/v0.8.0-rc2),
-from full source commit `197ff6b3ae99bb3e957e22eaa8be70aca5858447` and CI Release run `42591902045`.
-Select the actual asset `FerriteLib-v0.8.0-rc2.zip` (asset ID `726883338`), whose server/download digest is
-`sha256:97cd4ac4d6ea1412305ae5010912992bc3102390b0aff19fb4b1c5f1c1cc96f0`.
-Its Release DLL is API0.8.0, MVID `b4844c02-5647-4225-b6c8-921c6f589fc0`, with SHA-256
-`0511bee4de1f3c77f6aa5fa3b01c27e028d97559d15fad5b56787e71be82e159`.
-
-US source `f9f1f93cf294ac568a3bbf10e0448c62d687fbd8` actually compiled against those downloaded bytes.
-The new ordinary Release DLL is MVID `9569c393-c2f6-426c-8b21-672206b96d55`; its compiler receipt and
-both original Host runs identify the same FL. Product/Host builds have zero warnings/errors;
-ordinary getters (32 assertions), manifest (479) and the original Release stager passed. Both DLLs have no CodeView
-entry or observed absolute-path strings. This is product-DLL/platform-double evidence, not native acceptance.
-
-The complete local fixed pair, original downloaded ZIP, exact Source Forms and identity are at
-`dist/fl08-prerelease-baseline-20261109/rc2-release-r1/` (`USE-zh.md`, `IDENTITY.json`). These are local
-outputs; a public checkout can obtain the same FL from the release link above and the US source from
-the full source commit. Later adoption-document/workflow commits do not relabel this binary's source.
-Pass its exact `game-release-pair/FerriteLib/1.6/Assemblies/FerriteLib.UiKit.dll` as ArtifactPath;
-retain Private=false and 0.8.0,0.9.0). US is not independently released by this baseline.
-
-## US06 Kernel maintenance candidate
-
-The separate [US06 maintenance candidate r2 (`dist/us06-kernel-maintenance-20261109/a001-r2/USE-zh.md`)
-contains the new B-source Release build and the unchanged published FL rc2 input above.
-`game-release-pair` is the usable pair; `support/US-source-form.zip` and `support/US-working.diff`
-identify this uncommitted implementation over `d2c02db547373a93a787a981d9a7c7b354d59f9d`.
-The assembly uses a task-local dirty informational identity, not the old release's source commit.
-`IDENTITY.json` and `EVIDENCE-zh.md` distinguish actual compiler/stager/Host evidence from pending native use.
-The retained A001 r1 candidate has a stale-current-slot diagnostic regression and is withdrawn from use;
-r2 restores the original current Response/deadline view while keeping frozen decision evidence separate.
-
-Settings maintenance now runs from the ready Mod's main-thread `Verse.Root.Update` postfix, once per
-Unity frame, including paused and no-map periods. Long events, active Scribe and destroyed roots wait
-for a safe update. Windows no longer supply periodic saves; closing/Retry/explicit Flush retain their
-original contracts. Technical diagnostics separate the latest decision, current slot and latest
-maintenance; adopted W/phase inputs are saved at scheduling, not reconstructed by readers.
-Real 1.6 Harmony scheduling, UI-free debounce, shutdown/loading transitions and capture/feedback remain
-native acceptance items. This local candidate does not install, publish, update the retained Dev pair,
-or change the separate 0.9 line.
-
-## Historical response-a001 volume candidate
-
-The isolated responsiveness candidate (`dist/us06-ui-responsiveness-20261110/a001/USE-zh.md`)
-built its then-current B source against the same fixed published FL rc2 Release. Both global-volume
-bindings now invalidate only after the production setter's adopted volume changes; an optional
-uncached readback preserves independent legacy sources without a new prerequisite. Live editing,
-clamping/tolerance, the 0.35-second save owner and the maintenance/diagnostics fixes remain unchanged.
-The [scoped analysis](development/ui-responsiveness-20261110.md) separates source paths, inherited
-native timings and missing F03/F05 measurements. The pair includes exact Source Forms and dirty
-diffs; the original maintenance a001-r2 remains a complete fallback. Native rendering/input and
-performance were not run at that original delivery; later native comparisons are in the checkpoint below.
-
-## Native-r3 performance checkpoint
-
-The [current F06–F09 engineering record](development/ui-attack-20261110.md) owns the accepted engineering /
-partial native scope, outstanding performance, next owner and local private evidence archive.
-Use the fixed native-a001-r3 pair (`dist/usfl08-ui-attack-20261110/a001-native-r3/USE-zh.md`) and its
-IDENTITY (`dist/usfl08-ui-attack-20261110/a001-native-r3/IDENTITY.json`), not pre-native `a001-r3` or
-published rc2. Source Forms and compiler receipt belong to that immutable pair. The following focused
-existing Host commands were run with its exact DLLs; they are not commands to execute during closeout.
-
-From the US repository root, set `$HostExe` to the already-built fixed-FL consumer executable carrying
-that pair and its platform doubles. The recorded local executable was under `host-native-r1` despite
-containing native-r3 DLLs; directory names do not identify the carrier. Select affected entries:
+For the [RW1.6 display snapshot](openspec/changes/rw16-fl09-display-snapshot/tasks.md), distinguish an API-only carrier reporting Fallback from an actual [UI-10](openspec/specs/ui-consumption/spec.md#requirement-ui-10-生产-f09-显式保留准备原生操作保持实时) participant. Compare the native off/on paths on the same target. The original narrow Host lanes use platform doubles. From the matching prebuilt Host executable, select only the affected lanes (spaces are significant):
 
 ```powershell
 & $HostExe '--lane=ordinary getters'
@@ -352,46 +223,11 @@ containing native-r3 DLLs; directory names do not identify the carrier. Select a
 & $HostExe '--lane=existing diagnostics'
 ```
 
-The corresponding native-r3 logs (32/479/55/13/550 assertions) and actual build recipes are in the
-private archive index (`dist/usfl08-ui-attack-20261110/handoff-evidence-local/INDEX.md`).
-Spaces in `ordinary getters` and `existing diagnostics` are significant; using the log filename's
-hyphens as lane names does not select those entries. Original source is
-`tools/UniversalSqueakerKernelHostTests/Current/Program.cs`. These are platform-double checks, not native FPS.
-The older `--lane=preservation` failure is retained in the archive: its old `set-tab=Packs` fixture fails
-before the click, in both pre-native r2/r3. Do not weaken it or call the combined lane green.
+### US06 Kernel maintenance candidate
 
-## Retained accurate 1.6 Dev acceptance pair
+The historical A001 r2 maintenance build used the published [FL 0.8.0-rc2](https://github.com/Coahuilite/FerriteLib/releases/tag/v0.8.0-rc2) and local changes over `d2c02db`. Do not substitute r1: it showed the last decision as the current response after a sustained slot ended. r2 separates current state, frozen decisions and recent maintenance. The main-thread `Verse.Root.Update` maintenance path still needs [native verification](development/specification/open-issues.md).
 
-The separate instrumented local pair is vc-us-a002-r2 (`dist/rw16-validation-closure-20261109/us-a002-r2/USE-zh.md`).
-Keep it unchanged for Dev use and whole-pair recovery; its old local Release variant is not the published rc2 baseline above.
-Its default `game-dev-pair` actually consumes the CO-cleared FL08 A002 Dev carrier (MVID
-`bf3ca125-fb06-46a1-b3d5-52289260434e`) with a freshly compiled US Dev and the existing compiler-reference
-receipt. Both Dev DLLs now have neutral CodeView paths and no observed personal-path text. The
-ordinary `game-release-pair` reuses the accepted, unchanged US/FL Release files and evidence; it was
-not rebuilt or rerun in this continuation. Both configurations are net472/x64 for accurate1.6.
-The blocked `us-a002-r1` Dev is preserved as an intermediate, not relabelled as a finished candidate.
-
-O5 separates the current production `packs-keyword`/`b-query` edit from an explicitly fixture-authored
-field exercising the retained `search-text` registry/source contract. Original held-property,
-Live-count, draft, palette/Host/editor identity, conflict, Cancel-zero and normalized request/read-model/
-Accept-no-repeat assertions remain. The O5 sample supplies its existing complete pack facts; it does
-not invent query counters or production normalization. The only earlier US product repair uses the
-net472-compatible `String.Split(char[])` overload in Roster's pack-source projection. This continuation
-changes no US product/fixture source, API, default, Live policy or use condition.
-
-New Dev product/Host builds have zero warnings/errors; actual new-US/new-FL O5 passed32 and the original
-manifest/bilingual-help/layout entry passed479, with compiler receipt and original staging gates passing.
-Release retains r1's32/479 on its unchanged exact DLLs. These are product-DLL/platform-double checks,
-not full Host-suite, game/input/IME acceptance or the original32-Host-pass sampling gate.
-The evidence sheet (`dist/rw16-validation-closure-20261109/us-a002-r2/EVIDENCE-zh.md`) identifies actual
-inputs, reuse and original failures. The candidate includes paired ZIPs, identities, current US Source
-Form and separate FL Dev/Release Source Forms matching their actual build origins.
-
-The A001 saving follow-up (`dist/rw16-validation-closure-20261109/us-a001-r1/EVIDENCE-zh.md`) retains
-accepted SettingsMigration Release results: commit27/0 and ordinary133/0, with saving source/fixture
-unchanged. FL's accepted independent checks retain their original inputs. PM selection and accurate1.6
-rendering/input/IME/audio/lifetime, B-browse/A-record, Report continuity and original32-Host-pass/partial
-conditions stay with their existing owners. Original a001-r2/r1/c3-dev/C4/r6 recovery pairs remain unchanged.
+Use the [legacy consumer guide](fl08-consumer-migration-zh.md) and [1.6 UI and diagnostics notes](development/monolith-ui-zh.md) for the original 0.8 profiles, not as 0.9 inputs. For exact historical compiler receipts, release identities and recovery pairs, see `git show 29a06fc:docs/build-and-debug.md`. The local build directories are not part of a checkout.
 
 ## Node script workflow
 
@@ -449,7 +285,7 @@ pwsh -NoProfile -File scripts/build-dev.ps1 -FerriteLibArtifactPath $carrier
 The carrier must already exist. Obtain it from its owner or the agreed paired delivery; do not replace a frozen carrier while another build or test uses it. These commands build/test and stage files; run them only within an authorized development task.
 
 - `FerriteLibArtifactPath` is shared by scripts and MSBuild. Relative paths resolve against the US root.
-- Scripts and production MSBuild require an explicit carrier; no old sibling fallback remains.
+- For the FL monolith, scripts and production MSBuild require an explicit carrier. There is no sibling fallback.
   Pass `-p:FerriteLibArtifactPath=...` to direct builds. Prebuilt package checks use the range
   recorded by that payload; the retained 0.8 examples above use their historical range.
 - `-DevelopmentCarrier` selects Dev integration and the Dev Host lane. Without it, verification checks the selected Release carrier and its required source attribution.
@@ -466,7 +302,7 @@ the original build slots and `dist/dev` workflow. `build-dev` delegates raw sele
 which resolves once before building. The independently callable stager validates the selected input
 again after the build and checks the compiler's recorded carrier identity; no caller-supplied bypass
 or cross-invocation cache is accepted. Configuration/identity stamps still use the existing pwsh child
-reader so packaging does not retain loaded input assemblies. No Node runtime is required.
+reader so packaging does not retain loaded input assemblies. Both packaging wrappers invoke Node.
 
 Explicit Release verification:
 
@@ -532,4 +368,4 @@ Choose scenarios for the changed behavior: accurate Race/Xenotype selection and 
 
 For UI, inspect the real page and native input. For audio, test production dispatch and hearing separately from preview. For a new domain, check admission after restart. Do not rerun accepted historical matrices without a changed premise.
 
-Current UI limits are in [the UI contract](openspec/specs/ui-consumption/spec.md); dated evidence is scoped in [history](history/README.md).
+For the split settings UI see [player-first settings](../AGENTS.md#player-first-settings-and-progressive-disclosure) and the [paired observations](development/specification/kernel-evolution.md). The [FL UI contract](openspec/specs/ui-consumption/spec.md) applies to the monolith. Older observations are indexed in [history](history/README.md).

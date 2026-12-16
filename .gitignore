@@ -6,6 +6,11 @@ obj/
 
 # 打包/发布
 dist/
+/artifacts/
+/Mods/
+*.zip
+*.7z
+*.rar
 About/PublishedFileId.txt
 
 # IDE / OS / local tools

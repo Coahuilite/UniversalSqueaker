@@ -1,6 +1,6 @@
 # TODO
 
-[US 0.7](docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md) targets **RimWorld 1.7.5028 rev893 / net10.0**. The settings implementation from `ac0a09e` is part of the development branch. Player acceptance and release remain on hold. Use [affected checks](docs/build-and-debug.md#select-the-checks-affected-by-a-local-change), not a monolith result.
+[US 0.7](docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md) targets **RimWorld 1.7.5028 rev893 / net10.0**. The settings implementation from `ac0a09e` is part of the development branch. [Specification adoption](docs/development/specification/changes.md#什么时候走规格合入), player acceptance and release remain on hold. Use [affected checks](docs/build-and-debug.md#select-the-checks-affected-by-a-local-change), not a monolith result.
 
 ## Now: native objects and pack assignment
 
@@ -14,9 +14,9 @@ Start with the [player and creator journeys](AGENTS.md#player-first-settings-and
 
 ### In-game checks still open
 
-- [ ] **01 · Editing and recovery.** Check physical Enter, composition, Escape and a real live handoff. Submit a valid edit once to its original target. Rejected input needs local retry or cancellation. Check discard with another caller’s pending edit, and a reported content failure separately from an unavailable host. Shift reopening is not a live transfer.
+- [ ] **01 · Editing and recovery.** Check physical Enter, composition, Escape and a real live handoff. Submit a valid edit once to its original target. Rejected input needs local retry or cancellation. Check discard with another caller’s pending edit. Distinguish reported content failure from an unavailable host on the world map. Shift reopening is not a live transfer.
 - [ ] **02, 06, 27 · Window recovery.** Watch both drag modes in motion and cancel each. Verify the fixed reset action at minimum size, Ctrl-open offscreen and after a scale change. Reset geometry alone, preserving drafts and sound settings.
-- [ ] **14, 19 · Captured numeric drag.** Check the round thumb and single live value at 0/50/100%, including resize and movement outside the rail. Release commits once, Escape or lost capture cancels. Immediately drag back. If movement is lost after a presentation gap, compare actual input, request and saved value. Other controls keep their own preview rules.
+- [ ] **14, 19 · Captured numeric drag.** Check the round thumb and single live value at 0/50/100%, including resize and movement outside the rail. Release commits once, Escape or lost capture cancels. Immediately drag back. If movement is lost after a presentation gap, compare the last receipt, input, request and file on one fixed pair. Other controls keep their own preview rules.
 - [ ] **Long lists and language changes.** Clear a query after scrolling deep in the same list. Check logging choices after switching languages and reopening.
 - [ ] **26 · Listen in game.** Check fade start, maximum distance and the final spatial mix. Dispatch, file readback and nonzero source samples do not prove what the player heard.
 - [ ] **Object lifetime.** Follow a held item across carriers, then verify confirmed departure and sustained release.
@@ -41,7 +41,7 @@ The [cooperating-host design](docs/openspec/changes/us06-unified-subject-and-emb
 
 - [ ] **0.7 subject admission.** On each authorized game target, verify the final loaded Def, cross-database ambiguity, unsupported host, partially usable audio vs a completely unbound pack, and an already installed author comp. Check the player warning and the surviving pack's actual selection separately.
 - [ ] **Check despawn in each game target.** The split candidate now defers cleanup until departure is confirmed. With a later patch vetoing despawn, check the same session, deadlines, membership and sustained sound. Then allow departure and check that the sound ends once. See the [source finding and native acceptance conditions](docs/development/specification/open-issues.md#despawn-被取消时的会话寿命).
-- [ ] **Native acceptance** — the runtime owner verifies RW1.7 audio, rendering, UI interaction (including physical input, focus and IME), lifecycle and any performance claim on the exact 1.7 pair. Keep the outstanding RW1.6 native configuration, rendering/input, audio and diagnostic checks at their [retained scope](docs/development/ui-attack-20261110.md). Build, stub and prior native results retain their original scopes.
+- [ ] **Native acceptance** — the runtime owner verifies RW1.7 audio, rendering, UI interaction (including physical input, focus and IME), lifecycle and any performance claim on the exact 1.7 pair. Keep the outstanding RW1.6 native configuration, rendering/input, audio and diagnostic checks at their [retained scope](docs/development/monolith-ui-zh.md). Build, stub and prior native results retain their original scopes.
 - [ ] **Neutral model coverage** — the neutral model and independent author entry points remain supported. High-level `Respond` and `Review` for non-Pawn subjects still have an [evidence gap](docs/development/specification/open-issues.md#内核检查覆盖).
 
 ## Paused: optimization and tooling
@@ -52,5 +52,5 @@ The [cooperating-host design](docs/openspec/changes/us06-unified-subject-and-emb
 ## Retained monolith and release evidence
 
 - [ ] **Hosted RW1.6 CI.** The [workflow](.github/workflows/ci.yml) pins FL `83e8b7a`. Earlier CI and privacy runs `47192211547` and `47192211479` covered the integration at `bb2b9f0`. Check the actual input, verification and staging for the pair being accepted.
-- [ ] **PackCards Host.** The [retained red case](docs/build-and-debug.md#current-local-engineering-evidence-2026-11-14) targets the absent `pack-card-row-expand#us.sang` control. Resolve that UI interaction separately; do not skip the case.
+- [ ] **PackCards Host.** The [retained red case](docs/build-and-debug.md#retained-monolith-checks) targets the absent `pack-card-row-expand#us.sang` control. Resolve that UI interaction separately; do not skip the case.
 - [ ] **Formal `v0.6.0-rc1` release.** Maintainers select the exact pair and authorize [publication](docs/release-runbook-zh.md). Keep the prior overall RC acceptance on its original pair and the [fifteen individual evidence gaps](docs/development/specification/evidence.md) open.

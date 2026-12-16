@@ -1,19 +1,22 @@
 # Universal Squeaker 文档
 
-**0.7 拆分开发版**：[声音包迁移](voice-packs-zh.md#从-06-换过来) · [开发变更](openspec/changes/us06-unified-subject-and-embedded/proposal.md) · [构建与验证](build-and-debug.md)。0.6 单体的[已采用规格](specification.md)和旧版运行记录仍按原版本阅读。
+**开发 0.7**：RimWorld 1.7 / net10.0，拆分内核，原版设置可独立使用，Icespar 可选。**维护 0.6**：按原 FL 合同分别处理 1.6 与 1.7。先按版本选入口，再看该版本的验证范围。
 
-| 你的任务 | 入口 |
+## 0.7：声音包、设置与内核
+
+| 任务 | 从这里开始 |
 | --- | --- |
-| 给角色配音 | [给人类角色加一声选中回应](voice-packs-zh.md#给人类角色加一声选中回应) · [查看所有官方动作的写法](examples/OfficialFifteen.xml) |
-| 现有动作不够用 | [为动作增加条件](voice-packs-zh.md#在已有动作上做变化) · [让工作者在完工时回应](voice-packs-zh.md#让工作者在完工时回应) · [完整示例](examples/) |
-| 找当前能力、连接、adapter及产品默认 | [现行规格与组合图](specification.md) |
-| 了解 US 下一步：同种族的两只 Pawn 怎么分别响应？两个模组都带 US，谁来启动？ | [服务对象](openspec/changes/us06-unified-subject-and-embedded/design.md) · [多份 US 的选举](openspec/changes/us06-unified-subject-and-embedded/election.md) · [代码做到哪了](development/specification/kernel-evolution.md) |
-| 排查通知已处理却无声、选包后未采用或持续音提前结束 | [Kernel 与 Core：从入口查到结算和释放](development/specification/implementation.md#kernel-与-core) · [选择现有检查](build-and-debug.md#select-the-checks-affected-by-a-local-change) |
-| 升级旧计时字段／恢复选定来源域 | [升级说明](upgrade-0.6-zh.md) |
-| 查源码入口、来源／反例、SR差异与开放项 | [开发映射](development/specification/implementation.md)、[事实](development/specification/facts.md)、[SR](development/specification/sr-comparison.md)、[实现偏差](development/specification/open-issues.md) |
-| 核旧条款去向／验收层 | [来源覆盖](development/specification/coverage.md)、[稳定ID与证据](development/specification/evidence.md) |
-| 构建与固定依赖 | [Build and debug](build-and-debug.md)、[历史 FL 0.8 消费参考](fl08-consumer-migration-zh.md)、[模组结构](mod-structure-reference-zh.md) |
-| 准备发布 | [发布流程](release-runbook-zh.md)、[隐私门禁](push-privacy-gate.md)、[0.6rc1说明](releases/v0.6.0-rc1.md) |
-| 阅读旧版本／阶段 | [历史档案](history/README.md)；被替代规格全文见 `git show 537e930:docs/archive/specs-before-20261029/README.md` |
+| 给角色配音或迁移旧包 | [第一声选中回应](voice-packs-zh.md#给人类角色加一声选中回应) · [十五个官方动作](examples/OfficialFifteen.xml) · [从 0.6 迁移](voice-packs-zh.md#从-06-换过来) |
+| 增加条件或新动作 | [变化已有动作](voice-packs-zh.md#在已有动作上做变化) · [完工时回应](voice-packs-zh.md#让工作者在完工时回应) · [示例](examples/) |
+| 排查选包、无声或持续音提前结束 | [从入口查到结算和释放](development/specification/implementation.md#kernel-与-core) · [设置和保存](development/specification/implementation.md#设置从哪打开由谁保存) · [两种诊断](development/specification/implementation.md#拆分版诊断接入检查) |
+| 构建、换前置或验收 | [打包与外部作者编译](build-and-debug.md#split-standalone-release-candidate-without-ferritelib) · [按版本查实机结果](development/specification/kernel-evolution.md) · [未验事项](../TODO.md) |
+| 开发新服务对象或嵌入 US | [开发范围](openspec/changes/us06-unified-subject-and-embedded/proposal.md) · [实例与配置](openspec/changes/us06-unified-subject-and-embedded/design.md) · [多份 US 的选举](openspec/changes/us06-unified-subject-and-embedded/election.md) |
 
-[旧0.5 XML指南](voicepack-authoring-0.5-zh.md)仅服务对应旧下载，不是当前兼容义务。S1–S3、旧候选和旧测试的数值／运行接受保原身份；产品规格与运行状态分开。公开文档自持，不依赖私有管理目录。stage闭集不包含开发文档。
+## 0.6：单体维护与发布
+
+- [已采用规格](specification.md) · [升级旧配置](upgrade-0.6-zh.md) · [两个目标分别构建](build-and-debug.md#monolith-with-ferritelib-separate-16-and-17-inputs) · [模组结构](mod-structure-reference-zh.md)
+- [原版事实](development/specification/facts.md) · [与 SR 的差异](development/specification/sr-comparison.md) · [来源覆盖](development/specification/coverage.md) · [验收证据](development/specification/evidence.md) · [开放偏差](development/specification/open-issues.md)
+- [旧 FL 0.8 消费](fl08-consumer-migration-zh.md) · [单体诊断、性能与离线工作台](development/monolith-ui-zh.md)
+- [发布流程](release-runbook-zh.md) · [0.6 RC1 说明](releases/v0.6.0-rc1.md)
+
+两条线提交前都要做[隐私检查](push-privacy-gate.md)。旧指南、阶段记录与试用反馈从[历史索引](history/README.md)查回。
