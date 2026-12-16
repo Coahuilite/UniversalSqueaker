@@ -77,7 +77,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 new("TreeRow", BindingValueType.Boolean), new("RecordRow", BindingValueType.Boolean),
                 new("SwitchOn", BindingValueType.Boolean), new("SwitchOff", BindingValueType.Boolean),
                 new("HasMode", BindingValueType.Boolean),
-                new("Rate", BindingValueType.Number) { Slider = UiSliderScale.Continuous(.1f, 3f).WithDisplayDecimals(2) },
+                new("Rate", BindingValueType.Number) { Slider = UiSliderScale.Continuous(.1f, 3f).WithoutReadout() },
                 new("PlaybackMode", BindingValueType.Number) { Slider = UiSliderScale.Choices(
                     FieldText.Value(SettingsMode.Fallback), FieldText.Value(SettingsMode.Remix),
                     FieldText.Value(SettingsMode.Vanilla), FieldText.Value(SettingsMode.Disabled)) },

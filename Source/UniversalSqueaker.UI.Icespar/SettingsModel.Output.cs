@@ -45,8 +45,10 @@ internal sealed partial class SettingsModel
             Mode: state.Readable ? Array.IndexOf(Modes, o.Mode) : null));
 
         // Only the quick slider has a range. Custom positive multipliers stay editable.
-        string frequency = FieldText.Value(o.Activity) + "×";
         bool onScale = o.Activity is >= 0.1 and <= 3;
+        // The button is the single readout; the editor still opens the exact multiplier.
+        double shown = onScale ? Math.Round(o.Activity, 3) : o.Activity;
+        string frequency = (shown == o.Activity ? "" : "≈") + FieldText.Value(shown) + "×";
         items.Add(new("activity", T("US.Native.Frequency"), T(onScale ? "US.Ice.FrequencyHint" : "US.Ice.RateHint"),
             frequency, Writable(() => Edit("activity", new SetActivity(o.Activity), T("US.Ice.RateHint"))),
             Indicator: !state.Readable, Rate: state.Readable && onScale ? (float)o.Activity : null));

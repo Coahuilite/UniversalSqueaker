@@ -151,7 +151,9 @@ internal sealed class SettingsPage : IUsSettingsPage
             {
                 resetRequested = false;
                 var reset = window.Execute(WindowCommand.ResetBounds());
-                if (reset.Status is not (WindowResultStatus.Applied or WindowResultStatus.Queued))
+                if (reset.Status is WindowResultStatus.Applied or WindowResultStatus.Queued)
+                    model.AcknowledgeReset(reset.Status == WindowResultStatus.Applied);
+                else
                     model.HostFailure(reset.Reason ?? reset.Status.ToString());
             }
             if (focusRequested)

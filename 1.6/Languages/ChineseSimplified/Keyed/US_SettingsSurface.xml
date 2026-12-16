@@ -189,9 +189,10 @@
   <US.Ice.Hint.InteractionIntervalSeconds>0 秒无间隔 · 留空继承</US.Ice.Hint.InteractionIntervalSeconds>
   <US.Ice.Hint.SimulationIntervalTicks>整数 tick · 0 无间隔 · 留空继承</US.Ice.Hint.SimulationIntervalTicks>
   <US.Ice.WindowBounds>窗口大小与位置</US.Ice.WindowBounds>
-  <US.Ice.RateSteps>0.5× · 1×（默认）· 2×</US.Ice.RateSteps>
   <US.Ice.RateHint>可输入任意大于 0 的倍数。</US.Ice.RateHint>
   <US.Ice.ResetBounds>重置窗口</US.Ice.ResetBounds>
+  <US.Ice.BoundsRestored>已恢复默认窗口大小和位置。</US.Ice.BoundsRestored>
+  <US.Ice.BoundsQueued>已请求重置窗口。</US.Ice.BoundsQueued>
   <US.Ice.CheckEdit>请先核对最新输入，重新编辑或取消该项后再关闭。</US.Ice.CheckEdit>
   <US.Ice.Discard>放弃更改…</US.Ice.Discard>
   <US.Ice.DiscardTitle>放弃尚未保存的更改？</US.Ice.DiscardTitle>

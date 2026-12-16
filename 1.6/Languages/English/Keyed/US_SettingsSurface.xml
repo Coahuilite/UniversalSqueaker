@@ -145,9 +145,10 @@
   <US.Ice.AssignTitle>Assign voice packs</US.Ice.AssignTitle>
   <US.Ice.Filters>Filters</US.Ice.Filters>
   <US.Ice.WindowBounds>Window size and position</US.Ice.WindowBounds>
-  <US.Ice.RateSteps>0.5× · 1× (default) · 2×</US.Ice.RateSteps>
   <US.Ice.RateHint>Enter any multiplier above 0.</US.Ice.RateHint>
   <US.Ice.ResetBounds>Reset window</US.Ice.ResetBounds>
+  <US.Ice.BoundsRestored>Window size and position restored.</US.Ice.BoundsRestored>
+  <US.Ice.BoundsQueued>Window reset requested.</US.Ice.BoundsQueued>
   <US.Ice.CheckEdit>Check the latest input before closing. Edit it again or cancel this field.</US.Ice.CheckEdit>
   <US.Ice.Discard>Discard…</US.Ice.Discard>
   <US.Ice.DiscardTitle>Discard unsaved changes?</US.Ice.DiscardTitle>

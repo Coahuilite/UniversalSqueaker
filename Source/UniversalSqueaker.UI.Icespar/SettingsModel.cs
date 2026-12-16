@@ -106,6 +106,13 @@ internal sealed partial class SettingsModel
         Rebuild();
     }
 
+    internal void AcknowledgeReset(bool applied)
+    {
+        if (Draft != null || state.PublicationPending) return;
+        receipt = T(applied ? "US.Ice.BoundsRestored" : "US.Ice.BoundsQueued");
+        Rebuild(statusOnly: true);
+    }
+
     private void Navigate(Screen next)
     {
         screen = next;
