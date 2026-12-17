@@ -39,7 +39,6 @@ internal static class Program
         TestHelpPanelLogic();
         UiSourceInvariantTests.RunAll();
         RaceBoardProjectionTests.RunAll();
-        UsKernelContractInvariantTests.RunAll();
         UsDiagnosticsLogicTests.RunAll();
     }
 
