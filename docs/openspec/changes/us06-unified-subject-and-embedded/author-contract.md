@@ -24,7 +24,7 @@
 
 ## 设置调用要看引用的程序集
 
-上面的三个回调保留源级签名，不表示所有作者只要换 DLL 就能重编。[旧配置调用](../../../examples/monolith/CommittedOverride.cs)接收独立版的 Mod 和 GameSettings。[拆分示例](../../../examples/CommittedOverride.cs)则请求内核排队或提交一行动作设置。两者的[编译入口](../../../build-and-debug.md#compile-against-the-dll-the-author-receives)按实际程序集选示例。
+上面的三个回调保留源级签名，不表示所有作者只要换 DLL 就能重编。旧配置调用（`8509779:docs/examples/monolith/CommittedOverride.cs`）接收独立版的 Mod 和 GameSettings。[拆分示例](../../../examples/CommittedOverride.cs)则请求内核排队或提交一行动作设置。两者的[编译入口](../../../build-and-debug.md#compile-against-the-dll-the-author-receives)按实际程序集选示例。
 
 单体还能通过 `TryCommitBehaviorSource` 切换行为来源。拆分版有内部保存实现，还缺对等的作者入口。覆盖一行动作设置不能替代切换来源。
 

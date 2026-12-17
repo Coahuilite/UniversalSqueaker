@@ -2,7 +2,7 @@
 
 - **Owner:** US build and packaging maintainer.
 - **Applicability:** Universal Squeaker `0.6.x` production builds and packages. Legacy offline preview and earlier candidates retain their own profiles.
-- **Authoritative sources:** [Build and debug](../build-and-debug.md), [adopted dual-target change](../openspec/changes/us06-fl09-dual-target/proposal.md), [Directory.Build.props](../../Directory.Build.props), [product project](../../Source/UniversalSqueaker/UniversalSqueaker.csproj).
+- **Authoritative sources:** [Build and debug](../build-and-debug.md), [adopted dual-target change](../openspec/changes/us06-fl09-dual-target/proposal.md), [Directory.Build.props](../../Directory.Build.props), product project（`8509779:Source/UniversalSqueaker/UniversalSqueaker.csproj`）.
 - **Review triggers:** A carrier/API range, target-framework or game-reference change; a change in compiler receipts, package routing, acquisition or discovery; new hosted or native evidence.
 
 ## Match the carrier to the target

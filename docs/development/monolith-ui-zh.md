@@ -18,9 +18,9 @@
 
 ### 屏幕标记
 
-`Root.Update` 按原节拍更新缓存；`AfterMainTabs` 在当前受追踪地图遍历已生成 Pawn。`TryGetMark` 只读缓存字符与颜色。[会话持有的绘制器](../../Source/UniversalSqueaker/UI/Diagnostics/UsDiagnosticsMarkScreen.cs)把头顶 `DrawPos.z + 1.15` 和四个方向的 0.05 世界偏移分别投影，再交给[同一个控件](../../Source/UniversalSqueaker/UI/Diagnostics/UsDiagnosticsMarkWidget.cs)。不要把世界偏移当像素，也不要在绘制时重采样。
+`Root.Update` 按原节拍更新缓存；`AfterMainTabs` 在当前受追踪地图遍历已生成 Pawn。`TryGetMark` 只读缓存字符与颜色。会话持有的绘制器（`8509779:Source/UniversalSqueaker/UI/Diagnostics/UsDiagnosticsMarkScreen.cs`）把头顶 `DrawPos.z + 1.15` 和四个方向的 0.05 世界偏移分别投影，再交给同一个控件（`8509779:Source/UniversalSqueaker/UI/Diagnostics/UsDiagnosticsMarkWidget.cs`）。不要把世界偏移当像素，也不要在绘制时重采样。
 
-预览用 `previews/open` 打开 `coahuilite.universalsqueaker/diagnostics-mark/ready`（另有 `blocked`、`pending`），`previews/show` 后以 `ReadOnly` 连接。它不能选人、锁定或录制。调 [Layout.DiagnosticsMark.Schema2.xml](../../Source/UniversalSqueaker/UI/Layout.DiagnosticsMark.Schema2.xml) 的 `GlyphOffsetX/Y`、`OutlineScale`、`OutlineInk` 和字体；根布局尺寸不代表字形。描述读取最后一次绘制的字体、字形框和描边范围，不是像素扫描。
+预览用 `previews/open` 打开 `coahuilite.universalsqueaker/diagnostics-mark/ready`（另有 `blocked`、`pending`），`previews/show` 后以 `ReadOnly` 连接。它不能选人、锁定或录制。调 Layout.DiagnosticsMark.Schema2.xml（`8509779:Source/UniversalSqueaker/UI/Layout.DiagnosticsMark.Schema2.xml`） 的 `GlyphOffsetX/Y`、`OutlineScale`、`OutlineInk` 和字体；根布局尺寸不代表字形。描述读取最后一次绘制的字体、字形框和描边范围，不是像素扫描。
 
 ## 分开测几何与耗时
 
@@ -52,7 +52,7 @@ $run = Join-Path $package 'us-workbench-01'
 默认可见，后台另加 `-Background`。失败先检查 `state/native-stderr.log` 和 `launch.json`。现有实跑覆盖后台模式；默认可见只核过参数链。
 
 1. 在真实行为页展开参数，点“读取树”，选节点查看父约束、实际尺寸、滚动与裁剪。“来源…”指向作者文件或模板。只编辑 `author/Layout.Schema2.xml` 的副本，点“重载作者”。坏稿保留上次可用画面，不回写磁盘。注册时存在的 `Styles.xml` 或 `Styles.DiagnosticsMark.xml` 优先；新增或移除样式文件、改变 C#、绑定或翻译时重启。
-2. [隔离数据源](../../Source/UniversalSqueaker/UI/UsOfflineBehaviorSource.cs)使用真实 Core，但修改只留在实例内存。它不写玩家 Config、Saves，不启动游戏或发布音频。`Disabled` 和继承的 `null` 分开读。p5/c4 曾读到 Label Small/16，Editor 使用允许的 preset 回退。
+2. 隔离数据源（`8509779:Source/UniversalSqueaker/UI/UsOfflineBehaviorSource.cs`）使用真实 Core，但修改只留在实例内存。它不写玩家 Config、Saves，不启动游戏或发布音频。`Disabled` 和继承的 `null` 分开读。p5/c4 曾读到 Label Small/16，Editor 使用允许的 preset 回退。
 3. 需要协作时，附着到同一进程。先确认 session 和 Host，写入只用自己取得的租约。下例选择第一个实际动作名节点；若未显示，先在页面展开相应区域。
 
 ```powershell

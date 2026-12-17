@@ -33,13 +33,13 @@ P/Q 以独立 pack key 计数：Q 为当前目录身份，P 为至少在一个�
 
 按对象：单包合法域直接显示包名与精确域开关，多包显示已选／候选数并打开逐包详情；展开异种与查看对象分开，子域标明父种族。按语音包：标题及作者、来源下方直接列出一或两个准确目标；三个及以上目标由标题及「查看 N 个目标」进入可搜索、分页的详情。标题不批量启用。域行显示种族或异种身份，异种带父种族；同名、异常和冲突补辨识与原因，不可编辑域不显示可用开关。行尾开关及开／关文字按真实配置回读。名册开关以自身 pack＋scope／Race／合法Xenotype 身份查验当前资格，不依赖查看包身份；详情开关仍查验当前查看包。重复行不按标签或索引认对象。未打开详情时目录使用可用空间，宽布局打开详情后双栏独立滚动，窄布局用单栏详情替换目录；长文本正常字号换行。「编辑此目标」将该行的有效 Race 或 Race＋Xenotype 带入同窗“行为与来源”的相应编辑层；「返回语音包」恢复原包详情、包内查询和页码。开关才写入该域的包选择。当前包和域均从未过滤事实解析，隐藏对象保原身份和供给；无包、未加载、Biotech关闭、缺失选择与条件遮挡分明。返回列表与该层Esc保查询、页码、滚动和查看身份；显式取消选择另有含义，内层编辑／弹层／帮助仍优先。
 
-**开关反馈的边界。** 对一个合法目标操作开关时，页面模型读取该域现有的启用键，只增减被点击的包；已有的未知键仍可保留。同一个异种在不同父种族下是不同域，缺父种族或缺异种身份的异种写入会被拒绝。设置层替换该域的选择，通知运行时解析器并排队保存。因此开关回读能证明当前选择；落盘和听到声音各有自己的观察入口。[页面模型](../../../../Source/UniversalSqueaker/UI/Model/VoicePacksPageModel.cs#L322-L342) · [设置写入与回读](../../../../Source/UniversalSqueaker/Settings/GameSettings.cs#L337-L353)
+**开关反馈的边界。** 对一个合法目标操作开关时，页面模型读取该域现有的启用键，只增减被点击的包；已有的未知键仍可保留。同一个异种在不同父种族下是不同域，缺父种族或缺异种身份的异种写入会被拒绝。设置层替换该域的选择，通知运行时解析器并排队保存。因此开关回读能证明当前选择；落盘和听到声音各有自己的观察入口。页面模型（`8509779:Source/UniversalSqueaker/UI/Model/VoicePacksPageModel.cs`） · [设置写入与回读](../../../../Source/UniversalSqueaker/Settings/GameSettings.cs#L337-L353)
 
 包头与目标行 SHALL以自身文字和控件的自然高度参与列表；首项和后续项遵循同一规则。选中／悬停底板只跟随MatchContent，不制造独立行高。横向未占用宽度留在信息组外，不用同时消费纵向余量的空Fill容器占位，不硬编码首项高度、缩字号或改窗口断点掩盖空高。
 
 详情 SHALL分别消费查看包与真实编辑域。没有查看包时只给短引导，不重复元数据或说明；没有合法可操作域时不显示“正在编辑”占位或无对象业务按钮。查看包不决定编辑资格，也不清已有独立域或来源；行为入口按真实Race／合法Xeno域，回退入口按实际父Race资格，显示、CanExecute与导航采用同一判定及准确身份。
 
-包页默认类人且HAR优先；准确Human由加载Def对象身份确认，独立HAR类人范围排除Human。动物、其他、全部均可主动到达。复杂筛选可收起，范围、非默认条件、符合包数和本查询清除始终可见，关键词不重复为条件标签。Race／Xeno／作者候选独立有界搜索与翻页；输入搜索不选首项。无包Race／Xeno保候选和准确空态，无父域Xeno不编Human；未限定Race时同一Xeno Def合并，显示真实供包父域，同名不同Def按真实来源辨识。清除回包页类人默认，不清编辑目标／查看包／选包／行为来源。“已启用”在本次筛选投影保原合格行，关闭后真实开关立即false，刷新或更改筛选／搜索才重取成员。公开上限为每页二十包。当前声音包名册每页显示至多 12 包，包详情每页至多 10 个目标。符合包数与全局 P/Q 分开。[名册分页](../../../../Source/UniversalSqueaker/UI/UsKernelSettingsHost.Roster.cs#L112-L133) · [详情分页](../../../../Source/UniversalSqueaker/UI/UsKernelSettingsHost.Roster.cs#L322-L331)
+包页默认类人且HAR优先；准确Human由加载Def对象身份确认，独立HAR类人范围排除Human。动物、其他、全部均可主动到达。复杂筛选可收起，范围、非默认条件、符合包数和本查询清除始终可见，关键词不重复为条件标签。Race／Xeno／作者候选独立有界搜索与翻页；输入搜索不选首项。无包Race／Xeno保候选和准确空态，无父域Xeno不编Human；未限定Race时同一Xeno Def合并，显示真实供包父域，同名不同Def按真实来源辨识。清除回包页类人默认，不清编辑目标／查看包／选包／行为来源。“已启用”在本次筛选投影保原合格行，关闭后真实开关立即false，刷新或更改筛选／搜索才重取成员。公开上限为每页二十包。当前声音包名册每页显示至多 12 包，包详情每页至多 10 个目标。符合包数与全局 P/Q 分开。名册分页（`8509779:Source/UniversalSqueaker/UI/UsKernelSettingsHost.Roster.cs`） · 详情分页（`8509779:Source/UniversalSqueaker/UI/UsKernelSettingsHost.Roster.cs`）
 
 定义浏览来自加载的 ThingDef／Xenotype 目录，不是人口和音频供应反推；无包种族可见，异种操作仍受实际合法域限制。目录“打开”携带准确目标和包身份，不因显示需要改选择或模式。
 
@@ -188,7 +188,7 @@ H = max(1, min(max(640, min(820, Hs − 128)), Hs − 64))
 
 SR与旧US仅作外形和指定控件排列参考；不复制品牌、资源、业务或整套页面。精确宽度和断点在作者布局中管理，不写入FL通用默认；已交实现及不同消费线差距见实现状态。
 
-The current [author layout](../../../../Source/UniversalSqueaker/UI/Layout.Schema2.xml#L500-L508) uses a local breakpoint of `480` for `b-action-controls`; both the expand and collapse buttons use `Width="Auto" MinWidth="100"`. Acceptance of specific pixel geometry for long translations still requires native or same-source rendered evidence.
+The current author layout（`8509779:Source/UniversalSqueaker/UI/Layout.Schema2.xml`） uses a local breakpoint of `480` for `b-action-controls`; both the expand and collapse buttons use `Width="Auto" MinWidth="100"`. Acceptance of specific pixel geometry for long translations still requires native or same-source rendered evidence.
 #### Scenario: 同一动作从宽区变为窄区
 - **WHEN** 行内可用宽度减少或高级参数展开
 - **THEN** 名称、范围与展开入口按原组关系换行，详细字段保持正常字号／单位与原编辑路径；收起不清已发布值或兼容草稿
