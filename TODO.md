@@ -2,13 +2,13 @@
 
 ## 0.8.x embedded framework
 
-[Architecture approved](docs/openspec/changes/us08-embedded-framework/design.md). Implementation starts from `0.7.x@5da8c3f`, **RimWorld 1.7.5028 rev893 / net10.0**. The checked-in product still builds as 0.7.0. Track [specification adoption](docs/development/specification/changes.md#什么时候走规格合入), implementation, native acceptance and release separately.
+**RimWorld 1.7 / net10.0 only.** [Current 0.8 design](docs/openspec/changes/us08-embedded-framework/design.md) · [Decisions and recovery](docs/openspec/changes/us08-embedded-framework/decisions.md) · [Implementation](docs/development/specification/implementation.md) · [Scoped native evidence](docs/development/specification/kernel-evolution.md). Candidate `6bea476` is a development build. Keep release, contract adoption and game acceptance separate.
 
-- [ ] **Hosting + Kernel: start without the official Mod.** Separate service attachment from management and file ownership. Route both hosts through Hosting. For Squeaky Ratkin (SR), follow a real notification into the elected service without constructing the US Mod, opening a US window or borrowing its settings file. Verify unavailability before readiness. SR is the intended first host, not a migrated product.
-- [ ] **Packaging + Authoring: enforce the boundary.** Replace V07 in references, manifest, checks and [author compilation](docs/build-and-debug.md#compile-against-the-dll-the-author-receives). Verify the same framework payload serves both packages, with one public type identity and no management entry, UI or Icespar dependency in the embedded payload. Keep SR content and legacy XML adaptation on the SR side.
-- [ ] **RimWorld + Runtime: close the game session.** Address [return to menu](docs/development/specification/open-issues.md#退回主菜单时结束本局). Stay in the menu before starting another game. Check direct save replacement separately. Neither path may wait for the next selection or leave old sessions, sustained audio, recording targets or callbacks alive. Keep the process service.
-- [ ] **Core + adapter: follow the round trip.** Trace the [output port and settlement](docs/openspec/changes/us08-embedded-framework/design.md#一次响应如何返回) with a real subject. The backend returns the receipt; the same session settles it. A blocked opportunity must not reach native audio. Keep game types out of Core.
-- [ ] **Cooperating hosts: elect once and enforce the result.** Reverse load order with SR and the management package. Check actual registrations, one dispatch, rejection of incompatible contributions, correct settings authority and refusal of stale writes. With management removed on restart, read back SR's retained preferences. Do not transfer legacy SR coexistence results.
+- [ ] **Single-host settings.** In the Worker example assign its own pack, observe `Queued`, confirm one physical save, reopen after restart and verify that the runtime uses the selected audio. Repeat while management is installed, then remove it. Retain the private preference. Cover an incompatible caller and a stale queued edit at the actual write boundary.
+- [ ] **Native responses and sound.** Select the same eligible visible colonist with the pack on and off. Compare the native dispatch and returned receipt with the original session and a process recording. The observed headless notification was ineligible, so it establishes only the no-dispatch case.
+- [ ] **Session lifetime.** Confirm [return to menu](docs/development/specification/open-issues.md#退回主菜单时结束本局), commitment-mode exit, direct reload, new game and canceled departure. Include held items, WorldObjects, sustained audio and late callbacks. Verify a new save contains no US component marker and loads with the framework absent.
+- [ ] **Presentation and cost.** Check unassisted native and Icespar settings, failure recovery, OS-level input and actual gameplay timings. Preserve the older pending player checks below at their stated scope.
+- [ ] **Independent acceptance.** Reconcile the remaining observations at the precise candidate before adopting or publishing. The sample host is US-owned. Another product’s integration remains outside this repository.
 
 ## Retained 0.7 acceptance
 
@@ -51,10 +51,8 @@ Start with the [player and creator journeys](AGENTS.md#player-first-settings-and
 ## Paused: optimization and tooling
 
 - [ ] **Simplify the response inputs.** Trace the same selection through a sampled frame and a direct `DecisionInput`. Identify which values can have one owner without losing explicit caller overrides or changing the snapshot seen by callbacks. Check the [combined Core and Kernel size](docs/development/specification/kernel-evolution.md#为什么每次响应少做了事代码却多了) separately from work per response.
-- [ ] **Choose the split CI and release path.** Reuse the [split package and external caller](docs/build-and-debug.md#compile-against-the-dll-the-author-receives). The [script review](docs/development/specification/kernel-evolution.md#为什么全量验证不能替代拆分包检查) identifies which checks belong to the FL monolith and which restores run unnecessarily.
+- [ ] **Establish the 0.8 release path.** Reuse the [split package and external caller](docs/build-and-debug.md#compile-against-the-dll-the-author-receives). The [script review](docs/development/specification/kernel-evolution.md#为什么全量验证不能替代拆分包检查) identifies which checks belong to the FL monolith and which restores run unnecessarily.
 
 ## Retained monolith and release evidence
 
-- [ ] **Hosted RW1.6 CI.** The [workflow](.github/workflows/ci.yml) pins FL `83e8b7a`. Earlier CI and privacy runs `47192211547` and `47192211479` covered the integration at `bb2b9f0`. Check the actual input, verification and staging for the pair being accepted.
-- [ ] **PackCards Host.** The [retained red case](docs/build-and-debug.md#retained-monolith-checks) targets the absent `pack-card-row-expand#us.sang` control. Resolve that UI interaction separately; do not skip the case.
-- [ ] **Formal `v0.6.0-rc1` release.** Maintainers select the exact pair and authorize [publication](docs/release-runbook-zh.md). Keep the prior overall RC acceptance on its original pair and the [fifteen individual evidence gaps](docs/development/specification/evidence.md) open.
+The prior 1.6 hosted CI, legacy PackCards Host issue and 0.6 release pairing remain historical work under `8509779:TODO.md`. The current 1.7 checkout has no monolith release workflow. Do not apply the previous publication procedure to these development outputs.

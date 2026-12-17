@@ -2,9 +2,15 @@
 
 ## Split Kernel and author entry points
 
-- **Review owner:** US project manager, split candidate only.
-- **Reviewed at:** 2026-12-17T01:55:25+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `29a06fc` → `5da8c3f` (0.7 documentation consolidation, package exclusions and branch delivery), plus the 0.8.x architecture handoff in this change. Checked the split caller, output receipt, map release and session reset against the design. Source review only: [menu teardown](docs/development/specification/open-issues.md#退回主菜单时结束本局), [cooperating hosts](TODO.md#08x-embedded-framework) and [player acceptance](TODO.md#settings-work-on-07x) remain open. The earlier [independent observation](docs/development/specification/kernel-evolution.md#独立观察覆盖了什么) predates the settings repairs.
+- **Review owner:** US project manager, native service and author entry points.
+- **Reviewed at:** 2026-12-18T02:24:15.5739610+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `8509779` → `6509b46` (runtime `6bea476`), plus this handoff. Reviewed changed runtime and author boundaries, both archives, external compilation, existing offline checks, the isolated native save and the management refusal correction. See [current evidence and limits](docs/development/specification/kernel-evolution.md#08x-开发候选) and [open native work](TODO.md#08x-embedded-framework).
+
+**Check an actual save for component markers.** Verse persisted the old empty lifecycle component even without fields. The next build reported a missing type on load. Hook the native completion points and inspect an existing save before assuming uninstall safety. Only the exact empty marker is skipped in the load view. Removal after writing a new save remains unobserved. **Seen:** 2026-12-18.
+
+**Name the role that failed.** When an official settings file was ahead of the reader, a second message described a kernel still starting, even though it subsequently became ready. Check management permission separately from readiness and retain the first refusal reason. The same isolated document confirmed the correction. **Seen:** 2026-12-18.
+
+**Check the end of long evidence documents.** A partial read hid the last diagnostics section during an index edit. Read to the reported end before preparing a replacement, then compare the untouched tail with the original. The complete section was restored in `6299449`. **Seen:** 2026-12-18.
 
 **Draw the receipt back to the owner.** A Core → game arrow hid the output interface and left settlement out of the diagram. Show [the port, its adapter and the return path](docs/openspec/changes/us08-embedded-framework/design.md#一次响应如何返回) separately from assembly references. A synchronous call out of Core does not justify a platform dependency. **Seen:** 2026-12-17.
 
@@ -26,7 +32,7 @@
 
 **A local profile does not isolate Workshop discovery.** The expanded profile used local copies throughout, yet the game failed while enumerating subscriptions on an unavailable device. Check the first initialization failure before attributing later UI errors to a mod. Restore access or arrange an offline client before retrying. **Seen:** 2026-12-14.
 
-**Type the first character separately.** On `4bc9977`, sending a complete search term returned the right result even though showing Clear took focus away from the field. Reserve [the button's width](1.7/Layouts/US_Settings.xml) while it is hidden. Typing K then iiro on `a19dff5` and O then riginal on `2b38e35` worked without another click. On the native page, check continued editing as well as the input receipt: the first edit could be visible but unconfirmed. **Seen:** 2026-12-14, 2026-12-15.
+**Type the first character separately.** On `4bc9977`, sending a complete search term returned the right result even though showing Clear took focus away from the field. Reserve [the button's width](Layouts/US_Settings.xml) while it is hidden. Typing K then iiro on `a19dff5` and O then riginal on `2b38e35` worked without another click. On the native page, check continued editing as well as the input receipt: the first edit could be visible but unconfirmed. **Seen:** 2026-12-14, 2026-12-15.
 
 **A framework class does not identify a race.** HAR's 1.7 patch can put the native Human on the same class as a third-party race. Use the [collector's reference check](Source/UniversalSqueaker/Catalog/VerseDefinitionCollector.cs) before showing the HAR label. Keep the race `Human` and xenotype `Baseliner` distinct as targets even when they share a heading. A loaded xenotype alone supplies no parent domain. **Seen:** 2026-12-14.
 
@@ -38,7 +44,7 @@
 
 **Zero depends on the field.** The `909d149` multiplier editor showed switch guidance and omitted the target. The [field rules](Source/UniversalSqueaker/Core/Configuration/BehaviorSources.cs) allow zero volume but require positive pitch. In the [editor](Source/UniversalSqueaker.UI.Icespar/SettingsModel.Editor.cs), identify the target and explain zero and blank per field. Keep units on effective readings, not in editable numbers. On `e8fd2dd` an inherited multiplier showed 1× while its input stayed blank. **Seen:** 2026-12-14.
 
-**Reacquire native mod art after a language reload.** The title microphone appeared in English on `525e9d7` but left a blank slot after switching to Simplified Chinese. Resolve the texture per [window](Source/UniversalSqueaker.Standalone/NativeSettingsPage.cs) rather than keeping a static lazy reference. Repeating the switch on `73dbfea` preserved both the title and empty-state icons. **Seen:** 2026-12-14.
+**Reacquire native mod art after a language reload.** The title microphone appeared in English on `525e9d7` but left a blank slot after switching to Simplified Chinese. Resolve the texture per [window](Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.cs) rather than keeping a static lazy reference. Repeating the switch on `73dbfea` preserved both the title and empty-state icons. **Seen:** 2026-12-14.
 
 **A C# initializer can change the shell's dependencies.** The tab list in `6f50d14` compiled, but its collection expression emitted a `CollectionsMarshal` reference outside the [Standalone allowlist](scripts/pack-dev.mjs). Inspect the compiled type reference before changing a package boundary. A regular list initializer passed the same check in `525e9d7`. **Seen:** 2026-12-14.
 

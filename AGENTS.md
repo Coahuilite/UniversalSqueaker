@@ -45,13 +45,13 @@ Use the matching operation, not a six-step checklist. Both WLAM 0.9.0 editions
 - Project: RimWorld mod **Universal Squeaker**. Version/adapter guarantees and implemented support are described in `docs/specification.md`; publication status belongs in `MEMORY.md`, not this stable entry.
 - Confirmed identity: repo `coahuilite/UniversalSqueaker`; permanent `packageId` `coahuilite.universalsqueaker`; target C# namespace `UniversalSqueaker`; Def/log/debug-key prefix `US_`; diagnostic log prefix `usdiag`. License is **MPL-2.0** for the whole Coahuilite mod series (`LICENSE`, byte-identical per repo, no "Incompatible With Secondary Licenses" notice). Display/publication decisions and release history live in `MEMORY.md`; they do not grant permission to publish.
 - Squeaky Ratkin (`coahuilite.squeakyratkin`) is a separate product. Never reuse its brand, packageId, namespace, or `SR_` prefix here. No `SqueakyRatkin.*` types or SR-owned assemblies, profiles, attachments or audio assets may ship with US. Neutral US fallback profile data may reference Core audio for any supported race.
-- Product version and supported FerriteLib API range come from root `Directory.Build.props`; the evaluated `Version`/`VersionPrefix` and `About/About.xml <modVersion>` agree on the numeric package version.
+- Root `Directory.Build.props` declares the product version and author API epoch. `About/About.xml <modVersion>` matches the product version. The author and locator assemblies have their own version identities.
 
 Current product contracts start at `docs/specification.md`; applicable adopted changes retain their scope. Code, XML, loaded configuration and actual callers are evidence of the implementation, not a change to the contract or permission. Source/status mappings are under `docs/development/specification/`. Trace replaced full texts at the fixed commit with `git show 537e930:docs/archive/specs-before-20261029/README.md`.
 
 ## Development-line boundary
 
-**US 0.8.x development:** start with the [framework decision](docs/openspec/changes/us08-embedded-framework/design.md) and [open work](TODO.md). The source baseline is the 0.7 split build, not the FL monolith. The official Mod adds management to the same embeddable service. Keep author mechanisms separate from private protocols; never require a management window, settings file or Mod instance to run the service. Read architecture as the target, not proof of an available SDK.
+**US 0.8.x development:** start with the [framework decision](docs/openspec/changes/us08-embedded-framework/design.md) and [open work](TODO.md). The 0.8.x production target is RimWorld 1.7 / net10.0. The pre-migration source is the 0.7 split build. The official Mod adds management to the same embeddable service. Keep author mechanisms separate from private protocols; never require a management window, settings file or Mod instance to run the service. Read architecture as the target, not proof of an available SDK.
 
 **0.6.x maintenance only:** the adopted scope is FL API [0.9.0,0.10.0), with separate RW1.6/net472 and
 RW1.7/net10 compiler inputs and payload routes. Scope adoption is not proof that both targets are
@@ -89,7 +89,7 @@ Design around the task, not the subsystem. The same person can be a player one m
 
 ## UI, diagnostics and preview
 
-- On the split line, native settings work without Icespar. Use the [shared settings semantics](docs/development/specification/implementation.md#设置从哪打开由谁保存). FL page/window and preview requirements below apply to the retained monolith.
+- On the split line, native settings work without Icespar. Use the [shared settings semantics](docs/development/specification/implementation.md#设置从哪打开由谁保存). FL page/window and preview requirements below apply to the historical monolith at `8509779`.
 - For FL, adopt the actual page/window contracts and US author XML, styles and typed bindings. Use layout,
   spacing and typography for hierarchy; keep units and effective/inherited values clear, and use existing
   on-demand help instead of adding labels everywhere. Do not shrink text to hide a layout problem.
@@ -142,4 +142,3 @@ The responsible owner follows [MEMORY / Working protocol](MEMORY.md#working-prot
 ## External-state boundaries
 
 - Local commits are permitted. `git remote`, push, PR, tag, release, and all publication actions require explicit maintainer authorization.
-
