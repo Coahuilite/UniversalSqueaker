@@ -1,8 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { getVolumeRoot, isChildPath, loadJson, normalizeComparePath, parseCliArgs, runGitSync, spawnStreaming } from './engine/runtime.mjs';
-import { assertNoTrackedDescendants, resolveRecoveryRoot } from './engine/dist-stage.mjs';
+import { loadJson, normalizeComparePath, parseCliArgs, runGitSync, spawnStreaming } from './engine/runtime.mjs';
 
 export const scriptsDir = path.dirname(fileURLToPath(import.meta.url));
 export const repoRoot = path.dirname(scriptsDir);
@@ -44,10 +43,6 @@ export async function command(root, executable, argv, { log = () => {}, env } = 
 
 export function appendOutput(name, value) {
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, name + '=' + value + '\n');
-}
-
-export function fileExists(file) {
-  return fs.existsSync(file) && fs.statSync(file).isFile();
 }
 
 export function* files(dir, skipDirs = []) {
@@ -107,10 +102,6 @@ export function value(node, ...names) {
   return matches.length === 1 ? matches[0].text.trim() : '';
 }
 
-export function containsPath(parent, child) {
-  return isChildPath(parent, child) || normalizeComparePath(parent) === normalizeComparePath(child);
-}
-
 export function statOrMissing(file) {
   try { return fs.lstatSync(file); } catch (error) {
     if (error.code === 'ENOENT') return null;
@@ -130,15 +121,4 @@ export function assertPlainPath(target) {
     if (p === path.dirname(p)) break;
   }
   return target;
-}
-
-export function usRecoveryRoot(root, exclusions = []) {
-  const recovery = assertPlainPath(resolveRecoveryRoot(root, 'us'));
-  const current = statOrMissing(recovery);
-  if ((current && !current.isDirectory()) || getVolumeRoot(root) !== getVolumeRoot(recovery) ||
-      containsPath(recovery, root) || [path.join(root, 'dist/ci-artifacts'), ...exclusions].some((p) => containsPath(p, recovery))) {
-    throw new Error('US_RETIRE_ROOT must be on the same volume and outside the protected trees.');
-  }
-  if (containsPath(root, recovery)) assertNoTrackedDescendants(root, recovery);
-  return recovery;
 }

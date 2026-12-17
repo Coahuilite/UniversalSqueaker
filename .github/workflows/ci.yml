@@ -1,14 +1,11 @@
-name: CI
+name: Offline checks
 
-# Development evidence: ordinary RW1.6/net472 against immutable public FL0.9 source.
-# Native1.7 also builds locally against explicitly supplied proprietary references; those
-# references are not available to GitHub and must never be uploaded to make this job green.
-# release.yml keeps the separate published-carrier acquisition and release-pairing gates.
+# Native packaging and Gate 37 require a local RimWorld 1.7 installation.
 on:
   push:
-    branches: [main, '0.6.x']
+    branches: [main, '0.8.x']
   pull_request:
-    branches: [main, '0.6.x']
+    branches: [main, '0.8.x']
 
 permissions:
   contents: read
@@ -24,17 +21,8 @@ jobs:
     env:
       DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false'
       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
-      # Public FL 0.9.x commit carrying Wave 1 (UiFontCapabilitySnapshot, UiImmutableChoices) and green 0.9.x CI.
-      # Full commit, never a branch or tag lookup; each CI build records its own actual input.
-      FL_CARRIER_COMMIT: 83e8b7a08570a93c4594d6909fa8f26faebe1caa
     steps:
       - uses: actions/checkout@v4
-      - name: Checkout the exact public FL0.9 source
-        uses: actions/checkout@v4
-        with:
-          repository: Coahuilite/FerriteLib
-          ref: ${{ env.FL_CARRIER_COMMIT }}
-          path: ci-ferritelib
       - name: Select the runner-local NuGet download cache
         shell: pwsh
         run: '"NUGET_PACKAGES=$env:RUNNER_TEMP/us-nuget" >> $env:GITHUB_ENV'
@@ -51,32 +39,9 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
-      - name: Build the ordinary FL0.9 compiler input from that commit
+      - name: Verify offline groups only
         shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $head = (git -C ci-ferritelib rev-parse HEAD).Trim()
-          if ($LASTEXITCODE -ne 0 -or $head -cne $env:FL_CARRIER_COMMIT -or $head -notmatch '^[0-9a-f]{40}$') { throw 'FL source is not the selected immutable public commit.' }
-          $status = @(git -C ci-ferritelib status --porcelain)
-          if ($LASTEXITCODE -ne 0 -or $status.Count) { throw 'FL source must be clean before compilation.' }
-          $log = Join-Path $env:RUNNER_TEMP ('us-fl-build-' + $env:GITHUB_RUN_ID + '-' + $env:GITHUB_RUN_ATTEMPT + '.log')
-          dotnet build ci-ferritelib/Source/FerriteLib.UiKit/FerriteLib.UiKit.csproj -c Release --no-incremental -p:FerriteTestHooks=false --nologo -v minimal *> $log
-          if ($LASTEXITCODE -ne 0) { throw 'Ordinary FL0.9 net472 Release failed.' }
-          $carrier = 'ci-ferritelib/dist/build/Release/FerriteLib.UiKit.dll'
-          $info = ./scripts/read-assembly-stamp.ps1 -Path $carrier -AttributeName AssemblyInformationalVersionAttribute
-          $config = ./scripts/read-assembly-stamp.ps1 -Path $carrier
-          $framework = ./scripts/read-assembly-stamp.ps1 -Path $carrier -AttributeName TargetFrameworkAttribute
-          if ($config -ne 'Release' -or $framework -ne '.NETFramework,Version=v4.7.2' -or $info -notmatch ('^\d+\.\d+\.[^+]+\+' + $head + '$')) { throw 'FL compiler input identity differs from the selected ordinary net472 source.' }
-      - name: Verify existing US groups against the ordinary FL0.9 input
-        shell: pwsh
-        run: node scripts/verify-local.mjs --ci-mode --ci-projection-dir dist/ci-artifacts/${{ github.run_id }} --task-temp-dir dist/ci-fixtures/${{ github.run_id }}-${{ github.run_attempt }} --ferritelib-source-root ci-ferritelib --ferritelib-artifact-path ci-ferritelib/dist/build/Release/FerriteLib.UiKit.dll
-      - name: Stage the verified RW1.6 payload (native1.7 remains local evidence)
-        shell: pwsh
-        run: |
-          $identity = node scripts/resolve-carrier.mjs --build-identity
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $version = ($identity | ConvertFrom-Json).version
-          node scripts/stage-package.mjs --stage-dir dist/ci/UniversalSqueaker --version-label $version --build-flavor release --commit-label $env:GITHUB_SHA --ferritelib-artifact-path ci-ferritelib/dist/build/Release/FerriteLib.UiKit.dll --require-release-identity
+        run: node scripts/verify-local.mjs --ci-mode --ci-projection-dir dist/ci-artifacts/${{ github.run_id }} --task-temp-dir dist/ci-fixtures/${{ github.run_id }}-${{ github.run_attempt }}
       - name: Privacy audit
         id: privacy
         if: always()

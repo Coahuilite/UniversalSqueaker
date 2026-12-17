@@ -12,7 +12,6 @@
     "identity-bridge.mjs",
     "verify-runner.mjs",
     "release-guard.mjs",
-    "mod-pack.mjs",
     "software-pack.mjs"
   ]
 }

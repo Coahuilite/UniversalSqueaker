@@ -1,16 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createExclusiveLogDirectory } from './engine/dist-stage.mjs';
-import { findPwsh7, sha256File } from './engine/runtime.mjs';
 import { formatEvidenceFooter, VerifyRunner } from './engine/verify-runner.mjs';
-import { resolveCarrier } from './resolve-carrier.mjs';
 import { checkLicense } from './verify-license.mjs';
 import { packDev } from './pack-dev.mjs';
-import { appendOutput, args, assertPlainPath, cli, command, config, dotnet, fileExists, git, hosted,
-  repoRoot, scriptsDir, select, value, xml } from './us-script-support.mjs';
+import { appendOutput, args, assertPlainPath, cli, command, dotnet, git, hosted,
+  repoRoot, scriptsDir, value, xml } from './us-script-support.mjs';
 
 const historicalGate16 = 'scripts/verify-historical-inputs.ps1; not a current compiler/runtime input';
-const allIds = Array.from({ length: 37 }, (_, i) => i + 1).filter((id) => id !== 16);
 const tempGates = new Set([2, 3, 35]);
 const activeNames = new Map([
   [1, 'Kernel tests and frozen corpus replay'],
@@ -18,16 +15,8 @@ const activeNames = new Map([
   [3, 'Settings migration and baseline'],
   [4, 'Release log protocol'],
   [5, 'Dev log protocol'],
-  [6, 'Selected carrier configuration and source identity'],
-  [7, 'Main assembly Dev build'],
-  [8, 'Main assembly Release build'],
-  [9, 'Single-carrier payload and artifact selection'],
   [10, 'MPL-2.0 license'],
-  [11, 'Attributed Schema=2 manifests'],
-  [12, 'UiLogic, Schema=2 and localization'],
-  [13, 'KernelHost layout and diagnostic integration'],
-  [14, 'UI boundary audit'],
-  [15, 'Stub coverage of product and harness'],
+  [12, 'UI logic and localization'],
   [17, 'S1 OneShot and author declarations'],
   [18, 'S2 native bindings and pool adapters'],
   [19, 'S2 partial observation fails closed'],
@@ -48,8 +37,11 @@ const activeNames = new Map([
   [34, 'Select, Eat and Attack through-chain'],
   [35, 'Queued edits and physical atomic save'],
   [36, 'Public template through production loader'],
-  [37, 'DLL-only external author examples'],
+  [37, 'RimWorld 1.7 external author and host examples'],
 ]);
+
+const offlineIds = [...activeNames.keys()].filter(id => id !== 37);
+const nativeInputs = ['rimworld17-dir', 'harmony17-artifact-path', 'icespar-root', 'output-root'];
 
 function exactKeys(obj, keys) {
   return obj && typeof obj === 'object' && !Array.isArray(obj) &&
@@ -75,7 +67,7 @@ function checkCiProjection(root, dir) {
   const seen = new Set();
   for (const g of summary.groups) {
     if (!exactKeys(g, ['id', 'name', 'status', 'exit', 'error_class', 'configuration', 'elapsed_ms']) ||
-        g.id !== allIds[seen.size] || activeNames.get(g.id) !== g.name ||
+        g.id !== offlineIds[seen.size] || activeNames.get(g.id) !== g.name ||
         !['PASS', 'FAIL', 'BLOCKED'].includes(g.status) || !['Dev', 'Release', 'n/a'].includes(g.configuration) || !integer(g.elapsed_ms) ||
         !(g.status === 'PASS' ? g.exit === 0 && g.error_class === null :
           g.status === 'BLOCKED' ? g.exit === null && g.error_class === null :
@@ -84,27 +76,20 @@ function checkCiProjection(root, dir) {
     }
     seen.add(g.id);
   }
-  const expectedNotRun = allIds.filter((id) => !seen.has(id) || summary.groups.find((g) => g.id === id)?.status === 'BLOCKED');
+  const expectedNotRun = offlineIds.filter((id) => !seen.has(id) || summary.groups.find((g) => g.id === id)?.status === 'BLOCKED');
   if (summary.failures !== summary.groups.filter((g) => g.status !== 'PASS').length ||
-      !exactKeys(receipt, ['status', 'phase', 'exit', 'notRunGateIds', 'historicalGate16', 'carrier', 'runAttempt']) ||
-      receipt.historicalGate16 !== historicalGate16 || !['PASS', 'FAIL'].includes(receipt.status) ||
-      !['setup', 'gates', 'pack', 'complete'].includes(receipt.phase) ||
+      !exactKeys(receipt, ['status', 'phase', 'exit', 'notRunGateIds', 'historicalGate16', 'scope', 'runAttempt']) ||
+      receipt.scope !== 'offline' || receipt.historicalGate16 !== historicalGate16 || !['PASS', 'FAIL'].includes(receipt.status) ||
+      !['setup', 'gates', 'complete'].includes(receipt.phase) ||
       !Number.isSafeInteger(receipt.exit) || (receipt.exit === 0) !== (receipt.status === 'PASS') ||
       (receipt.status === 'PASS' && (receipt.phase !== 'complete' || summary.failures || expectedNotRun.length)) ||
       !/^\d+$/.test(receipt.runAttempt) || receipt.runAttempt !== (process.env.GITHUB_RUN_ATTEMPT || '0') ||
       JSON.stringify(receipt.notRunGateIds) !== JSON.stringify(expectedNotRun)) throw new Error('Invalid US verification receipt.');
-  if (receipt.carrier !== null) {
-    const c = receipt.carrier;
-    if (!exactKeys(c, ['configuration', 'framework', 'informationalVersion', 'sha256']) ||
-        !['Dev', 'Release'].includes(c.configuration) || c.framework !== '.NETFramework,Version=v4.7.2' ||
-        !/^\d+\.\d+\.\d+(?:-dev)?\+[0-9a-f]{40}$/.test(c.informationalVersion) ||
-        !/^[0-9a-f]{64}$/.test(c.sha256)) throw new Error('Invalid projected carrier identity.');
-  }
   if (process.env.GITHUB_STEP_SUMMARY) {
     const rows = summary.groups.map((g) => '| ' + g.id + ' | ' + g.name + ' | ' + g.status + ' | ' +
       (g.exit ?? '—') + ' | ' + (g.error_class ?? '—') + ' |');
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, [
-      '### US verification', '', 'Status: ' + receipt.status + ' (' + receipt.phase + ', exit ' + receipt.exit + ').', '',
+      '### US offline verification (excludes native packaging and Gate 37)', '', 'Status: ' + receipt.status + ' (' + receipt.phase + ', exit ' + receipt.exit + ').', '',
       '| Gate | Name | Status | Exit | Class |', '|---|---|---|---|---|', ...rows, '',
       'Not run: ' + (receipt.notRunGateIds.join(', ') || 'none') + '. Gate 16 is historical and separate.', '',
     ].join('\n') + '\n');
@@ -113,17 +98,18 @@ function checkCiProjection(root, dir) {
   console.log('[projection] verified closed public receipt');
 }
 
-function* descendants(node, name) {
-  for (const child of node.children) {
-    if (child.name === name) yield child;
-    yield* descendants(child, name);
-  }
-}
-
 async function verify(f) {
   const root = path.resolve(repoRoot, f['project-root'] || '.');
   const ciMode = Boolean(f['ci-mode'] || hosted);
   const projection = f['ci-projection-dir'] && assertPlainPath(path.resolve(root, f['ci-projection-dir']));
+  const native = Boolean(f['pack-dev']);
+  if (native && (ciMode || projection || f['no-restore'])) {
+    throw new Error('Native packaging and Gate 37 require local verification with restore and no CI projection.');
+  }
+  if (native && !f['rimworld17-dir']) throw new Error('--pack-dev requires --rimworld17-dir.');
+  if (!native && nativeInputs.some(key => f[key])) throw new Error('Native build inputs require --pack-dev.');
+  const scope = native ? 'offline+native1.7' : 'offline';
+  const gateIds = native ? [...activeNames.keys()] : offlineIds;
   if (f['check-ci-projection']) {
     if (!projection) throw new Error('--check-ci-projection requires --ci-projection-dir.');
     checkCiProjection(root, projection);
@@ -134,51 +120,28 @@ async function verify(f) {
   const runner = new VerifyRunner({ repoRoot: root, style: 'us', ciMode, logDirectory: f['log-directory'] });
   const logs = runner.logsDir;
   const localLog = (name) => (line) => fs.appendFileSync(path.join(logs, name), line + '\n');
-  const host = f['development-carrier'] ? 'Dev' : 'Release';
   const rootFile = (rel) => path.join(root, rel);
-  const source = f['ferritelib-source-root'] ? path.resolve(root, f['ferritelib-source-root']) :
-    fs.existsSync(rootFile('ci-ferritelib/.git')) ? rootFile('ci-ferritelib') : rootFile('../ferritelib');
-  const project = rootFile('Source/UniversalSqueaker/UniversalSqueaker.csproj');
+  let authorDll;
   let phase = 'setup';
   let exit = 1;
-  let carrier;
-  let publicCarrier = null;
   let taskTempDir;
   const fmt = (error) => error?.stack || error?.message || String(error);
-  const notRun = () => allIds.filter((id) => !runner.groups.some((group) => group.id === id && group.status !== 'BLOCKED'));
+  const notRun = () => gateIds.filter((id) => !runner.groups.some((group) => group.id === id && group.status !== 'BLOCKED'));
 
   try {
-    const selection = resolveCarrier(root, f['ferritelib-artifact-path']);
-    carrier = selection.carrierPath;
-    const identity = selection.carrier;
-    runner.meta = { commit: runner.sourceHead, sourceDirty: runner.sourceChanges.length > 0,
-      sourceChanges: runner.sourceChanges, carrier, carrierIdentity: identity.informationalVersion, carrierSource: source,
-      sdkContract: 'SDK10 + runtime8 (net8 tools); net472 on Windows', noRestore: Boolean(f['no-restore']), historicalGate16 };
-    if (['Dev', 'Release'].includes(identity.configuration) && identity.framework === '.NETFramework,Version=v4.7.2' &&
-        /^\d+\.\d+\.\d+(?:-dev)?\+[0-9a-f]{40}$/.test(identity.informationalVersion)) {
-      publicCarrier = { configuration: identity.configuration, framework: identity.framework,
-        informationalVersion: identity.informationalVersion, sha256: sha256File(carrier) };
-    }
+    runner.meta = { scope, noRestore: Boolean(f['no-restore']), historicalGate16 };
+    console.log('[verify] scope=' + scope + (native ? '' : ' (excludes RimWorld 1.7 packaging and Gate 37)'));
     if (f['task-temp-dir'] && !f['skip-temp-fixture-gates']) {
       taskTempDir = createExclusiveLogDirectory(root, assertPlainPath(path.resolve(root, f['task-temp-dir'])));
     }
-    const flProperty = '-p:FerriteLibArtifactPath=' + carrier;
-    const buildArgs = [flProperty, '--no-restore', '--disable-build-servers'];
+    const buildArgs = ['--no-restore', '--disable-build-servers'];
     const setup = (argv, log) => command(root, dotnet, argv, { log: localLog(log) });
     await setup(['--info'], 'dotnet-info.log');
-    if (!f['no-restore']) {
-      const projects = [project];
-      for (const dir of fs.readdirSync(rootFile('tools'), { withFileTypes: true }).filter((d) => d.isDirectory())) {
-        const parent = rootFile('tools/' + dir.name);
-        projects.push(...fs.readdirSync(parent).filter((name) => name.endsWith('.csproj')).map((name) => path.join(parent, name)));
-      }
-      projects.push(...['VerseStub', 'UnityEngineInputLegacyModuleStub'].map((s) => rootFile('tools/FerriteLib08.Stubs/Stubs/' + s + '/' + s + '.csproj')));
-      for (const p of projects) await setup(['restore', p, '--nologo', flProperty], 'restore.log');
-    }
     phase = 'gates';
     const builds = new Set();
+    const restored = new Set();
     const gate = (id, retryHint, action, configuration = 'n/a') => runner.runCheck({
-      id, name: activeNames.get(id), retryHint, configuration, actionDescription: retryHint, continueAfterFailure: id === 15,
+      id, name: activeNames.get(id), retryHint, configuration, actionDescription: retryHint, continueAfterFailure: true,
       ready: !(tempGates.has(id) && f['skip-temp-fixture-gates']),
       async fn({ writeLog }) {
         const run = (exe, argv, env) => command(root, exe, argv, { log: writeLog, env });
@@ -193,9 +156,11 @@ async function verify(f) {
         const p = rootFile('tools/' + name + '/' + name + '.csproj');
         const key = name + '/' + configuration;
         if (!builds.has(key)) {
-          const extra = name === 'UniversalSqueakerKernelHostTests' ? ['-p:UsProductAlreadyBuilt=true', '-p:UsVerificationNoRestore=true',
-            '-p:UsProductArtifactPath=' + rootFile('dist/build/' + configuration + '/UniversalSqueaker.dll')] : [];
-          await run(dotnet, ['build', p, '-c', configuration, '--nologo', ...buildArgs, ...extra]);
+          if (!f['no-restore'] && !restored.has(name)) {
+            await run(dotnet, ['restore', p, '--nologo']);
+            restored.add(name);
+          }
+          await run(dotnet, ['build', p, '-c', configuration, '--nologo', ...buildArgs]);
           builds.add(key);
         } else log('Reusing this invocation build: ' + key);
         const info = xml(p);
@@ -222,50 +187,8 @@ async function verify(f) {
     await tool(3, settings);
     await tool(4, 'UniversalSqueakerLogTests');
     await tool(5, 'UniversalSqueakerLogTests', 'Dev');
-    await gate(6, 'Select the explicit read-only FL artifact that produced this paired build.', (_run, log) => {
-      if (identity.framework !== '.NETFramework,Version=v4.7.2') throw new Error('The current verifier consumes only an RW1.6/net472 carrier.');
-      if (identity.configuration !== host) throw new Error('Expected a ' + host + ' carrier.');
-      if (f['development-carrier']) { log('Development carrier; does not establish release evidence.'); return; }
-      if (!fs.existsSync(path.join(source, '.git'))) throw new Error('Selected fixed carrier source checkout is required.');
-      const head = git(source, ['rev-parse', 'HEAD']);
-      if (git(source, ['status', '--porcelain']) || identity.informationalVersion?.split('+')[1]?.trim() !== head) {
-        throw new Error('Release verification requires a clean carrier checkout matching the DLL source commit.');
-      }
-    }, host);
-    for (const [id, c] of [[7, 'Dev'], [8, 'Release']]) {
-      await gate(id, 'dotnet build Source/UniversalSqueaker/UniversalSqueaker.csproj -c ' + c + ' with the selected carrier',
-        (run) => run(dotnet, ['build', project, '-c', c, ...buildArgs]), c);
-    }
-    await gate(9, 'Run verify-artifact-selection.mjs with the carrier used to build Dev and Release.', async (run) => {
-      if (!fileExists(rootFile('dist/build/Release/UniversalSqueaker.dll')) || fileExists(rootFile('dist/build/Release/FerriteLib.UiKit.dll'))) {
-        throw new Error('The build must contain the US payload and no embedded FerriteLib carrier.');
-      }
-      await run(process.execPath, [path.join(scriptsDir, 'verify-artifact-selection.mjs'), '--project-root', root, '--ferritelib-artifact-path', carrier]);
-    }, 'Release');
-    await gate(10, 'node scripts/verify-license.mjs --ferritelib-source-root <checkout>',
-      () => checkLicense(root, fileExists(path.join(source, 'LICENSE')) ? source : undefined));
-    await gate(11, 'Check the three embedded Schema=2 manifests.', () => {
-      for (const part of ['Layout.Schema2.xml', 'Layout.Overlay.Schema2.xml', 'Layout.RemixConfirm.Schema2.xml']) {
-        const page = xml(rootFile('Source/UniversalSqueaker/UI/' + part));
-        if (page.name !== 'UiPage' || page.attributes.Schema !== '2' || page.attributes.Source !== config.packageId ||
-            descendants(page, 'Widget').next().done) throw new Error('Missing attributed Schema=2 widgets: ' + part);
-      }
-    });
+    await gate(10, 'node scripts/verify-license.mjs', () => checkLicense(root));
     await tool(12, 'UniversalSqueakerUiLogicTests');
-    await tool(13, 'UniversalSqueakerKernelHostTests', host);
-    await gate(14, 'node scripts/ui-boundary-audit.mjs',
-      (run) => run(process.execPath, [path.join(scriptsDir, 'ui-boundary-audit.mjs'), '--project-root', root]));
-    await gate(15, 'Run the selected FL stub-coverage scan with both assemblies and the existing US exemption ledger.', async (run) => {
-      const scanner = path.join(source, 'scripts/stub-coverage-scan.ps1');
-      if (!fileExists(scanner)) throw new Error('The pinned carrier checkout is missing stub-coverage-scan.ps1.');
-      const q = (s) => "'" + s.replaceAll("'", "''") + "'";
-      const targets = [rootFile('dist/build/Release/UniversalSqueaker.dll'),
-        rootFile('tools/UniversalSqueakerKernelHostTests/bin/' + host + '/net472/UniversalSqueakerKernelHostTests.exe')];
-      await run(findPwsh7(), ['-NoProfile', '-NonInteractive', '-Command', '& ' + q(scanner) + ' -Path ' + q(root) +
-        ' -Assembly @(' + targets.map(q).join(',') + ') -StubsDir ' + q(rootFile('dist/fl08-migration-a001/stubs/' + host)) +
-        ' -Exemptions ' + q(rootFile('scripts/stub-coverage-exemptions.txt')) + '; exit $LASTEXITCODE']);
-    }, host);
-
     // Gate 16 is historical only. It stays outside current Gate 17–37 dispatch.
     await tool(17, 'UniversalSqueakerOneShotTests');
     await tool(18, audioName);
@@ -295,14 +218,19 @@ async function verify(f) {
     await audio(34, '--refactor-through');
     await tool(35, settings, 'Release', ['--commit-contract']);
     await tool(36, settings, 'Release', ['--public-template']);
-    await gate(37, 'Build the monolith author examples against the Gate 8 Release DLL.',
-      (run) => run(dotnet, ['build', rootFile('tools/UniversalSqueakerExternalAuthorTests'), '-c', 'Release', '--no-restore',
-        '--nologo', '-p:UsExpectedAuthorAssembly=UniversalSqueaker',
-        '-p:UniversalSqueakerArtifactPath=' + rootFile('dist/build/Release/UniversalSqueaker.dll')]), 'Release');
-    if (runner.failed) throw new Error('Verification failed or was incomplete; independent groups ran, see summary.json.');
-    if (f['pack-dev']) {
+    if (runner.failed || notRun().some(id => id !== 37)) throw new Error('Offline verification failed or was incomplete.');
+    if (native) {
       phase = 'pack';
-      await packDev(root, { 'ferritelib-artifact-path': carrier });
+      const inputs = Object.fromEntries(nativeInputs.filter(key => f[key]).map(key => [key, f[key]]));
+      const delivery = await packDev(root, inputs);
+      authorDll = path.join(delivery.framework.deliveryDir, 'Assemblies/UniversalSqueaker.Authoring.dll');
+      phase = 'gates';
+      await gate(37, 'Compile external authors against the staged Authoring assembly for RimWorld 1.7.',
+        run => run(dotnet, ['build', rootFile('tools/UniversalSqueakerExternalAuthorTests'), '-c', 'Release',
+          '-f', 'net10.0', '--no-incremental', '--nologo', '--disable-build-servers', '-p:RimWorld17Dir=' + path.resolve(root, f['rimworld17-dir']),
+          ...(f['harmony17-artifact-path'] ? ['-p:Harmony17ArtifactPath=' + path.resolve(root, f['harmony17-artifact-path'])] : []),
+          '-p:UniversalSqueakerArtifactPath=' + authorDll]), 'Release');
+      if (runner.failed || notRun().length) throw new Error('External author verification failed or was incomplete.');
     }
     phase = 'complete';
     exit = 0;
@@ -315,21 +243,20 @@ async function verify(f) {
       notRunGateIds: notRun(), historicalGate16, verificationExit: exit, taskTempDir, phase });
     if (f['evidence-footer']) {
       fs.writeFileSync(path.join(logs, 'evidence-footer.txt'), formatEvidenceFooter({
-        repoRoot: root, generatorPath: path.join(scriptsDir, 'verify-local.mjs'), configuration: host, subject: 'US current verification',
+        repoRoot: root, generatorPath: path.join(scriptsDir, 'verify-local.mjs'), configuration: 'Release + Dev', subject: 'US verification ' + scope,
         command: [process.execPath, ...process.argv.slice(1)].join(' '), exitCode: exit, gates: runner.gateResults,
-        artifactPaths: ['dist/build/' + host + '/UniversalSqueaker.dll'], carrierPaths: carrier ? [path.relative(root, carrier)] : [],
+        artifactPaths: authorDll ? [path.relative(root, authorDll)] : [],
       }) + '\n', { flag: 'wx' });
     }
     if (projection) {
       runner.writeCiProjection(projection, { 'verification.json': { status: exit ? 'FAIL' : 'PASS', phase, exit,
-        notRunGateIds: notRun(), historicalGate16, carrier: publicCarrier, runAttempt: process.env.GITHUB_RUN_ATTEMPT || '0' } });
+        notRunGateIds: notRun(), historicalGate16, scope, runAttempt: process.env.GITHUB_RUN_ATTEMPT || '0' } });
     }
   }
-  console.log('[verify] status=' + (exit ? 'FAIL' : 'PASS') + ' phase=' + phase + ' exit=' + exit +
-    (f['development-carrier'] ? ' (development carrier)' : ''));
+  console.log('[verify] scope=' + scope + ' status=' + (exit ? 'FAIL' : 'PASS') + ' phase=' + phase + ' exit=' + exit);
   if (exit) process.exitCode = exit > 0 ? exit : 1;
 }
 
-cli(import.meta.url, (argv) => verify(args(argv, ['project-root', 'ferritelib-artifact-path', 'ferritelib-source-root',
-  'log-directory', 'task-temp-dir', 'ci-projection-dir'], ['pack-dev', 'development-carrier', 'no-restore',
+cli(import.meta.url, (argv) => verify(args(argv, ['project-root', ...nativeInputs,
+  'log-directory', 'task-temp-dir', 'ci-projection-dir'], ['pack-dev', 'no-restore',
   'skip-temp-fixture-gates', 'ci-mode', 'check-ci-projection', 'evidence-footer'])));

@@ -1,10 +1,9 @@
-# Compatibility entry point. Node owns package selection, build, preflight and staging.
+# PowerShell 7 entry point for the native Mod and embeddable framework.
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [string]$ProjectRoot = (Split-Path -Parent $PSScriptRoot),
-    [string]$FerriteLibArtifactPath,
     [switch]$Zip,
     [string]$OutputRoot,
-    [string]$FerriteLib17ArtifactPath,
     [string]$RimWorld17Dir,
     [string]$Harmony17ArtifactPath,
     [string]$IcesparRoot
@@ -19,8 +18,6 @@ if (!$node) {
 }
 
 $nodeArgs = @((Join-Path $PSScriptRoot 'pack-dev.mjs'), ('--project-root=' + [IO.Path]::GetFullPath($ProjectRoot)))
-if ($FerriteLibArtifactPath) { $nodeArgs += '--ferritelib-artifact-path=' + $FerriteLibArtifactPath }
-if ($FerriteLib17ArtifactPath) { $nodeArgs += '--ferritelib17-artifact-path=' + $FerriteLib17ArtifactPath }
 if ($OutputRoot) { $nodeArgs += '--output-root=' + $OutputRoot }
 if ($RimWorld17Dir) { $nodeArgs += '--rimworld17-dir=' + $RimWorld17Dir }
 if ($Harmony17ArtifactPath) { $nodeArgs += '--harmony17-artifact-path=' + $Harmony17ArtifactPath }

@@ -1,15 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  VF1 Ratkin shipped default data (user ruling 2026-10-07, per pm-vf1-native-review.md).
-  This is DATA, not a Kernel seed: the US code carries no race key and no product sound key;
-  the adapter discovers these Defs through the DefDatabase exactly like any third-party pack.
-  The defs are NEUTRAL-PURPOSE (US_Voice_*): the same grain/parameter combination is reused
-  across the actions that share it, per the review ("相同grain/参数组合复用少量用途SoundDef").
-  Every grain path references a VANILLA Core clip or folder - no asset is copied and no
-  SqueakyRatkin install is required; the combinations follow the SR reference mapping
-  (ratkin-native-mapping.json) in the PM evidence, not the SR defs themselves.
-  Named-clip existence and real playback remain honestly unverified until the in-game pass.
--->
+<!-- Optional companion sounds using vanilla Core grains. Verify the clips and levels
+     on the target game build before using this example in a content pack. -->
 <Defs>
   <!-- Chatter: Boomrat_Call folder + three GuineaPig Pain clip paths taken from the SR reference
        combination (Call/Move/Social/Joy/Undraft/Work). Path reference only - named-clip existence and
