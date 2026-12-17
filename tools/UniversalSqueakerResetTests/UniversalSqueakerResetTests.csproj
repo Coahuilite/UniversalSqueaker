@@ -10,7 +10,7 @@
     <Compile Include="../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs" Link="Production/GameSettingsPersistence.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Game/UsBehaviorPresetDef.cs" Link="Production/UsBehaviorPresetDef.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Game/NativeActionMetadata.cs" Link="Production/NativeActionMetadata.cs" />
-    <Compile Include="../../Source/UniversalSqueaker/UniversalSqueaker.cs" Link="Production/UniversalSqueaker.cs" />
+    <Compile Include="../../tools/SharedFixtures/UniversalSqueaker.cs" Link="Production/UniversalSqueaker.cs" />
 
     <Compile Include="../../Source/UniversalSqueaker/Themes/UsSwatchIds.cs" Link="Production/UsSwatchIds.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Runtime/UniversalSqueakerFallbackProfileDef.cs" Link="Production/FallbackDef.cs" />

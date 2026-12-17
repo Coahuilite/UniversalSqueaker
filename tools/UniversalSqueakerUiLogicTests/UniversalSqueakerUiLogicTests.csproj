@@ -20,24 +20,24 @@
   <ItemGroup>
     <Compile Include="../../Source/UniversalSqueaker/UI/Model/ActionPresentations.cs" Link="ActionPresentations.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Core/**/*.cs" Link="Production/Core/%(RecursiveDir)%(Filename)%(Extension)" />
-    <Compile Include="..\..\Source\UniversalSqueaker\UI\Layout\VoicePacksFilters.cs" Link="VoicePacksFilters.cs" />
+    <Compile Include="..\..\tools\SharedFixtures\UI\Layout\VoicePacksFilters.cs" Link="VoicePacksFilters.cs" />
     <!-- CORRECTIONS-R1 topic 1: the board projection is plain data logic - compiled here so the
          full state matrix runs with real plain inputs in the zero-game harness. -->
     <Compile Include="..\..\Source\UniversalSqueaker\Catalog\UsDefinitionIdentity.cs" Link="UsDefinitionIdentity.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\UI\Model\UsBoardBrowsePolicy.cs" Link="UsBoardBrowsePolicy.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\UI\Model\UsBrowseList.cs" Link="UsBrowseList.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\UI\Model\RaceBoardView.cs" Link="RaceBoardView.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\UI\Model\RaceBoardProjection.cs" Link="RaceBoardProjection.cs" />
+    <Compile Include="..\..\tools\SharedFixtures\UI\Model\UsBoardBrowsePolicy.cs" Link="UsBoardBrowsePolicy.cs" />
+    <Compile Include="..\..\tools\SharedFixtures\UI\Model\UsBrowseList.cs" Link="UsBrowseList.cs" />
+    <Compile Include="..\..\tools\SharedFixtures\UI\Model\RaceBoardView.cs" Link="RaceBoardView.cs" />
+    <Compile Include="..\..\tools\SharedFixtures\UI\Model\RaceBoardProjection.cs" Link="RaceBoardProjection.cs" />
     <Compile Include="..\..\Source\UniversalSqueaker\Models\SqueakVoicePackDomain.cs" Link="SqueakVoicePackDomain.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\UI\Layout\AttenuationMath.cs" Link="AttenuationMath.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\UI\Layout\ActionScopeRules.cs" Link="ActionScopeRules.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\UI\Layout\UsCardLayout.cs" Link="UsCardLayout.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\UI\Layout\UsFilterBarLayout.cs" Link="UsFilterBarLayout.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\UI\Layout\WindowChromeLayout.cs" Link="WindowChromeLayout.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\UI\Help\UsHelpCatalog.cs" Link="UsHelpCatalog.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\UI\Help\UsHelpPanelLogic.cs" Link="UsHelpPanelLogic.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\UI\Diagnostics\UsDiagnosticsProjection.cs" Link="UsDiagnosticsProjection.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\Diagnostics\SqueakDiagnosticsSessionModel.cs" Link="SqueakDiagnosticsSessionModel.cs" />
+    <Compile Include="..\..\tools\SharedFixtures\UI\Layout\AttenuationMath.cs" Link="AttenuationMath.cs" />
+    <Compile Include="..\..\tools\SharedFixtures\UI\Layout\ActionScopeRules.cs" Link="ActionScopeRules.cs" />
+    <Compile Include="..\..\tools\SharedFixtures\UI\Layout\UsCardLayout.cs" Link="UsCardLayout.cs" />
+    <Compile Include="..\..\tools\SharedFixtures\UI\Layout\UsFilterBarLayout.cs" Link="UsFilterBarLayout.cs" />
+    <Compile Include="..\..\tools\SharedFixtures\UI\Layout\WindowChromeLayout.cs" Link="WindowChromeLayout.cs" />
+    <Compile Include="..\..\tools\SharedFixtures\UI\Help\UsHelpCatalog.cs" Link="UsHelpCatalog.cs" />
+    <Compile Include="..\..\tools\SharedFixtures\UI\Help\UsHelpPanelLogic.cs" Link="UsHelpPanelLogic.cs" />
+    <Compile Include="..\..\tools\SharedFixtures\UI\Diagnostics\UsDiagnosticsProjection.cs" Link="UsDiagnosticsProjection.cs" />
+    <Compile Include="..\..\tools\SharedFixtures\Diagnostics\SqueakDiagnosticsSessionModel.cs" Link="SqueakDiagnosticsSessionModel.cs" />
   </ItemGroup>
 
 </Project>
