@@ -1,5 +1,7 @@
 extern alias author;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Xml;
 using HarmonyLib;
@@ -11,7 +13,7 @@ namespace UniversalSqueaker;
 
 // The production owner belongs to the elected Kernel. The original Mod folder/handle are
 // supplied by the discovery entry, not inferred from the directory that supplied these bytes.
-internal sealed class KernelComposition : A.INativeKernel
+internal sealed partial class KernelComposition : A.INativeKernel
 {
     internal const string PackageId = "coahuilite.universalsqueaker";
     internal static KernelComposition? Instance { get; private set; }
@@ -20,6 +22,134 @@ internal sealed class KernelComposition : A.INativeKernel
     private static Harmony? harmony;
     private static volatile bool resolvingKnownExposables;
     private KernelComposition(GameSettingsPersistence persistence) { this.persistence = persistence; }
+
+    // Injected by Hosting before Attach. The elected assembly and the settings manager can
+    // belong to different packages. Sharing only BCL and native types avoids a dependency cycle.
+    private static IReadOnlyDictionary<string, ModContentPack> hosts = null!;
+    private static Func<Assembly, string?> ownerOf = null!;
+    private static Func<string, bool> authorized = null!;
+    private static Action declineManagement = null!;
+    private static Action? stop;
+    private static readonly SortedDictionary<string, GameSettingsPersistence> locals = new(StringComparer.Ordinal);
+    private static bool managed;
+
+    internal static void ConfigureHosts(IReadOnlyDictionary<string, ModContentPack> clients, Func<Assembly, string?> owner,
+        Func<string, bool> canWrite, Action decline, Action revoke)
+    {
+        if (stop != null) throw new InvalidOperationException("HostAuthorityAlreadyInstalled");
+        hosts = clients;
+        ownerOf = owner;
+        authorized = canWrite;
+        declineManagement = decline;
+        stop = revoke;
+    }
+
+    private static GameSettingsPersistence? LoadSettings(string id, string folder, string handle)
+    {
+        try
+        {
+            var proof = UsConfigFormat.ProveForCommit(GameSettingsPersistence.TargetFileFor(folder, handle));
+            if (!UsConfigFormat.AllowsRewrite(proof.State))
+            {
+                ReportFailure(id + ":" + UsConfigFormat.Reason(proof.State, proof.Format));
+                return null;
+            }
+            var loaded = proof.State == UsConfigFormat.DiskState.NewFile ? new GameSettings()
+                : LoadedModManager.ReadModSettings<GameSettings>(folder, handle);
+            var writer = new GameSettingsPersistence(loaded, folder, handle, () => authorized(id));
+            writer.InitializeLoadedProof(proof);
+            if (writer.WindowWritable) return writer;
+            ReportFailure(id + ":ConfigLoadedDocumentNotProven");
+        }
+        catch (Exception error)
+        {
+            ReportFailure(id + ":KernelSettingsLoadFailed:" + error.GetType().Name);
+        }
+        return null;
+    }
+
+    private static GameSettingsPersistence StartSettings(string folder, string handle)
+    {
+        if (authorized(PackageId) && LoadSettings(PackageId, folder, handle) is { } official)
+        {
+            managed = true;
+            return official;
+        }
+        // An unavailable manager is never a reason to overwrite its file. A healthy management
+        // installation returns above and never even opens a host’s private US settings.
+        declineManagement();
+        const string localHandle = "UniversalSqueaker";
+        var candidates = hosts.Where(h => authorized(h.Key)).ToArray();
+        var groups = candidates.GroupBy(h =>
+            GameSettingsPersistence.TargetFileFor(h.Value.FolderName, localHandle), StringComparer.OrdinalIgnoreCase);
+        foreach (var group in groups)
+        {
+            if (group.Count() != 1) { ReportFailure("HostSettingsIdentityConflict"); continue; }
+            var client = group.Single();
+            var local = LoadSettings(client.Key, client.Value.FolderName, localHandle);
+            if (local != null) locals.Add(client.Key, local);
+        }
+        // The runtime consumes one composite snapshot. It has no physical identity or writer.
+        var composite = new GameSettings();
+        // Process-wide diagnostics require unanimous opt-in. An explicit opt-out always wins.
+        if (locals.Values.Any(x => x.LocalSettings.devLoggingMode == SqueakDevLoggingMode.Disabled))
+            composite.devLoggingMode = SqueakDevLoggingMode.Disabled;
+        else if (locals.Count == candidates.Length && locals.Count != 0
+            && locals.Values.All(x => x.LocalSettings.devLoggingMode == SqueakDevLoggingMode.Enabled))
+            composite.devLoggingMode = SqueakDevLoggingMode.Enabled;
+        return new GameSettingsPersistence(composite, locals.Values.ToArray());
+    }
+
+    internal static string? LocalPackageFor(Assembly caller)
+    {
+        string? id = ownerOf(caller);
+        return A.DiscoveryRuntime.Ready && GameRuntime.IsOwnerThread && id != null
+            && locals.TryGetValue(id, out var local) && local.WindowWritable ? id : null;
+    }
+
+    internal static GameSettingsPersistence? LocalSettingsFor(Assembly caller)
+        => LocalPackageFor(caller) is { } id ? locals[id] : null;
+
+    internal static (bool, bool, bool, long, string) ReadSettings(string id)
+    {
+        var writer = managed && id == PackageId ? Instance?.persistence : locals.GetValueOrDefault(id);
+        if (writer == null) return (false, false, false, 0, managed ? "ManagedByOfficial" : "LocalSettingsUnavailable");
+        var owner = writer.Owner;
+        return (writer.WindowWritable, owner.Dirty, owner.PublicationPending, owner.PhysicalSaveCount, owner.Failure);
+    }
+
+    internal static void MergeHostSettings()
+    {
+        if (managed) return;
+        // Stage the union away from the live settings so a failed merge cannot expose half a set.
+        var combined = new GameSettings();
+        var output = new Dictionary<Kernel.AudioDomain, VoicePackSelectionRecord>();
+        foreach (var pair in locals)
+        {
+            if (!pair.Value.WindowWritable) continue;
+            var local = pair.Value.LocalSettings;
+            HostPackSelection.Merge(combined, output, pair.Key, local);
+            foreach (var row in local.actionTuning)
+                if (row != null && row.IsValidLayer(out _) && OwnsTarget(pair.Key, row.serviceFamily, row.targetNamespace,
+                    row.serviceFamily == "Pawn" ? row.raceDefName : row.objectTarget))
+                    combined.actionTuning.Add(ActionTuningRecord.Clone(row));
+        }
+        Settings.actionTuning = combined.actionTuning;
+        Settings.voicePackSelections = combined.voicePackSelections;
+    }
+
+    private static bool OwnsTarget(string id, string family, string targetNamespace, string target)
+    {
+        if (string.IsNullOrWhiteSpace(target)) return false;
+        if (family == "NonPawn") return targetNamespace == id;
+        Def? definition = family switch
+        {
+            "Pawn" or "Thing" => DefDatabase<ThingDef>.GetNamedSilentFail(target),
+            "WorldObject" => DefDatabase<WorldObjectDef>.GetNamedSilentFail(target),
+            _ => null
+        };
+        return definition != null && ReferenceEquals(definition.modContentPack, hosts[id]);
+    }
 
     // Exactly one entry verified by the trusted preflight. K cannot infer configuration identity
     // from its own assembly location.
@@ -30,19 +160,13 @@ internal sealed class KernelComposition : A.INativeKernel
             || !ReferenceEquals(contracts, typeof(A.INativeKernel).Assembly))
             throw new InvalidOperationException("US binding identity mismatch");
         A.DiscoveryRuntime.LogEmit = emit;
-        var initialDocument = UsConfigFormat.ProveForCommit(GameSettingsPersistence.TargetFileFor(folder, handle));
-        harmony = new Harmony(PackageId + ".kernel");
-        try
-        {
-            InstallKnownExposableResolution(harmony);
-            Settings = LoadedModManager.ReadModSettings<GameSettings>(folder, handle);
-        }
-        catch { Fail("KernelSettingsLoadFailed"); throw; }
         KernelComposition instance;
         try
         {
-            instance = new KernelComposition(new GameSettingsPersistence(Settings, folder, handle));
-            instance.persistence.InitializeLoadedProof(initialDocument);
+            harmony = new Harmony(PackageId + ".kernel");
+            InstallKnownExposableResolution(harmony);
+            instance = new KernelComposition(StartSettings(folder, handle));
+            Settings = instance.persistence.LocalSettings;
             Instance = instance;
             A.DiscoveryRuntime.Kernel = instance;
             GameBootstrap.Start(harmony, Settings, instance.persistence);
@@ -80,6 +204,9 @@ internal sealed class KernelComposition : A.INativeKernel
     internal static void ReadyToServe() { A.DiscoveryRuntime.Failure = ""; A.DiscoveryRuntime.Ready = true; }
     internal static void Fail(string reason)
     {
+        stop?.Invoke();
+        A.DiscoveryRuntime.AcceptsPackage = null;
+        A.DiscoveryRuntime.AcceptsCaller = null;
         resolvingKnownExposables = false;
         A.DiscoveryRuntime.Ready = false;
         A.DiscoveryRuntime.Kernel = null;
@@ -87,6 +214,8 @@ internal sealed class KernelComposition : A.INativeKernel
         try { harmony?.UnpatchAll(PackageId + ".kernel"); }
         catch (Exception error) { ReportFailure("KernelUnpatchFailed:" + error.GetType().Name); }
         ReportFailure(reason);
+        A.DiscoveryRuntime.LogEmit = null;
+        Instance = null;
     }
     private static void ReportFailure(string reason)
     {
@@ -96,25 +225,22 @@ internal sealed class KernelComposition : A.INativeKernel
     internal void QueueSettingsSave() => persistence.Queue();
     internal void PublishQueuedSettings() => persistence.PublishQueuedSettings();
 
-    public void Spawn(NativeCompSqueaker comp) => PawnCompRuntime.For(comp).PostSpawnSetup(false);
-    public void Destroy(NativeCompSqueaker comp, Map map) => PawnCompRuntime.For(comp).PostDestroy(DestroyMode.Vanish, map);
-    public void Tick(NativeCompSqueaker comp) => PawnCompRuntime.For(comp).CompTick();
-    public void Reset() => SqueakerRuntime.ResetSession();
-    public void Ready(Game game) => SqueakerRuntime.WorldReady(game);
+    public void Spawn(ThingComp comp) => PawnCompRuntime.For((NativeCompSqueaker)comp).PostSpawnSetup(false);
+    public void Destroy(ThingComp comp, Map map) => PawnCompRuntime.For((NativeCompSqueaker)comp).PostDestroy(DestroyMode.Vanish, map);
+    public void Tick(ThingComp comp) => PawnCompRuntime.For((NativeCompSqueaker)comp).CompTick();
     public bool Declare(A.Authoring.NotificationContract contract) => SqueakerRuntime.DeclareNotification(ContractAdapter.Notification(contract));
     public bool Notify(Thing subject, string action) => SqueakerRuntime.NotifyObject(new NativeSubject(subject), action);
     public bool Notify(RimWorld.Planet.WorldObject subject, string action) => SqueakerRuntime.NotifyObject(new NativeSubject(subject), action);
-    public void MaintainObjects() => SqueakerRuntime.MaintainObjects();
 
-    public A.BehaviorOverrideResult QueueOverride(string family, string targetNamespace, string target, string child,
+    public A.BehaviorOverrideResult QueueOverride(Assembly caller, string family, string targetNamespace, string target, string child,
         string action, A.BehaviorValues values, out string diagnostic)
-        => Override(false, family, targetNamespace, target, child, action, values, out diagnostic);
+        => Override(false, caller, family, targetNamespace, target, child, action, values, out diagnostic);
 
-    public A.BehaviorOverrideResult CommitOverride(string family, string targetNamespace, string target, string child,
+    public A.BehaviorOverrideResult CommitOverride(Assembly caller, string family, string targetNamespace, string target, string child,
         string action, A.BehaviorValues values, out string diagnostic)
-        => Override(true, family, targetNamespace, target, child, action, values, out diagnostic);
+        => Override(true, caller, family, targetNamespace, target, child, action, values, out diagnostic);
 
-    private A.BehaviorOverrideResult Override(bool commit, string family, string targetNamespace, string target,
+    private A.BehaviorOverrideResult Override(bool commit, Assembly caller, string family, string targetNamespace, string target,
         string child, string action, A.BehaviorValues values, out string diagnostic)
     {
         if (!GameRuntime.IsOwnerThread)
@@ -128,11 +254,31 @@ internal sealed class KernelComposition : A.INativeKernel
             diagnostic = "InvalidPlayerOverride";
             return A.BehaviorOverrideResult.Rejected;
         }
+        var id = ownerOf(caller);
+        var writer = persistence;
+        if (id == null || !A.DiscoveryRuntime.Admits(caller))
+        {
+            diagnostic = "IncompatibleClient";
+            return A.BehaviorOverrideResult.Rejected;
+        }
+        if (hosts.ContainsKey(id) && id != PackageId)
+        {
+            if (managed || !locals.TryGetValue(id, out writer) || !OwnsTarget(id, family, targetNamespace, target))
+            {
+                diagnostic = managed ? "ManagedByOfficial" : "OutsideHostScope";
+                return A.BehaviorOverrideResult.Rejected;
+            }
+        }
+        if (!writer.WindowWritable)
+        {
+            diagnostic = "SettingsAuthorityUnavailable";
+            return A.BehaviorOverrideResult.Rejected;
+        }
         var adapted = ContractAdapter.Values(values);
         if (commit)
-            return persistence.TryCommitBehaviorOverride(family, targetNamespace, target, child, action, adapted, out diagnostic)
+            return writer.TryCommitBehaviorOverride(family, targetNamespace, target, child, action, adapted, out diagnostic)
                 ? A.BehaviorOverrideResult.Committed : A.BehaviorOverrideResult.Rejected;
-        return persistence.TryQueueBehaviorOverride(family, targetNamespace, target, child, action, adapted, out diagnostic)
+        return writer.TryQueueBehaviorOverride(family, targetNamespace, target, child, action, adapted, out diagnostic)
             ? A.BehaviorOverrideResult.Queued : A.BehaviorOverrideResult.Rejected;
     }
 

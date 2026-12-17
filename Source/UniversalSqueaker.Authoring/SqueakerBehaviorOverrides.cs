@@ -1,3 +1,6 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
+
 namespace UniversalSqueaker;
 
 public enum BehaviorOverrideResult { Rejected = 0, KernelUnavailable = 1, Queued = 2, Committed = 3 }
@@ -5,6 +8,7 @@ public enum BehaviorOverrideResult { Rejected = 0, KernelUnavailable = 1, Queued
 /// <summary>Replace one complete sparse player override without opening a settings window.</summary>
 public static class SqueakerBehaviorOverrides
 {
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public static BehaviorOverrideResult QueueOverride(string family, string targetNamespace, string target, string child,
         string action, BehaviorValues values, out string diagnostic)
     {
@@ -14,9 +18,16 @@ public static class SqueakerBehaviorOverrides
             diagnostic = DiscoveryRuntime.Failure;
             return BehaviorOverrideResult.KernelUnavailable;
         }
-        return kernel.QueueOverride(family, targetNamespace, target, child, action, values, out diagnostic);
+        var caller = Assembly.GetCallingAssembly();
+        if (!DiscoveryRuntime.Admits(caller))
+        {
+            diagnostic = "IncompatibleClient";
+            return BehaviorOverrideResult.Rejected;
+        }
+        return kernel.QueueOverride(caller, family, targetNamespace, target, child, action, values, out diagnostic);
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public static BehaviorOverrideResult CommitOverride(string family, string targetNamespace, string target, string child,
         string action, BehaviorValues values, out string diagnostic)
     {
@@ -26,6 +37,12 @@ public static class SqueakerBehaviorOverrides
             diagnostic = DiscoveryRuntime.Failure;
             return BehaviorOverrideResult.KernelUnavailable;
         }
-        return kernel.CommitOverride(family, targetNamespace, target, child, action, values, out diagnostic);
+        var caller = Assembly.GetCallingAssembly();
+        if (!DiscoveryRuntime.Admits(caller))
+        {
+            diagnostic = "IncompatibleClient";
+            return BehaviorOverrideResult.Rejected;
+        }
+        return kernel.CommitOverride(caller, family, targetNamespace, target, child, action, values, out diagnostic);
     }
 }

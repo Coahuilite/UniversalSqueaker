@@ -6,7 +6,7 @@
   ],
   "layouts": [
     {
-      "file": "1.7/Layouts/US_Settings.xml",
+      "file": "Layouts/US_Settings.xml",
       "document": "coahuilite.universalsqueaker:settings",
       "theme": "US_RadioTheme",
       "available": {

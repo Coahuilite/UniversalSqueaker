@@ -2,12 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Xml;
 
-namespace UniversalSqueaker.Bootstrap;
+namespace UniversalSqueaker.Hosting;
 
 /// <summary>Why a manifest could not be read as a declaration at all. Distinct from
 /// <see cref="UsOfferExclusionCode"/>, which describes a PARSEABLE declaration that does not qualify:
 /// conflating the two would let "I could not read it" masquerade as "it failed a compatibility rule".</summary>
-public enum UsManifestReadCode
+internal enum UsManifestReadCode
 {
     /// <summary>Parsed.</summary>
     None = 0,
@@ -24,7 +24,7 @@ public enum UsManifestReadCode
 /// <summary>The declared fields of one carrier manifest, exactly as written. Nothing here is validated
 /// as a compatibility rule; that is UsKernelOffer.TryCreateFromDisk (internal) or TryCreateDeclared (public)'s job, so a field can only be
 /// interpreted once, by the one authority that interprets it.</summary>
-public sealed class UsKernelManifestDeclaration
+internal sealed class UsKernelManifestDeclaration
 {
     private readonly Dictionary<string, string> _values;
     private readonly List<string> _unknownElements;
@@ -46,11 +46,6 @@ public sealed class UsKernelManifestDeclaration
 
     public IReadOnlyList<string> UnknownElements { get { return _unknownElements; } }
 
-    // The candidate vocabulary. Field names come from EMBEDDED-MODE-DESIGN.md §3.2 step 3/4 verbatim
-    // (locatorProtocol, rimWorldVersion, targetFramework, coreFile, kernelFile, coreSha256,
-    // kernelSha256); the remaining names are this slice's proposal and are NOT frozen - there is no
-    // shipped UsKernelManifest.xml sample in the repository or in any staged package yet. See
-    // docs/development/bootstrap-preflight.md, "这一层还没有的东西".
     public string PackageId { get { return Text("packageId"); } }
     public string ProviderKind { get { return Text("providerKind"); } }
     public string LocatorProtocol { get { return Text("locatorProtocol"); } }
@@ -71,12 +66,12 @@ public sealed class UsKernelManifestDeclaration
     /// legal - §3.2 step 1 keeps R and O independent.</summary>
     public bool DeclaresRequirement
     {
-        get { return AcceptedMin.Length > 0 || AcceptedMaxExclusive.Length > 0; }
+        get { return _values.ContainsKey("acceptedMin") || _values.ContainsKey("acceptedMaxExclusive"); }
     }
 }
 
 /// <summary>Result of reading one manifest path.</summary>
-public readonly struct UsKernelManifestRead
+internal readonly struct UsKernelManifestRead
 {
     public UsKernelManifestRead(UsManifestReadCode code, UsKernelManifestDeclaration? declaration, string detail)
     {
@@ -96,12 +91,8 @@ public readonly struct UsKernelManifestRead
 /// assembly is opened, no byte outside the manifest is hashed here, and no path below the manifest's
 /// own directory is followed (the confinement rule lives in <see cref="IsConfinedFileName"/>).
 ///
-/// The vocabulary is a PROPOSAL. §3.2 step 3 names locatorProtocol, rimWorldVersion, targetFramework,
-/// coreFile and kernelFile; it does not publish a schema, and no shipped 0.6.x package contains the
-/// file. The reader therefore ignores unknown elements (recording them) instead of failing on them, so
-/// a frozen schema can arrive without rewriting the selection rules, and an unknown element can never
-/// silently change an outcome.</summary>
-public static class UsKernelManifestReader
+/// Unknown fields are reported separately from ambiguous duplicate fields.</summary>
+internal static class UsKernelManifestReader
 {
     public const string RootElementName = "UsKernelManifest";
 
@@ -113,7 +104,9 @@ public static class UsKernelManifestReader
     };
 
     /// <summary>Parses the bounded manifest bytes using the same XML rules as package metadata.</summary>
-    public static UsKernelManifestRead ReadFromBytes(byte[] bytes)
+    public static UsKernelManifestRead ReadFromBytes(byte[] bytes) => ReadFromBytes(bytes, RootElementName);
+
+    internal static UsKernelManifestRead ReadFromBytes(byte[] bytes, string rootName)
     {
         if (bytes == null || bytes.Length == 0) return new UsKernelManifestRead(UsManifestReadCode.Absent, null, "No manifest bytes were supplied.");
         XmlDocument document;
@@ -127,9 +120,9 @@ public static class UsKernelManifestReader
         }
 
         var root = document.DocumentElement;
-        if (root == null || root.Name != RootElementName)
+        if (root == null || root.Name != rootName)
         {
-            return new UsKernelManifestRead(UsManifestReadCode.WrongRootElement, null, "Root element is '" + (root == null ? string.Empty : root.Name) + "', expected " + RootElementName + ".");
+            return new UsKernelManifestRead(UsManifestReadCode.WrongRootElement, null, "Root element is '" + (root == null ? string.Empty : root.Name) + "', expected " + rootName + ".");
         }
 
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -149,13 +142,11 @@ public static class UsKernelManifestReader
                 {
                     if (!unknown.Contains(name)) unknown.Add(name);
                 }
-                else if (!values.ContainsKey(name))
+                else if (!values.TryGetValue(name, out var seen))
                 {
-                    // First occurrence wins, ordinal-stable regardless of document order noise; a
-                    // duplicate element is recorded as unknown-vocabulary ambiguity instead.
                     values[name] = (child.InnerText ?? string.Empty).Trim();
                 }
-                else
+                else if (seen != child.InnerText.Trim())
                 {
                     if (!unknown.Contains("duplicate:" + name)) unknown.Add("duplicate:" + name);
                 }

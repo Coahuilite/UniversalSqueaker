@@ -1,3 +1,5 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using System;
 using System.Collections.Generic;
 using RimWorld.Planet;
@@ -10,19 +12,17 @@ namespace UniversalSqueaker;
 // external author extension API and no implementation object escapes through public declarations.
 internal interface INativeKernel
 {
-    void Spawn(CompSqueaker comp);
-    void Destroy(CompSqueaker comp, Map map);
-    void Tick(CompSqueaker comp);
-    void Reset();
-    void Ready(Game game);
+    void Spawn(ThingComp comp);
+    void Destroy(ThingComp comp, Map map);
+    void Tick(ThingComp comp);
     bool Declare(NotificationContract contract);
     bool Notify(Thing subject, string action);
     bool Notify(WorldObject subject, string action);
-    void MaintainObjects();
-    BehaviorOverrideResult QueueOverride(string family, string targetNamespace, string target, string child,
+    BehaviorOverrideResult QueueOverride(Assembly caller, string family, string targetNamespace, string target, string child,
         string action, BehaviorValues values, out string diagnostic);
-    BehaviorOverrideResult CommitOverride(string family, string targetNamespace, string target, string child,
+    BehaviorOverrideResult CommitOverride(Assembly caller, string family, string targetNamespace, string target, string child,
         string action, BehaviorValues values, out string diagnostic);
+    OwnPackResult OwnPack(Assembly caller, string defName, bool? enabled);
     bool MainMenuEntry { get; }
     bool OptionsEntry { get; }
     OutputStatus EntryStatus { get; }
@@ -47,48 +47,14 @@ public static class ResponseDebugActions
 
 internal static class DiscoveryRuntime
 {
+    // Installed by the elected host before attaching any client or collecting definitions.
+    internal static Func<string, bool>? AcceptsPackage = null;
+    internal static Func<Assembly, bool>? AcceptsCaller = null;
+    internal static bool Admits(Assembly caller) => AcceptsCaller?.Invoke(caller) == true;
     internal static INativeKernel? Kernel { get; set; }
     internal static bool Ready { get; set; }
     internal static string Failure { get; set; } = "KernelNotReady";
     internal static Action<int, string>? LogEmit { get; set; }
-}
-
-/// <summary>Normal native discovery shell; response state and output are owned by the elected Kernel.</summary>
-public partial class CompSqueaker : ThingComp
-{
-    internal Pawn RegisteredPawn => (Pawn)parent;
-    public override void PostSpawnSetup(bool respawningAfterLoad)
-    {
-        base.PostSpawnSetup(respawningAfterLoad);
-        if (parent is Pawn) DiscoveryRuntime.Kernel?.Spawn(this);
-    }
-    public override void CompTick()
-    {
-        if (parent is Pawn && DiscoveryRuntime.Ready) DiscoveryRuntime.Kernel?.Tick(this);
-    }
-    public override void PostDestroy(DestroyMode mode, Map previousMap)
-    {
-        if (parent is Pawn) DiscoveryRuntime.Kernel?.Destroy(this, previousMap);
-        base.PostDestroy(mode, previousMap);
-    }
-}
-
-public sealed class ResponseSessionLifecycle : GameComponent
-{
-    private readonly Game game;
-    public ResponseSessionLifecycle(Game game)
-    {
-        DiscoveryRuntime.Kernel?.Reset();
-        this.game = game;
-    }
-
-    public override void StartedNewGame() => DiscoveryRuntime.Kernel?.Ready(game);
-    public override void LoadedGame() => DiscoveryRuntime.Kernel?.Ready(game);
-    public override void GameComponentTick()
-    {
-        if (DiscoveryRuntime.Ready && ReferenceEquals(Current.Game, game))
-            DiscoveryRuntime.Kernel?.MaintainObjects();
-    }
 }
 
 /// <summary>Existing author entry. A processed input still does not promise playback.</summary>
@@ -107,46 +73,64 @@ public static class SqueakerNotifications
     public static string WorldObjectKey(WorldObject subject) => subject == null ? throw new ArgumentNullException(nameof(subject))
         : "WorldObject/" + subject.ID.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public static void Declare(NotificationContract contract)
     {
         if (contract == null) throw new ArgumentNullException(nameof(contract));
+        if (!DiscoveryRuntime.Admits(Assembly.GetCallingAssembly()))
+            throw new InvalidOperationException("US caller unavailable");
         if (declarations.ContainsKey(contract.ActionId)) throw new ArgumentException("Notification already declared: " + contract.ActionId);
         var kernel = DiscoveryRuntime.Kernel ?? throw new InvalidOperationException("US Kernel unavailable");
         if (!kernel.Declare(contract)) throw new ArgumentException("Notification declaration rejected: " + contract.ActionId);
         declarations.Add(contract.ActionId, contract);
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public static bool TryProcess(Pawn subject, NotificationContract contract)
-        => TryProcess((Thing)subject, contract);
+        => Process(subject, contract, Assembly.GetCallingAssembly());
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public static bool TryProcess(Pawn subject, string actionId)
-        => TryProcess((Thing)subject, actionId);
+        => Process(subject, actionId, Assembly.GetCallingAssembly());
 
     private static bool Registered(NotificationContract contract) => contract != null
         && declarations.TryGetValue(contract.ActionId, out var registered) && ReferenceEquals(contract, registered);
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public static bool TryProcess(Thing subject, NotificationContract contract)
+        => Process(subject, contract, Assembly.GetCallingAssembly());
+
+    private static bool Process(Thing subject, NotificationContract contract, Assembly caller)
     {
         if (subject == null) throw new ArgumentNullException(nameof(subject));
-        return Registered(contract) && TryProcess(subject, contract.ActionId);
+        return Registered(contract) && Process(subject, contract.ActionId, caller);
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public static bool TryProcess(Thing subject, string actionId)
+        => Process(subject, actionId, Assembly.GetCallingAssembly());
+
+    private static bool Process(Thing subject, string actionId, Assembly caller)
     {
         if (subject == null) throw new ArgumentNullException(nameof(subject));
-        return DiscoveryRuntime.Ready && AuthorXml.ActionId(actionId) && DiscoveryRuntime.Kernel?.Notify(subject, actionId) == true;
+        return DiscoveryRuntime.Ready && DiscoveryRuntime.Admits(caller) && AuthorXml.ActionId(actionId) && DiscoveryRuntime.Kernel?.Notify(subject, actionId) == true;
     }
 
     // Keep untyped null calls to the original Pawn overloads unambiguous.
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public static bool TryProcessWorldObject(WorldObject subject, NotificationContract contract)
     {
         if (subject == null) throw new ArgumentNullException(nameof(subject));
-        return Registered(contract) && TryProcessWorldObject(subject, contract.ActionId);
+        return Registered(contract) && ProcessWorldObject(subject, contract.ActionId, Assembly.GetCallingAssembly());
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public static bool TryProcessWorldObject(WorldObject subject, string actionId)
+        => ProcessWorldObject(subject, actionId, Assembly.GetCallingAssembly());
+
+    private static bool ProcessWorldObject(WorldObject subject, string actionId, Assembly caller)
     {
         if (subject == null) throw new ArgumentNullException(nameof(subject));
-        return DiscoveryRuntime.Ready && AuthorXml.ActionId(actionId) && DiscoveryRuntime.Kernel?.Notify(subject, actionId) == true;
+        return DiscoveryRuntime.Ready && DiscoveryRuntime.Admits(caller) && AuthorXml.ActionId(actionId) && DiscoveryRuntime.Kernel?.Notify(subject, actionId) == true;
     }
 }

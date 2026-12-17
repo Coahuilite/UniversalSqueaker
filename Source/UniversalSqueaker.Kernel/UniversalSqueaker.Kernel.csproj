@@ -14,9 +14,13 @@
   <Import Project="../UsNativeReferences.props" />
   <ItemGroup>
     <ProjectReference Include="../UniversalSqueaker.Core/UniversalSqueaker.Core.csproj" />
-    <ProjectReference Include="../UniversalSqueaker.Contracts/UniversalSqueaker.Contracts.csproj" Aliases="author" />
-    <Compile Include="../UniversalSqueaker/**/*.cs" Exclude="../UniversalSqueaker/Core/**;../UniversalSqueaker/UI/**;../UniversalSqueaker/obj/**;../UniversalSqueaker/bin/**;../UniversalSqueaker/UniversalSqueaker.cs;../UniversalSqueaker/UsTheme.cs;../UniversalSqueaker/UsAttention.cs;../UniversalSqueaker/UsBuildIdentity.cs;../UniversalSqueaker/Themes/UsSwatches.cs;../UniversalSqueaker/Diagnostics/**;../UniversalSqueaker/Patches/Patch_Settings*.cs;../UniversalSqueaker/Patches/Patch_RedirectModSettingsWindow.cs;../UniversalSqueaker/Patches/Patch_GlobalControlsUtility_CameraIndicator.cs;../UniversalSqueaker/Patches/Patch_MapInterface_DiagnosticsMarks.cs;../UniversalSqueaker/Patches/Patch_Root_DiagnosticsLifecycle.cs;../UniversalSqueaker/Game/UsBehaviorPresetDef.cs;../UniversalSqueaker/Runtime/CompProperties_Squeaker.cs;../UniversalSqueaker/Runtime/UniversalSqueakerFallbackProfileDef.cs;../UniversalSqueaker/Runtime/SqueakerNotifications.cs" />
-    <Compile Include="../UniversalSqueaker/Diagnostics/SqueakResponseEvidence.cs;../UniversalSqueaker/UI/Model/ActionPresentations.cs" />
+    <ProjectReference Include="../UniversalSqueaker.Authoring/UniversalSqueaker.Authoring.csproj" Aliases="author" />
+    <ProjectReference Include="../UniversalSqueaker.RimWorld/UniversalSqueaker.RimWorld.csproj" Aliases="shell" />
+    <Compile Include="../UniversalSqueaker/**/*.cs"
+             Exclude="../UniversalSqueaker/Core/**;../UniversalSqueaker/obj/**;../UniversalSqueaker/bin/**;
+                      ../UniversalSqueaker/Patches/Patch_SettingsEntries.cs;../UniversalSqueaker/Patches/Patch_RedirectModSettingsWindow.cs;
+                      ../UniversalSqueaker/Game/UsBehaviorPresetDef.cs;../UniversalSqueaker/Runtime/CompProperties_Squeaker.cs;
+                      ../UniversalSqueaker/Runtime/UniversalSqueakerFallbackProfileDef.cs" />
     <EmbeddedResource Include="../UniversalSqueaker/Themes/Palettes.xml" LogicalName="UniversalSqueaker.Themes.Palettes.xml" />
   </ItemGroup>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />

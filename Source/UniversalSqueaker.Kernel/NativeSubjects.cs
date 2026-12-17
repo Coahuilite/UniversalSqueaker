@@ -24,8 +24,11 @@ internal readonly struct NativeSubject
     internal object Instance => (object?)Thing ?? World!;
     internal Def Definition => (Def?)Thing?.def ?? World!.def;
     internal string SubjectKey => Thing != null ? SqueakerNotifications.SubjectKey(Thing) : SqueakerNotifications.WorldObjectKey(World!);
+    // Spawned and Map on their own only validate a map index. In a replacement
+    // game the same index may name a new map. Check the actual native holder.
     internal bool Present => Thing != null
-        ? !Thing.Destroyed && Thing.SpawnedOrAnyParentSpawned && Thing.MapHeld is { } map && Find.Maps.Contains(map)
+        ? !Thing.Destroyed && Thing.SpawnedParentOrMe is { } root && root.Map is { Disposed: false } map
+            && map.spawnedThings?.Contains(root) == true
         : !World!.Destroyed && Find.World != null && World.Spawned;
     internal bool VisibleSurface => Present && Current.ProgramState == ProgramState.Playing
         && (Thing != null ? !WorldRendererUtility.WorldRendered && Thing.MapHeld == Find.CurrentMap
@@ -149,16 +152,15 @@ public static partial class SqueakerRuntime
     private static NativeResponseAdapter? FindNativeSession(NativeSubject subject, bool create)
     {
         if (!UnityData.IsInMainThread || resetting) return null;
-        if (create) ApplyPendingMainThreadLifecycle();
         if (!InCurrentGame)
         {
             if (!create) return null;
-            ResetSessionOnMainThread(Current.Game, ready: false);
+            ApplyPendingMainThreadLifecycle();
+            if (!InCurrentGame) return null;
         }
         if (sessions.TryGetValue(subject.Slot, out var existing))
             return existing.Owns(subject.Instance) ? existing : null;
-        if (!create || CurrentPolicy is not { } policy
-            || releasingMap != null && ReferenceEquals(releasingMap, subject.Thing?.MapHeld)) return null;
+        if (!create || CurrentPolicy is not { } policy || !subject.Present) return null;
         NativeResponseAdapter adapter;
         if (subject.Thing is Pawn pawn)
         {
@@ -167,13 +169,12 @@ public static partial class SqueakerRuntime
         }
         else
         {
-            if (subject.Slot.Id < 0 || !objectDomains.TryGetValue(subject.Definition, out var domain)
-                || !subject.Present) return null;
+            if (subject.Slot.Id < 0 || !objectDomains.TryGetValue(subject.Definition, out var domain)) return null;
             var item = new ObjectResponseAdapter(subject, domain, catalog, policy, StartSession(subject.SubjectKey, subject.Slot.Id, policy));
             maintained.Add(item);
             adapter = item;
         }
-        sessions.Add(subject.Slot, adapter);
+        lock (sessions) sessions.Add(subject.Slot, adapter);
         return adapter;
     }
 
@@ -203,7 +204,7 @@ public static partial class SqueakerRuntime
     internal static void Departed(NativeSubject subject)
     {
         if (FindNativeSession(subject, false) is not ObjectResponseAdapter item || item.Present) return;
-        sessions.Remove(subject.Slot);
+        lock (sessions) sessions.Remove(subject.Slot);
         maintained.Remove(item);
         item.Release();
     }
@@ -215,6 +216,7 @@ public static partial class SqueakerRuntime
         // not the prefix. A callback can remove its object while authorization is being checked.
         foreach (var item in maintained.ToArray())
         {
+            if (!InCurrentGame || !maintained.Contains(item)) continue;
             if (!item.Present) Departed(item.Subject);
             else if (item.HasActiveSlot) item.Maintain();
         }

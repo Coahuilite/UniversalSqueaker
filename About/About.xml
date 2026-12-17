@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Packaging retains only the routes actually built. The split 0.7 package targets 1.7. -->
 <ModMetaData>
   <packageId>coahuilite.universalsqueaker</packageId>
-  <modVersion>0.7.0</modVersion>
+  <modVersion>0.8.0</modVersion>
   <name>Universal Squeaker</name>
   <author>Coahuilite</author>
-  <supportedVersions><li>1.6</li><li>1.7</li></supportedVersions>
+  <supportedVersions><li>1.7</li></supportedVersions>
   <!-- The audio service and the native editor require no UI library. -->
   <modDependencies>
     <li>
@@ -16,7 +15,6 @@
   </modDependencies>
   <loadAfter>
     <li>brrainz.harmony</li>
-    <li>coahuilite.ferritelib</li>
     <li>coahuilite.icespar</li>
   </loadAfter>
   <description>为角色、物品、建筑和世界对象分配声音包。需要 Harmony，录音由单独的声音包提供。启用声音包后，打开「US 语音」，搜对象或包名，勾选「分配」。安装不会自动分配。原版界面可调音量、回应频率和动作开关，也能查看最近没响的原因。可选的 Icespar UI 提供更细的调音、预设和回退表编辑。

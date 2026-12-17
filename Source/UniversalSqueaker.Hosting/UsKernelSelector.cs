@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 
-namespace UniversalSqueaker.Bootstrap;
+namespace UniversalSqueaker.Hosting;
 
 /// <summary>Which evidence level may enter O (§3.2 step 3's "凡通过静态预检的报价").</summary>
-public enum UsOfferAdmission
+internal enum UsOfferAdmission
 {
     /// <summary>Production default and the only admitting mode: requires
     /// <see cref="UsOfferAssurance.StaticPreflightPassed"/>. The internal binding entry can establish
@@ -26,7 +26,7 @@ public enum UsOfferAdmission
 
 /// <summary>The policy form of the two boundaries this layer must not blur: which evidence may be
 /// ELECTED, and which rankings are read-only previews that grant nothing.</summary>
-public sealed class UsSelectionPolicy
+internal sealed class UsSelectionPolicy
 {
     private UsSelectionPolicy(UsOfferAdmission admission)
     {
@@ -63,7 +63,7 @@ public sealed class UsSelectionPolicy
 /// "requirements and offers are independent" representable at all - a damaged carrier removes an entry
 /// from O and leaves R untouched, and a legacy monolith is a terminal layout fact rather than one more
 /// offer that lost.</summary>
-public sealed class UsSelectionRequest
+internal sealed class UsSelectionRequest
 {
     public UsSelectionRequest(
         UsRuntimeTarget currentTarget,
@@ -93,7 +93,7 @@ public sealed class UsSelectionRequest
 }
 
 /// <summary>What happened. A terminal status carries no candidate by construction.</summary>
-public enum UsSelectionStatus
+internal enum UsSelectionStatus
 {
     /// <summary>A single winner exists under the ordering of §3.2 step 5. <b>Selection, not load:</b>
     /// nothing was bound, and <see cref="UsSelectionResult.IsBindingAuthorized"/> is always false.</summary>
@@ -111,7 +111,7 @@ public enum UsSelectionStatus
 
 /// <summary>A candidate together with the derived fact the ordering consumed, so a consumer can audit a
 /// ranking instead of trusting it.</summary>
-public readonly struct UsRankedCandidate
+internal readonly struct UsRankedCandidate
 {
     public UsRankedCandidate(UsKernelOffer offer, int compatibleClientCount, int rank)
     {
@@ -133,7 +133,7 @@ public readonly struct UsRankedCandidate
 
 /// <summary>The outcome of one election. A read-only value: the selection layer keeps no state, is not
 /// re-entrant with anything, and holds no reference that could be mistaken for a bound assembly.</summary>
-public sealed class UsSelectionResult
+internal sealed class UsSelectionResult
 {
     internal UsSelectionResult(
         UsSelectionStatus status,
@@ -259,7 +259,7 @@ public sealed class UsSelectionResult
 /// <b>No load semantics.</b> The function reads no file, hashes nothing, parses no PE and calls into no
 /// other assembly. It ranks the inputs a caller already produced, and its result type cannot express
 /// "loaded".</summary>
-public static class UsKernelSelector
+internal static class UsKernelSelector
 {
     /// <summary>The §3.2 step 4 whole-group rejection code, spelled exactly as the design names it.</summary>
     public const string ConflictingBuildHashesCode = "US_CONFLICTING_BUILD_HASHES";

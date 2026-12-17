@@ -7,12 +7,12 @@
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
 
   <PropertyGroup>
-    <AssemblyName>UniversalSqueaker.Bootstrap</AssemblyName>
-    <RootNamespace>UniversalSqueaker.Bootstrap</RootNamespace>
+    <AssemblyName>UniversalSqueaker.Hosting</AssemblyName>
+    <RootNamespace>UniversalSqueaker.Hosting</RootNamespace>
 
     <!-- The locator protocol is independent of the product release and author epoch. -->
     <Version>1.0.0</Version>
-    <InformationalVersion>1.0.0+us-bootstrap-selection-layer.1</InformationalVersion>
+    <InformationalVersion>1.0.0+us-hosting.1</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
 
     <Deterministic>true</Deterministic>
@@ -21,27 +21,29 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <UsBootstrapRepoRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '../..'))</UsBootstrapRepoRoot>
-    <OutputPath>$([MSBuild]::NormalizeDirectory('$(UsBootstrapRepoRoot)', 'dist/build/bootstrap/$(Configuration)/$(UsRimWorldTarget)'))</OutputPath>
+    <UsHostingRepoRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '../..'))</UsHostingRepoRoot>
+    <OutputPath>$([MSBuild]::NormalizeDirectory('$(UsHostingRepoRoot)', 'dist/build/hosting/$(Configuration)/$(UsRimWorldTarget)'))</OutputPath>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <DeterministicSourcePaths>true</DeterministicSourcePaths>
-    <PathMap>$(UsBootstrapRepoRoot)=/_/UniversalSqueaker/</PathMap>
+    <PathMap>$(UsHostingRepoRoot)=/_/UniversalSqueaker/</PathMap>
   </PropertyGroup>
 
   <Import Project="../UsNativeReferences.props" />
   <PropertyGroup><PlatformTarget>AnyCPU</PlatformTarget></PropertyGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="UniversalSqueaker.Standalone" />
+    <InternalsVisibleTo Include="UniversalSqueaker" />
     <AssemblyMetadata Include="US.ApiEpoch" Value="$(UsApiEpoch)" />
     <AssemblyMetadata Include="US.TrustedRelease" Value="$(UsTrustedRelease)" />
     <AssemblyMetadata Include="US.TrustedCore" Value="$(UsTrustedCore)" />
     <AssemblyMetadata Include="US.TrustedKernel" Value="$(UsTrustedKernel)" />
     <AssemblyMetadata Include="US.TrustedCoreMvid" Value="$(UsTrustedCoreMvid)" />
     <AssemblyMetadata Include="US.TrustedKernelMvid" Value="$(UsTrustedKernelMvid)" />
-    <AssemblyMetadata Include="US.TrustedContractsMvid" Value="$(UsTrustedContractsMvid)" />
-    <AssemblyMetadata Include="US.TrustedContracts" Value="$(UsTrustedContracts)" />
+    <AssemblyMetadata Include="US.TrustedRimWorldMvid" Value="$(UsTrustedRimWorldMvid)" />
+    <AssemblyMetadata Include="US.TrustedRimWorld" Value="$(UsTrustedRimWorld)" />
+    <AssemblyMetadata Include="US.TrustedAuthoringMvid" Value="$(UsTrustedAuthoringMvid)" />
+    <AssemblyMetadata Include="US.TrustedAuthoring" Value="$(UsTrustedAuthoring)" />
   </ItemGroup>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>

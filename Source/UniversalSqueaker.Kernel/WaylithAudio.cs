@@ -1,4 +1,3 @@
-#if US_RW17
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
@@ -58,4 +57,3 @@ internal sealed class WaylithSpatialOutput
         current.SetSpatial(true, min, max, model, Math.Clamp(level, 0f, 1f));
     }
 }
-#endif

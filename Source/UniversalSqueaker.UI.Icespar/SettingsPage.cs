@@ -41,7 +41,7 @@ internal sealed class SettingsPage : IUsSettingsPage
         this.prepareClose = prepareClose;
         // Remember the launcher gesture here. The first mounted frame runs after the click.
         resetRequested = UnityEngine.Event.current?.control == true;
-        layout = Path.Combine(root, "1.7", "Layouts", "US_Settings.xml");
+        layout = Path.Combine(root, "Layouts", "US_Settings.xml");
         model = new SettingsModel(queries, submit, art, QueueClose, () => resetRequested = true);
         client.OwnerInvalidated += Invalidated;
         frames = client.RegisterFrame(Frame);

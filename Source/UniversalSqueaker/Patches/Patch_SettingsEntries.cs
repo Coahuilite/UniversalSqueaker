@@ -26,9 +26,6 @@ internal static class Patch_USMainMenuEntry
         // The play list then the separate web-links list. Preserve all original IL on drift.
         if (sites.Length != 2)
         {
-#if !US_SPLIT_STANDALONE
-            SqueakLog.NativeEntryUnavailable("MainMenuEntrySeamUnavailable:OriginalMenuRetained");
-#endif
             return code;
         }
         sites[0].opcode = OpCodes.Call;
@@ -38,48 +35,34 @@ internal static class Patch_USMainMenuEntry
 
     private static float DrawPlayOptions(Rect rect, List<ListableOption> options)
     {
-#if US_SPLIT_STANDALONE
-        if (Current.ProgramState == ProgramState.Entry && SqueakerMod.Instance != null && SqueakerMod.ShowMainMenu)
-            options.Insert(Math.Max(0, options.Count - 1), new VoicesOption(SqueakerMod.Instance));
-#else
-        if (Current.ProgramState == ProgramState.Entry && SqueakerMod.Instance != null && SqueakerMod.Settings.showMainMenuEntry)
-            options.Insert(Math.Max(0, options.Count - 1), new ListableOption("US.UI.Entry".Translate(), () => SqueakerMod.Instance?.OpenSettings()));
-#endif
+        if (Current.ProgramState == ProgramState.Entry && UniversalSqueakerMod.Instance != null && UniversalSqueakerMod.ShowMainMenu)
+            options.Insert(Math.Max(0, options.Count - 1), new VoicesOption(UniversalSqueakerMod.Instance));
         return OptionListingUtility.DrawOptionListing(rect, options);
     }
 
-#if US_SPLIT_STANDALONE
-    private sealed class VoicesOption(SqueakerMod mod)
-        : ListableOption(SqueakerMod.EntryLabel(mainMenu: true), mod.OpenSettings)
+    private sealed class VoicesOption(UniversalSqueakerMod mod)
+        : ListableOption(UniversalSqueakerMod.EntryLabel(mainMenu: true), mod.OpenSettings)
     {
         public override float DrawOption(Vector2 pos, float width)
         {
             float height = base.DrawOption(pos, width);
-            TooltipHandler.TipRegion(new Rect(pos.x, pos.y, width, height), SqueakerMod.EntryHint);
+            TooltipHandler.TipRegion(new Rect(pos.x, pos.y, width, height), UniversalSqueakerMod.EntryHint);
             return height;
         }
     }
-#endif
 }
 
 // No OptionCategoryDef: vanilla rejects unofficial category definitions. Add one local row without
 // replacing the category loop, its selected category, the options body, OK or another mod's entries.
 [HarmonyPatch(typeof(Dialog_Options), nameof(Dialog_Options.DoWindowContents))]
+[StaticConstructorOnStartup]
 internal static class Patch_USOptionsEntry
 {
-#if US_SPLIT_STANDALONE
     private static Texture2D? microphone;
-#else
-    private static readonly Lazy<Texture2D> Microphone = new(() => ContentFinder<Texture2D>.Get("UI/Icons/USMicrophone", false));
-#endif
     private static readonly FieldInfo? HasModSettings = AccessTools.Field(typeof(Dialog_Options), "hasModSettings");
     private static void Postfix(Dialog_Options __instance, Rect inRect)
     {
-#if US_SPLIT_STANDALONE
-        if (SqueakerMod.Instance == null || !SqueakerMod.ShowOptions || HasModSettings == null) return;
-#else
-        if (SqueakerMod.Instance == null || !SqueakerMod.Settings.showOptionsEntry || HasModSettings == null) return;
-#endif
+        if (UniversalSqueakerMod.Instance == null || !UniversalSqueakerMod.ShowOptions || HasModSettings == null) return;
         bool hasMods = (bool)HasModSettings.GetValue(__instance)!;
         int rows = DefDatabase<OptionCategoryDef>.AllDefs.Count(category =>
             (Prefs.DevMode || !category.isDev) && category.modContentPack.IsOfficialMod
@@ -88,52 +71,28 @@ internal static class Patch_USOptionsEntry
         if (rect.yMax > inRect.height - 50) return;
         // Use the same category background/hit primitive as Dialog_Options.DoCategoryRow,
         // not its brown command-button chrome. This row opens a child, never selects a fake Def.
-#if !US_SPLIT_STANDALONE
-        Color color = GUI.color;
-        bool enabled = GUI.enabled;
-#endif
         GameFont font = Text.Font;
         TextAnchor anchor = Text.Anchor;
         try
         {
-#if !US_SPLIT_STANDALONE
-            GUI.color = Color.white;
-#endif
             Text.Font = GameFont.Small;
             Text.Anchor = TextAnchor.MiddleLeft;
-#if US_SPLIT_STANDALONE
-            Widgets.DrawOptionBackground(rect, SqueakerMod.SettingsOpen);
-#else
-            Widgets.DrawOptionBackground(rect, Find.WindowStack.Windows.Any(window => window is UI.GameSettingsWindow));
-#endif
+            Widgets.DrawOptionBackground(rect, UniversalSqueakerMod.SettingsOpen);
             if (Widgets.ButtonInvisible(rect))
             {
                 SoundDefOf.Click.PlayOneShotOnCamera();
-                SqueakerMod.Instance.OpenSettings();
+                UniversalSqueakerMod.Instance.OpenSettings();
             }
-#if US_SPLIT_STANDALONE
             // A language reload can unload borrowed game textures. Use the native null check.
             if (microphone == null) microphone = ContentFinder<Texture2D>.Get("UI/Icons/USMicrophone", false);
             if (microphone != null && microphone != BaseContent.BadTex)
                 Widgets.DrawTextureFitted(new Rect(rect.x + 10f, rect.y + (rect.height - 20f) * .5f, 20f, 20f), microphone, 1f);
-#else
-            Texture2D icon = Microphone.Value;
-            if (icon != null) GUI.DrawTexture(new Rect(rect.x + 10f, rect.y + (rect.height - 20f) * .5f, 20f, 20f), icon);
-#endif
             var labelRect = new Rect(rect.x + 40f, rect.y, rect.width - 50f, rect.height);
-#if US_SPLIT_STANDALONE
-            Widgets.Label(labelRect, SqueakerMod.EntryLabel());
-            TooltipHandler.TipRegion(rect, SqueakerMod.EntryHint);
-#else
-            Widgets.Label(labelRect, "US.UI.Entry".Translate());
-#endif
+            Widgets.Label(labelRect, UniversalSqueakerMod.EntryLabel());
+            TooltipHandler.TipRegion(rect, UniversalSqueakerMod.EntryHint);
         }
         finally
         {
-#if !US_SPLIT_STANDALONE
-            GUI.color = color;
-            GUI.enabled = enabled;
-#endif
             Text.Font = font;
             Text.Anchor = anchor;
         }

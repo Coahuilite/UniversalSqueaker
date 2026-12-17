@@ -25,11 +25,7 @@ internal static class GameSettingsMaintenance
             || LongEventHandler.ShouldWaitForEvent || Scribe.mode != LoadSaveMode.Inactive) return;
         // A scene handover or duplicate callback in one frame gets one periodic pass,
         // including while paused or without a map.
-#if US_SPLIT_KERNEL && US_RW17
         int frame = Waylith.Time.FrameCount;
-#else
-        int frame = UnityEngine.Time.frameCount;
-#endif
         if (lastFrame == frame) return;
         lastFrame = frame;
         persistence.Tick();

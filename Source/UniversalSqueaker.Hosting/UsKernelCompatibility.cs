@@ -1,31 +1,18 @@
 using System;
 
-namespace UniversalSqueaker.Bootstrap;
+namespace UniversalSqueaker.Hosting;
 
-/// <summary>The first unmet conjunct of §3.1, or acceptance. Codes, not prose: the same verdict must
-/// be usable by the future locator's gate, by the provider-registration refusal of §3.2 step 5 and by
-/// a diagnostics line, and none of those may disagree about WHY something was refused.
-///
-/// <b>What this is not:</b> a load result. <see cref="Accepted"/> means "this requirement tolerates
-/// this offer's declared identity on this target", nothing more. It says nothing about the file being
-/// readable (that is <see cref="UsOfferAssurance"/>), about the PE assembly graph, about an
-/// <c>Attach</c> entry point existing, or about any of them having run.</summary>
-public enum UsCompatVerdict
+/// <summary>The first failed compatibility check. File integrity is verified separately.</summary>
+internal enum UsCompatVerdict
 {
     /// <summary>All six conjuncts of §3.1 hold.</summary>
     Accepted = 0,
-    /// <summary>Conjunct 1, or an unassigned axis on either side. An unassigned current target is
-    /// refused here rather than guessed: this assembly holds no game reference and must not infer the
-    /// running target from the process.</summary>
     TargetMismatch = 1,
     /// <summary>Conjunct 2: <c>r.apiEpoch == o.apiEpoch</c>.</summary>
     EpochMismatch = 2,
     /// <summary>Conjunct 3: <c>r.acceptedMin &gt;= EpochFloor(r.apiEpoch)</c>. Reported when a
     /// requirement reached the predicate without passing its own construction rule.</summary>
     RangeBelowEpochFloor = 3,
-    /// <summary>Conjunct 4: <c>r.acceptedMaxExclusive &lt;= EpochCeiling(r.apiEpoch)</c>. A
-    /// <c>0.6</c> epoch declaring <c>[0.6.0, 0.8.0)</c> lands here, which is §3.1's
-    /// <c>InvalidRequirementRange</c> case.</summary>
     RangeAboveEpochCeiling = 4,
     /// <summary>Conjunct 5: <c>o.kernelVersion &gt;= r.acceptedMin</c>.</summary>
     VersionBelowAcceptedMin = 5,
@@ -38,7 +25,7 @@ public enum UsCompatVerdict
 /// predicate, so "compatible" cannot mean two things in one process. There is deliberately no second
 /// entry point (no range-only helper, no "is same epoch" shortcut) that a caller could use to build a
 /// slightly different rule.</summary>
-public static class UsKernelCompatibility
+internal static class UsKernelCompatibility
 {
     /// <summary>Evaluates §3.1 in the written order, so the reported reason is the first conjunct that
     /// actually failed and not an artifact of how the caller phrased the question.</summary>

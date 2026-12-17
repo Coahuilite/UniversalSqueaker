@@ -380,8 +380,15 @@ public abstract partial class NativeResponseAdapter : IResponseOutput, IResponse
     public void Stop() => EndSustained("SessionReleased");
     internal void Release()
     {
+        if (released) return;
         released = true;
+#if US_SPLIT_KERNEL
+        // Teardown can finish after Current.Game (and thus Find.TickManager) is gone.
+        owner.Stop("SessionReleased");
+        ReportEndFault();
+#else
         Stop();
+#endif
     }
     private void EndSustained(string reason, BehaviorConfiguration? adopted = null)
     {
@@ -638,16 +645,16 @@ public sealed class PawnResponseAdapter : NativeResponseAdapter
 
 public static partial class SqueakerRuntime
 {
+#if !US_SPLIT_KERNEL
     private sealed class PendingLifecycleOp
     {
         internal readonly Game? ReadyGame;
         internal PendingLifecycleOp(Game? readyGame) { ReadyGame = readyGame; }
     }
-#if !US_SPLIT_KERNEL
     private static readonly Dictionary<int, PawnResponseAdapter> sessions = new();
-#endif
     private static PendingLifecycleOp? pendingLifecycle;
     private static int pendingMainThreadDrainScheduled;
+#endif
 #if US_SPLIT_KERNEL
     internal static string SubjectKey(Pawn pawn) => SqueakerNotifications.SubjectKey(pawn);
 #else
@@ -662,12 +669,18 @@ public static partial class SqueakerRuntime
     private static UsDevelopmentPolicy? selectedPolicy;
     private static UsResponsePolicy? ordinaryPolicy;
     internal static UsResponsePolicy? CurrentPolicy => selectedPolicy?.RuntimePolicy ?? ordinaryPolicy;
+#if !US_SPLIT_KERNEL
     private static System.WeakReference<Game>? sessionGame;
     private static bool InCurrentGame => sessionGame == null ? Current.Game == null
         : sessionGame.TryGetTarget(out var game) && ReferenceEquals(Current.Game, game);
     private static bool worldReady;
+#else
+    private static bool worldReady => active != null;
+#endif
     private static bool resetting;
+#if !US_SPLIT_KERNEL
     private static Map? releasingMap;
+#endif
     internal static StatePhaseInput? PhaseInputFor(int stableId)
         => worldReady && InCurrentGame && stableId > 0 && Find.World?.info != null
             ? new StatePhaseInput(Find.World.info.persistentRandomValue, stableId) : null;
@@ -676,6 +689,7 @@ public static partial class SqueakerRuntime
         => new(subject, Find.TickManager.TicksGame, policy.State, policy.InitialSpread, stableId,
             PhaseInputFor(stableId), policy.UsesNativeRhythm ? Find.TickManager.TickRateMultiplier : 1);
 
+#if !US_SPLIT_KERNEL
     internal static void WorldReady(Game game) => RequestLifecycle(game);
     public static void ResetSession() => RequestLifecycle(null);
 
@@ -700,6 +714,7 @@ public static partial class SqueakerRuntime
         var pending = System.Threading.Interlocked.Exchange(ref pendingLifecycle, null);
         if (pending != null) ResetSessionOnMainThread(pending.ReadyGame, pending.ReadyGame != null);
     }
+#endif
     internal static bool DevelopmentActive => selectedPolicy != null;
     internal static bool AttackObservationActive => DevelopmentActive || ordinaryPolicy != null;
     public static string PolicyStatus => selectedPolicy != null ? "ExplicitDevelopmentCandidate"
@@ -821,7 +836,9 @@ public static partial class SqueakerRuntime
 
     public static void Initialize()
     {
+#if !US_SPLIT_KERNEL
         ResetSession();
+#endif
         ordinaryPolicy = null;
         catalog = new DefinitionCatalog(720, 216, fullDevCandidate: true);
         audioInputs = new AudioInputBuilder(catalog);
@@ -832,6 +849,9 @@ public static partial class SqueakerRuntime
 #endif
         foreach (var notification in DefDatabase<UsNotificationDef>.AllDefsListForReading)
         {
+#if US_SPLIT_KERNEL
+            if (!ContributionAccess.Allows(notification)) continue;
+#endif
             try { catalog.DeclareNotification(new NotificationContract(notification.actionId, notification.intervalTicks, notification.priority)); }
             catch (Exception error) { catalog.AddIssue(notification.defName + ":" + error.Message, notification.defName, "InvalidNotification", detail: error.Message); }
         }
@@ -840,6 +860,7 @@ public static partial class SqueakerRuntime
             try
             {
                 #if US_SPLIT_KERNEL
+                if (!ContributionAccess.Allows(provider) || !DiscoveryRuntime.Admits(provider.providerClass.Assembly)) continue;
                 catalog.AddProvider(ContractAdapter.Provider(Activator.CreateInstance(provider.providerClass)!),
                     provider.providerClass.FullName ?? provider.providerClass.Name);
 #else
@@ -853,13 +874,16 @@ public static partial class SqueakerRuntime
         }
 
         #if US_SPLIT_KERNEL
-        catalog.AddActions(DefDatabase<UsActionDef>.AllDefsListForReading.Select(x => ContractAdapter.Action(x.declaration)));
+        catalog.AddActions(DefDatabase<UsActionDef>.AllDefsListForReading.Where(ContributionAccess.Allows).Select(x => ContractAdapter.Action(x.declaration)));
 #else
         catalog.AddActions(DefDatabase<UsActionDef>.AllDefsListForReading.Select(x => x.declaration));
 #endif
 
         foreach (var source in DefDatabase<UsBehaviorSourceDef>.AllDefsListForReading)
         {
+#if US_SPLIT_KERNEL
+            if (!ContributionAccess.Allows(source)) continue;
+#endif
             foreach (var target in source.declaration.Sources)
             {
                 #if US_SPLIT_KERNEL
@@ -877,6 +901,7 @@ public static partial class SqueakerRuntime
             try
             {
 #if US_SPLIT_KERNEL
+                if (!ContributionAccess.Allows(pack)) continue;
                 var declaration = ContractAdapter.Pack(pack.declaration);
 #else
                 var declaration = pack.declaration;
@@ -1018,12 +1043,53 @@ public static partial class SqueakerRuntime
         if (FindSession(pawn) is not { } session) return;
         // Detach before Stop: a callback can re-enter this owner or respawn the same pawn.
 #if US_SPLIT_KERNEL
-        sessions.Remove(new NativeSubject(pawn).Slot);
+        lock (sessions) sessions.Remove(new NativeSubject(pawn).Slot);
 #else
         sessions.Remove(pawn.thingIDNumber);
 #endif
         session.Release();
     }
+#if US_SPLIT_KERNEL
+    // Notify_MyMapRemoved clears the map index before Game removes the map.
+    // Remember its occupants now without releasing anything on a cancelled call.
+    internal static Action CaptureMapDeparture(Game game, Map map)
+    {
+        var source = new System.WeakReference<Game>(game);
+        var removed = new System.WeakReference<Map>(map);
+        var occupants = new List<System.WeakReference<NativeResponseAdapter>>();
+        // A long event may deinitialize a map off-thread. Only snapshot the
+        // index here. All detachments and native End calls stay on the main thread.
+        lock (sessions)
+        {
+            foreach (var session in sessions.Values)
+                if (session.OnMap(map)) occupants.Add(new System.WeakReference<NativeResponseAdapter>(session));
+        }
+        return () =>
+        {
+            if (!UnityData.IsInMainThread || !source.TryGetTarget(out var owner)
+                || !ReferenceEquals(owner, Current.Game) || HasEnded(owner)) return;
+            if (removed.TryGetTarget(out var previousMap))
+            {
+                if (owner.Maps.Contains(previousMap)) return;
+                SqueakPeriodicPopulation.RemoveMap(previousMap);
+            }
+            if (!InCurrentGame || resetting) return;
+            var exiting = new List<NativeResponseAdapter>();
+            foreach (var occupant in occupants)
+            {
+                if (!occupant.TryGetTarget(out var session)) continue;
+                if (session.Instance is not Thing thing) continue;
+                var subject = new NativeSubject(thing);
+                if (!sessions.TryGetValue(subject.Slot, out var current) || !ReferenceEquals(current, session)
+                    || subject.Present) continue;
+                lock (sessions) sessions.Remove(subject.Slot);
+                if (session is ObjectResponseAdapter item) maintained.Remove(item);
+                exiting.Add(session);
+            }
+            foreach (var session in exiting) session.Release();
+        };
+    }
+#else
     internal static void ReleaseMap(Map map)
     {
         if (UnityData.IsInMainThread) ReleaseMapOnMainThread(map);
@@ -1037,15 +1103,13 @@ public static partial class SqueakerRuntime
         foreach (var pair in exiting)
         {
             sessions.Remove(pair.Key);
-#if US_SPLIT_KERNEL
-            if (pair.Value is ObjectResponseAdapter item) maintained.Remove(item);
-#endif
         }
         var previous = releasingMap;
         releasingMap = map;
         try { foreach (var pair in exiting) pair.Value.Release(); }
         finally { releasingMap = previous; }
     }
+#endif
     public static bool IsControlled(Pawn pawn) => FindSession(pawn) != null;
     internal static void IngestionChanged(Pawn pawn) => FindSession(pawn)?.Maintain(true);
     internal static void IngestionResult(UsIngestionObservation.Result result)
@@ -1103,15 +1167,22 @@ public static partial class SqueakerRuntime
         return true;
     }
 
+#if US_SPLIT_KERNEL
+    private static void ReleaseSessionsOnMainThread()
+#else
     private static void ResetSessionOnMainThread(Game? game, bool ready)
+#endif
     {
         var existing = sessions.Values.ToArray();
-        sessions.Clear();
 #if US_SPLIT_KERNEL
+        lock (sessions) sessions.Clear();
         maintained.Clear();
-#endif
+        WorldSelection.Reset();
+#else
+        sessions.Clear();
         sessionGame = game == null ? null : new System.WeakReference<Game>(game);
         worldReady = ready;
+#endif
         UsIngestionObservation.Reset();
         SqueakLog.ResetSession();
         // Do not admit callbacks from the outgoing game to the incoming game during End.

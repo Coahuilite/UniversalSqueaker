@@ -75,11 +75,7 @@ public static partial class VerseDefinitionCollector
         }
 
         xenotypes.Sort((a, b) => string.CompareOrdinal(a.DefName, b.DefName));
-#if US_SPLIT_KERNEL
         return new UsDefinitionSnapshot(races, xenotypes, XenotypeGroups(races, xenotypes));
-#else
-        return new UsDefinitionSnapshot(races, xenotypes);
-#endif
     }
 
     /// <summary>Real package identity only: the official constants are compile-time strings on

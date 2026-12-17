@@ -1,5 +1,4 @@
 using System;
-#if US_RW17
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -7,9 +6,8 @@ using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Runtime.Loader;
 using System.Security.Cryptography;
-using UniversalSqueaker.Bootstrap;
+using UniversalSqueaker.Hosting;
 using Verse;
-#endif
 
 namespace UniversalSqueaker;
 
@@ -17,13 +15,10 @@ internal static class OptionalSettingsPage
 {
     internal static Type? Resolve(string root)
     {
-#if US_RW17
         if (DiscoveryRuntime.Ready) return ResolveAdapter(root);
-#endif
         return null;
     }
 
-#if US_RW17
     private const string Adapter = "UniversalSqueaker.UI.Icespar";
     private static Assembly? loaded;
 
@@ -52,14 +47,14 @@ internal static class OptionalSettingsPage
         if (providers.Length != 1 || !OwnsUniqueAssembly("Icespar.Core") || !OwnsUniqueAssembly("Icespar.RimWorld"))
             throw new InvalidOperationException("IcesparProviderConflict");
         if (!ReferenceEquals(active.Single(a => a.GetName().Name == contracts.GetName().Name), contracts)
-            || contracts.ManifestModule.ModuleVersionId.ToString() != OfficialPair.ContractsMvid
+            || contracts.ManifestModule.ModuleVersionId.ToString() != OfficialPair.AuthoringMvid
             || !ReferenceEquals(active.SingleOrDefault(a => a.GetName().Name == Adapter), loaded))
             throw new InvalidOperationException("UnpairedSettingsProvider");
 
         if (loaded == null)
         {
             // Inspect and load from the same open file. No UI types enter RimWorld discovery.
-            string path = Path.Combine(root, "1.7", "UsUI", Adapter + ".dll");
+            string path = Path.Combine(root, "UsUI", Adapter + ".dll");
             using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             if (Convert.ToHexStringLower(SHA256.HashData(file)) != Stamp("US.TrustedUi"))
                 throw new BadImageFormatException("SettingsAdapterMismatch");
@@ -85,5 +80,4 @@ internal static class OptionalSettingsPage
         if (!typeof(IUsSettingsPage).IsAssignableFrom(type)) throw new InvalidCastException("SettingsContractMismatch");
         return type;
     }
-#endif
 }

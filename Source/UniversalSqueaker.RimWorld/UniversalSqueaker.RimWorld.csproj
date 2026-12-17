@@ -1,0 +1,20 @@
+<Project>
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>obj/RimWorld17/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <PropertyGroup>
+    <AssemblyName>UniversalSqueaker.RimWorld</AssemblyName>
+    <RootNamespace>UniversalSqueaker</RootNamespace>
+    <Version>$(UsVersion)</Version>
+    <DefineConstants>$(DefineConstants);US_DISCOVERY_CONTRACT</DefineConstants>
+    <OutputPath>../../dist/build/rimworld/$(Configuration)/$(UsRimWorldTarget)/</OutputPath>
+  </PropertyGroup>
+  <Import Project="../UsNativeReferences.props" />
+  <ItemGroup>
+    <ProjectReference Include="../UniversalSqueaker.Authoring/UniversalSqueaker.Authoring.csproj" />
+    <Compile Include="../UniversalSqueaker/Game/SqueakerRuntime.cs;../UniversalSqueaker/Game/UsBehaviorPresetDef.cs;../UniversalSqueaker/Runtime/UniversalSqueakerFallbackProfileDef.cs;../UniversalSqueaker/Runtime/CompProperties_Squeaker.cs"/>
+    <InternalsVisibleTo Include="UniversalSqueaker.Kernel" />
+  </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

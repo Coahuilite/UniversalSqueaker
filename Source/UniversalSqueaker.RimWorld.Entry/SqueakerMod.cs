@@ -2,25 +2,37 @@ using System;
 using HarmonyLib;
 using UnityEngine;
 using Verse;
-using UniversalSqueaker.Bootstrap;
+using UniversalSqueaker.Hosting;
+
+[assembly: System.Reflection.AssemblyMetadata("US.SettingsHandle", "SqueakerMod")]
 
 namespace UniversalSqueaker;
 
 /// <summary>The only independent Mod entry. Registration supplies the original physical identity;
 /// it has no static dependency on the elected Core or Kernel.</summary>
-public sealed class SqueakerMod : Mod
+public sealed class UniversalSqueakerMod : Mod
 {
     public const string PackageId = "coahuilite.universalsqueaker";
-    public static SqueakerMod? Instance { get; private set; }
+    public static UniversalSqueakerMod? Instance { get; private set; }
     private readonly SettingsWindowOwner windows;
+    private readonly UsHostBinding binding;
     private int shellClosing;
-    public SqueakerMod(ModContentPack content) : base(content)
+    public UniversalSqueakerMod(ModContentPack content) : base(content)
     {
         windows = new SettingsWindowOwner(content.RootDir);
+        binding = UsHost.Attach(content);
+        if (!binding.IsManaged)
+        {
+            UsLocatorEntry.Report(1, "ManagementUnavailable:" + binding.Failure);
+            return;
+        }
         Instance = this;
-        string failure = UsLocatorEntry.AttachStandalone(content, GetType().Name);
-        if (failure.Length != 0) DiscoveryRuntime.Failure = failure;
-        var harmony = new Harmony(PackageId + ".standalone");
+        var harmony = new Harmony(PackageId + ".management");
+        binding.RegisterManagementCleanup(() =>
+        {
+            Instance = null;
+            harmony.UnpatchAll(PackageId + ".management");
+        });
         // One optional native entry can drift without disabling the other entries or the
         // no-extra-write fallback shell close. Each processor owns only its own class.
         foreach (var patch in new[] { typeof(Patch_BasicSettingsShellClose),
@@ -33,15 +45,15 @@ public sealed class SqueakerMod : Mod
             }
         }
     }
-    public override string SettingsCategory() => "US.SettingsCategory".Translate();
-    public override void DoSettingsWindowContents(Rect rect) => windows.DrawShell(rect);
-    public override void WriteSettings() { if (shellClosing == 0 && DiscoveryRuntime.Ready) DiscoveryRuntime.Kernel?.Flush(); }
+    public override string SettingsCategory() => binding.IsManaged ? "US.SettingsCategory".Translate().ToString() : "";
+    public override void DoSettingsWindowContents(Rect rect) { if (binding.IsManaged) windows.DrawShell(rect); }
+    public override void WriteSettings() { if (shellClosing == 0 && binding.CanWriteSettings) DiscoveryRuntime.Kernel?.Flush(); }
     internal void BeginShellClose() => shellClosing++;
     internal void EndShellClose() => shellClosing--;
-    public void OpenSettings() => windows.TryOpen();
-    internal bool TryOpenSettings() => windows.TryOpen();
-    internal static bool ShowMainMenu => DiscoveryRuntime.Kernel?.MainMenuEntry ?? true;
-    internal static bool ShowOptions => DiscoveryRuntime.Kernel?.OptionsEntry ?? true;
+    public void OpenSettings() => TryOpenSettings();
+    internal bool TryOpenSettings() => binding.IsManaged && windows.TryOpen();
+    internal static bool ShowMainMenu => Instance?.binding.IsManaged == true && (DiscoveryRuntime.Kernel?.MainMenuEntry ?? true);
+    internal static bool ShowOptions => Instance?.binding.IsManaged == true && (DiscoveryRuntime.Kernel?.OptionsEntry ?? true);
     internal static bool SuggestAssignment => Instance?.windows.SuggestAssignment == true;
     internal static string EntryLabel(bool mainMenu = false)
     {

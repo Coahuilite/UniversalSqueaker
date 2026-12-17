@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 
 using Verse;
@@ -22,6 +23,6 @@ public static class SqueakGameDefs
         AllBaselines = DefaultAllBaselines;
     }
 
-    private static UsBehaviorPresetDef? DefaultBaselineByName(string defName) => DefDatabase<UsBehaviorPresetDef>.GetNamedSilentFail(defName);
-    private static IEnumerable<UsBehaviorPresetDef> DefaultAllBaselines() => DefDatabase<UsBehaviorPresetDef>.AllDefs;
+    private static UsBehaviorPresetDef? DefaultBaselineByName(string defName) => DefDatabase<UsBehaviorPresetDef>.GetNamedSilentFail(defName) is { } def && ContributionAccess.Allows(def) ? def : null;
+    private static IEnumerable<UsBehaviorPresetDef> DefaultAllBaselines() => DefDatabase<UsBehaviorPresetDef>.AllDefs.Where(ContributionAccess.Allows);
 }

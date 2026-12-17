@@ -1,17 +1,20 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using System.Security.Cryptography;
 using System.Xml;
 
-namespace UniversalSqueaker.Bootstrap;
+namespace UniversalSqueaker.Hosting;
 
 /// <summary>A layout fact about one package, with no compatibility meaning attached to it. The
 /// selector decides compatibility; this only says what the layout is, because §3.2 step 2 makes the
 /// three shapes behave differently: an identified monolith stops the protocol, a damaged standalone
 /// loses its OFFER and keeps its REQUIREMENT, and a mixed layout stops for the same reason the
 /// monolith does.</summary>
-public enum UsPackageCarrierClassification
+internal enum UsPackageCarrierClassification
 {
     /// <summary>Nothing readable identified the package.</summary>
     UnidentifiedPackage = 0,
@@ -24,7 +27,7 @@ public enum UsPackageCarrierClassification
     MixedLegacyAndSplitIncompatible = 3,
     /// <summary>The official standalone layout, with a manifest and payload evidence.</summary>
     StandaloneCarrierPresent = 4,
-    /// <summary>§3.2 step 2: <c>UniversalSqueaker.Standalone</c> is there but <c>UsKernel/</c> is
+    /// <summary>§3.2 step 2: <c>UniversalSqueaker.dll</c> is there but <c>UsKernel/</c> is
     /// missing or its payload could not be confirmed. Only the offer is lost.</summary>
     StandaloneCarrierDamaged = 5,
     /// <summary>An embedded drop-in carrier with manifest and payload evidence.</summary>
@@ -35,15 +38,11 @@ public enum UsPackageCarrierClassification
 }
 
 /// <summary>A layout-level observation. Codes, plus a sentence that never contains a path.</summary>
-public enum UsProbeNoteCode
+internal enum UsProbeNoteCode
 {
     IdentityMissing = 1,
     LoadFoldersAbsent = 2,
-    /// <summary>The package's LoadFolders entry carries a <c>required*/disallowed*</c> condition, which
-    /// depends on the ACTIVE MOD SET (1.6 <c>Verse/LoadFolder.cs:17-32</c> reads
-    /// <c>ModLister</c>). This layer holds no game reference, so the conditional slot is skipped and
-    /// reported: the in-game entry point, which receives the game's own resolved order, is the
-    /// authoritative shape.</summary>
+    /// <summary>Offline probes cannot resolve conditions that depend on the active mod set.</summary>
     ConditionalLoadFolderSkipped = 3,
     ManifestAbsent = 4,
     ManifestUnreadable = 5,
@@ -70,14 +69,14 @@ public enum UsProbeNoteCode
     /// <summary>A locator did publish a set and the declared protocol is not a member of it.</summary>
     LocatorProtocolUnsupported = 18,
     /// <summary>The canonical official packageId shipped a kernel drop-in but no
-    /// <c>UniversalSqueaker.Standalone.dll</c>, so the carrier is ranked as an embedded drop-in and gets
+    /// <c>UniversalSqueaker.dll</c>, so the carrier is ranked as an embedded drop-in and gets
     /// no official-standalone privilege (§3.2 step 4-5). Recorded instead of being silently absorbed.</summary>
     OfficialStandaloneLayoutAbsent = 19,
 }
 
 /// <summary>One note: code plus detail. Recorded in encounter order and copied verbatim into the
 /// report, so a reader can see what the probe actually touched instead of inferring it from a status.</summary>
-public readonly struct UsProbeNote
+internal readonly struct UsProbeNote
 {
     public UsProbeNote(UsProbeNoteCode code, string detail)
     {
@@ -95,7 +94,7 @@ public readonly struct UsProbeNote
 }
 
 /// <summary>The bounded, non-executing read settings for one probe run.</summary>
-public sealed class UsProbeOptions
+internal sealed class UsProbeOptions
 {
     private UsProbeOptions(UsRuntimeTarget target, long maxPayloadBytes, long maxManifestBytes, IReadOnlyList<int>? supportedLocatorProtocols)
     {
@@ -111,10 +110,7 @@ public sealed class UsProbeOptions
     public long MaxPayloadBytes { get; }
     public long MaxManifestBytes { get; }
 
-    /// <summary>The set the ACTIVE locator publishes (§2.1: only an explicitly listed protocol is
-    /// supported, never "protocol &lt;= highest"). Null means no locator exists yet, which is the
-    /// current truth in this slice: the probe then records
-    /// <see cref="UsProbeNoteCode.LocatorProtocolUnvalidated"/> instead of pretending the check ran.</summary>
+    /// <summary>Exact protocol membership. Offline probes can leave the set unassigned.</summary>
     public IReadOnlyList<int>? SupportedLocatorProtocols { get; }
 
     public static UsProbeOptions ForTarget(UsRuntimeTarget target)
@@ -139,7 +135,7 @@ public sealed class UsProbeOptions
 
 /// <summary>What one package contributed: its layout classification, at most one offer, at most one
 /// requirement, and the notes that explain any of them.</summary>
-public sealed class UsPackageProbeResult
+internal sealed class UsPackageProbeResult
 {
     internal UsPackageProbeResult(
         string packageId,
@@ -179,28 +175,9 @@ public sealed class UsPackageProbeResult
     }
 }
 
-/// <summary>Reads the actual 0.6.x package layout for one carrier: the per-target content directory
-/// beside <c>About/</c>, the game-scanned <c>Assemblies/</c> subtree, and the non-scanning
-/// <c>UsKernel/</c> directory with its manifest (§1 path convention).
-///
-/// Two entry shapes, because the only trustworthy folder order is the game's:
-/// <see cref="ProbeOfflinePackageRoot"/> derives one from <c>LoadFolders.xml</c> the way
-/// <c>ModContentPack.InitLoadFolders</c> does (1.6 <c>Verse/ModContentPack.cs:259-353</c>) for offline
-/// tools, and <see cref="ProbeContentFolders"/> takes the caller's already-resolved
-/// <c>foldersToLoadDescendingOrder</c> for the in-process locator. The names carry that boundary: the
-/// offline entry observes a directory the game may never have loaded (its conditional slots are
-/// recorded, never resolved), so its result is a layout observation for a report and cannot grant a
-/// load; only the order the game itself produced feeds the runtime question. Both read the same
-/// priority rule:
-/// earlier slot wins, matching <c>GetAllFilesForModPreserveOrder</c> (1.6
-/// <c>Verse/ModContentPack.cs:418-455</c>, 1.7 <c>:507-525</c>), whose reverse walk plus
-/// last-wins dedup makes the FIRST slot of the descending list authoritative for a repeated relative
-/// path.
-///
-/// No candidate assembly is opened as an assembly: files are read as bounded bytes, hashed, and
-/// dropped. Nothing here calls <c>Assembly.Load*</c>, <c>GetTypes()</c> or
-/// <c>Activator.CreateInstance</c>.</summary>
-public static class UsModPackageProbe
+/// <summary>Use the game’s resolved package identity and folder order for binding.
+/// An offline probe derives folder order for diagnosis only.</summary>
+internal static class UsModPackageProbe
 {
     /// <summary>The offline diagnostic entry: it reads a package directory from disk and derives the
     /// folder order from the package's own <c>LoadFolders.xml</c>, the way the game would if it loaded
@@ -218,15 +195,6 @@ public static class UsModPackageProbe
         var notes = new List<UsProbeNote>();
         var folders = ResolveFolderOrder(packageRootDirectory, options.Target, notes);
         return ProbeCore(packageRootDirectory, folders, null, options, notes);
-    }
-
-    /// <summary>The pre-existing public name, kept as a pure delegate to
-    /// <see cref="ProbeOfflinePackageRoot"/> so the diagnostic callers written against it keep working
-    /// unchanged. It is the same offline read with the same offline-only notes; new callers use the
-    /// explicit name so an in-process locator cannot pick the disk guess by accident.</summary>
-    public static UsPackageProbeResult ProbePackageRoot(string packageRootDirectory, UsProbeOptions options)
-    {
-        return ProbeOfflinePackageRoot(packageRootDirectory, options);
     }
 
     /// <summary>The in-process shape: <c>mod.foldersToLoadDescendingOrder</c> (slot 0 highest priority)
@@ -267,8 +235,6 @@ public static class UsModPackageProbe
             return new UsPackageProbeResult(string.Empty, UsPackageCarrierClassification.UnidentifiedPackage, null, null, notes, -1);
         }
 
-        // Binary-layout facts, never version facts: commit bbce3ad already compiled a 0.6.0 monolith,
-        // so only the presence of these file names separates the three §3.2 step 2 shapes.
         bool hasMonolith, hasStandalone;
         ScanAssemblies(folders, out hasMonolith, out hasStandalone, notes);
 
@@ -276,17 +242,19 @@ public static class UsModPackageProbe
         string? manifestDirectory;
         var declaration = FindManifest(folders, options, notes, out manifestSlot, out manifestDirectory);
 
+        var requirement = ReadRequirement(packageId, folders, options, declaration, notes);
+
         if (hasMonolith && !hasStandalone && declaration == null)
         {
             notes.Add(new UsProbeNote(UsProbeNoteCode.OfferRejected, "Legacy monolith layout: no split carrier, no manifest."));
             return new UsPackageProbeResult(packageId, UsPackageCarrierClassification.LegacyMonolithIncompatible, null,
-                TryRequirement(packageId, declaration, notes), notes, -1);
+                requirement, notes, -1);
         }
         if (hasMonolith)
         {
             notes.Add(new UsProbeNote(UsProbeNoteCode.OfferRejected, "Monolith binary present beside a split carrier."));
             return new UsPackageProbeResult(packageId, UsPackageCarrierClassification.MixedLegacyAndSplitIncompatible, null,
-                TryRequirement(packageId, declaration, notes), notes, manifestSlot);
+                requirement, notes, manifestSlot);
         }
 
         if (declaration == null)
@@ -294,9 +262,9 @@ public static class UsModPackageProbe
             if (hasStandalone)
             {
                 notes.Add(new UsProbeNote(UsProbeNoteCode.ManifestAbsent, "Standalone carrier without a readable UsKernel manifest."));
-                return new UsPackageProbeResult(packageId, UsPackageCarrierClassification.StandaloneCarrierDamaged, null, null, notes, -1);
+                return new UsPackageProbeResult(packageId, UsPackageCarrierClassification.StandaloneCarrierDamaged, null, requirement, notes, -1);
             }
-            return new UsPackageProbeResult(packageId, UsPackageCarrierClassification.NoUsCarrier, null, null, notes, -1);
+            return new UsPackageProbeResult(packageId, UsPackageCarrierClassification.NoUsCarrier, null, requirement, notes, -1);
         }
 
         foreach (var unknown in declaration.UnknownElements)
@@ -312,7 +280,15 @@ public static class UsModPackageProbe
             notes.Add(new UsProbeNote(UsProbeNoteCode.IdentityMismatch, "Manifest declares '" + manifestDeclaredId + "'; the package identity is used."));
         }
 
-        // Confine the payload to a sibling of the manifest before anything is opened.
+        if ((manifestDeclaredId.Length != 0 && manifestDeclaredId != packageId)
+            || declaration.UnknownElements.Any(x => x.StartsWith("duplicate:", StringComparison.Ordinal)
+                && x is not ("duplicate:acceptedMin" or "duplicate:acceptedMaxExclusive")))
+        {
+            notes.Add(new UsProbeNote(UsProbeNoteCode.OfferRejected, "AmbiguousCarrierIdentity"));
+            return new UsPackageProbeResult(packageId, hasStandalone ? UsPackageCarrierClassification.StandaloneCarrierDamaged
+                : UsPackageCarrierClassification.EmbeddedCarrierDamaged, null, requirement, notes, manifestSlot);
+        }
+
         var coreName = declaration.CoreFile;
         var kernelName = declaration.KernelFile;
         if (!UsKernelManifestReader.IsConfinedFileName(coreName) || !UsKernelManifestReader.IsConfinedFileName(kernelName))
@@ -321,7 +297,7 @@ public static class UsModPackageProbe
                 "Declared payload names must be single confined file names; the manifest was not followed further."));
             return new UsPackageProbeResult(packageId,
                 hasStandalone ? UsPackageCarrierClassification.StandaloneCarrierDamaged : UsPackageCarrierClassification.EmbeddedCarrierDamaged,
-                null, TryRequirement(packageId, declaration, notes), notes, manifestSlot);
+                null, requirement, notes, manifestSlot);
         }
 
         string? verifiedCore, verifiedKernel;
@@ -329,11 +305,7 @@ public static class UsModPackageProbe
         bool payloadOk = ReadPayloadDigests(manifestDirectory!, coreName!, kernelName!, options, notes,
             out verifiedCore, out verifiedKernel, out coreImage, out kernelImage);
 
-        // §3.2 step 3 validates locatorProtocol against the ACTIVE locator's SupportedProtocols set.
-        // This slice has no locator (§2.1 is a later slice), so the two states are kept apart instead of
-        // being collapsed into a pass: null means nobody may claim the check ran, and a real set is
-        // matched by exact membership - never by "declared protocol <= highest known", which §2.1
-        // forbids because it would let an unknown future protocol be read as supported.
+        // Only exact protocol membership qualifies for binding.
         int declaredProtocol;
         var protocolDeclared = int.TryParse(Trimmed(declaration.LocatorProtocol), out declaredProtocol) && declaredProtocol >= 1;
         var supportedProtocols = options.SupportedLocatorProtocols;
@@ -348,7 +320,7 @@ public static class UsModPackageProbe
                 "Declared locatorProtocol " + declaredProtocol.ToString() + " is not a member of the active set."));
             return new UsPackageProbeResult(packageId,
                 hasStandalone ? UsPackageCarrierClassification.StandaloneCarrierDamaged : UsPackageCarrierClassification.EmbeddedCarrierDamaged,
-                null, TryRequirement(packageId, declaration, notes), notes, manifestSlot);
+                null, requirement, notes, manifestSlot);
         }
 
         UsKernelOffer? offer = null;
@@ -379,7 +351,7 @@ public static class UsModPackageProbe
             notes.Add(new UsProbeNote(UsProbeNoteCode.OfferRejected, exclusion + " " + detail));
             return new UsPackageProbeResult(packageId,
                 hasStandalone ? UsPackageCarrierClassification.StandaloneCarrierDamaged : UsPackageCarrierClassification.EmbeddedCarrierDamaged,
-                null, TryRequirement(packageId, declaration, notes), notes, manifestSlot);
+                null, requirement, notes, manifestSlot);
         }
 
         if (offer == null)
@@ -388,7 +360,7 @@ public static class UsModPackageProbe
             // a reference it cannot explain, so the safe answer is "no offer" and a note.
             notes.Add(new UsProbeNote(UsProbeNoteCode.OfferRejected, "Offer construction returned without a value."));
             return new UsPackageProbeResult(packageId, UsPackageCarrierClassification.EmbeddedCarrierDamaged, null,
-                TryRequirement(packageId, declaration, notes), notes, manifestSlot);
+                requirement, notes, manifestSlot);
         }
 
         if (authenticate && !offer.Authenticate(coreName!, kernelName!, coreImage, kernelImage))
@@ -397,7 +369,7 @@ public static class UsModPackageProbe
                 "OfficialPairRejected:" + options.Target.FrameworkName + ":" + offer.KernelVersion));
             return new UsPackageProbeResult(packageId,
                 hasStandalone ? UsPackageCarrierClassification.StandaloneCarrierDamaged : UsPackageCarrierClassification.EmbeddedCarrierDamaged,
-                null, TryRequirement(packageId, declaration, notes), notes, manifestSlot);
+                null, requirement, notes, manifestSlot);
         }
 
         if (detail.Length > 0 && detail.IndexOf("OfficialStandaloneLayoutAbsent", StringComparison.Ordinal) >= 0)
@@ -428,15 +400,51 @@ public static class UsModPackageProbe
                 ? UsPackageCarrierClassification.EmbeddedCarrierDamaged
                 : UsPackageCarrierClassification.EmbeddedCarrierPresent);
 
-        return new UsPackageProbeResult(packageId, classification, offer, TryRequirement(packageId, declaration, notes), notes, manifestSlot);
+        return new UsPackageProbeResult(packageId, classification, offer, requirement, notes, manifestSlot);
     }
 
     /// <summary>§3.2 step 1: a demand is read from whatever the package declared, and its validity is
     /// the requirement type's business. A rejected demand is recorded and dropped; the carrier side is
     /// untouched, which is exactly the independence the step requires.</summary>
+    private static UsKernelRequirement? ReadRequirement(string packageId, List<string> folders, UsProbeOptions options,
+        UsKernelManifestDeclaration? manifest, List<UsProbeNote> notes)
+    {
+        UsKernelRequirement? demand = manifest?.DeclaresRequirement == true ? TryRequirement(packageId, manifest, notes) : null;
+        foreach (string folder in folders)
+        {
+            var path = Path.Combine(folder, UsBootstrapLayer.KernelDirectoryName, UsBootstrapLayer.RequirementFileName);
+            if (!File.Exists(path)) continue;
+            if (!TryReadBounded(path, options.MaxManifestBytes, notes, out var bytes, UsProbeNoteCode.RequirementRejected))
+                return Reject("RequirementUnreadable");
+            var declaration = UsKernelManifestReader.ReadFromBytes(bytes, "UsKernelRequirement").Declaration;
+            if (declaration == null || !declaration.DeclaresRequirement) return Reject("InvalidRequirement");
+            var separate = TryRequirement(packageId, declaration, notes);
+            if (separate == null) return null;
+            if (demand.HasValue && !separate.Value.Equals(demand.Value)) return Reject("ConflictingRequirements");
+            demand = separate;
+        }
+        if (notes.Exists(n => n.Code == UsProbeNoteCode.RequirementRejected)) return null;
+        if (!demand.HasValue && notes.Exists(n => n.Code is UsProbeNoteCode.ManifestMalformed or UsProbeNoteCode.ManifestUnreadable))
+            return Reject("UnverifiableRequirement");
+        return demand;
+
+        UsKernelRequirement? Reject(string reason)
+        {
+            notes.Add(new UsProbeNote(UsProbeNoteCode.RequirementRejected, reason));
+            return null;
+        }
+    }
+
     private static UsKernelRequirement? TryRequirement(string packageId, UsKernelManifestDeclaration? declaration, List<UsProbeNote> notes)
     {
         if (declaration == null || !declaration.DeclaresRequirement) return null;
+        if (declaration.UnknownElements.Any(x => x is "duplicate:apiEpoch" or "duplicate:acceptedMin"
+            or "duplicate:acceptedMaxExclusive" or "duplicate:packageId")
+            || (declaration.PackageId.Length > 0 && UsBootstrapLayer.NormalizePackageId(declaration.PackageId) != packageId))
+        {
+            notes.Add(new UsProbeNote(UsProbeNoteCode.RequirementRejected, "AmbiguousRequirement"));
+            return null;
+        }
         UsKernelRequirement requirement;
         UsRequirementRejectionCode rejection;
         if (!UsKernelRequirement.TryCreate(packageId, declaration.ApiEpoch, declaration.AcceptedMin, declaration.AcceptedMaxExclusive, out requirement, out rejection))
@@ -478,10 +486,7 @@ public static class UsModPackageProbe
         return id;
     }
 
-    /// <summary>Mirrors the game's own order, not an invention: a matching version node's folder list
-    /// reversed (<c>InitLoadFolders.AddFolders</c>, 1.6 <c>Verse/ModContentPack.cs:345-353</c>), and
-    /// otherwise the default <c>[<root>/<gameVersion>, <root>/Common, <root>]</c> of
-    /// <c>:308-344</c>. Earlier entries are higher priority, as the name says.</summary>
+    /// <summary>Approximate the game’s folder priority for offline layout observations.</summary>
     private static List<string> ResolveFolderOrder(string packageRootDirectory, UsRuntimeTarget target, List<UsProbeNote> notes)
     {
         var folders = new List<string>();
@@ -628,9 +633,20 @@ public static class UsModPackageProbe
         return null;
     }
 
-    /// <summary>Presence, by file name only. The assembly IDENTITY behind a name (AssemblyDef, MVID) is
-    /// the PE layer's question and is not answered here - see the missing-layers list in
-    /// docs/development/bootstrap-preflight.md.</summary>
+    // The original monolith and the management entry have the same filename. Only the new
+    // entry declares the concrete Mod and depends on Hosting. Inspect metadata without loading.
+    private static bool IsManagementEntry(string path)
+    {
+        using var stream = File.OpenRead(path);
+        using var pe = new PEReader(stream);
+        var reader = pe.GetMetadataReader();
+        return reader.GetString(reader.GetAssemblyDefinition().Name) == "UniversalSqueaker"
+            && reader.AssemblyReferences.Select(reader.GetAssemblyReference)
+                .Any(a => reader.GetString(a.Name) == "UniversalSqueaker.Hosting")
+            && reader.TypeDefinitions.Select(reader.GetTypeDefinition).Any(t =>
+                reader.GetString(t.Namespace) == "UniversalSqueaker" && reader.GetString(t.Name) == "UniversalSqueakerMod");
+    }
+
     private static void ScanAssemblies(List<string> folders, out bool hasMonolith, out bool hasStandalone, List<UsProbeNote> notes)
     {
         hasMonolith = false;
@@ -654,8 +670,16 @@ public static class UsModPackageProbe
             for (var f = 0; f < ordered.Count; f++)
             {
                 var name = Path.GetFileName(ordered[f]);
-                if (string.Equals(name, UsBootstrapLayer.LegacyMonolithFileName, StringComparison.OrdinalIgnoreCase)) hasMonolith = true;
-                else if (string.Equals(name, UsBootstrapLayer.StandaloneAssemblyFileName, StringComparison.OrdinalIgnoreCase)) hasStandalone = true;
+                if (!string.Equals(name, UsBootstrapLayer.StandaloneAssemblyFileName, StringComparison.OrdinalIgnoreCase)) continue;
+                try
+                {
+                    if (IsManagementEntry(ordered[f])) hasStandalone = true;
+                    else hasMonolith = true;
+                }
+                catch (Exception error)
+                {
+                    notes.Add(new UsProbeNote(UsProbeNoteCode.AssembliesScanFailed, error.GetType().Name));
+                }
             }
         }
     }

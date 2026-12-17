@@ -68,6 +68,9 @@ internal static class SqueakKernelAdapter
             foreach (UniversalSqueakerFallbackProfileDef def in DefDatabase<UniversalSqueakerFallbackProfileDef>.AllDefs)
             {
                 if (def == null || string.IsNullOrWhiteSpace(def.raceDefName)) continue;
+#if US_SPLIT_KERNEL
+                if (!ContributionAccess.Allows(def)) continue;
+#endif
                 if (!TryBuildProfile(def, out FallbackProfile? profile) || profile == null)
                 {
                     SqueakLog.TargetRejected(def.raceDefName, "invalid_fallback_profile");

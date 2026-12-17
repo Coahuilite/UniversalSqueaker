@@ -1,18 +1,10 @@
 <Project>
   <PropertyGroup>
-    <UsVersion>0.7.0</UsVersion>
-    <!-- The author ABI stays fixed across patch releases of an epoch. -->
-    <UsApiEpoch>0.7</UsApiEpoch>
-    <UsContractsAssembly>UniversalSqueaker.Contracts.V$([System.Version]::Parse('$(UsApiEpoch)').Minor.ToString('D2'))</UsContractsAssembly>
-    <UsFerriteLibApiMinimum>0.9.0</UsFerriteLibApiMinimum>
-    <UsFerriteLibApiExclusiveMaximum>0.10.0</UsFerriteLibApiExclusiveMaximum>
-    <!-- The existing offline Preview providers still require the separate Legacy08 extension. -->
-    <UsLegacyPreviewApiMinimum>0.8.0</UsLegacyPreviewApiMinimum>
-    <UsLegacyPreviewApiExclusiveMaximum>0.9.0</UsLegacyPreviewApiExclusiveMaximum>
-    <!-- Relocated intermediates must not cause SDK globs to consume historical obj/bin sources. -->
+    <UsVersion>0.8.0</UsVersion>
+    <!-- Author API identity is independent of patch releases. -->
+    <UsApiEpoch>0.8</UsApiEpoch>
+    <UsAuthoringAssembly>UniversalSqueaker.Authoring</UsAuthoringAssembly>
+    <UsRimWorldTarget Condition="'$(UsRimWorldTarget)' == ''">RimWorld17</UsRimWorldTarget>
     <DefaultItemExcludes>$(DefaultItemExcludes);**/obj/**;**/bin/**</DefaultItemExcludes>
-    <!-- One explicit fixed input shared by production, harnesses and nested builds.
-         Never fall back to a stale 0.7 sibling payload. Pure projects need no carrier. -->
-    <FerriteLibArtifactFullPath Condition="'$(FerriteLibArtifactPath)' != ''">$([System.IO.Path]::GetFullPath('$(FerriteLibArtifactPath)', '$(MSBuildThisFileDirectory)'))</FerriteLibArtifactFullPath>
   </PropertyGroup>
 </Project>

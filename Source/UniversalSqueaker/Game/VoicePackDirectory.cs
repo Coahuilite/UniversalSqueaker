@@ -24,10 +24,14 @@ internal static class VoicePackDirectory
         Dictionary<string, Authoring.AudioInputBuilder.AdmittedVoicePack>? admittedByKey = admittedPacks == null
             ? null
             : admittedPacks.GroupBy(x => x.SelectionKey).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+        var entriesByKey = inputs.ToLookup(x => x.PackKey, StringComparer.Ordinal);
         foreach (var declaration in DefDatabase<UsVoicePackDef>.AllDefsListForReading)
         {
+#if US_SPLIT_KERNEL
+            if (!ContributionAccess.Allows(declaration)) continue;
+#endif
             string key = (declaration.modContentPack?.PackageId ?? "") + ":" + declaration.defName;
-            var entries = inputs.Where(x => x.PackKey == key).ToArray();
+            var entries = entriesByKey[key].ToArray();
             if (admittedByKey != null)
             {
                 if (!admittedByKey.TryGetValue(key, out var admitted) || admitted.Domain.Family == "NonPawn") continue;
@@ -59,5 +63,8 @@ internal static class VoicePackDirectory
             });
         }
         Directory = result.AsReadOnly();
+#if US_SPLIT_KERNEL
+        HostPackSelection.Index(Directory);
+#endif
     }
 }

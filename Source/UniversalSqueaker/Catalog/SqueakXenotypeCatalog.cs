@@ -1,8 +1,4 @@
-#if US_SPLIT_KERNEL
 using RuntimeSettingsOwner = UniversalSqueaker.KernelComposition;
-#else
-using RuntimeSettingsOwner = UniversalSqueaker.SqueakerMod;
-#endif
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;

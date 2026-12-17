@@ -1,9 +1,6 @@
 using HarmonyLib;
 using RimWorld;
 using Verse;
-#if !US_SPLIT_STANDALONE
-using UniversalSqueaker.UI;
-#endif
 
 namespace UniversalSqueaker;
 
@@ -20,14 +17,9 @@ internal static class Patch_RedirectModSettingsWindow
         if (window is Dialog_ModSettings dialog)
         {
             Mod? owner = AccessTools.Field(typeof(Dialog_ModSettings), "mod")?.GetValue(dialog) as Mod;
-            if (owner is SqueakerMod usMod)
+            if (owner is UniversalSqueakerMod usMod)
             {
-#if US_SPLIT_STANDALONE
                 return !usMod.TryOpenSettings();
-#else
-                usMod.OpenSettings();
-                return false;
-#endif
             }
         }
 
@@ -35,17 +27,15 @@ internal static class Patch_RedirectModSettingsWindow
     }
 }
 
-#if US_SPLIT_STANDALONE
 // The stock dialog is only a launcher in this slice. Its PreClose WriteSettings must not
 // consume another source's pending generation, including after a nested basic window discard.
 [HarmonyPatch(typeof(Dialog_ModSettings), nameof(Dialog_ModSettings.PreClose))]
 internal static class Patch_BasicSettingsShellClose
 {
-    private static void Prefix(Dialog_ModSettings __instance, out SqueakerMod? __state)
+    private static void Prefix(Dialog_ModSettings __instance, out UniversalSqueakerMod? __state)
     {
-        __state = AccessTools.Field(typeof(Dialog_ModSettings), "mod")?.GetValue(__instance) as SqueakerMod;
+        __state = AccessTools.Field(typeof(Dialog_ModSettings), "mod")?.GetValue(__instance) as UniversalSqueakerMod;
         __state?.BeginShellClose();
     }
-    private static void Finalizer(SqueakerMod? __state) => __state?.EndShellClose();
+    private static void Finalizer(UniversalSqueakerMod? __state) => __state?.EndShellClose();
 }
-#endif

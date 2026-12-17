@@ -33,28 +33,20 @@ public static class SqueakAudioPoolNotificationService
         return result;
     }
 
-#if US_SPLIT_KERNEL
     internal static bool SuggestAssignment(GameSettings settings, SqueakXenotypeCatalogSnapshot catalog)
         => settings.voicePackMode is SqueakVoicePackMode.Fallback or SqueakVoicePackMode.Remix
            && settings.globalVolumeFactor > 0f && Unassigned(settings, catalog).Any();
-#endif
 
     private static IEnumerable<(SqueakVoicePackScope Scope, string Race, string Target)> Unassigned(
         GameSettings settings, SqueakXenotypeCatalogSnapshot catalog)
     {
-#if US_SPLIT_KERNEL
         var packs = VoicePackDirectory.ForAssignments(catalog);
-#else
-        var packs = catalog.PackByKey.Values;
-#endif
         // This notice describes an unassigned target, not each unchecked alternative.
         foreach (var group in packs.GroupBy(p => (p.scope, p.raceDefName, p.targetDefName)))
         {
             var (scope, race, target) = group.Key;
             if (scope == SqueakVoicePackScope.Xenotype && !ModsConfig.BiotechActive) continue;
-#if US_SPLIT_KERNEL
             if (scope == SqueakVoicePackScope.Xenotype && !catalog.XenotypeByDefName.ContainsKey(target)) continue;
-#endif
             if (!group.Any(p => p.HasBoundSounds)) continue;
             var row = settings.voicePackSelections?.LastOrDefault(x =>
                 scope is SqueakVoicePackScope.Thing or SqueakVoicePackScope.WorldObject

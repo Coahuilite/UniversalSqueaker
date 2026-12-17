@@ -90,7 +90,7 @@ internal sealed partial class SettingsSession
         var presets = new List<A.SettingsOption>();
         if (target.Kind == A.SettingsKind.Pawn && target.DefName.Length != 0)
             foreach (var preset in DefDatabase<UsBehaviorPresetDef>.AllDefsListForReading)
-                if (Applicable(preset, target))
+                if (ContributionAccess.Allows(preset) && Applicable(preset, target))
                     presets.Add(new(preset.defName, string.IsNullOrWhiteSpace(preset.presetLabel) ? preset.defName : preset.presetLabel));
 
         behavior = new(actions.AsReadOnly(), sources.AsReadOnly(), sourceId, canBind, presets.AsReadOnly(), status);
@@ -222,7 +222,7 @@ internal sealed partial class SettingsSession
         if (target.DefName == "" || target.Kind != A.SettingsKind.Pawn || !HasTarget(target)
             || string.IsNullOrEmpty(command.PresetId)
             || DefDatabase<UsBehaviorPresetDef>.GetNamedSilentFail(command.PresetId) is not { } preset
-            || !Applicable(preset, target)) return Rejected("InvalidPlayerTemplate");
+            || !ContributionAccess.Allows(preset) || !Applicable(preset, target)) return Rejected("InvalidPlayerTemplate");
         var selected = new BehaviorPresetImporter.Selection();
         if (target.Child == "") selected.RaceDefNames.Add(target.DefName);
         else selected.XenotypeDomainKeys.Add(BehaviorPresetImporter.XenotypeDomainKey(target.DefName, target.Child));

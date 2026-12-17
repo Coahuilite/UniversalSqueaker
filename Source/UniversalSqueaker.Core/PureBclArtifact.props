@@ -1,22 +1,7 @@
 <Project>
-  <!--
-    The pure-managed Core artifact of this tree:
-      * UniversalSqueaker.Core.dll  - the elected kernel core, later staged under <target>/UsKernel/
-
-    It links the production tree Source/UniversalSqueaker/Core/**/*.cs in place, with no game, Harmony
-    or FerriteLib reference and no reference to any other assembly. Import after Sdk.props: the identity
-    axes come from the root Directory.Build.props (UsVersion), which the SDK imports.
-
-    This import has one in-tree consumer. It stays a .props rather than being folded into the csproj so
-    a separately delivered author-facing artifact can decide for itself whether to reuse it or own a
-    copy; no such artifact is part of this tree.
-  -->
-
+  <!-- All domain rules are compiled from one BCL-only tree, with no host or game references. -->
   <PropertyGroup>
-    <!-- One explicit target per invocation, same switch as the main project:
-         empty = RW1.6/net472, RimWorld17 = RW1.7/net10.0. -->
-    <TargetFramework Condition="'$(UsRimWorldTarget)' == ''">net472</TargetFramework>
-    <TargetFramework Condition="'$(UsRimWorldTarget)' == 'RimWorld17'">net10.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
 
     <RootNamespace>UniversalSqueaker</RootNamespace>
     <LangVersion>latest</LangVersion>
@@ -37,8 +22,6 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <!-- Separate slot per target, outside every game payload slot: the elected core belongs under
-         UsKernel/ and nothing here is copied into a package by an existing entry. -->
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <UsPureBclRepoRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '../..'))</UsPureBclRepoRoot>
     <UsPureBclCoreSourceRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '../UniversalSqueaker/Core'))</UsPureBclCoreSourceRoot>

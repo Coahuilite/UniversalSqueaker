@@ -32,6 +32,8 @@ internal static class WorldSelection
     }
 
     [ThreadStatic] private static Stack<Attempt>? attempts;
+    internal static void Reset() => attempts?.Clear();
+
     private static void Prefix(WorldSelector __instance, WorldObject __0, bool __1, out Attempt __state)
     {
         long operation = attempts?.Count > 0 ? attempts.Peek().Operation : UsInteractionObservation.NewRoot();
@@ -47,7 +49,8 @@ internal static class WorldSelection
 
     private static void Postfix(WorldSelector __instance, bool __runOriginal, Attempt? __state)
     {
-        if (__runOriginal && __state is { Confirmed: true, FeedbackRequested: true } && __instance.IsSelected(__state.Requested))
+        if (__runOriginal && __state is { Confirmed: true, FeedbackRequested: true }
+            && attempts?.Count > 0 && ReferenceEquals(attempts.Peek(), __state) && __instance.IsSelected(__state.Requested))
             SqueakerRuntime.Selected(new NativeSubject(__state.Requested), __state.Operation);
     }
 
@@ -71,8 +74,8 @@ internal static class WorldSelectionFeedback
 [HarmonyPatch(typeof(WorldObjectsHolder), nameof(WorldObjectsHolder.Remove), typeof(WorldObject))]
 internal static class WorldObjectRemoval
 {
-    private static void Postfix(WorldObject __0)
+    private static void Postfix(WorldObject __0, bool __runOriginal)
     {
-        if (__0 != null) SqueakerRuntime.Departed(new NativeSubject(__0));
+        if (__runOriginal && __0 != null) SqueakerRuntime.Departed(new NativeSubject(__0));
     }
 }

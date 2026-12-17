@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 
-namespace UniversalSqueaker.Bootstrap;
+namespace UniversalSqueaker.Hosting;
 
 /// <summary>Why a declared customer requirement was not admitted into R (§3.2 step 1, §3.1's range
 /// sanity). Codes instead of free text: a caller must be able to route on them, and a diagnostic line
 /// must not be the only place the reason exists.</summary>
-public enum UsRequirementRejectionCode
+internal enum UsRequirementRejectionCode
 {
     /// <summary>Nothing was rejected: the value the out-parameter carries on the success path, never
     /// a reason. A caller must test the return value, not this code.</summary>
@@ -17,8 +17,7 @@ public enum UsRequirementRejectionCode
     UnknownApiEpoch = 2,
     /// <summary>A version element that does not parse at all.</summary>
     InvalidVersionSyntax = 3,
-    /// <summary>An inverted or empty interval, or an interval that leaves its own epoch - the
-    /// <c>apiEpoch = 0.6</c> with <c>[0.6.0, 0.8.0)</c> case §3.1 names explicitly.</summary>
+    /// <summary>An empty or inverted interval, or one outside the declared generation.</summary>
     InvalidRequirementRange = 4,
     /// <summary>Two conflicting requirements for one canonical packageId (§3.2 step 1 "重复 PackageId
     /// 拒判歧义"). The package is then treated as NOT accepted by anything, because its own declared
@@ -34,7 +33,7 @@ public enum UsRequirementRejectionCode
 /// still contributes its requirement to R, and a carrier can exist without any requirement at all.
 /// That separation is what lets §3.2 step 2 keep a damaged standalone carrier's demand in R while
 /// eliminating only its offer.</summary>
-public readonly struct UsKernelRequirement : IEquatable<UsKernelRequirement>
+internal readonly struct UsKernelRequirement : IEquatable<UsKernelRequirement>
 {
     private UsKernelRequirement(string packageId, UsApiEpoch apiEpoch, UsKernelVersion acceptedMin, UsKernelVersion acceptedMaxExclusive)
     {
@@ -55,7 +54,7 @@ public readonly struct UsKernelRequirement : IEquatable<UsKernelRequirement>
     /// <summary>Exclusive upper bound as declared.</summary>
     public UsKernelVersion AcceptedMaxExclusive { get; }
 
-    /// <summary>The declared interval, for reporting: <c>0.6:[0.6.0.0,0.7.0.0)</c>.</summary>
+    /// <summary>The declared interval, for reporting: <c>0.8:[0.8.0.0,1.0.0.0)</c>.</summary>
     public string DeclaredInterval
     {
         get { return ApiEpoch.ToString() + ":[" + AcceptedMin.ToString() + "," + AcceptedMaxExclusive.ToString() + ")"; }
@@ -172,7 +171,7 @@ public readonly struct UsKernelRequirement : IEquatable<UsKernelRequirement>
 /// else reported with a code. Built eagerly and deterministically - the input sequence order does not
 /// affect the outcome, because entries are sorted ordinal-first and identical duplicates collapse
 /// before any conflicting duplicate can be seen.</summary>
-public sealed class UsRequirementSet
+internal sealed class UsRequirementSet
 {
     private readonly Dictionary<string, UsKernelRequirement> _byPackageId;
     private readonly List<UsRequirementRejection> _rejections;
@@ -326,7 +325,7 @@ public sealed class UsRequirementSet
 }
 
 /// <summary>A requirement that never entered R, with the code and one ordinal-stable sentence.</summary>
-public readonly struct UsRequirementRejection
+internal readonly struct UsRequirementRejection
 {
     public UsRequirementRejection(string packageId, UsRequirementRejectionCode code, string detail)
     {

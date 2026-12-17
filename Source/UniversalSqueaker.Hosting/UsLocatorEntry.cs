@@ -5,11 +5,9 @@ using System.Reflection;
 using System.IO;
 using System.Security.Cryptography;
 using Verse;
-#if US_RW17
 using System.Runtime.Loader;
-#endif
 
-namespace UniversalSqueaker.Bootstrap;
+namespace UniversalSqueaker.Hosting;
 
 // The packaging entry verifies the actual fixed PE shape before embedding this catalogue. Runtime
 // compares the exact entire image digest against that immutable catalogue, not a candidate manifest.
@@ -24,14 +22,8 @@ internal static class OfficialPair
     internal static readonly string Kernel = Stamp("US.TrustedKernel");
     internal static readonly string CoreMvid = Stamp("US.TrustedCoreMvid");
     internal static readonly string KernelMvid = Stamp("US.TrustedKernelMvid");
-    internal static readonly string ContractsMvid = Stamp("US.TrustedContractsMvid");
-    internal static readonly string Contracts = Stamp("US.TrustedContracts");
-    internal static UsRuntimeTarget Target =>
-#if US_RW17
-        UsRuntimeTarget.RimWorld17;
-#else
-        UsRuntimeTarget.RimWorld16;
-#endif
+    internal static readonly string AuthoringMvid = Stamp("US.TrustedAuthoringMvid");
+    internal static UsRuntimeTarget Target => UsRuntimeTarget.RimWorld17;
 
     internal static bool Accepts(UsKernelOffer offer, string coreFile, string kernelFile) =>
         Core.Length == 64 && Kernel.Length == 64 && offer.Target.Equals(Target)
@@ -40,13 +32,17 @@ internal static class OfficialPair
         && coreFile == "UniversalSqueaker.Core.dll" && kernelFile == "UniversalSqueaker.Kernel.dll"
         && offer.ReadCoreSha256 == Core && offer.ReadKernelSha256 == Kernel;
 
-    internal static bool IsOfficialContract(Assembly assembly)
+    internal static Assembly VerifyDiscovery(Assembly[] active, ModContentPack[] mods, string component)
     {
-        if (Contracts.Length != 64 || assembly.ManifestModule.ModuleVersionId.ToString() != ContractsMvid
-            || string.IsNullOrEmpty(assembly.Location)) return false;
-        using var stream = new FileStream(assembly.Location, FileMode.Open, FileAccess.Read, FileShare.Read);
-        using var sha = SHA256.Create();
-        return UsBootstrapLayer.ToHexLower(sha.ComputeHash(stream)) == Contracts;
+        var assembly = active.Single(a => a.GetName().Name == "UniversalSqueaker." + component);
+        var stamp = "US.Trusted" + component;
+        if (assembly.ManifestModule.ModuleVersionId.ToString() != Stamp(stamp + "Mvid")
+            || !mods.Any(m => m.assemblies.loadedAssemblies.Contains(assembly)) || string.IsNullOrEmpty(assembly.Location))
+            throw new InvalidOperationException(component + "IdentityMismatch");
+        using var stream = File.OpenRead(assembly.Location);
+        if (Convert.ToHexStringLower(SHA256.HashData(stream)) != Stamp(stamp))
+            throw new InvalidOperationException(component + "DigestMismatch");
+        return assembly;
     }
 }
 
@@ -62,88 +58,116 @@ internal static class SqueakLogSink
 
 internal static class UsLocatorEntry
 {
-    private const string SlotKey = "UniversalSqueaker.Bootstrap.ProcessOwner.V1";
+    private const string SlotKey = "UniversalSqueaker.Hosting.ProcessOwner";
+    private const BindingFlags InternalStatic = BindingFlags.Static | BindingFlags.NonPublic;
+    private static HostAuthority? current;
+    private static string failure = "AttachInProgress";
 
-    // Native Mod construction runs after the game has scanned active Assemblies. One process slot
-    // owns the irreversible pass, and a reentrant call cannot overwrite the outer result.
-    internal static string AttachStandalone(ModContentPack content, string handle)
+    internal static UsHostBinding Attach(ModContentPack content, Assembly caller)
     {
+        string id = UsBootstrapLayer.NormalizePackageId(content.PackageId);
+        if (!content.assemblies.loadedAssemblies.Contains(caller) || !LoadedModManager.RunningModsListForReading.Contains(content))
+            return new UsHostBinding(id, "HostNotDiscovered");
         lock (string.Intern(SlotKey))
         {
-            if (AppDomain.CurrentDomain.GetData(SlotKey) is IDictionary<string, object> existing)
-                return (int)existing["State"] == 1 ? "AttachInProgress" : (string)existing["Result"];
-            var slot = new Dictionary<string, object> { ["State"] = 1, ["Result"] = "AttachInProgress" };
-            AppDomain.CurrentDomain.SetData(SlotKey, slot);
-            try
+            // A failed, reentrant or second-context call can never bind the runner-up.
+            if (AppDomain.CurrentDomain.GetData(SlotKey) == null)
             {
-                var discovery = UsKernelDiscovery.Using(UsProbeOptions.ForTarget(OfficialPair.Target).WithSupportedLocatorProtocols(new[] { 1 }));
-                var epoch = OfficialPair.Epoch;
-                if (!UsKernelRequirement.TryCreate(content.PackageId, epoch, epoch.Floor, epoch.Ceiling, out var requirement, out _))
-                    throw new InvalidOperationException("StandaloneControllerIncompatible");
-                discovery.AddRequirement(requirement);
-                foreach (var mod in LoadedModManager.RunningMods)
+                AppDomain.CurrentDomain.SetData(SlotKey, typeof(UsLocatorEntry).Assembly);
+                try { current = Bind(); }
+                catch (Exception error)
                 {
-                    var fact = discovery.AddBindingPackage(mod.RootDir, mod.foldersToLoadDescendingOrder, mod.PackageId);
-                    if (fact.Offer == null && fact.Notes.Any(n => n.Code == UsProbeNoteCode.OfferRejected))
-                        Report(1, fact.PackageId + " " + string.Join("; ", fact.Notes.Select(n => n.ToString())));
+                    var cause = error.InnerException ?? error;
+                    failure = "KernelBindingFailed:" + cause.GetType().Name;
+                    if (cause is InvalidOperationException) failure += ":" + cause.Message;
+                    Report(2, failure);
                 }
-                var selection = discovery.Select(UsSelectionPolicy.Production);
-                var offer = selection.Candidate;
-                if (!selection.HasSingleCandidate || offer == null)
-                    throw new InvalidOperationException("NoValidCarrier:" + selection.Status);
-                if (!UsKernelCompatibility.Accept(requirement, offer, OfficialPair.Target))
-                    throw new InvalidOperationException("StandaloneControllerIncompatible");
-
-                var existingAssemblies = AppDomain.CurrentDomain.GetAssemblies();
-                var contract = existingAssemblies.Single(x => x.GetName().Name == offer.ApiEpoch.ContractsAssemblyName);
-                if (!OfficialPair.IsOfficialContract(contract))
-                    throw new InvalidOperationException("ContractIdentityMismatch");
-                if (existingAssemblies.Any(x => x.GetName().Name == "UniversalSqueaker.Core" || x.GetName().Name == "UniversalSqueaker.Kernel"))
-                    throw new InvalidOperationException("BindFailedConflict");
-                var harmony = existingAssemblies.SingleOrDefault(x => x.GetName().Name == "0Harmony");
-                if (harmony == null || harmony.GetType("HarmonyLib.Harmony", false) == null)
-                    throw new InvalidOperationException("HarmonyUnavailable");
-
-                Assembly core = Load(offer.CoreImage!);
-                Assembly kernel = Load(offer.KernelImage!);
-                if (core.ManifestModule.ModuleVersionId.ToString() != OfficialPair.CoreMvid
-                    || kernel.ManifestModule.ModuleVersionId.ToString() != OfficialPair.KernelMvid)
-                    throw new InvalidOperationException("BindFailedIdentity");
-                var method = kernel.GetType("UniversalSqueaker.KernelComposition", true)!
-                    .GetMethod("Attach", BindingFlags.Static | BindingFlags.NonPublic, null,
-                        new[] { typeof(string), typeof(string), typeof(Assembly), typeof(Assembly), typeof(Action<int, string>) }, null);
-                if (method == null || method.ReturnType != contract.GetType("UniversalSqueaker.INativeKernel", true))
-                    throw new InvalidOperationException("AttachSignatureMismatch");
-                object? service = method.Invoke(null, new object[] { content.FolderName, handle, core, contract, (Action<int, string>)SqueakLogSink.Emit });
-                if (service == null || !ReferenceEquals(service.GetType().Assembly, kernel))
-                    throw new InvalidOperationException("AttachServiceIdentityMismatch");
-                slot["State"] = 2; slot["Result"] = "";
-                slot["Core"] = core; slot["Kernel"] = kernel; slot["Contracts"] = contract;
-                Report(0, "AttachCompleted:" + offer.PackageId + ":" + offer.KernelVersion);
             }
-            catch (Exception error)
-            {
-                slot["State"] = 3;
-                slot["Result"] = "KernelBindingFailed:" + error.GetType().Name + ":" + (error.InnerException ?? error).Message;
-                Report(2, (string)slot["Result"]);
-            }
-            return (string)slot["Result"];
+            if (current == null) return new UsHostBinding(id, failure);
+            if (!current.Hosts.TryGetValue(id, out var host) || !ReferenceEquals(host, content) || current.Owner(caller) != id)
+                return new UsHostBinding(id, "HostNotAdmitted");
+            return new UsHostBinding(id, "", current);
         }
+    }
+
+    private static HostAuthority Bind()
+    {
+        var mods = LoadedModManager.RunningMods.ToArray();
+        var discovery = UsKernelDiscovery.Using(UsProbeOptions.ForTarget(OfficialPair.Target).WithSupportedLocatorProtocols(new[] { 1 }));
+        foreach (var mod in mods)
+        {
+            var fact = discovery.AddBindingPackage(mod.RootDir, mod.foldersToLoadDescendingOrder, mod.PackageId);
+            foreach (var note in fact.Notes)
+                if (note.Code is UsProbeNoteCode.OfferRejected or UsProbeNoteCode.RequirementRejected or UsProbeNoteCode.ManifestMalformed)
+                    Report(1, fact.PackageId + " " + note.Code);
+        }
+        var selection = discovery.Select(UsSelectionPolicy.Production);
+        var offer = selection.Candidate;
+        if (!selection.HasSingleCandidate || offer == null)
+            throw new InvalidOperationException("NoValidCarrier:" + selection.Status);
+        var active = AppDomain.CurrentDomain.GetAssemblies();
+        if (!mods.Any(m => m.assemblies.loadedAssemblies.Contains(typeof(UsLocatorEntry).Assembly))
+            || active.Count(a => a.GetName().Name == "UniversalSqueaker.Hosting") != 1
+            || active.Any(a => a.GetName().Name is "UniversalSqueaker.Core" or "UniversalSqueaker.Kernel"
+                or "UniversalSqueaker.Bootstrap" or "UniversalSqueaker.Standalone"))
+            throw new InvalidOperationException("BindFailedConflict");
+        var authoring = OfficialPair.VerifyDiscovery(active, mods, "Authoring");
+        OfficialPair.VerifyDiscovery(active, mods, "RimWorld");
+        var authority = new HostAuthority(selection, discovery.Packages, mods, active);
+        if (authority.Hosts.Count == 0) throw new InvalidOperationException("NoCompatibleHost");
+        if (active.SingleOrDefault(a => a.GetName().Name == "0Harmony")?.GetType("HarmonyLib.Harmony") == null)
+            throw new InvalidOperationException("HarmonyUnavailable");
+
+        Assembly core = Load(offer.CoreImage!);
+        Assembly kernel = Load(offer.KernelImage!);
+        if (core.ManifestModule.ModuleVersionId.ToString() != OfficialPair.CoreMvid
+            || kernel.ManifestModule.ModuleVersionId.ToString() != OfficialPair.KernelMvid)
+            throw new InvalidOperationException("BindFailedIdentity");
+        var composition = kernel.GetType("UniversalSqueaker.KernelComposition", true)!;
+        var method = composition.GetMethod("Attach", InternalStatic, null,
+            new[] { typeof(string), typeof(string), typeof(Assembly), typeof(Assembly), typeof(Action<int, string>) }, null);
+        if (method == null || method.ReturnType != authoring.GetType("UniversalSqueaker.INativeKernel", true))
+            throw new InvalidOperationException("AttachSignatureMismatch");
+
+        var runtime = authoring.GetType("UniversalSqueaker.DiscoveryRuntime", true)!;
+        var packages = runtime.GetField("AcceptsPackage", InternalStatic)!;
+        var callers = runtime.GetField("AcceptsCaller", InternalStatic)!;
+        authority.Ready = runtime.GetProperty("Ready", InternalStatic)!.GetMethod!.CreateDelegate<Func<bool>>();
+        authority.Failure = runtime.GetProperty("Failure", InternalStatic)!.GetMethod!.CreateDelegate<Func<string>>();
+        authority.ReadSettings = composition.GetMethod("ReadSettings", InternalStatic)!
+            .CreateDelegate<Func<string, (bool, bool, bool, long, string)>>();
+        var configure = composition.GetMethod("ConfigureHosts", InternalStatic)!
+            .CreateDelegate<Action<IReadOnlyDictionary<string, ModContentPack>, Func<Assembly, string?>, Func<string, bool>, Action, Action>>();
+        try
+        {
+            packages.SetValue(null, (Func<string, bool>)authority.AcceptsPackage);
+            callers.SetValue(null, (Func<Assembly, bool>)authority.AcceptsCaller);
+            configure(authority.Hosts, authority.Owner, authority.OwnsSettings, authority.DeclineManagement, authority.Stop);
+            object? service = method.Invoke(null, new object[] { authority.Manager?.FolderName ?? "", authority.Handle,
+                core, authoring, (Action<int, string>)SqueakLogSink.Emit });
+            if (service == null || !ReferenceEquals(service.GetType().Assembly, kernel))
+                throw new InvalidOperationException("AttachServiceIdentityMismatch");
+        }
+        catch
+        {
+            authority.Stop();
+            packages.SetValue(null, null);
+            callers.SetValue(null, null);
+            throw;
+        }
+        Report(0, "AttachCompleted:" + offer.PackageId + ":" + offer.KernelVersion);
+        return authority;
     }
 
     private static Assembly Load(byte[] bytes)
     {
-#if US_RW17
         using var stream = new MemoryStream(bytes, false);
         return AssemblyLoadContext.Default.LoadFromStream(stream);
-#else
-        return Assembly.Load(bytes);
-#endif
     }
 
     internal static void Report(int level, string text)
     {
-        try { SqueakLogSink.Emit(level, "usdiag US Bootstrap: " + text); }
+        try { SqueakLogSink.Emit(level, "usdiag US Hosting: " + text); }
         catch (Exception) { /* Optional diagnostic sink cannot determine binding or readiness. */ }
     }
 }

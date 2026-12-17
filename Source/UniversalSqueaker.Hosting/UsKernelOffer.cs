@@ -1,11 +1,11 @@
 using System;
 
-namespace UniversalSqueaker.Bootstrap;
+namespace UniversalSqueaker.Hosting;
 
 /// <summary>Who ships a carrier. The distinction is load-bearing twice: only the official standalone
 /// may break a digest tie inside its exact key group (§3.2 step 4), and only it is ranked by
 /// <c>isVerifiedOfficialStandalone</c> (§3.2 step 5, key 3).</summary>
-public enum UsKernelProviderKind
+internal enum UsKernelProviderKind
 {
     /// <summary>The official standalone US package. Established only by BOTH the canonical
     /// <c>packageId</c> AND an actual standalone assembly on disk - see
@@ -23,7 +23,7 @@ public enum UsKernelProviderKind
 /// there is no public factory that accepts a caller-supplied digest pair and returns a verified offer
 /// (that was the A002 finding: a public TryCreate with two digest arguments let any caller
 /// self-certify, which is exactly what §3.2 step 3 forbids).</summary>
-public enum UsOfferAssurance
+internal enum UsOfferAssurance
 {
     /// <summary>A claim only: the package states a kernel identity (and may even state digests), but
     /// this assembly did not confirm the payload bytes. A fact about a declaration, never a candidate
@@ -43,7 +43,7 @@ public enum UsOfferAssurance
 }
 
 /// <summary>Why an offer did not enter O (§3.2 steps 2-4).</summary>
-public enum UsOfferExclusionCode
+internal enum UsOfferExclusionCode
 {
     /// <summary>Not excluded (the value on a success path).</summary>
     None = 0,
@@ -74,10 +74,6 @@ public enum UsOfferExclusionCode
     /// or digests in a way that is not merely a difference of evidence strength. Undecidable without
     /// discovery order, so BOTH are dropped (§3.2 step 4).</summary>
     SamePackageConflictingOffers = 11,
-    /// <summary>An offer whose kernel epoch has no defined contract-assembly name
-    /// (<see cref="UsApiEpoch.TryContractToken"/>): the PE gate that would follow has nothing to check
-    /// against, so the identity is unresolvable rather than merely old.</summary>
-    EpochNamingUndefined = 12,
     /// <summary>A non-canonical packageId claiming the official standalone carrier kind.</summary>
     OfficialIdentityClaimRejected = 13,
     /// <summary>Several byte-identical claims for one packageId (same authority, same identity, same
@@ -100,7 +96,7 @@ public enum UsOfferExclusionCode
 /// <summary>An excluded offer: the package, the code, and one deterministic sentence. Never a path:
 /// the report must not carry a player's or an author's local filesystem layout (AGENTS.md privacy
 /// rule).</summary>
-public readonly struct UsOfferExclusion
+internal readonly struct UsOfferExclusion
 {
     public UsOfferExclusion(string packageId, UsOfferExclusionCode code, string detail)
     {
@@ -123,7 +119,7 @@ public readonly struct UsOfferExclusion
 /// digest evidence THIS assembly gathered from disk. It is never a loaded assembly, never an MVID, and
 /// never a readiness stage: <see cref="Assurance"/> says exactly how far the evidence goes, and
 /// <see cref="EvidenceOrigin"/> says where it came from.</summary>
-public sealed class UsKernelOffer
+internal sealed class UsKernelOffer
 {
     /// <summary>Where <see cref="Assurance"/> came from. Distinguishing the two matters because a
     /// preview ranking must be able to tell "this assembly read the bytes" from "somebody typed them
@@ -175,7 +171,7 @@ public sealed class UsKernelOffer
 
     /// <summary>The manifest's declared <c>locatorProtocol</c>, carried for the report. Membership in
     /// the active locator's <c>SupportedProtocols</c> set is §2.1's rule and is applied by the probe
-    /// (which holds the set), never inferred from the number itself. This slice has no locator, so an
+    /// (which holds the set), never inferred from the number itself. An
     /// unset set is recorded as unvalidated rather than passed.</summary>
     public int LocatorProtocol { get; }
 
@@ -198,7 +194,7 @@ public sealed class UsKernelOffer
     /// only ever paired with <see cref="UsEvidenceOrigin.DiskRead"/>.</summary>
     public UsEvidenceOrigin EvidenceOrigin { get; }
 
-    /// <summary>Whether <c>UniversalSqueaker.Standalone.dll</c> was actually found in this package's
+    /// <summary>Whether <c>UniversalSqueaker.dll</c> was actually found in this package's
     /// probed layout. False for every declared-only offer, because a claim cannot establish a layout.</summary>
     public bool StandaloneAssemblyPresent { get; }
 
@@ -453,14 +449,6 @@ public sealed class UsKernelOffer
             return false;
         }
 
-        string token;
-        if (!epoch.TryContractToken(out token))
-        {
-            exclusion = UsOfferExclusionCode.EpochNamingUndefined;
-            detail = "Epoch " + epoch.ToString() + " has no frozen contracts-assembly name.";
-            return false;
-        }
-
         if (!UsKernelVersion.TryParse(kernelVersion, out version))
         {
             exclusion = UsOfferExclusionCode.ManifestDefective;
@@ -471,7 +459,7 @@ public sealed class UsKernelOffer
         if (!UsRuntimeTarget.TryParseFramework(targetFramework, out target) || !target.IsAssigned)
         {
             exclusion = UsOfferExclusionCode.TargetContradiction;
-            detail = "targetFramework is absent or is not one of the two supported seams.";
+            detail = "targetFramework is absent or is not supported.";
             return false;
         }
         if (!target.MatchesRimWorldVersion(rimWorldVersion))

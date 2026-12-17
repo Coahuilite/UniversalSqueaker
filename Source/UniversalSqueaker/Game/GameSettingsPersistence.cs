@@ -21,24 +21,60 @@ internal sealed class GameSettingsPersistence
     private readonly GameSettings settings;
     private readonly string folder, handle;
     private Func<bool>? canWriteInHost;
+    private readonly Func<bool> hasAuthority;
+    private readonly GameSettingsPersistence[]? localWriters;
+    internal GameSettings LocalSettings => settings;
 #if US_SPLIT_KERNEL
     private readonly SettingsJournal journal;
     private Guid? session;
     private bool loadProofUnavailable;
     private bool carriedExternalChanges;
-    internal bool WindowWritable => !settings.IsConfigurationUnreadable && !loadProofUnavailable;
+    internal bool WindowWritable => hasAuthority() && !settings.IsConfigurationUnreadable && !loadProofUnavailable;
     internal bool HasPendingEdits(Guid token) => journal.HasSession(token);
 #endif
     private long notifiedFailure = -1, messagedFailure = -1;
     internal SettingsSaveOwner Owner { get; } = new();
+#if !US_SPLIT_KERNEL
+    // Offline fixtures have a single native owner and no process election.
     internal GameSettingsPersistence(GameSettings settings, string folder, string handle)
+        : this(settings, folder, handle, static () => true) { }
+#endif
+    internal GameSettingsPersistence(GameSettings settings, string folder, string handle, Func<bool> hasAuthority)
     {
         this.settings = settings; this.folder = folder; this.handle = handle;
+        this.hasAuthority = hasAuthority;
 #if US_SPLIT_KERNEL
         journal = new SettingsJournal(settings);
 #endif
     }
-    internal void SetHostWriteAvailability(Func<bool> isSafe) => canWriteInHost = isSafe;
+    // A composite drives each local journal through the existing process maintenance pump.
+    // Its own runtime settings must never become a filesystem target.
+    internal bool LoadedFromFile => localWriters == null ? settings.SettingsLoadedFromFile
+        : Array.Exists(localWriters, local => local.settings.SettingsLoadedFromFile);
+
+    internal GameSettingsPersistence(GameSettings settings, GameSettingsPersistence[] writers)
+        : this(settings, "", "", static () => false) => localWriters = writers;
+
+    internal void SetHostWriteAvailability(Func<bool> isSafe)
+    {
+        canWriteInHost = isSafe;
+        if (localWriters != null)
+            foreach (var local in localWriters) local.SetHostWriteAvailability(isSafe);
+    }
+
+#if US_SPLIT_KERNEL
+    internal void QueueHostSelection()
+    {
+        RequireAuthority();
+        Queue();
+        PublishQueuedSettings();
+    }
+#endif
+
+    private void RequireAuthority()
+    {
+        if (!hasAuthority()) throw new InvalidDataException("StaleSettingsAuthority");
+    }
 
     // RA-WRITER (block 2-B, REPORT-US-STATE N-9/G-2): Verse ScribeSaver.InitSaving() logs an error and
     // calls Scribe.ForceStop() whenever it is entered while another save/load session is active, closing
@@ -51,7 +87,7 @@ internal sealed class GameSettingsPersistence
 
     internal void Queue()
     {
-        if (settings.IsConfigurationUnreadable) return;
+        if (!hasAuthority() || settings.IsConfigurationUnreadable) return;
         Owner.Edited(RealtimeSeconds);
 #if US_SPLIT_KERNEL
         journal.Observe(settings, session, Owner.Generation);
@@ -62,6 +98,7 @@ internal sealed class GameSettingsPersistence
     internal bool TryQueueBehaviorOverride(string family, string targetNamespace, string target, string child, string action,
         BehaviorValues values, out string diagnostic)
     {
+        if (!WindowWritable) { diagnostic = "SettingsAuthorityUnavailable"; return false; }
         if (!settings.TryReplaceBehaviorOverride(family, targetNamespace, target, child, action, values,
             () => true, out diagnostic)) return false;
         Owner.Edited(RealtimeSeconds);
@@ -74,7 +111,7 @@ internal sealed class GameSettingsPersistence
 
     internal void EditFromWindow(Guid token, Action edit)
     {
-        if (settings.IsConfigurationUnreadable) return;
+        if (!WindowWritable) return;
         var previous = session;
         session = token;
         try { edit(); }
@@ -123,12 +160,22 @@ internal sealed class GameSettingsPersistence
 #endif
     internal void Tick()
     {
+        if (localWriters != null)
+        {
+            foreach (var local in localWriters) local.Tick();
+            return;
+        }
         RepairPublication();
         FlushPhysical();
         Owner.TickStatus(RealtimeSeconds);
     }
     internal void Flush(bool force = false, bool closing = false)
     {
+        if (localWriters != null)
+        {
+            foreach (var local in localWriters) local.Flush(force, closing);
+            return;
+        }
         if (settings.IsConfigurationUnreadable) return;
         RepairPublication();
         FlushPhysical(force, closing);
@@ -199,6 +246,7 @@ internal sealed class GameSettingsPersistence
 #endif
     internal void PrimeTargetProof()
     {
+        if (!hasAuthority()) return;
 #if US_SPLIT_KERNEL
         // The load boundary has proved (or declined to prove) the initial document.
         if (loadProofUnavailable) return;
@@ -213,6 +261,7 @@ internal sealed class GameSettingsPersistence
     // opens the official path for writing. The committed snapshot is advanced only after Replace/Move.
     private void WriteDocument()
     {
+        RequireAuthority();
         if (HostBusy) throw new IOException("SettingsWriterBusy");
         string target = TargetFile;
         var verified = UsConfigFormat.ProveForCommit(target);
@@ -291,6 +340,9 @@ internal sealed class GameSettingsPersistence
             if (Refusal(now) is Exception late) throw late;
             if (!UsConfigFormat.SameDocument(verified, now))
                 throw new IOException("ConfigDocumentChangedBeforeCommit");
+            // Serialization can re-enter the game. Recheck this writer’s original grant after
+            // staging and final proof, immediately before the atomic replace or first move.
+            RequireAuthority();
         }, targetExisted: verified.State != UsConfigFormat.DiskState.NewFile);
         committedDocument = candidate!;
 #if US_SPLIT_KERNEL
@@ -317,7 +369,16 @@ internal sealed class GameSettingsPersistence
     }
     // F-05: publish/repair uses the narrow runtime entry only; it must not re-enter the full
     // Mod-level ApplyToRuntime surface during a save-owner repair.
-    private void PublishConfiguration() => GameRuntime.PublishConfiguration(settings);
+    private void PublishConfiguration()
+    {
+        RequireAuthority();
+#if US_SPLIT_KERNEL
+        if (!ReferenceEquals(settings, KernelComposition.Settings)) KernelComposition.MergeHostSettings();
+        GameRuntime.PublishConfiguration(KernelComposition.Settings);
+#else
+        GameRuntime.PublishConfiguration(settings);
+#endif
+    }
     private void RepairPublication()
     {
         if (Owner.PublicationPending && !Owner.RepairPublication(PublishConfiguration, out string failure))
@@ -329,6 +390,7 @@ internal sealed class GameSettingsPersistence
     private bool PersistBehaviorCandidate(string candidate, out string commitFailure)
     {
         commitFailure = "";
+        if (!hasAuthority()) { commitFailure = "StaleSettingsAuthority"; return false; }
         if (settings.IsConfigurationUnreadable) { commitFailure = "ConfigurationUnreadable"; return false; }
         // Active framework session: reject the synchronous commit. Persist-before-adopt means memory is
         // not adopted and no publication is issued; the caller receives false with its own rejection

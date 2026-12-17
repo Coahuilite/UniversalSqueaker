@@ -134,10 +134,3 @@ namespace UniversalSqueaker
     internal sealed record SettingsInstances(IReadOnlyList<SettingsInstance> Items, bool Truncated,
         string Status = "");
 }
-
-#if !US_RW17
-namespace System.Runtime.CompilerServices
-{
-    internal static class IsExternalInit { }
-}
-#endif

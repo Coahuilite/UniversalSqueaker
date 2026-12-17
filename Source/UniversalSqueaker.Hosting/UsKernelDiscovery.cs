@@ -1,21 +1,10 @@
 using System;
 using System.Collections.Generic;
 
-namespace UniversalSqueaker.Bootstrap;
+namespace UniversalSqueaker.Hosting;
 
-/// <summary>One place to put packages and demands, and one call to elect. The discovery layer is the
-/// seam a production caller actually uses: the in-process locator adds each
-/// <c>LoadedModManager.RunningMods</c> entry with ITS OWN resolved <c>foldersToLoadDescendingOrder</c>
-/// and <c>PackageId</c> through the internal binding entry, and an offline tool reads a directory from
-/// disk through <see cref="AddOfflinePackageRoot"/>. Both then ask the same question through the same
-/// code path, so an offline answer cannot disagree with the game answer by accident - while the two
-/// entries stay named apart, because only the in-process one carries a decision the game actually made:
-/// the offline read is a layout observation for a report and never grants a load or a binding.
-///
-/// The layer is a plain accumulator: it holds no process slot, registers no owner, and starts
-/// nothing. The internal standalone locator owns the process slot and consumes the authenticated
-/// selection. The public observation entries do not authorize that irreversible call.</summary>
-public sealed class UsKernelDiscovery
+/// <summary>Accumulate all active package facts before selection. Only UsLocatorEntry binds images.</summary>
+internal sealed class UsKernelDiscovery
 {
     private readonly UsProbeOptions _options;
     private readonly List<UsPackageProbeResult> _packages = new List<UsPackageProbeResult>();
@@ -59,15 +48,6 @@ public sealed class UsKernelDiscovery
         var result = UsModPackageProbe.ProbeOfflinePackageRoot(packageRootDirectory!, _options);
         Record(result);
         return result;
-    }
-
-    /// <summary>The pre-existing public entry, kept as a pure delegate to
-    /// <see cref="AddOfflinePackageRoot"/> so a diagnostic caller written against it compiles and behaves
-    /// unchanged: the same offline read with the same offline-only notes. New callers use the explicit
-    /// name so an in-process locator cannot reach the disk guess without meaning to.</summary>
-    public UsPackageProbeResult AddPackageRoot(string packageRootDirectory)
-    {
-        return AddOfflinePackageRoot(packageRootDirectory);
     }
 
     /// <summary>The in-process shape: the caller's already-resolved folder priority order
