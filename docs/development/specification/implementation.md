@@ -1,15 +1,25 @@
 # 实现与采用映射
 
-这里跟踪 0.7 拆分版和旧单体的实际调用。[0.8.x 目标架构](../../openspec/changes/us08-embedded-framework/design.md)另列应用层、宿主与程序集归属；不要把目标名称当作已有入口。
+## 0.8.x 原生入口
+
+本页先列 1.7 / net10.0 候选的调用入口。历史结果按[原生证据](kernel-evolution.md)的修订号理解。0.7 源树见 `8509779`，旧单体小节只供查证。
+
+| 问题 | 入口与所有者 | 如何核对 |
+| --- | --- | --- |
+| 哪个宿主在运行 | [宿主登记](../../../Source/UniversalSqueaker.Hosting/UsHost.cs) → [进程装配](../../../Source/UniversalSqueaker.Hosting/UsLocatorEntry.cs) → [内核组合](../../../Source/UniversalSqueaker.Kernel/KernelComposition.cs) | 分别读 `CarrierPackageId`、`IsAccepted`、`IsReady` 和 `IsManaged`。管理者、载体和事件来源可能不同。 |
+| 谁可以选包 | [调用方入口](../../../Source/UniversalSqueaker.Authoring/UsHostPacks.cs) → [已准入包的所有者索引](../../../Source/UniversalSqueaker.Kernel/HostPackSelection.cs) | 只认调用程序集所在的启用包。按来源和定义名找包，按实际声明域并入快照。官方接管后从官方选择读取。 |
+| 如何证明采用 | [写入事务](../../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs) → [发布](../../../Source/UniversalSqueaker/Game/GameRuntime.cs) → [下一次响应](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) | `Queued` 表示已排队。另查 `PhysicalSaveCount`、`SavePending`、`PublicationPending`、`SaveFailure` 和原会话的实际选音。 |
+| 在哪里结束本局 | [原生完成点和会话所有者](../../../Source/UniversalSqueaker.Kernel/NativeSessionEnd.cs) → [释放实例](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) | `Game.Dispose` 及清空世界完成后标记旧局。加载与新局回调按实际 `Game` 身份接入。原生执行结果见[未结项](open-issues.md#退回主菜单时结束本局)。 |
+
 
 ## Kernel 与 Core
 
 定位“这次选中为什么没响”，先查**有没有进入原会话**，再查**选中了什么、后端回了什么**。看到 `TryProcess=true`、配置已保存或存在声音包，都还不知道派发结果。
 
-先看作者引用的 DLL，再跟进同一条响应链。下文描述这个拆分候选，单体对照点为 `bb2b9f0`。路径相对 [Source/UniversalSqueaker](../../../Source/UniversalSqueaker/)。[现行规格](../../specification.md)说明应有行为，[检查覆盖](open-issues.md#内核检查覆盖)说明哪些结果已实际观察到。
+先看作者引用的 DLL，再跟进同一条响应链。下文描述 0.8 原生候选和沿用的 0.7 响应路径，单体对照点为 `bb2b9f0`。路径相对 [Source/UniversalSqueaker](../../../Source/UniversalSqueaker/)。[现行规格](../../specification.md)说明应有行为，[检查覆盖](open-issues.md#内核检查覆盖)说明哪些结果已实际观察到。
 
-- **单体**：[主项目](../../../Source/UniversalSqueaker/UniversalSqueaker.csproj)把业务规则和适配层编入 `UniversalSqueaker.dll`。作者通知从 [SqueakerNotifications](../../../Source/UniversalSqueaker/Runtime/SqueakerNotifications.cs) 进入。
-- **拆分版**：[Contracts](../../../Source/UniversalSqueaker.Contracts/NativeShells.cs) 确认服务已就绪，经 [KernelComposition.Notify](../../../Source/UniversalSqueaker.Kernel/KernelComposition.cs) 进入 [NotifyObject](../../../Source/UniversalSqueaker.Kernel/NativeSubjects.cs)。Pawn 沿用 `TryProcessDeclaredNotification`，普通 Thing 和 WorldObject 查同一个声明目录。离线验证脚本用哪一种，见[作者编译入口](../../build-and-debug.md#compile-against-the-dll-the-author-receives)。
+- **历史单体**：主项目（`8509779:Source/UniversalSqueaker/UniversalSqueaker.csproj`）把业务规则和适配层编入 `UniversalSqueaker.dll`。作者通知从 SqueakerNotifications（`8509779:Source/UniversalSqueaker/Runtime/SqueakerNotifications.cs`） 进入。
+- **原生框架**：[Authoring](../../../Source/UniversalSqueaker.Authoring/NativeShells.cs) 确认服务已就绪，经 [KernelComposition.Notify](../../../Source/UniversalSqueaker.Kernel/KernelComposition.cs) 进入 [NotifyObject](../../../Source/UniversalSqueaker.Kernel/NativeSubjects.cs)。Pawn 沿用 `TryProcessDeclaredNotification`，普通 Thing 和 WorldObject 查同一个声明目录。离线验证脚本用哪一种，见[作者编译入口](../../build-and-debug.md#compile-against-the-dll-the-author-receives)。
 - **共同部分**：[Core](../../../Source/UniversalSqueaker/Core/) 决定是否响应和如何结算，游戏适配层提供事实并持有原生对象。别只看命名空间：`UniversalSqueaker.Kernel.AudioCatalog` 在 Core 里，`PawnResponseAdapter` 在游戏侧。
 
 | 要改变什么 | 从哪里改 | 哪些状态不应跟着变 |
@@ -57,7 +67,7 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 ### 选不到声音，先分清准入和供给
 
-拆分版从[实际启动](../../../Source/UniversalSqueaker.Bootstrap/UsLocatorEntry.cs)跟到 [GameBootstrap](../../../Source/UniversalSqueaker/Game/GameBootstrap.cs) 的 `ReadyToServe`。启动时先由 [UsAudioBindings.Publish](../../../Source/UniversalSqueaker/Runtime/UsAudioBindings.cs) 把最终的 `SoundDef` 绑定到已加载的资源，再由 [SqueakerRuntime.Initialize](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) 解析包的目标和声音引用。设置里能看见包，只能确认声明进了目录。若听到的是原版动物声，先查 `us.core/Select` 用的是勾选包的声音还是最终回退表。
+拆分版从[实际启动](../../../Source/UniversalSqueaker.Hosting/UsLocatorEntry.cs)跟到 [GameBootstrap](../../../Source/UniversalSqueaker/Game/GameBootstrap.cs) 的 `ReadyToServe`。启动时先由 [UsAudioBindings.Publish](../../../Source/UniversalSqueaker/Runtime/UsAudioBindings.cs) 把最终的 `SoundDef` 绑定到已加载的资源，再由 [SqueakerRuntime.Initialize](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) 解析包的目标和声音引用。设置里能看见包，只能确认声明进了目录。若听到的是原版动物声，先查 `us.core/Select` 用的是勾选包的声音还是最终回退表。
 
 有 comp 只代表可接收机会。先看请求的 Race／Xenotype，再看候选的 `SourceDomain`、`SourceTier` 和包键。例如异种可以用本 Race 的常规音，但不能借这个 Race 包的包内回退。[Select](../../../Source/UniversalSqueaker/Core/Audio/SqueakPoolRegistry.cs) 和持续音的 [Authorizes](../../../Source/UniversalSqueaker/Core/Audio/SqueakPoolRegistry.cs) 要一起核对：前者从当前可用层选，后者只问原供给还是否合法。
 
@@ -67,15 +77,15 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 **设计与交接先看[玩家优先与渐进式披露](../../../AGENTS.md#player-first-settings-and-progressive-disclosure)。** 例如，玩家给某个种族分配声音包、选择回退模式，不必进入回退表编辑器。主动打开调音时要能认出对象和生效范围；回到分配列表时，原来的查找位置应当还在。交接时分开说明玩家路径、创作入口和实际验证范围。下文记录现有实现，不规定下一版的窗口数量。
 
-[Standalone](../../../Source/UniversalSqueaker.Standalone/SettingsWindowOwner.cs)只持有一个窗口会话。主菜单、选项和模组设置都走同一个入口。[未分配判定](../../../Source/UniversalSqueaker/Runtime/SqueakAudioPoolNotificationService.cs)查有声音可用、还没有选包的对象。配置不可写、总音量为零或当前模式不用包时不提醒。入口只改提示，不开会话、不代选；成功关闭设置后本次进程不再提醒。
+[官方原生入口](../../../Source/UniversalSqueaker.RimWorld.Entry/SettingsWindowOwner.cs)只持有一个窗口会话。主菜单、选项和模组设置都走同一个入口。[未分配判定](../../../Source/UniversalSqueaker/Runtime/SqueakAudioPoolNotificationService.cs)查有声音可用、还没有选包的对象。配置不可写、总音量为零或当前模式不用包时不提醒。入口只改提示，不开会话、不代选；成功关闭设置后本次进程不再提醒。
 
-**静音和关闭分开读。** 入口从 Kernel 读取 `EntryStatus`，两套设置页从会话快照读[同样的两个标志](../../../Source/UniversalSqueaker.Contracts/SettingsSurface.cs)。总音量为零才标静音，模式为 `Disabled` 才标已关闭，两者可同时成立。原版模式只走回退表。动作旁的 `0× · 静音` 看该项生效倍率，包括继承值；不改动作开关，不据此给整个模组标静音。标识说的是当前设置，保存和等待应用仍看各自回执。
+**静音和关闭分开读。** 入口从 Kernel 读取 `EntryStatus`，两套设置页从会话快照读[同样的两个标志](../../../Source/UniversalSqueaker.Authoring/SettingsSurface.cs)。总音量为零才标静音，模式为 `Disabled` 才标已关闭，两者可同时成立。原版模式只走回退表。动作旁的 `0× · 静音` 看该项生效倍率，包括继承值；不改动作开关，不据此给整个模组标静音。标识说的是当前设置，保存和等待应用仍看各自回执。
 
-[原版页](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.cs)和 [Icespar 页](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.cs)都从分配开始，共用[列表投影](../../../Source/UniversalSqueaker.UI/Assignments.cs)，各自维护搜索、分组和滚动位置。已分配和未分配互斥。分配状态筛选固定当时的配对，勾选仍读最新值。清空搜索词保留其他条件。“声音包缺失”和“对象未加载”分别统计当前类型和搜索词命中的已存配对。两者可切换，选择其中一个会解除“未分配”。
+[原版页](../../../Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.cs)和 [Icespar 页](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.cs)都从分配开始，共用[列表投影](../../../Source/UniversalSqueaker.UI/Assignments.cs)，各自维护搜索、分组和滚动位置。已分配和未分配互斥。分配状态筛选固定当时的配对，勾选仍读最新值。清空搜索词保留其他条件。“声音包缺失”和“对象未加载”分别统计当前类型和搜索词命中的已存配对。两者可切换，选择其中一个会解除“未分配”。
 
 [设置会话](../../../Source/UniversalSqueaker.Kernel/SettingsSession.cs)分开提供两张表。声音包、保留的选择、已有回退表和实际子域的父种族构成 `Domains`，用来核对操作资格。`PawnDefinitions` 来自游戏启动时[采集的定义](../../../Source/UniversalSqueaker/Catalog/VerseDefinitionCollector.cs)，列出已加载的类人种族和启用 Biotech 时的异种。它不增加可编辑目标，不挂组件。原版人类按 `ThingDefOf.Human` 的对象身份识别，即便 HAR 替换了定义类型也不变。异种按自己的定义和来源展示；没有配对时不补一个人类父域。
 
-[原版分配行](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.Packs.cs)和 [Icespar 分配行](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Library.cs)按对象把包排在一起。搜中某个包时，同一对象的其他可用包和保留的分配留在原组，不计入命中数。按包则只列命中的配对。种族有多个包时，展开按钮接在该组最后一个包上，下一行就是子项。声波和连线表示配对关系，不代表试听或派发。
+[原版分配行](../../../Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Packs.cs)和 [Icespar 分配行](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Library.cs)按对象把包排在一起。搜中某个包时，同一对象的其他可用包和保留的分配留在原组，不计入命中数。按包则只列命中的配对。种族有多个包时，展开按钮接在该组最后一个包上，下一行就是子项。声波和连线表示配对关系，不代表试听或派发。
 
 按对象搜索时，名称、定义名、来源名称和包 ID 都能匹配加载的定义，默认先列有包的结果。主动开启“显示无包对象”时，两种界面先列无包对象。也可以只展开一个已有声音包的种族。定义行只读；已有回退表的种族仍按原资格打开动作。保留的选包记录即使缺包也不按无包行隐藏。
 
@@ -93,7 +103,7 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 两种界面共用[角色图标](../../../Source/UniversalSqueaker.UI/PawnIcons.cs)。启用 Biotech 的 Human 优先用智人种图标。其余种族只借用同一模组内、基本成员属于该种族的派系图像。先找派系徽记，同类优先玩家派系；没有徽记再找种族包自己提供的聚落图，最后看种族明示的界面图。异种读取自己的 `XenotypeDef.iconPath`。图像按窗口缓存，找不到用通用角色图标；缺图不影响发现和分配。
 
-搜索命中子项时自动展开所属组，清空查询恢复原来的展开状态。仅作上下文的父行不计入命中数。[分配页](../../../1.7/Layouts/US_Settings.xml)在原行展开详情，[列表绑定](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Bindings.cs)提交每行高度，切换列表前从窗口取得可见行键和偏移。返回时按列表和查询条件恢复锚点。[快速调音](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Mixer.cs)另记对象 `SettingsTarget`（类别、定义名、子项），每次从最新目录核对它是否仍可编辑。展开、搜索和滚动只改变左栏。查看另一行时，另读该对象的选中设置作对照，不触发分配、选中事件或播放。
+搜索命中子项时自动展开所属组，清空查询恢复原来的展开状态。仅作上下文的父行不计入命中数。[分配页](../../../Layouts/US_Settings.xml)在原行展开详情，[列表绑定](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Bindings.cs)提交每行高度，切换列表前从窗口取得可见行键和偏移。返回时按列表和查询条件恢复锚点。[快速调音](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Mixer.cs)另记对象 `SettingsTarget`（类别、定义名、子项），每次从最新目录核对它是否仍可编辑。展开、搜索和滚动只改变左栏。查看另一行时，另读该对象的选中设置作对照，不触发分配、选中事件或播放。
 
 拆分版在一个模态窗内使用固定侧栏。声音包和全局声音供日常使用；调音和回退表放在创作工具中，也能从当前对象进入。窄窗一次只显示列表或当前对象的调音面板。进入全部动作后，对象和生效范围固定在滚动区外，返回时回到原来的分配或创作列表。两种窗口都通过原窗的 × 或 Esc 关闭。
 
@@ -107,17 +117,17 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 原版页用同一组查询和命令调整输出、入口和常用动作。动作开关、音量与适用范围分别继承；恢复开关不会顺带清除静音或其他覆盖。只有主动查看种族的回退静音时才查询 VF1，确认后用 `SetFallback` 把单个显式空值改回继承，不重置整表。精细参数、预设和完整回退表编辑留在可选适配器中。两种呈现都不决定准入、选音、写入或何时生效。
 
-[可选适配器](../../../Source/UniversalSqueaker.Standalone/OptionalSettingsPage.cs)只在开窗时加载。US 对自带的 `UsUI` 适配器核对文件摘要、版本、模块标识和 Contracts 引用。对外部 Icespar 只核对来源和唯一性：活动的 `coahuilite.icespar` 必须持有当前进程中唯一的 Core 和 RimWorld 程序集。公开 API 由运行时绑定，US 不再用编译时的前置模块标识或精确版本号拒绝兼容更新。编译时两份引用仍取自同一套 SDK。
+[可选适配器](../../../Source/UniversalSqueaker.RimWorld.Entry/OptionalSettingsPage.cs)只在开窗时加载。US 对自带的 `UsUI` 适配器核对文件摘要、版本、模块标识和 Authoring 引用。对外部 Icespar 只核对来源和唯一性：活动的 `coahuilite.icespar` 必须持有当前进程中唯一的 Core 和 RimWorld 程序集。公开 API 由运行时绑定，US 不再用编译时的前置模块标识或精确版本号拒绝兼容更新。编译时两份引用仍取自同一套 SDK。
 
 **怎样判断前置能力不足？** 先用公开合同判断能否组合出所需交互。自定义包装能实现的功能不算自由度受限。若必须重做整套窗口管理，再单列重复实现的代价。模态设置阻止点击穿透到选项是游戏边界，不是 US 要绕过的限制。
 
-未启用前置或按住 Shift 时直接使用原版页。前置来源冲突、缺少所需 API 或宿主不可用时，[窗口所有者](../../../Source/UniversalSqueaker.Standalone/SettingsWindowOwner.cs)记录固定原因，在原版页提示检查 Icespar。挂载失败或 US 捕获页面故障时也由原版页接续同一会话，不重放命令。
+未启用前置或按住 Shift 时直接使用原版页。前置来源冲突、缺少所需 API 或宿主不可用时，[窗口所有者](../../../Source/UniversalSqueaker.RimWorld.Entry/SettingsWindowOwner.cs)记录固定原因，在原版页提示检查 Icespar。挂载失败或 US 捕获页面故障时也由原版页接续同一会话，不重放命令。
 
 [开窗参数](../../../Source/UniversalSqueaker.UI.Icespar/SettingsPage.cs)按包名和 `settings` 窗口键启用 `Persist`。标题栏、移动、缩放和位置恢复归 Icespar。底栏左端的“重置窗口”和按住 Ctrl 开窗都通过同一 `ResetBounds` 复位，不修改声音设置。按住 Shift 仍走原版入口。
 
 “拖动时显示整个窗口”是独立的玩家偏好。下次开窗按它设置 `LiveMove`。`moveWholeWindow` 缺省为关，使用外框预览。与入口开关相同，它经过保存队列与放弃恢复，不发布声音策略。重置所有玩家设置会还原它，单独重置窗口不会。
 
-Icespar 页用 `mode="blur"` 接收切焦或确认键提交的原文。先核对源、行、写口与版本，按操作号读回原文，再由原对象的数字编辑器校验。只有被拒或需要核对时才在原位保留“应用”。搜索仍用 `live`。[原版页的数字编辑](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.Playback.cs)使用游戏输入框。普通数字在点别处或确认时按原地址提交，组合输入不作为确认；Esc 取消。衰减起点和最大距离分框显示，草稿保留整对数值以便校验和接续。[恢复界面](../../../Source/UniversalSqueaker.Standalone/SettingsWindow.cs)要求显式决定，不能因再次失焦重试已拒绝的写入。
+Icespar 页用 `mode="blur"` 接收切焦或确认键提交的原文。先核对源、行、写口与版本，按操作号读回原文，再由原对象的数字编辑器校验。只有被拒或需要核对时才在原位保留“应用”。搜索仍用 `live`。[原版页的数字编辑](../../../Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Playback.cs)使用游戏输入框。普通数字在点别处或确认时按原地址提交，组合输入不作为确认；Esc 取消。衰减起点和最大距离分框显示，草稿保留整对数值以便校验和接续。[恢复界面](../../../Source/UniversalSqueaker.RimWorld.Entry/SettingsWindow.cs)要求显式决定，不能因再次失焦重试已拒绝的写入。
 
 ### 拆分版诊断接入检查
 
@@ -125,9 +135,9 @@ Icespar 页用 `mode="blur"` 接收切焦或确认键提交的原文。先核对
 
 #### 设置页现在能解释什么
 
-- **现在的配置。** [设置查询](../../../Source/UniversalSqueaker.Contracts/SettingsSurface.cs)的 `Read()` 给出输出、分配和发布状态，[Behavior(target)](../../../Source/UniversalSqueaker.Kernel/SettingsSession.Behavior.cs)解释动作与字段来源。它们按配置域查询，不需要这个实例先响一次。配置待发布、包存在、包里有可绑定声音，都不能证明刚才的动作实际用了它。
+- **现在的配置。** [设置查询](../../../Source/UniversalSqueaker.Authoring/SettingsSurface.cs)的 `Read()` 给出输出、分配和发布状态，[Behavior(target)](../../../Source/UniversalSqueaker.Kernel/SettingsSession.Behavior.cs)解释动作与字段来源。它们按配置域查询，不需要这个实例先响一次。配置待发布、包存在、包里有可绑定声音，都不能证明刚才的动作实际用了它。
 - **最近的结果。** [Tick](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) 调用原会话的 `Respond`，返回后由 [RecordOutcome](../../../Source/UniversalSqueaker.Kernel/NativeDiagnostics.cs) 在日志判断前保留最近事件。`Instances(query)` 只列本局已有评估的会话，按最近评估排序，最多返回 100 个匹配实例。用 `LastEvent` 区别于可能已被状态检查更新的 `Latest`。剩余冷却是判定后的值，声音字段是当次请求，不是混音结果。
-- **谁在读。** [原版页](../../../Source/UniversalSqueaker.Standalone/NativeSettingsPage.Recent.cs)优先显示最近事件，能展开详情、按定义名找包。异种记录保留种族和异种标识，搜索用种族定义名，以便同时找到两级的包；不替玩家选择。[Icespar 页](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Output.cs)可分别打开事件和后续状态。两页共用[原因与详情](../../../Source/UniversalSqueaker.UI/DecisionText.cs)。浏览不选中对象、不创建响应会话、不抽音、不占用机会。
+- **谁在读。** [原版页](../../../Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Recent.cs)优先显示最近事件，能展开详情、按定义名找包。异种记录保留种族和异种标识，搜索用种族定义名，以便同时找到两级的包；不替玩家选择。[Icespar 页](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Output.cs)可分别打开事件和后续状态。两页共用[原因与详情](../../../Source/UniversalSqueaker.UI/DecisionText.cs)。浏览不选中对象、不创建响应会话、不抽音、不占用机会。
 
 #### 下一阶段需要补什么
 
@@ -149,18 +159,18 @@ Icespar 页用 `mode="blur"` 接收切焦或确认键提交的原文。先核对
 **先看输入，再看保存队列。** 即使 `HasPendingEdits` 为假，[数字编辑器](../../../Source/UniversalSqueaker.UI/NumberEditor.cs)仍可能持有未提交的字段。Esc 先退出确认框。关窗不能代替移除、重置或放弃的确认。搜索词只影响浏览。
 
 - **普通编辑**：换字段、切页或关窗时先提交合法输入。Esc 只取消当前字段，不校验、不保存，也不放弃之前写盘失败的设置。
-- **字段被拒、发生冲突或输入待核对**：修改文本可以消除错误提示，但不会退出核对。即使改回原值，Esc、切页和关窗也不能提交或丢弃这一项。玩家须点“应用”或明确取消本次输入。[草稿](../../../Source/UniversalSqueaker.Contracts/SettingsSurface.Page.cs)连同原命令地址和这个状态一起交接。[实机对照](kernel-evolution.md#esc-取消的是哪一步)按版本区分关窗结果。
+- **字段被拒、发生冲突或输入待核对**：修改文本可以消除错误提示，但不会退出核对。即使改回原值，Esc、切页和关窗也不能提交或丢弃这一项。玩家须点“应用”或明确取消本次输入。[草稿](../../../Source/UniversalSqueaker.Authoring/SettingsSurface.Page.cs)连同原命令地址和这个状态一起交接。[实机对照](kernel-evolution.md#esc-取消的是哪一步)按版本区分关窗结果。
 - **窗口中断**：托管页交出未提交的改动、原版窗口意外退出或原窗口栈已被替换时，`NumberEditor.Recover` 让有改动或已待核对的字段进入同一核对状态，保留文本、原地址和错误。未改动且不待核对的字段不进入恢复页。原版恢复页、Esc 和关窗都看草稿上的 `RequiresDecision`。
 
 Icespar 0.3 的[关窗回调](../../../Source/UniversalSqueaker.UI.Icespar/SettingsPage.cs)可以否决或延后请求。延后时停止接收命令，下一帧[核对句柄里的编辑](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Editor.cs)与业务草稿。不能确认的文本先留给玩家核对。字段提交后，`SettingsSession.PrepareClose` 只处理本窗口的未提交决定。写入失败留窗，允许重试或明确放弃。后台重试已经写完时不再提供放弃。`CloseCancelled` 恢复操作，收到同一窗口的 `Closed` 才退出。
 
-按住 Shift 打开时跳过可选适配器。若已有托管窗，[窗口所有者](../../../Source/UniversalSqueaker.Standalone/SettingsWindowOwner.cs)等它退出，在原窗口栈上把会话和尚待纠正的草稿交给原版页。句柄明确报告 `ContentFailure.Update` 或 `Draw` 时也先关原窗再恢复。排队不等于退出，缺少呈现回执也不等于故障。转场或失主时不在新场景弹窗。
+按住 Shift 打开时跳过可选适配器。若已有托管窗，[窗口所有者](../../../Source/UniversalSqueaker.RimWorld.Entry/SettingsWindowOwner.cs)等它退出，在原窗口栈上把会话和尚待纠正的草稿交给原版页。句柄明确报告 `ContentFailure.Update` 或 `Draw` 时也先关原窗再恢复。排队不等于退出，缺少呈现回执也不等于故障。转场或失主时不在新场景弹窗。
 
 **失效后谁回收？** 正常关窗时，[远景资源](../../../Source/UniversalSqueaker.UI.Icespar/Horizon.cs)可能仍在使用，保留帧回调，最后一个引用释放后再回收图像。宿主忙碌时仍可能先收到 `Closed`。若原因为 `OwnerLost` 或 `ClientDisposed`，不能再等已失效客户端的下一帧；解除订阅和客户端引用，保留资源原有的安全释放条件。`ContextChanged` 本身不表示客户端失效。选项入口借用的麦克风贴图若已卸载，下次绘制时重新取用。
 
-[麦克风原稿](../../../Source/UniversalSqueaker.Standalone/USMicrophone.svg)按原版选项的 20 × 20 格绘制。入口直接使用同尺寸的 `USMicrophone`，标题与空状态取 `USMicrophoneLarge`，避免缩放把细黑线冲淡。
+[麦克风原稿](../../../Source/UniversalSqueaker.RimWorld.Entry/USMicrophone.svg)按原版选项的 20 × 20 格绘制。入口直接使用同尺寸的 `USMicrophone`，标题与空状态取 `USMicrophoneLarge`，避免缩放把细黑线冲淡。
 
-[界面契约](../../../Source/UniversalSqueaker.Contracts/SettingsSurface.cs)是内部接口。两套界面向 [SettingsSession](../../../Source/UniversalSqueaker.Kernel/SettingsSession.cs)发命令、读不可变投影。设置代次决定勾选状态。已准入的条目可以没有声音；两页都根据实际绑定的声音列表标注空包，启动时不提示玩家去分配只有空包的对象。实际响应使用已发布的配置。两者不一致时标明等待应用。[SettingsJournal](../../../Source/UniversalSqueaker.Kernel/SettingsJournal.cs)保留窗口与外部命令各自的未提交修改。普通音量和选包可窄写；带过外部修改的文件不能再用旧内存整份覆盖。行为来源先提交后采用；VF1 是独立事务。
+[界面契约](../../../Source/UniversalSqueaker.Authoring/SettingsSurface.cs)是内部接口。两套界面向 [SettingsSession](../../../Source/UniversalSqueaker.Kernel/SettingsSession.cs)发命令、读不可变投影。设置代次决定勾选状态。已准入的条目可以没有声音；两页都根据实际绑定的声音列表标注空包，启动时不提示玩家去分配只有空包的对象。实际响应使用已发布的配置。两者不一致时标明等待应用。[SettingsJournal](../../../Source/UniversalSqueaker.Kernel/SettingsJournal.cs)保留窗口与外部命令各自的未提交修改。普通音量和选包可窄写；带过外部修改的文件不能再用旧内存整份覆盖。行为来源先提交后采用；VF1 是独立事务。
 
 ### 改了设置，下一次读什么
 
@@ -170,9 +180,9 @@ Icespar 0.3 的[关窗回调](../../../Source/UniversalSqueaker.UI.Icespar/Setti
 
 | 入口与条款 | 实际写入或发布 | 最后查哪一跳 |
 | --- | --- | --- |
-| [GAME-02](../../openspec/specs/game-facts/spec.md) 准入与准确域 | [AudioInputBuilder.AddPack](../../../Source/UniversalSqueaker/Core/Definitions/AudioInputBuilder.cs) 分开产出有效声明 `Packs` 和声音 `Entries`。目录启动用 `RefreshWithAdmissions`，保留[按名反射](../../../tools/UniversalSqueakerDefinitionDirectoryTests/Program.cs)的单参数 `Refresh`。条目全关的有效声明仍可使 Race 准入。 | `VoicePackCompAttach.Apply` 取声明与最终表种族并集，保留作者 comp。浏览不授资格。[GameRuntimeView.ResolveContext](../../../Source/UniversalSqueaker/Game/GameRuntime.cs) 还要 Biotech、无歧义的同一 Xenotype 对象、本 Race 的准确配置／音频／来源域。 |
+| [GAME-02](../../openspec/specs/game-facts/spec.md) 准入与准确域 | [AudioInputBuilder.AddPack](../../../Source/UniversalSqueaker/Core/Definitions/AudioInputBuilder.cs) 分开产出有效声明 `Packs` 和声音 `Entries`。目录启动用 `RefreshWithAdmissions`，保留按名反射（`8509779:tools/UniversalSqueakerDefinitionDirectoryTests/Program.cs`）的单参数 `Refresh`。条目全关的有效声明仍可使 Race 准入。 | `VoicePackCompAttach.Apply` 取声明与最终表种族并集，保留作者 comp。浏览不授资格。[GameRuntimeView.ResolveContext](../../../Source/UniversalSqueaker/Game/GameRuntime.cs) 还要 Biotech、无歧义的同一 Xenotype 对象、本 Race 的准确配置／音频／来源域。 |
 | [PUB-01／05](../../openspec/specs/configuration-publication/spec.md) 普通选包 | 拆分版从 [SettingsSession.Assign](../../../Source/UniversalSqueaker.Kernel/SettingsSession.cs) 进入 [SetVoicePackSelection 或 SetObjectSelection](../../../Source/UniversalSqueaker/Settings/GameSettings.cs)，先 `QueuePersistence`，再由 [PublishQueuedSettings](../../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs) 发布配置。单体先经 `NotifyDiscreteResolverRuntimeChanged` 发布，再排队。 | 两条路径都由 `GameRuntime.PublishConfiguration` 更新快照。下次选择按新配置过滤，不重建音频目录。[Root.Update 维护](../../../Source/UniversalSqueaker/Game/GameSettingsMaintenance.cs)处理发布修复和写盘，按 0.35 真实秒合并，关闭可重试一次。 |
-| [PUB-02／03](../../openspec/specs/configuration-publication/spec.md) 来源或整行原子提交 | 单体从 [SqueakerMod.TryCommit…](../../../Source/UniversalSqueaker/UniversalSqueaker.cs) 进入。拆分版作者用 [SqueakerBehaviorOverrides](../../../Source/UniversalSqueaker.Contracts/SqueakerBehaviorOverrides.cs) 改整行：`QueueOverride` 排队，`CommitOverride` 要求当场写入。 | [GameSettingsPersistence](../../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs) 交给 `SettingsSaveOwner.CommitAtomic` 提交。Scribe 读暂存行，成功后保留写入期间的新编辑。发布失败只修发布；`TryReplaceBehaviorOverride` 的回调接受也不等于已经落盘。 |
+| [PUB-02／03](../../openspec/specs/configuration-publication/spec.md) 来源或整行原子提交 | 单体从 SqueakerMod.TryCommit…（`8509779:Source/UniversalSqueaker/UniversalSqueaker.cs`） 进入。拆分版作者用 [SqueakerBehaviorOverrides](../../../Source/UniversalSqueaker.Authoring/SqueakerBehaviorOverrides.cs) 改整行：`QueueOverride` 排队，`CommitOverride` 要求当场写入。 | [GameSettingsPersistence](../../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs) 交给 `SettingsSaveOwner.CommitAtomic` 提交。Scribe 读暂存行，成功后保留写入期间的新编辑。发布失败只修发布；`TryReplaceBehaviorOverride` 的回调接受也不等于已经落盘。 |
 | [FA1–5](../../openspec/specs/fallback-adoption/spec.md) 改最终回退 | [Store](../../../Source/UniversalSqueaker/Fallback/SqueakFallbackProfileStore.cs) 保存／恢复／删除独立文件成功 → `PublishCommitted` → 启动时绑定的 [PublishFallbackAudio](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs)。 | 已准入者看原会话下次合法选音用的新 `AudioCatalog`。发布抛错可见 `WrittenRuntimeNotAdopted`，保留旧音频引用，不重写文件。新增仅靠表准入的 Race 要完整重启。 |
 
 ### 持续音为什么还在，或为什么停了
@@ -202,7 +212,7 @@ Icespar 0.3 的[关窗回调](../../../Source/UniversalSqueaker.UI.Icespar/Setti
 | 旧绑定恢复 CFG-06 | UsKernelSettingsSource.Voices安全读 → 选定域继承／同ID重绑 → 原子owner | 159f651修复已技术关闭P1；精确旧快照／同ID重绑／另拒绝域／原生点击仍有原证据缺口 |
 | 界面 UI | SettingsWindowOwner → UsKernelSettingsHost的真实manifest／binding → UsKernelSettingsSource → 上述业务入口 | 每窗一host；颜色、帮助、页面state不成为设置权威 |
 | 诊断 DIAG | owner已保存结果 → 内存RecordOutcome／详细出口 → UI与原生日志 | 具名事件／取证→安全门面→唯一sink；先内存记录，日志普通失败不改业务，见下文 |
-| 普通稳定相位（已采用） | GameComponent世界就绪 → adapter供seed／稳定ID／独立目标倍率 → StatePhaseInput／ResponseFrame → 原ResponseSession／DecisionState | 普通CreateOrdinary实际安装us.state-phase/1；Kernel按POL-03算归一化窗口并保存H抬期输入。零seed有效，未ready为null，跨Game清理；无seed旧CLR入口保持 |
+| 普通稳定相位（已采用） | 原生世界就绪回调 → adapter供seed／稳定ID／独立目标倍率 → StatePhaseInput／ResponseFrame → 原ResponseSession／DecisionState | 普通CreateOrdinary实际安装us.state-phase/1；Kernel按POL-03算归一化窗口并保存H抬期输入。零seed有效，未ready为null，跨Game清理；无seed旧CLR入口保持 |
 
 具体原版方法／参数／事实与Unknown见[facts](facts.md)；Core完整原版工作清单在[GAMEWORK附录](../../openspec/specs/game-work/spec.md)。逐源码删除／替代映射继续保留[refactor-removals.csv](../../refactor-removals.csv)，它不是现行规则清单。
 
@@ -237,29 +247,3 @@ AudioBinding 的 RuntimeDoubles 默认没有世界种子。原通过结果覆盖
 - 当前响应唯一行：`usdiag fmt=3 evt=kernel.response`，在原owner结算后从已捕获事实输出。固定身份字段为`build/build_id/subject/requested_action/action`；机会字段为`opportunity/event_fact/operation/tick/monotonic_seconds`。模拟机会不伪造交互root／秒。
 - 四结果字段`receipt/receipt_reason/reason`分别是实际输出回执／输出原因／决策原因；没有输出申请时`receipt=NotRequested`。`confirmed_tick/shared_until_tick/action_until_tick/interaction_until_seconds/next_state_tick/simulation_attempt_tick`保原时钟单位，未设置的可选值省略，交互无截止时原`-Infinity`哨兵不改为零。
 - `role/domain/child/source_domain/tier/pack/entry/audio/configuration/active/end_reason`保本次主体域、真实供给与owner槽事实。`details`为百分号编码的原诊断文本，含有效参数／字段来源、门、观测证据、随机记录和缺事实；关闭详细时不读取或构造。回应 trace 现每 Comp 每 60 真实秒最多尝试 64 条，末条标 `rate_limited_until_window_renewal`，携 `rate_window_until_seconds`；新窗首个真实结果带 `previous_window_suppressed`，不回放略过行。详细无效期间发生回应仍重开该 Comp 的下次预算。内存 RecordOutcome／目标 ring 在可选日志之前执行。
-- 诊断 UI 读同一 owner 的 typed `CaptureDiagnosticEvidence`／Observation 与 Comp 内存 snapshot，不解析日志或全文 DiagnosticText、不重采健康事实或维护 population。旧 DiagnosticText 入口保留，首次 Respond 前准确报 NotEvaluated，不把 null 送入业务字典。仓库没有旧裸 `usdiag response`／OneShot 机器 parser，不建双解析器。fmt=1／2 保未改义字段；`fallback.profile.store_failed` 为 Daily warning，带 target、六具名 store stage、异常类型和清洗原因；未知 payload 只给文件名，不输出 Config 目录，旧两参数入口仍合法。
-
-## 玩家诊断的真实采用链
-
-> 以下为 0.6 单体与 FL 的路径。0.7 拆分版的查询、录制和反馈能力见[拆分版诊断接入检查](#拆分版诊断接入检查)。
-
-设置诊断 Section 的 `open-response-diagnostics` → native source facade → 原 Overlay.BeginSession／主窗；普通 Release／Dev 均可，不开详细日志。设置窗仍按原合同暂停／持有草稿，玩家正常关闭后留诊断条。旧 Debug Action、IUsDiagnosticsSource、Create/CreateMain/CreateDetail 和旧 row/detail 构造入口保留；新控制是可选 IUsDiagnosticsCaptureSource，不强加给旧 source。
-
-原 PawnResponseAdapter.Respond 正常完成 → 保存 HasEvaluation／ObservationSequence → Comp.RecordOutcome → Overlay.RecordSettled 单目标最近 64 条 ring → 可选安全日志；Snapshot 只读已保存字段，读失败保 last-good／时间／类型／次数并标 stale。没有 owner 时不创建，尚未首次评估与空动作的真实 NoRequest 分开。当前 native factory 报已保存结果／历史截止，不把 ActiveAction 或旧 16 行纯投影 fixture 当作当前全部发声资格。
-
-Overlay 独占一个录制 slot；选中／镜头不改录制目标，满额覆盖并计数。停止／主窗关闭释放 native 目标，保当前 Game 的 detached 数据；换图标原 map，新 Game／载入／退出清除。复制只格式化该修订白名单 `usdiag-feedback/1`，上限 64 KiB，保实际载入 US／FL version／MVID 与缺失／限流，不导出 DiagnosticText 原文、姓名、配置或日志。原几何报告与 32 Host-pass 成本样本独立。
-
-Game 构造／加载只向诊断标记 pending，由原 Root 主线程 guard 关闭窗口并清数据；不从可能的加载边直接调用 native 窗口栈。实际 despawn／destroy 同步通知目标失效，关闭还清 scratch／lastChangedEntry 的 native 引用。
-
-显式 clipboard 平台输出集中于 `SqueakDiagnosticsClipboard.Write` 唯一 setter。PM／CO 在本轮 DIAG-07 采用中裁定其不是页面 renderer；边界审计仍计 `GUIUtility`，单列并核该完整单成员接缝，不加文件／目录白名单、不许 getter 或其他 GUI/input/paint。后续采用公共 clipboard 接缝或复制功能退休时回收此分类；不是旧门禁原已允许或用户逐行批准。
-
-US06维护后的技术字段以`observation_scope=LatestDecision;CurrentSlot;LatestMaintenance`分层。`SqueakResponseEvidence.Observation → CompSqueaker.GetDiagnosticSnapshot.Response`保持原读取时owner.Observe的当前槽／截止，用于ReadyFor、ToneFor、屏幕标记／行／摘要及当前冷却；交互InteractionUntil也保持当前秒截止。RowFingerprint纳入同一ReadyFor位，使维护导致的槽有／无变化即使Sequence不变也能更新collapsed monitor选择。旧无Evidence的快照caller仍可使用，不要求新增扩展。
-
-冻结决定另存`DecisionObservation`，历史事件与“最近决定”门优先消费它；旧调用未供应可选冻结扩展时，门仍可读原Response中已保存的决定Action／tick／receipt，历史行可读其record在结算回调已detached的Observation，不从当前owner回填旧record。`sequence/tick/configuration/decision_audio_snapshot/decision_active/decision_end_reason/decision_*until*/decision_confirmed_tick/decision_next_state_tick`归决定边。原未加decision_前缀的截止仍是当前值，不为冻结历史重定义。`current_active`（无槽为None）、`slot_start_*`归当前槽；`maintenance_*`为最近维护输入／结果，`review_*`才表示实际授权复核采用。AudioSnapshot是原SqueakerRuntime发布者随Audio引用替换递增的进程内编号，不是AudioId或跨进程身份。维护Capture不再改写上次决定的摄入／结果详情。两份typed观察均在证据构造时复制；新读取不回写既有ring对象。
-
-`end_observed_*`记录adapter检测到的最近槽终止，时点是观察边界；`NativeInactiveObserved`不伪造原生结束时间。Core的Stop仅增加观察用EndRevision，原detach-before-End、错误与结算不变。`schedule_*`从原Align保存实际下界、W、相位窗口／pattern及H抬期窗口；basis配置／决定序列在真正新排程时保存，SharedRaise沿旧basis。初始相位可有排程而尚无决定；未采用相位的初始spread尚无W，不能据其next_state_tick虚构一次成功排程。`phase_*`仍表示当前输入／policy可用性，不替代保留的schedule事实。
-
-有adapter时`window_w_details=AdoptedSchedule`或`NotScheduledByDecision`、`sustained_slot_details=CurrentSlotAndLatestMaintenance`；NoOwner公共投影继续两项NotCaptured。原单目标ring仍仅64个同步已结算detached结果。录制中主线程真实复核／槽变化／停止另更新同capture owner的一份`LatestMaintenance;NotDecisionHistory`，包含正常离图释放前的最终维护；不改Sequence或ring计数，不追补历史。未录制或非主线程立即返回，Game构造worker的旧adapter释放不碰UI模型，其capture仍由原pending Game-change主线程路径清除。普通无槽／未到期维护不构造该对象；Text缓存、256字符／16项／4096字符细节和64KiB反馈限制保持。固定FL rc2维护交付及运行层限制见[构建入口](../../build-and-debug.md#us06-kernel-maintenance-candidate)。
-- 现行Daily warning/error在人读句中保必要的已捕获action／target／pack／race／sound／reason／count及异常类型／清洗原因；包括SettingsOpenFailed、CatalogRefreshFailed、ResolverRebuildFailed、CompAttachFailed、PackRejected、TargetRejected、DiagnosticsMarkDrawFailed等。已有具名能力／API不可用且没有额外事实的事件保准确阶段，不编造原因。普通Daily info和详细trace不扩大；`HumanSentence`始终在安全Emit内先执行，只有机器详细suffix受有效详细模式控制。稳定ID只去控制字符，保合法packageId:DefName／斜线；自由原因和异常消息用原路径清洗。
-- fmt=3必要故障为Daily，含具名`evt`、准确`target/source/race/sound/count/reason`及已清洗异常元数据（存在才输出）。覆盖kernel诊断、Sustained End、作者声明、音频观测／绑定／volume、capability、前置依赖、行为刷新、保存／repair／candidate／format、preset、诊断UI、native entry、overlay、save status、theme、VF1音频发布和canonical采集。原始异常不被日志异常替换。原生观察者的固定缺失目标原因（含冒号和完整方法签名）由内部具名入口保全，once 键与输出使用同一精确原因；公开能力日志入口的自由原因及异常文本仍按原隐私规则清洗。
-- `ptrace`保FL原始click-routing字段及忽略pointer坐标的去重；`ltrace`保原布局／geometry／UI.cost字段与Host-pass单位，不称FPS。各session最多512行，末行标exhausted；fmt=3故障once域最多1024不同键，满额行标`once_budget=exhausted_until_reset`。游戏session释放或有效日志模式切换经`SqueakLog.ResetSession`统一重开；无每tick队列或异步bus。

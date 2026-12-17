@@ -1,10 +1,10 @@
 # Universal Squeaker 0.6.x 规格
 
-> 版本导航：[0.8.x 研发架构](openspec/changes/us08-embedded-framework/design.md) · [0.7 拆分实现](development/specification/implementation.md)。本页的开发线与 FL 要求指 0.6.x 单体维护范围。
+> 版本导航：[0.8.x 研发架构](openspec/changes/us08-embedded-framework/design.md) · [0.8 原生实现](development/specification/implementation.md)。本页的开发线与 FL 要求指 0.6.x 单体维护范围。
 
 让准确主体在真实事实与合法机会成立时，从允许的声音供给选音，经局部调制和自有原生输出回应；保存、采用、派发和听见分别有自己的含义。
 
-**状态：现行。** 本入口及下列正文自2026-10-29在本地取代旧整编规格。适用US0.6.x／RW1.6（net472）及RW1.7（net10），按下列双目标范围分别构建与验证；API及Config面向首次公开基线。规格采用不是发布或运行验收；[实现偏差与证据](development/specification/open-issues.md)可直接查到。
+**0.6.x 维护线适用。** 本入口及下列正文自2026-10-29在本地取代旧整编规格。适用US0.6.x／RW1.6（net472）及RW1.7（net10），按下列双目标范围分别构建与验证；API及Config面向首次公开基线。规格采用不是发布或运行验收；[实现偏差与证据](development/specification/open-issues.md)可直接查到。
 
 ## 当前开发线与双目标（2026-11-14采用）
 
@@ -68,4 +68,3 @@ UI／帮助／诊断 ← 有效配置解释、当次结果和真实实例证据
 日志出口／失败隔离F01、VF1音频发布F02、canonical身份F03已完成本地实现；当前技术与原生证据层见[实现状态](development/specification/open-issues.md)。新VF1重新应用按钮、持久pending与跨窗恢复未裁，不是恢复F02的必做范围。
 
 US06-PREPUBLICATION-COMPAT-20261019 r4：破坏性更新授权持续至用户明确确认面向玩家公开发布；GitHub可见、push、tag或候选存在不终止，也不授权外部发布。它不扩展到FL稳定ABI、SR、真实Config或存档；旧字段不暗重解释，未变音频／包／外观不连带抛弃。
-

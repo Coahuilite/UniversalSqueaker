@@ -1,13 +1,11 @@
 # 现行保证与开放实现偏差
-对照[0.6 规格](../../specification.md)和[0.7 拆分实现](implementation.md#kernel-与-core)时，先核对候选版本。0.7 设置与对象的实机结果见[版本对照](kernel-evolution.md)，下一步见 [TODO](../../../TODO.md)。
+对照[0.6 规格](../../specification.md)和[0.8 原生实现](implementation.md#kernel-与-core)时，先核对候选版本。0.7 设置与对象的实机结果见[版本对照](kernel-evolution.md)，下一步见 [TODO](../../../TODO.md)。
 
 ## 退回主菜单时结束本局
 
-**0.7.x `5da8c3f` 的静态缺口，待原生核验。** [游戏组件](../../../Source/UniversalSqueaker.Contracts/NativeShells.cs)在构造时请求 Reset，新开或读档再 Ready。[会话表](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs)也能在下次查找时识别游戏已变。两者都不足以说明玩家退回主菜单并停在那里时，旧局已经释放。
+0.7 只靠地图释放和下次进入游戏时重置，世界对象可能继续留在旧会话。0.8 候选在[原生生命周期](../../../Source/UniversalSqueaker.Kernel/NativeSessionEnd.cs)接入实际销毁和清空完成点，按游戏身份撤销旧局，主线程负责释放。使用原生回调，避免新增随存档序列化的组件。旧档中只有完全空白的原 US 组件标记会从读档时的内存视图跳过。
 
-具体反例是聚落：`ReleaseMapOnMainThread` 只清理 `OnMap(map)` 的会话，[普通对象适配器](../../../Source/UniversalSqueaker.Kernel/NativeSubjects.cs)用 `Subject.Thing?.MapHeld` 判断归属，WorldObject 不属于这张地图。游戏失效时 `MaintainObjects` 可以直接返回；没有找到保证退到菜单便执行全局清理的调用。不能由此断言实机上已观察到泄漏量或持续发声。
-
-**交给 0.8 原生生命周期与 Runtime 维护者：** 从真实退局完成点追到主线程释放。退回主菜单后先不读档，核对旧局实例与持续音已经解除、迟到的操作不会恢复旧会话。再分别检查直接换档和重新开局；切换视图及取消离图应保留仍有效的实例。见[生命周期边界](../../openspec/changes/us08-embedded-framework/design.md#结束本局不等于结束内核)。
+**仍需在图形模式中验证。** 退到菜单并停留，确认旧局实例、持续音、延迟调用均已解除。另测直接换档、读档后复用同一编号、取消离图及普通视图切换。冷启与强制停止进程无法证明这些结果。详见[生命周期边界](../../openspec/changes/us08-embedded-framework/design.md#结束本局不等于结束内核)。
 
 ## 内核检查覆盖
 
