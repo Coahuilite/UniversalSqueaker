@@ -1,22 +1,30 @@
 # Universal Squeaker
 
-> **0.7 开发版**：声音包改用 `<subject>Human</subject>`。请先[迁移旧声明](docs/voice-packs-zh.md#从-06-换过来)。接入拆分版的 C# 作者需改用对应的 **Contracts.V07**。
-
 [English](./README.md) | **中文**
 
 Universal Squeaker（US）让 RimWorld 里的角色、物品、建筑和世界对象在发生特定事件时发出声音。比如给角色分配一组问候语，给钢材分配金属轻响，给世界地图的聚落分配一声铃响。同一类对象可以共用声音包，每个实例分别计算冷却。
 
 ## 当前状态
 
-[0.8.x 研发线](docs/openspec/changes/us08-embedded-framework/design.md)已确定采用同一套可嵌入框架，官方管理端可选。下文的使用和接入说明仍对应 0.7。
+**0.8.x 研发候选，仅面向 RimWorld 1.7（`net10.0`），尚未发布。** 下文按当前源码介绍用法。宿主协作的目标见[框架设计](docs/openspec/changes/us08-embedded-framework/design.md)，仍需实机确认的项目见[待办](TODO.md)。
 
-**0.7.0 开发候选，尚未发布。** 目标是 RimWorld 1.7（net10.0）。本版沿用 0.6 的响应算法，改用分体程序集和新的[对象声明](docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md)。[实机结果](docs/development/specification/kernel-evolution.md)按版本列出，[待办](TODO.md)只列未完成项。
+US 提供声音框架。**两个包都不附带声音包、录音或默认鼠族回退表。** 想听到回应，请启用提供相应声音的内容模组。
 
 ## 给玩家
 
+### 去哪里管理声音
+
+| 启用的模组 | 从哪里开始 |
+| --- | --- |
+| 官方 `UniversalSqueaker` | 打开**US 语音**，分配声音包、调音或排查无声。 |
+| 自带 US 框架的模组（宿主） | 在宿主提供的入口管理它自己的声音包。嵌入框架没有独立的 US 窗口。 |
+| 两者同装 | 设计上共用一个服务。官方管理端正常接管时，使用**US 语音**。宿主让出管理入口，保留本地偏好。移除官方模组并重启游戏后，宿主应沿用上次在本地保存的选择。 |
+
+`UniversalSqueaker.Framework` 供作者装入自己的模组。玩家直接安装带框架的宿主模组即可。两种方式都需要 Harmony。
+
 ### 先分配声音包
 
-1. 按 **[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → US → 适配 0.7 的声音包** 排序。声音包依赖的种族等模组也要启用。US 不含录音，随附的 Ratkin 回退表引用的是游戏自带的声音。
+1. 使用官方管理端时，按 **[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → Universal Squeaker → 兼容的声音包** 排序。声音包依赖的种族等模组也要启用。
 2. 从主菜单、选项里的 **US 语音** 或模组设置打开 US。看到「待分配」时直接点进去。**安装不会自动分配。**
 3. 在首屏按对象或声音包浏览，也可以搜名称、定义名、作者或来源。核对对象，在声音包旁点**分配**或**取消分配**。开启**已分配**筛选时，刚取消的行会保留到下次搜索或切换筛选，方便改回。
 4. 想听角色的选中回应，试着点一次玩家可控、清醒且没倒地的角色。连续选择同一只角色默认有 0.3 秒冷却；可以马上选另一只。
@@ -37,7 +45,7 @@ Universal Squeaker（US）让 RimWorld 里的角色、物品、建筑和世界�
 
 ### 想再调细一点？
 
-**Icespar 是可选前置。** 要使用侧栏和下列进阶工具，只启用一份兼容的 Icespar（`coahuilite.icespar`），排在 US 前。**可以单独更新 Icespar**，完整替换它的目录后重启游戏即可。两个窗口共用同一份设置。
+**Icespar 是可选前置。** 使用侧栏和下列进阶工具，需要带 `UsUI` 适配器的官方包，并在 US 前启用一份兼容的 Icespar（`coahuilite.icespar`）。两个窗口共用同一份设置。可单独更新 Icespar，完整替换为兼容版本后重启游戏。
 
 - 点**详情**看来源和作者，点**查看标识**核对对象与包的 ID。展开**筛选**可按类别查找，也能只看已分配的包。
 - 例如，给钢铁分配声音包后，点那一行的**调音**，右侧就能调所有钢铁的选中回应。**继承**沿用上层设置，**关 / 开**只覆盖开关。点数值可精确输入，留空恢复该项继承。
@@ -54,7 +62,7 @@ Universal Squeaker（US）让 RimWorld 里的角色、物品、建筑和世界�
 
 若设置文件写入失败，解决问题后点**重试**。即使放弃本窗口尚未写入的修改，也不会撤销已保存的内容。
 
-更新时完全退出游戏，把旧 US 目录移出 Mods，再放入完整的新目录。**保持原目录名**即可沿用原有设置；无需清理 Config 或存档。
+更新官方模组时完全退出游戏，把旧 US 目录移出 Mods，再放入完整的新目录。保持原目录名，方便 US 找到原有设置。保留 Config 和存档，避免混用不同构建的 DLL。嵌入框架随宿主模组一同更新。
 
 ## 它是怎么工作的
 
@@ -65,28 +73,26 @@ Universal Squeaker（US）让 RimWorld 里的角色、物品、建筑和世界�
 | 什么动作能触发？ | 地图和世界选择器报告真实选中，专用适配器补充对象有的事实。新事件由了解事件的模组报告。 |
 | 声音从哪来？ | 地图声音使用对象或持有者的位置；世界地图用镜头提示音，不借用殖民地坐标。 |
 
-[Core](Source/UniversalSqueaker/Core/) 决定资格、冷却、选音和调制；[Kernel](Source/UniversalSqueaker.Kernel/) 管实例、配置和游戏输出。[原生页](Source/UniversalSqueaker.Standalone/)和 [Icespar 页](Source/UniversalSqueaker.UI.Icespar/)共用同一份设置会话。详见[实现地图](docs/development/specification/implementation.md)。
+[Core](Source/UniversalSqueaker/Core/) 决定资格、冷却、选音和调制。[Kernel](Source/UniversalSqueaker.Kernel/) 提供游戏音频适配器，把播放回执交回原会话结算。[原版窗口](Source/UniversalSqueaker.RimWorld.Entry/)和 [Icespar 窗口](Source/UniversalSqueaker.UI.Icespar/)共用同一份设置会话。
 
 ## 给语音包作者
 
-- [作者指南](docs/voice-packs-zh.md)与[可加载示例](docs/examples/)
-- 规格中的[音频选择](docs/openspec/specs/audio-selection/spec.md)与[十五个官方动作](docs/openspec/specs/official-actions/spec.md)
-- 从旧版本迁移：[0.6 升级说明](docs/upgrade-0.6-zh.md)
+- **给已有动作配音**只需[写 XML](docs/voice-packs-zh.md#给人类角色加一声选中回应)，指定 `<subject>Human</subject>`、`us.core/Select` 等动作和 `SoundDef`。沿用 0.7 的对象写法，或[迁移 0.6 的声明](docs/voice-packs-zh.md#从-06-换过来)。纯内容包不用带 DLL。
+- **报告新事件**由知道实际对象的模组声明动作并[通知 US](docs/examples/DeclaredNotification.cs)。C# 调用方请引用 1.7 的 `UniversalSqueaker.Authoring.dll` 重新编译。
+- **独立运行**可参考 [Worker 宿主示例](docs/voice-packs-zh.md#把框架嵌入自己的模组)和[接入代码](docs/examples/EmbeddedHost.cs)。把 `UniversalSqueaker.Framework` 中的 `Assemblies/` 和 `UsKernel/` 合入游戏实际加载的宿主目录，编译时另引 Hosting。宿主保留自己的模组身份、设置入口和内容。
+
+详见[作者指南](docs/voice-packs-zh.md)、[示例](docs/examples/)、[音频选择](docs/openspec/specs/audio-selection/spec.md)和[十五个官方动作](docs/openspec/specs/official-actions/spec.md)。
 
 ## 给贡献者
 
-先[选受影响的检查](docs/build-and-debug.md#select-the-checks-affected-by-a-local-change)，或直接[构建拆分包](docs/build-and-debug.md)。带 FL 的全量验证检查的是单体工程，不能代替拆分版检查。打包使用 Node.js 20+ 和 PowerShell 7。
+先读[贡献指南](CONTRIBUTING.md)、[包结构](docs/mod-structure-reference-zh.md)与[构建和检查](docs/build-and-debug.md)。当前生产构建不依赖 FerriteLib。离线历史检查仍保留旧配置的覆盖。
 
 | 文档 | 用途 |
 | --- | --- |
-| [docs/specification.md](docs/specification.md) | 已采用的 0.6 规格；本版另见 [0.7 变更](docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md) |
-| [docs/openspec/specs/](docs/openspec/specs/) | 按能力拆分的规格正文 |
-| [docs/development/specification/open-issues.md](docs/development/specification/open-issues.md) | 实现偏差与证据状态 |
-| [docs/build-and-debug.md](docs/build-and-debug.md) | 构建、门禁与诊断 |
-| [docs/fl08-consumer-migration-zh.md](docs/fl08-consumer-migration-zh.md) | 历史参考：如何消费固定的 FerriteLib 0.8 |
-| [docs/release-runbook-zh.md](docs/release-runbook-zh.md)、[docs/push-privacy-gate.md](docs/push-privacy-gate.md) | 发布流程与隐私门禁 |
-| [docs/README.md](docs/README.md) | 完整文档目录与历史 |
-| `AGENTS.md`、`MEMORY.md`、`TODO.md` | 开发代理的工作规则、持久事实与待办，不是用户文档 |
+| [规格索引](docs/specification.md)和[分能力正文](docs/openspec/specs/) | 核对各项保证适用的版本和范围。 |
+| [实现地图](docs/development/specification/implementation.md)和[开放项](docs/development/specification/open-issues.md) | 查实际调用路径和剩余缺口。 |
+| [发布流程](docs/release-runbook-zh.md)和[隐私门禁](docs/push-privacy-gate.md) | 准备交付。 |
+| [文档目录](docs/README.md) | 按版本找历史指南与证据。 |
 
 ## 身份
 

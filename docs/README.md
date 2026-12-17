@@ -1,24 +1,28 @@
 # Universal Squeaker 文档
 
-**研发 0.8.x**：[架构决议与装箱边界](openspec/changes/us08-embedded-framework/design.md) · [响应往返时序](openspec/changes/us08-embedded-framework/design.md#一次响应如何返回) · [退回主菜单的清理缺口](development/specification/open-issues.md#退回主菜单时结束本局) · [下一步](../TODO.md#08x-embedded-framework)。
+**0.8.x 研发候选，仅面向 RimWorld 1.7 / net10.0。** [玩家指南](../README.zh-CN.md)介绍安装和分配。[架构决议](openspec/changes/us08-embedded-framework/design.md)说明预期行为，[待办](../TODO.md)记录尚待确认的事项。
 
-**代码基线 0.7**：RimWorld 1.7 / net10.0，拆分内核，原版设置可独立使用，Icespar 可选。**维护 0.6**：按原 FL 合同分别处理 1.6 与 1.7。先按版本选入口，再看该版本的验证范围。
-
-## 0.7：声音包、设置与内核
+## 声音包与宿主接入
 
 | 任务 | 从这里开始 |
 | --- | --- |
-| 给角色配音或迁移旧包 | [第一声选中回应](voice-packs-zh.md#给人类角色加一声选中回应) · [十五个官方动作](examples/OfficialFifteen.xml) · [从 0.6 迁移](voice-packs-zh.md#从-06-换过来) |
-| 增加条件或新动作 | [变化已有动作](voice-packs-zh.md#在已有动作上做变化) · [完工时回应](voice-packs-zh.md#让工作者在完工时回应) · [示例](examples/) |
-| 排查选包、无声或持续音提前结束 | [从入口查到结算和释放](development/specification/implementation.md#kernel-与-core) · [设置和保存](development/specification/implementation.md#设置从哪打开由谁保存) · [两种诊断](development/specification/implementation.md#拆分版诊断接入检查) |
-| 构建、换前置或验收 | [打包与外部作者编译](build-and-debug.md#split-standalone-release-candidate-without-ferritelib) · [按版本查实机结果](development/specification/kernel-evolution.md) · [未验事项](../TODO.md) |
-| 核对 0.7 对象与选举原案 | [开发范围](openspec/changes/us06-unified-subject-and-embedded/proposal.md) · [实例与配置](openspec/changes/us06-unified-subject-and-embedded/design.md) · [多份 US 的选举](openspec/changes/us06-unified-subject-and-embedded/election.md) |
+| 给已有动作配音 | [第一声选中回应](voice-packs-zh.md#给人类角色加一声选中回应) · [十五个官方动作](examples/OfficialFifteen.xml) · [迁移 0.6 声明](voice-packs-zh.md#从-06-换过来) |
+| 改条件、报告新事件 | [变化已有动作](voice-packs-zh.md#在已有动作上做变化) · [完工时回应](voice-packs-zh.md#让工作者在完工时回应) · [C# 声明](examples/DeclaredNotification.cs) |
+| 独立承载声音服务 | [Worker 组装与同装行为](voice-packs-zh.md#把框架嵌入自己的模组) · [宿主代码](examples/EmbeddedHost.cs) · [配套元数据与声音声明](examples/Worker/) |
+| 了解设置权限 | [C# 引用和设置结果](voice-packs-zh.md#c-引用与设置写入) · [启用自有包](../Source/UniversalSqueaker.Authoring/UsHostPacks.cs) · [动作覆盖](examples/CommittedOverride.cs) |
+| 使用可选回退 | [最终回退表说明](voice-packs-zh.md#可选的最终回退表) · [鼠族 VF1 数据](examples/OptionalFallback/Defs/)（默认包不加载） |
 
-## 0.6：单体维护与发布
+## 代码、构建与维护
 
-- [已采用规格](specification.md) · [升级旧配置](upgrade-0.6-zh.md) · [两个目标分别构建](build-and-debug.md#monolith-with-ferritelib-separate-16-and-17-inputs) · [模组结构](mod-structure-reference-zh.md)
-- [原版事实](development/specification/facts.md) · [与 SR 的差异](development/specification/sr-comparison.md) · [来源覆盖](development/specification/coverage.md) · [验收证据](development/specification/evidence.md) · [开放偏差](development/specification/open-issues.md)
-- [旧 FL 0.8 消费](fl08-consumer-migration-zh.md) · [单体诊断、性能与离线工作台](development/monolith-ui-zh.md)
-- [发布流程](release-runbook-zh.md) · [0.6 RC1 说明](releases/v0.6.0-rc1.md)
+- [包结构与源码入口](mod-structure-reference-zh.md) · [贡献指南](../CONTRIBUTING.md) · [构建和检查](build-and-debug.md) · [作者编译工程](../tools/UniversalSqueakerExternalAuthorTests/UniversalSqueakerExternalAuthorTests.csproj)
+- [规格索引](specification.md) · [响应往返时序](openspec/changes/us08-embedded-framework/design.md#一次响应如何返回) · [实现地图](development/specification/implementation.md) · [会话结束路径](../Source/UniversalSqueaker.Kernel/NativeSessionEnd.cs)
+- [原版事实](development/specification/facts.md) · [与 SR 的差异](development/specification/sr-comparison.md) · [来源覆盖](development/specification/coverage.md) · [历史证据](development/specification/evidence.md) · [开放偏差](development/specification/open-issues.md)
+- [变更方法](development/specification/changes.md) · [隐私检查](push-privacy-gate.md) · [发布流程](release-runbook-zh.md)
 
-各线提交前都要做[隐私检查](push-privacy-gate.md)。旧指南、阶段记录与试用反馈从[历史索引](history/README.md)查回。
+## 按版本查历史
+
+旧单体、RimWorld 1.6 和 FerriteLib 已退出本线生产构建。离线历史检查和早期实机记录只适用于各自标出的对象与版本。
+
+- 0.7 拆分版的[开发范围](openspec/changes/us06-unified-subject-and-embedded/proposal.md)、[实例与配置](openspec/changes/us06-unified-subject-and-embedded/design.md)、[选举原案](openspec/changes/us06-unified-subject-and-embedded/election.md)和[按版本记录的实机结果](development/specification/kernel-evolution.md)。
+- 0.6 的[旧配置升级](upgrade-0.6-zh.md)、[固定 FL 0.8 消费](fl08-consumer-migration-zh.md)、[单体诊断和离线工作台](development/monolith-ui-zh.md)和 [RC1 说明](releases/v0.6.0-rc1.md)。
+- 其他阶段记录和试用反馈见[历史索引](history/README.md)。

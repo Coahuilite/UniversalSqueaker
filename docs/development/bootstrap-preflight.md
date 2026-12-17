@@ -1,81 +1,39 @@
-# 先识别包，再决定能否使用它
+# 从候选包到可用服务
 
-Bootstrap 的开发入口读取真实模组目录，不执行被检查的 DLL。把一份旧版 US 目录交给它，应得到
-`LegacyMonolithIncompatible`，不是「没有装 US」。独立的 1.6 包和带 UTF-8 BOM 的 1.7 r4 包都已从盘面读到正确的
-`coahuilite.universalsqueaker`，结果均为旧单体、无候选、无绑定。两个目标的 Release 构建均通过。
+US 0.8.x 研发候选的定位与预检在 **Hosting** 内部。目标只有 RimWorld 1.7 / `net10.0`。从[打包入口](../build-and-debug.md#build-the-official-mod-and-the-embedded-payload)生成配对文件，宿主在自己的 `Mod` 构造函数内调用 [`UsHost.Attach(content)`](../../Source/UniversalSqueaker.Hosting/UsHost.cs)。旧版 Bootstrap 的 PowerShell 调用不再适用。以下按源码说明排查顺序，原生覆盖见[待办](../../TODO.md)。
 
-## 真实用法
+## 先确认装入了哪份包
 
-离线诊断直接在 pwsh 7 里加载 `net10.0` 那枚程序集调用公开入口，不需要任何工程或宿主：
+| 交付目录 | 游戏发现的入口 | 清单与设置 |
+| --- | --- | --- |
+| `UniversalSqueaker/` | [官方管理入口](../../Source/UniversalSqueaker.RimWorld.Entry/SqueakerMod.cs)在 `Assemblies/UniversalSqueaker.dll` 中 | `OfficialStandalone`，包 ID 为 `coahuilite.universalsqueaker`。管理可用时沿用 `SqueakerMod` 设置标识。 |
+| `UniversalSqueaker.Framework/` | 将内容并入宿主的有效加载目录，由[宿主自己的入口](../examples/EmbeddedHost.cs)调用 Hosting | `EmbeddedCarrier`，包 ID 取自宿主。载荷本身没有 About、管理入口或 UI。 |
 
-```powershell
-Add-Type -Path dist/build/bootstrap/Release/RimWorld17/UniversalSqueaker.Bootstrap.dll
-$discovery = [UniversalSqueaker.Bootstrap.UsKernelDiscovery]::ForTarget(
-    [UniversalSqueaker.Bootstrap.UsRuntimeTarget]::RimWorld17)
-$observed = $discovery.AddOfflinePackageRoot($packageRoot)
-$production = $discovery.Select([UniversalSqueaker.Bootstrap.UsSelectionPolicy]::Production)
-$observed.PackageId; $observed.Classification; $observed.Notes
-$production.Status; $production.IsBindingAuthorized; $production.Describe()
-```
+两份交付都在根下 `Assemblies/` 放 Authoring、Hosting 和 RimWorld，在 `UsKernel/` 放 [Core](core-artifacts.md)、Kernel 和 `UsKernelManifest.xml`。五枚框架 DLL 应一一相同，清单按角色生成。不要混用两份清单或把内核移入 `Assemblies/`。若宿主使用 `LoadFolders.xml`，检查游戏实际选中的目录。
 
-公开观察入口 `AddPackage` 仍接受游戏已解析的目录顺序及身份；它和离线调用一样不签发加载权。
-`observed.Classification` 区分无载体、旧单体、混装、坏载体和可进一步检查的载体。仅内部
-`UsLocatorEntry.AttachStandalone` 使用真实活动模组目录执行认证，再消费兼容选择。旧单体或混装会返回对应的不兼容原因。
+[打包器](../../scripts/pack-dev.mjs)核对 PE 架构、目标框架、程序集身份、引用、管理入口和 `KernelComposition.Attach` 的确切签名。它把产品版本、API 代际、Core、Kernel、Authoring 与 RimWorld 的 SHA-256 和 MVID 写入 Hosting 的元数据，复制后复核交付 DLL 的摘要。直接构建 Hosting 缺少这组可信值。可选 Icespar 适配器由管理入口单独校验。
 
 ## 离线与运行是两个入口
 
-| 调用 | 目录序从哪来 | 包身份从哪来 | 会记录的离线缺件 | 能否成为准入凭据 |
-| :--- | :--- | :--- | :--- | :--- |
-| `AddOfflinePackageRoot(root)`／`UsModPackageProbe.ProbeOfflinePackageRoot` | 本装配按包自己的 `LoadFolders.xml` 推导 | 读 `About/About.xml` | `ConditionalLoadFolderSkipped`、`LoadFoldersAbsent` | **否**，只是对一个目录的版面观察 |
-| `AddPackageRoot(root)`／`ProbePackageRoot(root, options)` | 同上 | 同上 | 同上 | 否。保留为原委托，行为与记录与新名完全相同，只为已写好的诊断调用兼容 |
-| `AddPackage(root, foldersInPriorityOrder, packageId)` | 调用方传入的已解析顺序 | 调用方传入包 ID | 不读 `LoadFolders.xml`，因此不产生上两行那两条记录 | 否，公开观察形状 |
-| 内部 `AddBindingPackage` | 真实活动模组已求出的顺序 | 游戏自己的 `PackageId` | 同上 | 仅固定可信配对可认证 |
+[发现逻辑](../../Source/UniversalSqueaker.Hosting/UsKernelDiscovery.cs)和[目录读取](../../Source/UniversalSqueaker.Hosting/UsModPackageProbe.cs)均为内部实现。以下方法名供源码定位。外部作者只需接入宿主 API。
 
-两条离线入口记录缺件，而不是把它抹平：条件目录依赖当前启用包集（1.6 `Verse/LoadFolder.cs:17-32` 读
-`ModLister`），离线调用没有真实启用包集，所以跳过该槽并报码。因此离线结果只是报告事实，不改变任何准入判断。目标由宿主
-明确指定。About、LoadFolders 和载体清单共用按原始字节读 XML 的入口；接受 BOM、禁止 DTD 和外部解析。
+| 路径 | 身份和目录顺序 | 证据范围 |
+| --- | --- | --- |
+| `AddOfflinePackageRoot` | 读取 `About/About.xml`，从包内 `LoadFolders.xml` 推导。缺文件时记录 `LoadFoldersAbsent` 并使用默认顺序，跳过的条件目录记 `ConditionalLoadFolderSkipped`。 | 单个目录的布局与文件摘要，无法判断模组是否启用。 |
+| `AddPackage` | 调用方提供包 ID 和已解析的目录优先级。 | 观察指定目录序，不能用于绑定。 |
+| `AddBindingPackage` | [UsLocatorEntry.Bind](../../Source/UniversalSqueaker.Hosting/UsLocatorEntry.cs)遍历活动模组，使用游戏的 `PackageId` 和 `foldersToLoadDescendingOrder`。 | 以本次打包写入的可信值检查实际镜像，才可参与生产选择。 |
+
+[XML 读取器](../../Source/UniversalSqueaker.Hosting/UsKernelManifestReader.cs)从受限字节读取，支持 BOM，禁用 DTD 和外部解析。检查优先目录里的清单是否可读。首份清单损坏时，后面的副本无法替它通过。旧单体和新管理端可能使用相同文件名，读取器检查管理类型和 Hosting 引用来区分。`LegacyMonolithIncompatible` 或 `MixedLegacyAndSplitIncompatible` 会终止选择。
 
 ## 读什么，信什么
 
-- **真实需求。** 客户的需求独立于它是否附带可用载体，使用 `AddRequirement` 登记；无效或互相矛盾的需求不能靠重复
-  声明变有效。当前的清单词表尚未作为作者发行合同。
-- **证据等级。** `DigestPreview` 只排名已从盘面读取、且两份载荷摘要均与声明相符的报价；`DeclaredClaimPreview`
-  可显示纯声明的假设排名。两者均为只读预览，`IsBindingAuthorized` 为 false。外部调用者不能自行签发「已验字节」。
-  只有正式包 ID、实际 standalone 布局和已核实的盘面证据同时成立，才享有官方独立版身份。
-- **选择顺序。** 同一包不能靠多次出现抬高排序；身份、载体类型、协议或摘要矛盾时，拒绝冲突报价。同一目标／纪元／
-  内核版本发生摘要冲突，只采用该精确组中经核实的官方摘要，否则整组出局。跨纪元按兼容集合裁剪后，依次比较真实兼容
-  客户数、内核版本、经核实的独立版身份，最后按规范化包 ID 的序数顺序打破平局。
+- **需求和载荷分开检查。** 清单可带本包的版本需求，另有 `UsKernel/UsKernelRequirement.xml` 时需一致。`RequirementRejected` 与 `OfferRejected` 分别追查。即使另一个宿主能提供有效内核，也要检查当前调用者是否被接纳。
+- **[选择策略](../../Source/UniversalSqueaker.Hosting/UsKernelSelector.cs)。** `DeclaredClaimPreview` 可纳入纯声明，`DigestPreview` 至少要求已验证字节。两者只做预览。生产选择要求 `StaticPreflightPassed`。相同包 ID 不能重复计数。同目标、代际和版本发生摘要冲突时，优先保留该组已核实的官方候选，否则整组排除。处理代际冲突后，依次比较兼容客户数、内核版本、已核实的官方身份和规范化包 ID。
+- **绑定。** `IsBindingAuthorized` 始终为 `false`，选择结果只提供候选。`Bind` 还检查进程中唯一的 Hosting、已发现的 Authoring 与 RimWorld 的所属关系、MVID 和磁盘摘要，以及 Harmony 是否可用。它从已检查的字节加载 Core 与 Kernel，复核模块身份和返回服务。进程槽一旦占用，失败也不会改绑第二名。
 
-## 实物静态预检与运行期绑定
+## 从宿主读回状态
 
-公开选择层只返回事实，没有任何布尔可以被调用方注入成「可生产绑定」：
-
-- `UsBootstrapLayer.GrantsLoadOrBinding` 是编译期常量 `false`，`UsSelectionResult.IsBindingAuthorized` 只能等于它。
-- `UsKernelOffer` 构造函数私有；公开工厂 `TryCreateDeclared` 不收摘要参数，成功即恒为 `DeclaredOnly` ＋
-  `Declared` 来源。通往 `BytesVerified` 的只有同装配 internal 的 `TryCreateFromDisk`，由 `UsModPackageProbe`
-  用自己的一次受限读取建立。
-- `UsSelectionPolicy` 构造函数私有，只有 `Production`／`DigestPreview`／`DeclaredClaimPreview` 三档；`Production`
-  要求 `StaticPreflightPassed`；公开观察没有提升该证据的路径。
-- `scripts/pack-dev.mjs` 的无 FL 路径对待打包实物读取 PE 架构、简单名、版本、MVID、引用表、目标框架及确切
-  `Attach` MethodDef，再把官方发布号和两份载荷摘要及 Contracts 身份嵌进 Bootstrap。
-- 内部绑定入口只提升与这一固定可信名单完全相同的两份完整镜像；镜像就是随后交给 CLR 的字节。
-  单一进程槽保一次调用，Attach 检查实际 Core 与 Contracts 对象；绑定失败不会重选另一内核。
-  Native audio 和配置发布准备完成后才开放服务。未带名单的直接构建保持拒绝。
-
-## 符号
-
-两个目标的 Release 在 `dist/build/bootstrap/Release/[RimWorld17/]` 同时产出 `UniversalSqueaker.Bootstrap.dll`
-与同名 portable PDB，构建机绝对源码路径已净化为固定前缀（见 `UniversalSqueaker.Bootstrap.csproj` 的 Release 段）。
-`*.pdb` 被忽略、`dist/` 不被跟踪、封包入口按显式文件名取载荷并跳过 `*.pdb`，公开 CI 的上传范围仍是那两份核过的
-JSON：模组包与公开 release 收到的只有 DLL，DLL 里的调试目录项因此指向一枚不分发的文件。程序集身份（简单名、
-`1.0.0.0`、`AssemblyInformationalVersion`、引用表）与无符号形态一致，仍不声称按目标冻结字节。
-
-## 构建和下一位消费者
-
-```text
-dotnet build Source/UniversalSqueaker.Bootstrap/UniversalSqueaker.Bootstrap.csproj -c Release
-dotnet build Source/UniversalSqueaker.Bootstrap/UniversalSqueaker.Bootstrap.csproj -c Release -p:UsRimWorldTarget=RimWorld17
-```
-
-以上直接构建用于离线观察；要生成可信配对，请按[构建指南](../build-and-debug.md)使用无 FL 分体封包入口。
-真实两版绑定、Pawn 输出及关闭保存需在匹配的游戏宿主验收；这一独立候选不签发多载体混装、完整 UI 或正式发布证据。
+1. 查看 `UsHostBinding.IsAccepted` 与 `Failure`。`HostNotDiscovered` 先查调用程序集是否属于传入的活动包。`HostNotAdmitted` 先查需求、调用归属和宿主实例。`KernelBindingFailed` 再查候选、冲突和实际依赖。
+2. 查看 `CarrierPackageId`、`IsReady` 与 `IsManaged`。提供字节、服务就绪和设置管理分别判定。`AttachCompleted` 只表示装配步骤结束。
+3. [Kernel 的 StartSettings](../../Source/UniversalSqueaker.Kernel/KernelComposition.cs)优先采用有权且能正常读取和写入的官方设置。此时嵌入宿主应让出管理入口，保留自己的偏好。官方管理缺席或配置无法安全采用时，检查获准宿主各自的 `UniversalSqueaker` 本地设置标识及文件冲突。重新单装并重启后应读回原本地偏好。
+4. 用 `CanWriteSettings`、`SavePending`、`PhysicalSaveCount`、`PublicationPending` 和 `SaveFailure` 区分写入权、落盘和发布。再从实际动作核对运行时采用和输出。单装、两种同装顺序及回到单装的检查见[游戏调试](../build-and-debug.md#focused-game-verification)。

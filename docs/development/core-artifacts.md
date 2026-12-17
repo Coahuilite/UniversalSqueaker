@@ -1,73 +1,35 @@
 # 纯托管 Core 构建入口（RA-CORE）
 
-本入口把选举用的生产 Core 编成一枚独立纯托管程序集：`net472` 与 `net10.0` 各出一份 对应产品版本的 Release，编译输入
-只有 BCL，不引用任何其它产物。现行单体不单独装载它；拆分候选将它与 Kernel 配对放入包内。发行字节尚未冻结。
-
-模组作者按[包的类型选择编译入口](../build-and-debug.md#compile-against-the-dll-the-author-receives)。下面的 Core 项目供内核开发者使用，不是给每个模组分发一份的私用 SDK。
+US 0.8.x 研发候选只面向 RimWorld 1.7 / `net10.0`。Core 维护者可以独立编译领域逻辑。需要可供游戏加载的开发候选时，走[统一打包入口](../build-and-debug.md#build-the-official-mod-and-the-embedded-payload)。模组作者从[交付的 Authoring 与 Hosting](../build-and-debug.md#compile-against-the-dll-the-author-receives)接入。
 
 ## 入口
 
-| 项目 | CLR 简单名 | 目标选择 | Release 输出槽 | 允许依赖 |
-| :--- | :--- | :--- | :--- | :--- |
-| `Source/UniversalSqueaker.Core/UniversalSqueaker.Core.csproj` | `UniversalSqueaker.Core` | 空 `UsRimWorldTarget` → `net472`；`RimWorld17` → `net10.0` | `dist/build/core/Release/`、`dist/build/core/Release/RimWorld17/` | 仅 BCL |
+在仓库根目录用 .NET 10 SDK 执行以下命令。此项目只用 BCL，无需游戏目录、Harmony 或 UI SDK。
 
 ```powershell
-dotnet build Source/UniversalSqueaker.Core/UniversalSqueaker.Core.csproj -c Release
 dotnet build Source/UniversalSqueaker.Core/UniversalSqueaker.Core.csproj -c Release -p:UsRimWorldTarget=RimWorld17
 ```
 
-一次一个明确目标，与主项目同一开关：不传属性时默认 `net472`（保持仓库原有默认形态），`RimWorld17` 走自己的
-`obj/RimWorld17/` 还原图与独立输出目录（`AppendTargetFrameworkToOutputPath=false`，靠目录分槽）。版本轴取自唯一
-`Directory.Build.props`（`UsVersion` → `AssemblyVersion`／`FileVersion`）；程序集名写死在
-csproj，不开放改名开关。项目不嵌资源、`IsPackable=false`、不注入 `AssemblyMetadata` 收据。
+[工程](../../Source/UniversalSqueaker.Core/UniversalSqueaker.Core.csproj)指定简单名 `UniversalSqueaker.Core`，将内部成员开放给 Kernel。[构建属性](../../Source/UniversalSqueaker.Core/PureBclArtifact.props)将 Release 输出放入 `dist/build/core/Release/RimWorld17/`，其中包含 `UniversalSqueaker.Core.dll` 与同名 portable PDB。显式传入 `RimWorld17` 与打包器一致，也让工程在导入 SDK 前选用 `obj/RimWorld17/`。
+
+[仓库属性](../../Directory.Build.props)中的 `UsVersion` 决定 Core 的 `Version`、`VersionPrefix` 与四段程序集和文件版本。`UsApiEpoch` 单独决定 Authoring 的程序集代际。Hosting 的版本另按定位协议管理。核对载荷时应按各自身份读取。
 
 ## 单一来源
 
-编译集是 `Source/UniversalSqueaker/Core/**/*.cs` 的**全集**，以 `Link="Core/<相对目录>/<文件名>"` 原位链接，
-与 neutral harness `tools/UniversalSqueakerRefactorCoreTests`（Gate 32）读取的是同一棵树、同一形状。既有 harness
-仍直接编译原 Core 全集，不要求作者先安装 FL 或引用新 DLL。Core 树增删文件由该 glob 自动跟随，因此这枚产物始终是
-当时源形状的一次读数：集成后要用同两条命令重编再核身份，不能沿用别处的字节。
+Core 使用 `Link` 原位编译 `Source/UniversalSqueaker/Core/**/*.cs` 全集。该树不引入游戏对象、平台替身、模组专属种子或全局可变状态。响应规则、音频选择和回执结算在这里维护。原生输出由适配器执行，回执交回发起会话。
+
+[Gate 32](../../tools/UniversalSqueakerRefactorCoreTests/UniversalSqueakerRefactorCoreTests.csproj)直接编译同一源码树，在 `net8.0` 上离线运行。它能检查领域决策，无法证明本次 `net10.0` 文件身份、游戏绑定或实际发声。改动后按[受影响检查](../build-and-debug.md#select-the-checks-affected-by-a-local-change)选择工具，核对交付时重新打包。
 
 ## 符号与源码路径
 
-Release 段在 `Source/UniversalSqueaker.Core/PureBclArtifact.props` 里设定 `DebugType=portable` ＋
-`Deterministic` ＋ `DeterministicSourcePaths` ＋ 一条 `PathMap` 兜底：同槽产出一枚 portable PDB，而构建机的绝对
-源码路径不出现在任何产出物中——PDB 内的文档名、DLL 调试目录里的 CodeView PDB 路径、PDB 内的 SourceLink 条目都
-落在固定前缀 `/_/` 下。
-
-程序集身份不受影响：简单名、程序集版本、`AssemblyInformationalVersion` 与两目标的引用表（`mscorlib`／
-`System.Core`／`System`／`System.Xml` 与 `System.Runtime`／`System.Collections`／`System.Linq`／
-`System.Xml.ReaderWriter`／`System.Memory`）保持原样；DLL 多出 CodeView ＋ PDB 校验目录项，MVID 随编译输入变化，
-本入口仍不声称冻结字节或固定 MVID。
-
-PDB 只作工程符号：`*.pdb` 被忽略、`dist/` 不被跟踪、封包入口按显式文件名复制每目标一枚载荷 DLL 并在内容遍历时跳过
-`*.pdb`（包内文件集合还要求逐项精确），公开 CI 的上传范围仍是那两份核过的 JSON。所以模组包与公开 release 收到的
-只有 DLL，符号留存另有受控决定。
+Release 启用 `Deterministic`、`DeterministicSourcePaths` 和 `PathMap`，仓库路径映射以 `/_/UniversalSqueaker/` 兜底。PDB 用于本地调试，打包器只从该输出槽取 DLL。保留符号时要匹配对应构建。相同版本号无法保证 MVID 或文件摘要相同。
 
 ## 一枚产物的三条界
 
-`UniversalSqueaker.Core.dll` 由选举出的内核拥有。拆分包将它放在 `<target>/UsKernel/`：
-
-1. **不得落进任何 `<load-folder>/Assemblies/`。** 游戏只自动装载该目录并据此建立类型宇宙；`UsKernel/` 留在其外，
-   才能显式加载，避免 `GenTypes` 解析到同名类型。[打包脚本](../../scripts/pack-dev.mjs)从工程输出复制并校验实际交付文件。
-2. **不得与已绑定的同名产物抢身份。** RW1.7 的 CoreCLR 绑定器对已绑定的同名程序集比较 MVID，同名异 MVID 的第二枚
-   以 `FileLoadException` 出局。任何要进同一进程的第二枚纯托管件都必须自带不同的 CLR 名——这是独立作者产物的前置
-   事实，不是风格偏好。
-3. **不跨模组边界递 Core 类型。** 跨模组词汇仍是 `Contracts.V07` 的中立 DTO。
+1. **加载位置。** [打包器](../../scripts/pack-dev.mjs)把同一份 Core 和 Kernel 放进官方包与嵌入载荷各自根下的 `UsKernel/`，并生成各自的清单。保留这个目录层级，避免将内核放入自动发现的 `Assemblies/`。
+2. **程序集身份。** Hosting 记录本次配对的摘要和 MVID。[绑定入口](bootstrap-preflight.md)会拒绝进程中预先加载的同名 Core 或 Kernel。不要在已有候选中单换 DLL，也不要让独立模组预加载另一份 Core。
+3. **跨模组调用。** 声音包使用 XML，通知与设置覆盖示例引用 Authoring，承载框架时另用 Hosting。Core 的内部类型留给内核。当前构建没有单独分发的 Core SDK。
 
 ## 私用场景的语义归属
 
-一个已有真实 Core API 需求的形状：作者要在**没有安装独立版 US、也不依赖选举内核**的情况下，为自己包内的种族离线
-合并玩家 VF1 增量——空串是玩家的显式删除标记、缺键继续继承源表、非内置键根本不进内置表。这套判定归 Core 持有：
-作者另写一份就是第二个 owner，Core 改判即分叉。可判据的形态是「该逻辑在 `Source/UniversalSqueaker/Core/**` 里，
-且只带 BCL 类型」（例如 `Modulation.ComposeModulation` 的 mood 显式优先→age 继承→恒等，或 `BuiltInActionKeys.All`
-的封闭键序）。这些判定由现有 harness（`tools/UniversalSqueakerKernelTests`、
-`tools/UniversalSqueakerRefactorCoreTests`）在原 Core 全集上直接运行。
-
-本树不提供该场景的私用编译载体。真要独立交付一枚作者产物时，先有真实查询调用方，再定门面（自己的只读值、快照与
-查询），按真实需要才引入 builder 或宿主回调；随模组分发时只转发同游戏目标的官方冻结件，或把源码内化为作者自己
-命名空间与程序集内的私有实现。
-
-## 接入游戏前
-
-Core 与 [Bootstrap](bootstrap-preflight.md) 各有独立的 `dist/build/<slot>/Release/[RimWorld17/]`。直接构建只生成开发文件；要核对包内身份，请走拆分打包入口。按目标冻结和原生首次绑定另行验收。
+例如，离线合并 VF1 增量需要区分显式删除、缺键继承和非内置键过滤。维护这类需求时先定位实际调用方和现有领域判定，避免复制一套容易分叉的规则。单独构建成功不能据此推定已有受支持的私用查询接口。

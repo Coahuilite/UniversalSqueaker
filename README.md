@@ -1,22 +1,30 @@
 # Universal Squeaker
 
-> **0.7 development build:** voice packs now use `<subject>Human</subject>`. [Migrate the pack](docs/voice-packs-zh.md#从-06-换过来) before loading it. C# authors targeting the split build need the matching **Contracts.V07**.
-
 **English** | [中文](./README.zh-CN.md)
 
 Universal Squeaker (US) gives RimWorld objects a sound when something happens to them. Assign greetings to pawns, a metallic tap to a stack of steel, or a bell to settlements on the world map. Objects can share a pack without sharing a cooldown.
 
 ## Status
 
-[0.8.x development](docs/openspec/changes/us08-embedded-framework/design.md) targets one embeddable framework with optional management. The setup and author instructions below still describe 0.7.
+**0.8.x development candidate for RimWorld 1.7 only (`net10.0`).** This guide follows the working source. See the [framework design](docs/openspec/changes/us08-embedded-framework/design.md) and [open checks](TODO.md) for the intended behavior and remaining native verification. The candidate is unpublished.
 
-**0.7.0 is an unpublished development candidate for RimWorld 1.7 (net10.0).** It keeps the 0.6 response algorithms in separate assemblies and introduces a new [target declaration](docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md). See [in-game results by build](docs/development/specification/kernel-evolution.md) and [open work](TODO.md).
+US supplies the audio framework. **Neither package includes a voice pack, recordings or a default Ratkin fallback.** For voices, enable a compatible content mod.
 
 ## For players
 
+### Choose where to manage voices
+
+| What you enabled | Where to start |
+| --- | --- |
+| Official `UniversalSqueaker` Mod | Use **US Voices** to assign packs, adjust responses and diagnose silence. |
+| A mod that embeds US | Use the host mod’s controls for its own packs. The embedded framework adds no US window. |
+| Both together | The design calls for one service. When official management is active, use **US Voices**. The host yields its controls and keeps its own preferences. After removing the official Mod and restarting, the host should resume its saved choices. |
+
+`UniversalSqueaker.Framework` is for mod authors to include in a host. As a player, install the host mod as supplied. Both routes require Harmony.
+
 ### Assign a voice pack
 
-1. Load **[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → US → a 0.7 voice pack**. Enable the pack's dependencies, such as its race mod. US ships no recordings. The included Ratkin fallback table uses sounds from the base game.
+1. For official management, load **[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → Universal Squeaker → a compatible voice pack**. Enable the pack’s dependencies, such as its race mod.
 2. Open **US Voices** from the main menu or Options, or use Mod Settings. If you see **Packs to assign**, click it. **Installing a pack doesn't assign it.**
 3. Browse by target or pack, or search for a name, Def, author or source. Check the target and click **Assign** or **Unassign** beside the pack. With **Assigned** on, a row you unassign stays visible until you change the search or filters.
 4. To try a pawn's selection voice, click an awake, player-controlled pawn that isn't downed. The default 0.3-second cooldown applies to that pawn. You can select another one immediately.
@@ -37,7 +45,7 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 
 ### Fine-tune a response
 
-**Icespar is optional.** For the sidebar and advanced tools, enable one compatible copy of Icespar (`coahuilite.icespar`) before US. You can update Icespar on its own. Replace its entire folder and restart the game. Both windows share your settings.
+**Icespar is optional.** The sidebar and the tools below require an official build with the `UsUI` adapter and one compatible copy of Icespar (`coahuilite.icespar`) loaded before US. Both views share your settings. To update Icespar separately, replace its entire folder with a compatible version and restart the game.
 
 - Open **Info** for the source and author or **Show IDs** for the exact target and pack. Use **Filters** to narrow the list by type or assignment.
 - For example, after assigning a pack to Steel, click **Tuning** on that row to adjust the selection response for all steel. **Inherit** follows the parent setting. **Off** or **On** overrides only the switch. Click a number to enter an exact value or clear it to inherit.
@@ -54,7 +62,7 @@ Click away or press Enter to save a valid number. Esc cancels the current entry.
 
 If US couldn't write the file, resolve the problem and **Retry**. Discarding this window's unsaved changes won't undo a completed write.
 
-To update, quit the game, move the old US directory out of Mods, then put the complete new directory in its place. **Keep the same folder name** to keep your settings. There is no need to clear Config or saves.
+To update the official Mod, quit the game and move its old directory out of Mods. Install the complete new directory under the same folder name so US can locate its settings. Keep Config and saves. Avoid mixing assemblies from different builds. Update embedded copies through their host mods.
 
 ## How it works
 
@@ -65,29 +73,26 @@ To update, quit the game, move the old US directory out of Mods, then put the co
 | What triggers a response? | Map and world selectors report actual selections. Specialized adapters supply available facts. A mod that knows about a new event can report it. |
 | Where does the sound originate? | Map objects use their position or their holder's. A world selection uses camera feedback, never a borrowed colony map cell. |
 
-[Core](Source/UniversalSqueaker/Core/) decides eligibility, cooldowns, selection and modulation. [Kernel](Source/UniversalSqueaker.Kernel/) owns sessions, settings and game output. The [native](Source/UniversalSqueaker.Standalone/) and [Icespar](Source/UniversalSqueaker.UI.Icespar/) views share one settings session. See the [implementation map](docs/development/specification/implementation.md).
+[Core](Source/UniversalSqueaker/Core/) decides eligibility, cooldowns, selection and modulation. [Kernel](Source/UniversalSqueaker.Kernel/) provides the game audio adapter and returns the playback receipt to the same session for settlement. The [native](Source/UniversalSqueaker.RimWorld.Entry/) and [Icespar](Source/UniversalSqueaker.UI.Icespar/) views share one settings session.
 
 ## For voice-pack authors
 
-- [Author guide](docs/voice-packs-zh.md) and [loadable examples](docs/examples/)
-- Specification: [audio selection](docs/openspec/specs/audio-selection/spec.md) and
-  [the fifteen official actions](docs/openspec/specs/official-actions/spec.md)
-- Migrating from older versions: [0.6 upgrade notes](docs/upgrade-0.6-zh.md)
+- **Give an existing action a sound.** Use [XML](docs/voice-packs-zh.md#给人类角色加一声选中回应) with `<subject>Human</subject>`, an action such as `us.core/Select` and a `SoundDef`. Keep the 0.7 subject form or [migrate a 0.6 declaration](docs/voice-packs-zh.md#从-06-换过来). No DLL required in a content pack.
+- **Report a new event.** Declare the action and [notify US](docs/examples/DeclaredNotification.cs) from the mod that knows which object was involved. Recompile against `UniversalSqueaker.Authoring.dll` for 1.7.
+- **Run without the official Mod.** Use the [Worker host example](docs/voice-packs-zh.md#把框架嵌入自己的模组) and [host code](docs/examples/EmbeddedHost.cs). Merge `Assemblies/` and `UsKernel/` from `UniversalSqueaker.Framework` into the folder the game loads for your mod. Reference Hosting as well as Authoring. Keep your own mod identity, settings entry and content.
+
+See the [author guide](docs/voice-packs-zh.md), [examples](docs/examples/), [audio selection rules](docs/openspec/specs/audio-selection/spec.md) and [fifteen official actions](docs/openspec/specs/official-actions/spec.md).
 
 ## For contributors
 
-Start with the [affected checks](docs/build-and-debug.md#select-the-checks-affected-by-a-local-change) or [build the split package](docs/build-and-debug.md). The full FL verifier builds the monolith, not the split Kernel. Packaging uses Node.js 20+ and PowerShell 7.
+Start with [contribution guidance](CONTRIBUTING.md), the [package layout](docs/mod-structure-reference-zh.md) and [build and verification guide](docs/build-and-debug.md). The current production build has no FerriteLib dependency. Offline historical checks still cover older configurations.
 
 | Document | Purpose |
 | --- | --- |
-| [docs/specification.md](docs/specification.md) | adopted 0.6 baseline; see the [0.7 delta](docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md) |
-| [docs/openspec/specs/](docs/openspec/specs/) | specification text, one folder per capability |
-| [docs/development/specification/open-issues.md](docs/development/specification/open-issues.md) | implementation deviations and evidence status |
-| [docs/build-and-debug.md](docs/build-and-debug.md) | building, gates and diagnostics |
-| [docs/fl08-consumer-migration-zh.md](docs/fl08-consumer-migration-zh.md) | historical reference: consuming the fixed FerriteLib 0.8 package |
-| [docs/release-runbook-zh.md](docs/release-runbook-zh.md), [docs/push-privacy-gate.md](docs/push-privacy-gate.md) | release flow and privacy gate |
-| [docs/README.md](docs/README.md) | full documentation index and history |
-| `AGENTS.md`, `MEMORY.md`, `TODO.md` | working rules, durable facts and open actions for development agents, not user documentation |
+| [Specification index](docs/specification.md) and [capability specs](docs/openspec/specs/) | Check the version and scope of each guarantee. |
+| [Implementation map](docs/development/specification/implementation.md) and [open issues](docs/development/specification/open-issues.md) | Follow a caller and check remaining gaps. |
+| [Release process](docs/release-runbook-zh.md) and [privacy gate](docs/push-privacy-gate.md) | Prepare a delivery. |
+| [Documentation index](docs/README.md) | Find historical guides and evidence by version. |
 
 ## Identity
 
