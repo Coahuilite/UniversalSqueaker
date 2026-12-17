@@ -247,3 +247,29 @@ AudioBinding 的 RuntimeDoubles 默认没有世界种子。原通过结果覆盖
 - 当前响应唯一行：`usdiag fmt=3 evt=kernel.response`，在原owner结算后从已捕获事实输出。固定身份字段为`build/build_id/subject/requested_action/action`；机会字段为`opportunity/event_fact/operation/tick/monotonic_seconds`。模拟机会不伪造交互root／秒。
 - 四结果字段`receipt/receipt_reason/reason`分别是实际输出回执／输出原因／决策原因；没有输出申请时`receipt=NotRequested`。`confirmed_tick/shared_until_tick/action_until_tick/interaction_until_seconds/next_state_tick/simulation_attempt_tick`保原时钟单位，未设置的可选值省略，交互无截止时原`-Infinity`哨兵不改为零。
 - `role/domain/child/source_domain/tier/pack/entry/audio/configuration/active/end_reason`保本次主体域、真实供给与owner槽事实。`details`为百分号编码的原诊断文本，含有效参数／字段来源、门、观测证据、随机记录和缺事实；关闭详细时不读取或构造。回应 trace 现每 Comp 每 60 真实秒最多尝试 64 条，末条标 `rate_limited_until_window_renewal`，携 `rate_window_until_seconds`；新窗首个真实结果带 `previous_window_suppressed`，不回放略过行。详细无效期间发生回应仍重开该 Comp 的下次预算。内存 RecordOutcome／目标 ring 在可选日志之前执行。
+- 诊断 UI 读同一 owner 的 typed `CaptureDiagnosticEvidence`／Observation 与 Comp 内存 snapshot，不解析日志或全文 DiagnosticText、不重采健康事实或维护 population。旧 DiagnosticText 入口保留，首次 Respond 前准确报 NotEvaluated，不把 null 送入业务字典。仓库没有旧裸 `usdiag response`／OneShot 机器 parser，不建双解析器。fmt=1／2 保未改义字段；`fallback.profile.store_failed` 为 Daily warning，带 target、六具名 store stage、异常类型和清洗原因；未知 payload 只给文件名，不输出 Config 目录，旧两参数入口仍合法。
+
+## 玩家诊断的真实采用链
+
+> 以下为 0.6 单体与 FL 的路径。0.7 拆分版的查询、录制和反馈能力见[拆分版诊断接入检查](#拆分版诊断接入检查)。
+
+设置诊断 Section 的 `open-response-diagnostics` → native source facade → 原 Overlay.BeginSession／主窗；普通 Release／Dev 均可，不开详细日志。设置窗仍按原合同暂停／持有草稿，玩家正常关闭后留诊断条。旧 Debug Action、IUsDiagnosticsSource、Create/CreateMain/CreateDetail 和旧 row/detail 构造入口保留；新控制是可选 IUsDiagnosticsCaptureSource，不强加给旧 source。
+
+原 PawnResponseAdapter.Respond 正常完成 → 保存 HasEvaluation／ObservationSequence → Comp.RecordOutcome → Overlay.RecordSettled 单目标最近 64 条 ring → 可选安全日志；Snapshot 只读已保存字段，读失败保 last-good／时间／类型／次数并标 stale。没有 owner 时不创建，尚未首次评估与空动作的真实 NoRequest 分开。当前 native factory 报已保存结果／历史截止，不把 ActiveAction 或旧 16 行纯投影 fixture 当作当前全部发声资格。
+
+Overlay 独占一个录制 slot；选中／镜头不改录制目标，满额覆盖并计数。停止／主窗关闭释放 native 目标，保当前 Game 的 detached 数据；换图标原 map，新 Game／载入／退出清除。复制只格式化该修订白名单 `usdiag-feedback/1`，上限 64 KiB，保实际载入 US／FL version／MVID 与缺失／限流，不导出 DiagnosticText 原文、姓名、配置或日志。原几何报告与 32 Host-pass 成本样本独立。
+
+Game 构造／加载只向诊断标记 pending，由原 Root 主线程 guard 关闭窗口并清数据；不从可能的加载边直接调用 native 窗口栈。实际 despawn／destroy 同步通知目标失效，关闭还清 scratch／lastChangedEntry 的 native 引用。
+
+显式 clipboard 平台输出集中于 `SqueakDiagnosticsClipboard.Write` 唯一 setter。PM／CO 在本轮 DIAG-07 采用中裁定其不是页面 renderer；边界审计仍计 `GUIUtility`，单列并核该完整单成员接缝，不加文件／目录白名单、不许 getter 或其他 GUI/input/paint。后续采用公共 clipboard 接缝或复制功能退休时回收此分类；不是旧门禁原已允许或用户逐行批准。
+
+US06维护后的技术字段以`observation_scope=LatestDecision;CurrentSlot;LatestMaintenance`分层。`SqueakResponseEvidence.Observation → CompSqueaker.GetDiagnosticSnapshot.Response`保持原读取时owner.Observe的当前槽／截止，用于ReadyFor、ToneFor、屏幕标记／行／摘要及当前冷却；交互InteractionUntil也保持当前秒截止。RowFingerprint纳入同一ReadyFor位，使维护导致的槽有／无变化即使Sequence不变也能更新collapsed monitor选择。旧无Evidence的快照caller仍可使用，不要求新增扩展。
+
+冻结决定另存`DecisionObservation`，历史事件与“最近决定”门优先消费它；旧调用未供应可选冻结扩展时，门仍可读原Response中已保存的决定Action／tick／receipt，历史行可读其record在结算回调已detached的Observation，不从当前owner回填旧record。`sequence/tick/configuration/decision_audio_snapshot/decision_active/decision_end_reason/decision_*until*/decision_confirmed_tick/decision_next_state_tick`归决定边。原未加decision_前缀的截止仍是当前值，不为冻结历史重定义。`current_active`（无槽为None）、`slot_start_*`归当前槽；`maintenance_*`为最近维护输入／结果，`review_*`才表示实际授权复核采用。AudioSnapshot是原SqueakerRuntime发布者随Audio引用替换递增的进程内编号，不是AudioId或跨进程身份。维护Capture不再改写上次决定的摄入／结果详情。两份typed观察均在证据构造时复制；新读取不回写既有ring对象。
+
+`end_observed_*`记录adapter检测到的最近槽终止，时点是观察边界；`NativeInactiveObserved`不伪造原生结束时间。Core的Stop仅增加观察用EndRevision，原detach-before-End、错误与结算不变。`schedule_*`从原Align保存实际下界、W、相位窗口／pattern及H抬期窗口；basis配置／决定序列在真正新排程时保存，SharedRaise沿旧basis。初始相位可有排程而尚无决定；未采用相位的初始spread尚无W，不能据其next_state_tick虚构一次成功排程。`phase_*`仍表示当前输入／policy可用性，不替代保留的schedule事实。
+
+有adapter时`window_w_details=AdoptedSchedule`或`NotScheduledByDecision`、`sustained_slot_details=CurrentSlotAndLatestMaintenance`；NoOwner公共投影继续两项NotCaptured。原单目标ring仍仅64个同步已结算detached结果。录制中主线程真实复核／槽变化／停止另更新同capture owner的一份`LatestMaintenance;NotDecisionHistory`，包含正常离图释放前的最终维护；不改Sequence或ring计数，不追补历史。未录制或非主线程立即返回，Game构造worker的旧adapter释放不碰UI模型，其capture仍由原pending Game-change主线程路径清除。普通无槽／未到期维护不构造该对象；Text缓存、256字符／16项／4096字符细节和64KiB反馈限制保持。固定FL rc2维护交付及运行层限制见[构建入口](../../build-and-debug.md#us06-kernel-maintenance-candidate)。
+- 现行Daily warning/error在人读句中保必要的已捕获action／target／pack／race／sound／reason／count及异常类型／清洗原因；包括SettingsOpenFailed、CatalogRefreshFailed、ResolverRebuildFailed、CompAttachFailed、PackRejected、TargetRejected、DiagnosticsMarkDrawFailed等。已有具名能力／API不可用且没有额外事实的事件保准确阶段，不编造原因。普通Daily info和详细trace不扩大；`HumanSentence`始终在安全Emit内先执行，只有机器详细suffix受有效详细模式控制。稳定ID只去控制字符，保合法packageId:DefName／斜线；自由原因和异常消息用原路径清洗。
+- fmt=3必要故障为Daily，含具名`evt`、准确`target/source/race/sound/count/reason`及已清洗异常元数据（存在才输出）。覆盖kernel诊断、Sustained End、作者声明、音频观测／绑定／volume、capability、前置依赖、行为刷新、保存／repair／candidate／format、preset、诊断UI、native entry、overlay、save status、theme、VF1音频发布和canonical采集。原始异常不被日志异常替换。原生观察者的固定缺失目标原因（含冒号和完整方法签名）由内部具名入口保全，once 键与输出使用同一精确原因；公开能力日志入口的自由原因及异常文本仍按原隐私规则清洗。
+- `ptrace`保FL原始click-routing字段及忽略pointer坐标的去重；`ltrace`保原布局／geometry／UI.cost字段与Host-pass单位，不称FPS。各session最多512行，末行标exhausted；fmt=3故障once域最多1024不同键，满额行标`once_budget=exhausted_until_reset`。游戏session释放或有效日志模式切换经`SqueakLog.ResetSession`统一重开；无每tick队列或异步bus。

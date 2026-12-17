@@ -1,6 +1,6 @@
 # US 0.8 · 同一套声音框架，可选的官方管理端
 
-**0.8.x 研发决议，起点为 0.7.x 的 `5da8c3f`。** 本文描述目标架构；[现有实现](../../../development/specification/implementation.md)、[原生证据](../../../development/specification/kernel-evolution.md)和[待办](../../../../TODO.md)分开记录。首个接入目标是 RimWorld 1.7.5028 rev893 / net10.0。尚未发行嵌入包，也未将本决议归档为[稳定规格](../../../specification.md)。
+**0.8.x 研发决议，起点为 0.7.x 的 `5da8c3f`。** 本文描述目标架构。[实现决策与回退](decisions.md)说明候选取舍。[现有实现](../../../development/specification/implementation.md)、[原生证据](../../../development/specification/kernel-evolution.md)和[待办](../../../../TODO.md)分开记录。首个接入目标是 RimWorld 1.7.5028 rev893 / net10.0。尚未发行嵌入包，也未将本决议归档为[稳定规格](../../../specification.md)。
 
 US 是基于路由、数据驱动、原生可嵌入的音频响应框架。一个模组报告机器完工，另一个包提供铃声，玩家选择用哪个包。三者不必互相引用。机器是响应主体，事件来源、设置归属、声音资源提供者和承载内核的模组都可以不同。
 
@@ -21,13 +21,13 @@ US 是基于路由、数据驱动、原生可嵌入的音频响应框架。一�
 
 ## 按加载条件装箱
 
-源码按职责分组，程序集按加载条件划分。下表是目标布局，当前构建脚本仍生成 0.7 产物。
+源码按职责分组，程序集按加载条件划分。[当前打包器](../../../../scripts/pack-dev.mjs)为 1.7 原生目标同时生成两个交付目录。
 
 | 谁加载 | 文件 | 放入的内容 |
 | --- | --- | --- |
 | 游戏发现 · 框架 | `Assemblies/UniversalSqueaker.Authoring.dll` | 作者声明、通知和扩展机制。 |
 | 游戏发现 · 框架 | `Assemblies/UniversalSqueaker.Hosting.dll` | 宿主接入和引导。装配前不静态引用候选内核。 |
-| 游戏发现 · 框架 | `Assemblies/UniversalSqueaker.RimWorld.dll` | 游戏必须发现的 Def、Comp 和 GameComponent 外壳。每个原生类型只有一个定义。 |
+| 游戏发现 · 框架 | `Assemblies/UniversalSqueaker.RimWorld.dll` | 游戏必须发现的 Def 和 Comp 外壳。生命周期由获选内核监听原生回调，不增加随档保存的组件。 |
 | 选举胜出后 · 框架 | `UsKernel/UniversalSqueaker.Core.dll` | 纯领域核心。 |
 | 选举胜出后 · 框架 | `UsKernel/UniversalSqueaker.Kernel.dll` | 应用层与运行时，以及随胜者安装的原生事件补丁和输出适配实现。不让游戏先扫描多套实现。 |
 | 游戏发现 · 仅官方管理端 | `Assemblies/UniversalSqueaker.dll` | `RimWorld/Entry` 中的 `UniversalSqueakerMod : Verse.Mod`、主菜单与 Options 入口、模组设置、共享及原版 UI。 |
@@ -37,8 +37,8 @@ US 是基于路由、数据驱动、原生可嵌入的音频响应框架。一�
 
 ### 从 0.7 迁出
 
-- [SqueakerMod](../../../../Source/UniversalSqueaker.Standalone/SqueakerMod.cs) 与 Standalone 组件退役。新入口只登记第一方身份、申请管理权并接上 UI，不拥有全局服务。取消平级 Game、综合 Contracts、独立 Application 和 Bootstrap 顶层组件。
-- 将 [AttachStandalone](../../../../Source/UniversalSqueaker.Bootstrap/UsLocatorEntry.cs) 的进程装配与 [KernelComposition.Attach](../../../../Source/UniversalSqueaker.Kernel/KernelComposition.cs) 中读取第一方设置的步骤解开。配置身份由实际管理者显式提供，不从获选 DLL 目录或入口类名猜。不能要求宿主伪造 US Mod。
+- 旧版 SqueakerMod 与 Standalone 组件退役。[新入口](../../../../Source/UniversalSqueaker.RimWorld.Entry/SqueakerMod.cs)只登记第一方身份、申请管理权并接上 UI，不拥有全局服务。取消平级 Game、综合 Contracts、独立 Application 和 Bootstrap 顶层组件。
+- 将 [宿主登记与装配](../../../../Source/UniversalSqueaker.Hosting/UsLocatorEntry.cs) 的进程装配与 [KernelComposition.Attach](../../../../Source/UniversalSqueaker.Kernel/KernelComposition.cs) 中读取第一方设置的步骤解开。配置身份由实际管理者显式提供，不从获选 DLL 目录或入口类名猜。不能要求宿主伪造 US Mod。
 - 取消 [Contracts.V07 的命名和版本绑定](../../../../scripts/pack-dev.mjs)，同步改引用、清单、校验器、打包与真实作者编译入口。保留官方载体配对校验，不能把它变成外部依赖的精确构建锁。未发布的 US 可以断开旧入口，无需同名垫片；不得暗改旧字段、覆盖未知配置或借此改动已公开的第三方契约。
 
 ## 启动、接管与失效

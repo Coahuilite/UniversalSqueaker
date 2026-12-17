@@ -40,7 +40,7 @@
 
 ## 使用离线工作台
 
-在旧工作台包根用 PowerShell 7 和 .NET 10 启动。`state` 必须是新目录，两个可写目录均在游戏目录之外。仓库的[启动脚本](../../scripts/start-offline-workbench.ps1)另需显式指定 `-PackageRoot`。工具、预览提供者和输入目录不放入游戏。
+在旧工作台包根用 PowerShell 7 和 .NET 10 启动。`state` 必须是新目录，两个可写目录均在游戏目录之外。历史启动脚本（`8509779:scripts/start-offline-workbench.ps1`）另需显式指定 `-PackageRoot`。工具、预览提供者和输入目录不放入游戏。
 
 ```powershell
 $package = $PWD.Path
