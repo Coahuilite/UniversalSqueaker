@@ -23,7 +23,9 @@ public sealed class UniversalSqueakerMod : Mod
         binding = UsHost.Attach(content);
         if (!binding.IsManaged)
         {
-            UsLocatorEntry.Report(1, "ManagementUnavailable:" + binding.Failure);
+            // An accepted host may lack management rights while the kernel is still starting.
+            UsLocatorEntry.Report(1, binding.IsAccepted ? "ManagementUnavailable:NotGranted"
+                : "ManagementUnavailable:" + binding.Failure);
             return;
         }
         Instance = this;
