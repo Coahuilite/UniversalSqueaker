@@ -3,8 +3,10 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US project manager, native service and author entry points.
-- **Reviewed at:** 2026-12-18T16:26:34.6011514+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `b915ff8` → `18aa5ed`, plus this handoff. Reviewed the Ratkin client start, origin and level of reference recordings, packed author examples, ordinary host identity and independent observations. See [actual checks](docs/development/specification/kernel-evolution.md#08x-开发候选) and [remaining native work](TODO.md#08x-embedded-framework).
+- **Reviewed at:** 2026-12-19T00:06:55.6792117+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `18aa5ed` → `5f9501b` (documentation) and the [authoring review](docs/openspec/changes/us08-embedded-framework/authoring-review.md). Rechecked the prior [candidate evidence](docs/development/specification/kernel-evolution.md#08x-开发候选), the compiled declarations, binding and selection paths, and static character identity evidence. No game run or contract adoption. [Native acceptance remains open](TODO.md#08x-embedded-framework).
+
+**Follow a Def into the consuming assembly before proposing a new type.** I described `UsActionDef` as missing. It already existed at `d5f781b`. The RimWorld project compiles it through `US_DISCOVERY_CONTRACT`, and the adapter copies a separate key into the catalog. Trace the declaration, the registered identity and the built-in path separately. Check the history before attributing that split to a maintainer decision. **Seen:** 2026-12-19.
 
 **Compare the exact key at both ends of a preference.** The directory represents no child with an empty string. The raw historical constructor retains an empty xenotype, while a saved Race-only row has no xenotype. Construct the canonical race root before both reading and merging, then distinguish a queued preference from its runtime use. **Seen:** 2026-12-18.
 
@@ -70,7 +72,7 @@
 
 **Check the codec, not just the extension.** One local pack mixed Vorbis and FLAC in files named `.ogg`, including variants of the same Select response. A complete file list missed the difference. Inspect each stream, convert only the copies that need it, and decode the [packaged clips](docs/voice-packs-zh.md#给选中回应加几条备选录音) to check their peaks before testing in game. **Seen:** 2026-12-13.
 
-**Start with the first sound a player should hear.** We put code reduction and tooling ahead of a working Pawn pack. [Gate 34](tools/UniversalSqueakerAudioBindingTests/RefactorThroughTests.cs) already supplies the selected pack and component, so it can pass even if game startup never connects either one. Follow a real pack from its loaded Def to the correct Pawn's voice before expanding the host model. **Seen:** 2026-12-13.
+**Start with the first sound a player should hear.** We put code reduction and tooling ahead of a working Pawn pack. [Gate 34](tools/UniversalSqueakerAudioBindingTests/RefactorThroughTests.cs) already supplies the selected pack and component, so it can pass even if game startup never connects either one. Follow a real pack from its loaded Def to the correct Pawn's voice before expanding the host model. I also treated the history of the VF1 table as a reason to drop the Ratkin default. Check the [intended first sound and existing playback modes](docs/openspec/changes/us08-embedded-framework/authoring-review.md#官方默认声音与播放模式) before deciding which storage or selection logic can go. **Seen:** 2026-12-13, 2026-12-19.
 
 **Start with the person who supplies the information.** For an existing action a voice pack can name a Def, action and sound. Asking the author for a race or building classification duplicates what the game already knows. Look up the loaded Def before checking host support; otherwise a supported candidate can mask a genuine cross-database ambiguity. When two roles look alike, ask who can report that a particular worker or machine finished. The [pack author](docs/voice-packs-zh.md) can change the sound without implementing the event. **Seen:** 2026-12-13.
 

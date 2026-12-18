@@ -43,6 +43,7 @@ Keep a lesson when a real error, correction, rework or missed check yields a reu
 
 ## Knowledge
 
+- [0.8 authoring and assignment review](docs/openspec/changes/us08-embedded-framework/authoring-review.md) separates maintainer direction from proposals and the development build. Start with [character and Pawn identity](docs/openspec/changes/us08-embedded-framework/authoring-review.md#角色和实例) for the assignment discussion.
 - [US 0.8.x architecture: one embeddable service, optional management](docs/openspec/changes/us08-embedded-framework/design.md) · [Decisions and recovery](docs/openspec/changes/us08-embedded-framework/decisions.md) · [Current implementation](docs/development/specification/implementation.md) · [Acceptance gaps](TODO.md#08x-embedded-framework). US 0.8.x is not the legacy FL 0.8 dependency line.
 - [Native package and host build](docs/build-and-debug.md) · [Historical carrier and dual-target builds](docs/memory/carrier-and-dual-target.md)
 - [Kernel and audio invariants](docs/memory/kernel-and-audio-invariants.md)
