@@ -8,7 +8,11 @@
     <defName>US_ExampleFinishedVoice</defName>
     <declaration>
       <subject>Human</subject>
-      <entries><li><key>finished</key><action>example.worker/XmlFinished</action><sound>Click</sound></li></entries>
+      <sounds>
+        <li action="example.worker/XmlFinished">
+          <li><key>finished</key><sound>core/Pawn_Boomrat_Call</sound></li>
+        </li>
+      </sounds>
     </declaration>
   </UniversalSqueaker.UsVoicePackDef>
 </Defs>

@@ -11,10 +11,10 @@
       <subject>Human</subject>
       <sounds>
         <Select>core/Pawn_Boomrat_Call</Select>
+        <li action="example.worker/ColonyReady">
+          <li><key>arrival</key><sound>core/Pawn_Boomrat_Call</sound></li>
+        </li>
       </sounds>
-      <entries>
-        <li><key>arrival</key><action>example.worker/ColonyReady</action><sound>core/Pawn_Boomrat_Call</sound></li>
-      </entries>
     </declaration>
   </UniversalSqueaker.UsVoicePackDef>
 </Defs>

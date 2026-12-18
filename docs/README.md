@@ -6,8 +6,10 @@
 
 | 任务 | 从这里开始 |
 | --- | --- |
-| 给已有动作配音 | [第一声选中回应](voice-packs-zh.md#给人类角色加一声选中回应) · [十五个官方动作](examples/OfficialFifteen.xml) · [迁移 0.6 声明](voice-packs-zh.md#从-06-换过来) |
-| 改条件、报告新事件 | [变化已有动作](voice-packs-zh.md#在已有动作上做变化) · [完工时回应](voice-packs-zh.md#让工作者在完工时回应) · [C# 声明](examples/DeclaredNotification.cs) |
+| 给已有动作配音 | [第一声选中回应](voice-packs-zh.md#给人类角色加一声选中回应) · [依赖官方 US 的地图音示例](examples/ResourcePack/) · [迁移 0.6 声明](voice-packs-zh.md#从-06-换过来) |
+| 使用自己的录音 | [即用模组](examples/RecordedVoice/) · [单文件模板](examples/RecordedVoice/Defs/RecordedVoice.xml) · [放置录音](voice-packs-zh.md#给选中回应加几条备选录音) · [只调一条声音](voice-packs-zh.md#只调一条声音) |
+| 给自己的事件配音 | [完工时回应](voice-packs-zh.md#让工作者在完工时回应) · [XML 声明与地图音](examples/DeclaredNotification.xml) · [C# 声明](examples/DeclaredNotification.cs) |
+| 改条件、继承或调制 | [已有动作的变化](voice-packs-zh.md#在已有动作上做变化) · [进阶示例与离线用例](voice-packs-zh.md#改条件继承和调制) |
 | 独立承载声音服务 | [Worker 组装与同装行为](voice-packs-zh.md#把框架嵌入自己的模组) · [宿主代码](examples/EmbeddedHost.cs) · [配套元数据与声音声明](examples/Worker/) |
 | 了解设置权限 | [C# 引用和设置结果](voice-packs-zh.md#c-引用与设置写入) · [启用自有包](../Source/UniversalSqueaker.Authoring/UsHostPacks.cs) · [动作覆盖](examples/CommittedOverride.cs) |
 | 分清声音来源与最终回退 | [独立声音包](examples/ResourcePack/) · [引用方式](voice-packs-zh.md#引用哪一个声音) · [官方最终回退表](mod-structure-reference-zh.md#官方管理端与声音来源) |

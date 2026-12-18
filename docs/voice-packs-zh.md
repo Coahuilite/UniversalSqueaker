@@ -1,6 +1,6 @@
 # 为 US 0.8.x 制作声音包与嵌入框架
 
-本文面向 **RimWorld 1.7 / US 0.8.x 研发候选**。给已有动作配音只要 XML。要[报告自己的事件](#让工作者在完工时回应)或[不依赖官方模组独立运行](#把框架嵌入自己的模组)，再看后面的 C# 示例。
+本文面向 **RimWorld 1.7 / US 0.8.x 研发候选**。给已有动作配音只要 XML。你可以先试一声游戏自带的地图音，也可以直接[放入自己的录音](#给选中回应加几条备选录音)。给其他模组已经声明的事件配音也只要 XML。需要[报告自己的事件](#让工作者在完工时回应)或[不依赖官方模组独立运行](#把框架嵌入自己的模组)时再看 C# 示例。
 
 ## 给人类角色加一声选中回应
 
@@ -25,7 +25,7 @@
 2. 启用模组后，打开 **US 语音**，搜索 `label` 里的「人类选中回应」，核对目标是人类，点**分配**。安装不会自动分配普通声音包。使用 Fallback 模式时，可以先只分配这一个包。
 3. 在当前地图点选一名玩家控制、清醒、未倒地的人类角色。若只听见游戏本身的选中提示，见[排查步骤](#勾选后没听见)。
 
-换目标就改 `subject`，填游戏里的定义名而不是显示名。只给某个异种配音时，在 `subject` 之后加 `<child>异种的定义名</child>`。换动作就改 `Select`，例如受伤时用 `Wounded`。`sounds` 下的组名是[十五个内置动作](examples/OfficialFifteen.xml)去掉 `us.core/` 的部分，区分大小写，每个动作只写一组。
+换目标就改 `subject`，填游戏里的定义名。只给某个异种配音时，在 `subject` 之后加 `<child>异种的定义名</child>`。换动作就改 `Select`，例如受伤时用 `Wounded`。内置动作可以省略 `us.core/` 前缀。其他动作写[完整 ID](#让工作者在完工时回应)。动作区分大小写，每个动作在 `sounds` 下只写一组。
 
 ### 引用哪一个声音
 
@@ -33,10 +33,10 @@
 
 | 写法 | 含义 |
 | --- | --- |
-| `core/Click` | 原版游戏（`ludeon.rimworld`）定义的 `Click`。它是镜头音，不适合角色的地图回应。 |
+| `core/Pawn_Boomrat_Call` | 原版游戏（`ludeon.rimworld`）定义的爆炸鼠叫声。 |
 | `self/MySound` | 声明这个声音包的模组自己定义的 `MySound`。 |
 | `other.package/SomeDef` | `packageId` 为 `other.package` 的模组定义的 `SomeDef`。需要它时记得声明依赖。 |
-| `Click` | 兼容[旧包的裸名](examples/ReferencedAudio.xml)：使用能核实实际归属的同名定义，不限定提供者。 |
+| `Pawn_Boomrat_Call` | 兼容[旧包的裸名](examples/ReferencedAudio.xml)，使用能核实实际归属的同名定义，不限定提供者。 |
 
 下例的 `US_Voice_Chatter` 用的是游戏原版音频片段，但定义它的是官方 US，所以写 `coahuilite.universalsqueaker/US_Voice_Chatter`。引用它不需要安装鼠族，也不会把鼠族的回退表套到人类身上。
 
@@ -67,37 +67,33 @@
 
 **省略可选字段时**，格式版本 `formatVersion` 为 `1`，包和变体的 `weight` 也都是 `1`。同一来源层先按包权重选包，再按变体权重在包内选。多写几条不会提高整个包的份额，也不会增加动作触发次数。变体默认启用、适用全年龄、不是彩蛋，音量 `volume` 和音调 `pitch` 都是 1 倍。要关闭某条用 `<enabled>false</enabled>`，不要把权重写成零。
 
-**怎样保持条目键稳定？** 简写按 `auto:完整动作ID:原样声音引用` 生成条目键，例如 `auto:us.core/Draft:core/Pawn_Boomrat_Call`。重排列表、调整权重不改键；换引用（包括改成裸名）会改键。要长期保留身份，或在同一动作下重复使用同一引用，给展开的变体写各自的固定键，例如 `<li><key>greeting</key><sound>self/MySound</sound></li>`。所有条目键在同一包内必须唯一。
+**怎样保持条目键稳定？** 简写按 `auto:完整动作ID:原样声音引用` 生成条目键，例如 `auto:us.core/Draft:core/Pawn_Boomrat_Call`。动作 ID 里的 `%` 和 `:` 分别编码为 `%25` 和 `%3A`，声音引用保持原样。重排列表、调整权重不改键。换引用（包括改成裸名）会改键。要长期保留身份，或在同一动作下重复使用同一引用，给展开的变体写各自的固定键，例如 `<li><key>greeting</key><sound>self/MySound</sound></li>`。所有条目键在同一包内必须唯一。
 
 **少一个声音会怎样？** 资源缺失、实际归属不符或同名来源无法确认时，这条引用不供音，不会改用别家的同名定义。前缀不能解决重名冲突。完整动作 ID 写对了但提供动作的模组未加载时，只跳过相关映射。其他合格变体仍能参与。重复键、未知简写组、非法权重等则属于声明错误，会让整个声明失效。
 
 ### 给选中回应加几条备选录音
 
-把 `hello_01.ogg` 和 `hello_02.ogg` 放在模组的 `Sounds/MyVoice/Select/` 下。在 `Defs/` 下定义 `MySound`，把开头的选中音换成 `<Select>self/MySound</Select>`。这次 US 只选一个 `SoundDef`，由游戏在同一个 `subSounds` 条目的两条录音中挑一条。路径相对 `Sounds/`，不写扩展名。
+**只想试自己的录音？** 复制整个 [RecordedVoice 模组目录](examples/RecordedVoice/)，按下面第 2 步放好录音再启用。本机试用无需改 XML。准备自己的发布包时，换成唯一的 `packageId`、定义名和声音目录。不要发布未获授权的音频。
 
-上例按模组根目录布局。如果自己的模组通过 `LoadFolders.xml` 另选 `1.7/`，就把上述两处都放在 `1.7/` 下，并检查 `v1.7` 选中了这个目录。只在 About 声明版本不会修正错误的加载表。
+1. 已有模组时，复制[录音目录模板](examples/RecordedVoice/Defs/RecordedVoice.xml)到自己模组的 `Defs/`。这一个文件包含地图 `SoundDef` 和引用它的声音包，无需再复制开头的选中示例。按[第一步](#给人类角色加一声选中回应)声明模组依赖。
+2. 将一条或多条短录音放入 `Sounds/ExampleStudio/Select/`，例如 `hello_01.ogg`。正式制作时，把 `ExampleStudio` 统一换成自己的前缀，包括文件夹、两个 `defName`、`clipFolderPath` 和 `self/` 引用。
+3. 启用模组，在 **US 语音** 搜索 `recorded greeting`，给人类分配这个包。试听时只分配这一个包，点选当前地图上符合条件的人类角色。
+
+`AudioGrain_Folder` 从 `Sounds/` 下的相对目录读取录音。增减同组录音不用改 XML。US 选中这一条 `SoundDef`，游戏再从目录中选片。只想指定某一个文件时，把模板中的目录 `li` 换成 `<li Class="AudioGrain_Clip"><clipPath>ExampleStudio/Select/hello_01</clipPath></li>`，省略扩展名。
+
+如果模组通过 `LoadFolders.xml` 另选 `1.7/`，把 `Defs/` 和 `Sounds/` 一起放在 `1.7/` 下，检查 `v1.7` 确实选中这个目录。选用 Ogg Vorbis 时，检查成品的实际编码和解码峰值。同一批 `.ogg` 里也可能混有 Ogg FLAC。保留原件，只转换需要处理的副本。
+
+### 只调一条声音
+
+把模板中的 `<Select>self/ExampleStudio_Greeting</Select>` 换成下面一组，只把这一条选中回应调到原音量的 60%。
 
 ```xml
-<Defs>
-  <SoundDef>
-    <defName>MySound</defName>
-    <context>MapOnly</context>
-    <subSounds>
-      <li>
-        <grains>
-          <li Class="AudioGrain_Clip"><clipPath>MyVoice/Select/hello_01</clipPath></li>
-          <li Class="AudioGrain_Clip"><clipPath>MyVoice/Select/hello_02</clipPath></li>
-        </grains>
-        <volumeRange>50~50</volumeRange>
-        <pitchRange>1~1</pitchRange>
-        <distRange>15~70</distRange>
-      </li>
-    </subSounds>
-  </SoundDef>
-</Defs>
+<Select>
+  <li><sound>self/ExampleStudio_Greeting</sound><volume>0.6</volume></li>
+</Select>
 ```
 
-用自己的前缀替换文件夹和定义名，以免两个包撞名。选用 Ogg Vorbis 时，检查成品的实际编码和解码峰值：同一批 `.ogg` 里也可能混有 Ogg FLAC。保留原件，只转换需要处理的副本。听到别的声音时，先和包内录音比对，尤其是已有最终回退音的种族。
+同一目录中的录音共用这份调整。要分别调音量、音调或权重，给每组录音定义独立的 `SoundDef`，在同一个 `Select` 下各写一条 `li`。要给整个动作提供可选默认值，见[行为来源](#改条件继承和调制)。这两种操作都无需写玩家设置。
 
 ### 从 0.6 换过来
 
@@ -140,7 +136,7 @@
 
 ### 完整条目和包内备用音
 
-想把几种声音编成一个变体，或给自定义动作配音，就用 `entries`。例如，把开头的 `declaration` 整段替换为下面这段：选中成年角色时，从两个可用声音中等权挑一个，整条共用一组音量和调制设置。受伤时另用单个声音。
+想把几种声音编成一个变体时，用 `entries`。把开头的 `declaration` 整段替换为下面这段，选中成年角色时从两个可用声音中等权挑一个，整条共用一组音量和调制设置。受伤时另用单个声音。
 
 ```xml
 <declaration>
@@ -169,14 +165,14 @@
 </declaration>
 ```
 
-- `declaration` 下的 `sounds` 是内置动作简写；`entries` 的每个 `li` 必须写 `key` 和完整 `action`，再选一个 `sound` 或一个非空的 `sounds` 列表。条目内的列表只列声音引用，共享该条目的权重；相同资源在这个列表内会去重。简写与完整条目可以共存，键不能相撞，见 [Worker 声明](examples/Worker/Defs/WorkerVoice.xml)。
+- `declaration` 下的 `sounds` 可以给内置动作或其他已声明动作配音。`entries` 的每个 `li` 必须写 `key` 和完整 `action`，再选一个 `sound` 或一个非空的 `sounds` 列表。条目内的列表只列声音引用，共享该条目的权重。相同资源在这个列表内会去重。简写与完整条目可以共存，键不能相撞。
 - `age` 可填 `Baby`、`Toddler`、`Child`、`Adult`。同包同动作先找精确年龄组，没有才用全年龄。若精确组已存在，因彩蛋许可或资源缺失而筛空，也不会再用同包全年龄。`egg` 标记彩蛋；上面的 `Skip` 跳过年龄调制，不取消年龄筛选。
 - 包权重写在 `declaration`，变体权重写在 `li`。`weight`、`pitch` 都要用有限正数；`volume` 用有限非负数，可以为零。简写里展开的 `li` 也能写 `age`、`egg`、`enabled`、`volume`、`pitch` 和 `participation`。
 - `fallbacks` 给这个包的每个动作至多一个备用音，按完整动作 ID 写，沿用同一套声音引用语法。它跟着包的分配生效，不是 VF1，不需要官方回退表。
 
 ### 改条件、继承和调制
 
-以下示例分别演示一种用法。按需替换 `Ratkin` 和外部声音引用。若看到 `Click` 占位，也要换成适合角色的地图音。
+在游戏中试听，请先用[地图音示例](examples/ResourcePack/)或[自己的录音](examples/RecordedVoice/Defs/RecordedVoice.xml)。下表是历史机制与离线用例，适合按字段查阅。移植时把 `Ratkin` 和 `US_RatkinExp_*` 换成实际加载的目标和声音。[十五动作清单](examples/OfficialFifteen.xml)、最小进食包、选中资格和进食扩展保留了 `Click` 占位。`Click` 是镜头音，角色在地图上发声请换成 `core/Pawn_Boomrat_Call` 等地图音。
 
 | 想做的事 | 从哪里开始 |
 | --- | --- |
@@ -193,10 +189,34 @@
 
 ## 让工作者在完工时回应
 
-如果现有动作没有表达你要报告的事件，先声明，再由知道事件确实发生的代码通知 US。下面两种写法选一种。
+### 给别人已经声明的事件配音
 
-- **XML 声明**：[示例](examples/DeclaredNotification.xml)声明了 `example.worker/XmlFinished` 并给出了对应的声音条目。如果用的是 `Click` 占位，先换成 `core/Pawn_Boomrat_Call` 等地图音。工作完成时调用 `SqueakerNotifications.TryProcess(pawn, "example.worker/XmlFinished")`。
-- **C# 声明**：[示例](examples/DeclaredNotification.cs)在定义初始化阶段调用一次 `Register()`。完工时把实际工作者传给 `TryProcessWorkFinished`。它使用注册时的同一个 `Contract`；同名新对象不能替代它。给这个示例配音时，动作 ID 用 `example.worker/Finished`。
+在声音包的 `sounds` 下加一组，`action` 填提供者给出的完整动作 ID。下例假设事件为 `example.worker/Finished`，且你的模组已定义地图音 `Example_Done`。
+
+```xml
+<sounds>
+  <Select>core/Pawn_Boomrat_Call</Select>
+  <li action="example.worker/Finished">self/Example_Done</li>
+</sounds>
+```
+
+同一动作要换着响或调音量，就把上面的完工组替换成下面这一组。外层 `li` 只接收 `action` 属性，内层 `li` 按原有变体格式填写。
+
+```xml
+<li action="example.worker/Finished">
+  <li><sound>self/Example_Done</sound><weight>3</weight><volume>0.6</volume></li>
+  <li>core/Pawn_Boomrat_Call</li>
+</li>
+```
+
+`<Select>` 与 `<li action="us.core/Select">` 指同一动作，在 `sounds` 下同时出现会使声明失效。外层 `action` 必须写完整 ID，不能写 `Finished`。映射只负责供音。提供动作的模组未启用时，这一组不会注册事件，其他有效映射仍可用。
+
+### 从自己的代码报告事件
+
+先声明一次，再在真实完工时通知 US。选择一种声明方式即可。
+
+- **XML 声明**见[完工通知和地图音](examples/DeclaredNotification.xml)。它声明 `example.worker/XmlFinished` 并为人类提供同名动作的声音。分配后，在事件发生处调用 `SqueakerNotifications.TryProcess(pawn, "example.worker/XmlFinished")`。
+- **C# 声明**见[完工通知代码](examples/DeclaredNotification.cs)。定义初始化时调用一次 `Register()`，完工时把实际工作者传给 `TryProcessWorkFinished`。它使用注册时的同一个 `Contract`，同名新对象不能替代它。上面 `example.worker/Finished` 的短写可用于这个示例。
 
 这里响应的是**完成工作的角色**。通知返回 `true` 表示已处理这次输入。角色还在冷却时也可以返回 `true`，但不会出声。只有要引入新事实或调制算法时，才需要[提供器接口](../Source/UniversalSqueaker/Core/Definitions/DefinitionCatalog.cs)。通过 `IUsDefinitionProvider.Collect` 提供 `IUsFactSource` 或 `IUsResponseRule`。缺少事实时 US 不会猜条件成立，也不会改播 Call。
 
@@ -236,7 +256,7 @@ Worker/
 - **单装 Worker 时**，在 Worker Voices 设置里勾选 **Worker voice**。示例在游戏线程调用 `UsHostPacks.Read("WorkerVoice")` 和 `SetEnabled("WorkerVoice", enabled)`，使用自己声明的包的 `defName`。`Enabled` 或 `Disabled` 表示当前偏好。只有可写时才提供修改。
 - **与官方模组同装时**，用 `IsManaged` 判断官方端是否已接管。接管后隐藏宿主的语音设置入口，在 **US 语音** 中给人类分配 **worker voice**。宿主仍可报告事件，本地偏好保留，不自动导入官方设置。移除官方端并重启后应恢复使用本地偏好。不要根据加载顺序、`CarrierPackageId` 或是否打开窗口推断谁能写入。
 - **示例有两种触发方式**。选中符合条件的人类角色使用 `us.core/Select`。另一条 `example.worker/ColonyReady` 来自 `WorkerArrival` 对 `Pawn.SpawnSetup` 的 Harmony 后置补丁。进入游玩状态后，每局只对首个新生成到地图、清醒且未倒地的 `Human` 自由殖民者尝试通知一次。读档恢复已有角色时会跳过。示例无需在存档中增加 `GameComponent`。
-- **两条映射都用 `core/Pawn_Boomrat_Call`。** `Select` 用简写，`example.worker/ColonyReady` 用完整条目。要区分两次请求，请换成容易辨认的不同声音，结合事件和派发记录判断。成功编译或听到一次声音都不能证明同装时仅派发了一次。
+- **两条映射都用 `core/Pawn_Boomrat_Call`。** [Worker 声明](examples/Worker/Defs/WorkerVoice.xml)将 `Select` 和 `example.worker/ColonyReady` 放在同一个 `sounds` 下。后者展开变体保留原先的 `arrival` 键。要区分两次请求，请换成容易辨认的不同声音，结合事件和派发记录判断。成功编译或听到一次声音都不能证明同装时仅派发了一次。
 
 ## C# 引用与设置写入
 
@@ -261,7 +281,7 @@ public static class WorkVolume
 }
 ```
 
-[`QueueRaceOverride`](../Source/UniversalSqueaker.Authoring/SqueakerBehaviorOverrides.cs) **整行替换这个种族对该动作的覆盖值**，不是只改一个字段。上例显式把工作音量设为零；如果这一行原来还有自定义音调，省略 `Pitch` 会让它恢复继承。要保留的覆盖值须一起提交。需要指定异种或其他目标时用 `QueueOverride`。
+[`QueueRaceOverride`](../Source/UniversalSqueaker.Authoring/SqueakerBehaviorOverrides.cs) **整行替换这个种族对该动作的覆盖值**。上例显式把工作音量设为零。如果这一行原来还有自定义音调，省略 `Pitch` 会让它恢复继承。要保留的覆盖值须一起提交。`QueueOverride` 和 `CommitOverride` 也会整行替换。只想调整自己包里的一条录音时，直接用[变体音量](#只调一条声音)。
 
 ### 怎样判断是否保存
 
@@ -271,7 +291,7 @@ public static class WorkVolume
 
 ## 不经过游戏的纯 Core 调用
 
-以下面向维护纯 Core 调用方的开发者。游戏模组使用上面的作者入口，保持 `UsKernel/` 私有。
+以下面向维护纯 Core 调用方的开发者。游戏模组使用上面的作者入口，保持 `UsKernel/` 私有。[受控提供者用例](examples/Extensions.xml)中的 `ControlledExampleProvider` 来自私有 Core，只用于离线演示。单独复制这份 XML 不能给游戏增加事实。游戏扩展应自行实现 Authoring 的 `IUsDefinitionProvider` 并在 `UsProviderDef` 中指向自己的提供者。
 
 - 游戏里由 US 查表。纯 Core 没有游戏数据库，调用方给 `VoicePackDeclaration.Subject` 赋值，在 `AudioInputBuilder.AddPack` 的声明和声音绑定函数之间传入解析好的 `BehaviorDomain`。目标和子目标必须与声明一致。包选择键仍是 `packageId:DefName`。
 - 纯 Core 仍可把 `NonPawn` 的 `BehaviorDomain` 放入 `ResponseFrame`，调用 `ResponseSession.Respond(RuntimeView, ResponseFrame, policy, ...)`。持续音的 `Review` 沿用同一套默认值。旧对象域使用自己的命名空间和目标，不套用 Pawn 的指令范围、说话、进食或选中资格，也不接受这些专属设置。这个纯 Core 入口与游戏中传入实际 `Thing` 或 `WorldObject` 的通知入口分开使用。

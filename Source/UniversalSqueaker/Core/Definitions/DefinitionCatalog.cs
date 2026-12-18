@@ -108,9 +108,20 @@ public sealed class VoicePackDeclaration
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (XmlNode group in AuthorXml.Elements(sounds))
         {
-            string action = "us.core/" + group.Name;
-            if (group.Attributes?.Count > 0 || !CoreActions.All.Contains(action) || !seen.Add(action))
-                throw new ArgumentException("Unknown or duplicate built-in sound group: " + group.Name);
+            string action;
+            if (group.Name == "li")
+            {
+                action = group.Attributes?["action"]?.Value ?? "";
+                if (group.Attributes?.Count != 1 || !AuthorXml.ActionId(action))
+                    throw new ArgumentException("Expected a sound group li with only a complete action ID");
+            }
+            else
+            {
+                action = "us.core/" + group.Name;
+                if (group.Attributes?.Count > 0 || !CoreActions.All.Contains(action))
+                    throw new ArgumentException("Unknown built-in sound group or unexpected attributes: " + group.Name);
+            }
+            if (!seen.Add(action)) throw new ArgumentException("Duplicate sound group: " + action);
             if (!group.ChildNodes.OfType<XmlElement>().Any())
             {
                 AddVariant(action, group);
@@ -118,7 +129,8 @@ public sealed class VoicePackDeclaration
             }
             foreach (XmlNode variant in AuthorXml.Elements(group))
             {
-                if (variant.Name != "li") throw new ArgumentException("Expected sound variant li in " + group.Name);
+                if (variant.Name != "li" || variant.Attributes?.Count > 0)
+                    throw new ArgumentException("Expected a sound variant li without attributes in " + action);
                 AddVariant(action, variant);
             }
         }
@@ -126,7 +138,6 @@ public sealed class VoicePackDeclaration
 
     private void AddVariant(string action, XmlNode variant)
     {
-        if (variant.Attributes?.Count > 0) throw new ArgumentException("Unexpected sound variant attributes");
         if (!variant.ChildNodes.OfType<XmlElement>().Any())
         {
             string sound = AuthorXml.Required(variant, ".");
@@ -142,7 +153,9 @@ public sealed class VoicePackDeclaration
         Entries.Add(ReadEntry(variant, key, action));
     }
 
-    private static string VariantKey(string action, string sound) => "auto:" + action + ":" + sound;
+    // Escape only the action component. Built-in keys and the original sound text stay unchanged.
+    private static string VariantKey(string action, string sound)
+        => "auto:" + action.Replace("%", "%25").Replace(":", "%3A") + ":" + sound;
 
     private static VoiceEntry ReadEntry(XmlNode entry, string key, string action)
     {

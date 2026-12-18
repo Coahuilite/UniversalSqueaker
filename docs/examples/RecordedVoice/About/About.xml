@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>US · Recorded greeting</name>
+  <author>Example</author>
+  <packageId>example.recordedvoice</packageId>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <modDependencies>
+    <li>
+      <packageId>coahuilite.universalsqueaker</packageId>
+      <displayName>Universal Squeaker</displayName>
+      <downloadUrl>https://github.com/Coahuilite/UniversalSqueaker</downloadUrl>
+    </li>
+  </modDependencies>
+  <loadAfter><li>coahuilite.universalsqueaker</li></loadAfter>
+  <description>本机录音模板。在启用前，把短录音放进 Sounds/ExampleStudio/Select/。在 US 语音里给人类分配 recorded greeting。
+
+Local recording template. Add short recordings to Sounds/ExampleStudio/Select/ before enabling. Assign recorded greeting to humans in US Voices.</description>
+</ModMetaData>
