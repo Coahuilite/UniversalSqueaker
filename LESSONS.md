@@ -3,8 +3,12 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US project manager, native service and author entry points.
-- **Reviewed at:** 2026-12-18T02:24:15.5739610+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `8509779` → `6509b46` (runtime `6bea476`), plus this handoff. Reviewed changed runtime and author boundaries, both archives, external compilation, existing offline checks, the isolated native save and the management refusal correction. See [current evidence and limits](docs/development/specification/kernel-evolution.md#08x-开发候选) and [open native work](TODO.md#08x-embedded-framework).
+- **Reviewed at:** 2026-12-18T15:10:30.6179723+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `3fa1aca` → `0312ea6`, plus this evidence handoff. Checked the coordinated entry, author, adapter and content changes, historical profile data, packaged identities, offline checks, isolated native comparisons and independent reviews. [Current evidence](docs/development/specification/kernel-evolution.md#08x-开发候选) separates binding and attachment from playback and [pending acceptance](TODO.md#08x-embedded-framework).
+
+**Constrain the provider independently of the visible target.** A pack with all three sound references pointing at the wrong providers still mounted the Human component. Keep the same definitions in place and restore one provider at a time. Verify the unavailable-audio result, not just component admission. Check map context before recommending a clip: the vanilla UI click is camera-only. **Seen:** 2026-12-18.
+
+**Inspect shipped identities, not just folders.** Removing XML alone left profile storage and editor types in the framework. Check the delivered assemblies and restart without the management Mod while leaving the player table in place. On this candidate only the managed run added the table-only race. **Seen:** 2026-12-18.
 
 **Check an actual save for component markers.** Verse persisted the old empty lifecycle component even without fields. The next build reported a missing type on load. Hook the native completion points and inspect an existing save before assuming uninstall safety. Only the exact empty marker is skipped in the load view. Removal after writing a new save remains unobserved. **Seen:** 2026-12-18.
 
