@@ -9,9 +9,11 @@
     <label>worker voice</label>
     <declaration>
       <subject>Human</subject>
+      <sounds>
+        <Select>core/Pawn_Boomrat_Call</Select>
+      </sounds>
       <entries>
-        <li><key>selected</key><action>us.core/Select</action><sound>Click</sound></li>
-        <li><key>arrival</key><action>example.worker/ColonyReady</action><sound>Click</sound></li>
+        <li><key>arrival</key><action>example.worker/ColonyReady</action><sound>core/Pawn_Boomrat_Call</sound></li>
       </entries>
     </declaration>
   </UniversalSqueaker.UsVoicePackDef>

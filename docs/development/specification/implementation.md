@@ -12,6 +12,12 @@
 | 在哪里结束本局 | [原生完成点和会话所有者](../../../Source/UniversalSqueaker.Kernel/NativeSessionEnd.cs) → [释放实例](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) | `Game.Dispose` 及清空世界完成后标记旧局。加载与新局回调按实际 `Game` 身份接入。原生执行结果见[未结项](open-issues.md#退回主菜单时结束本局)。 |
 
 
+## 从简单声明到真实资源
+
+[创作简写](../../../Source/UniversalSqueaker/Core/Definitions/DefinitionCatalog.cs)将 `sounds` 内置动作展开为 `VoiceEntry`，与作者的进阶条目一同交给 [AudioInputBuilder](../../../Source/UniversalSqueaker/Core/Definitions/AudioInputBuilder.cs)。[来源约束](../../../Source/UniversalSqueaker/Runtime/UsAudioBindings.cs)只在装载时检查，实际身份仍由已完成绑定的对象提供。内置 `core` 表示原版，`self` 表示声明包，其他前缀指启用模组的 packageId。
+
+[官方表](../../../Source/UniversalSqueaker.RimWorld.Entry/OfficialProfiles.cs)与[编辑器](../../../Source/UniversalSqueaker.RimWorld.Entry/OfficialSettingsSession.cs)独占 VF1 定义、版本和玩家文件。服务只接受[根音源快照](../../../Source/UniversalSqueaker.Kernel/RootAudioHost.cs)，不把播放器、配置目录或表对象传进选择器。挂载与实际播放是两个观察点。查看[设计约束](../../openspec/changes/us08-embedded-framework/design.md#官方端与中立框架)。
+
 ## Kernel 与 Core
 
 定位“这次选中为什么没响”，先查**有没有进入原会话**，再查**选中了什么、后端回了什么**。看到 `TryProcess=true`、配置已保存或存在声音包，都还不知道派发结果。
@@ -93,7 +99,7 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 **卸载种族后怎样清理？** [选包记录](../../../Source/UniversalSqueaker/Models/SqueakVoicePackModels.cs)中的对象和包键都是字符串。即使没有对应的定义，仍可按原键搜索和查看详情。不操作就保留原选择。两种界面都必须先展示完整目标和包键，再由玩家确认。独立命令 `ForgetUnloadedAssignment` 复查原生定义确实未加载且该域仍选中了这个键，走原来的选包写入、保存与恢复路径。没有启用 Biotech 的异种不走这条路径。调音、回退表和包文件不变。
 
-[回退表列表](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Fallback.cs)和新建列表只从[已加载的种族目录](../../../Source/UniversalSqueaker.Kernel/SettingsSession.Fallback.cs)取候选，分别记住搜索词、筛选和位置。来源是种族定义所属模组；已分配指种族本身选中了可用包，异种单独的选择不算。浏览列表、切换来源都不会写回退表。
+[回退表列表](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Fallback.cs)和新建列表只从[已加载的种族目录](../../../Source/UniversalSqueaker.RimWorld.Entry/OfficialSettingsSession.cs)取候选，分别记住搜索词、筛选和位置。来源是种族定义所属模组；已分配指种族本身选中了可用包，异种单独的选择不算。浏览列表、切换来源都不会写回退表。
 
 [异种分组](../../../Source/UniversalSqueaker.Kernel/VerseDefinitionCollector.Groups.cs)只决定浏览位置。启用 Biotech 时，原版与官方 DLC 异种归入 Human。模组异种先查补丁生效后的角色类型生成表，以及基本成员采用的派系生成表。只看显式正权重；多个种族都声明时保留独立条目，不按包名、共同基因或默认剩余概率猜测。
 
@@ -159,7 +165,7 @@ Icespar 页用 `mode="blur"` 接收切焦或确认键提交的原文。先核对
 **先看输入，再看保存队列。** 即使 `HasPendingEdits` 为假，[数字编辑器](../../../Source/UniversalSqueaker.UI/NumberEditor.cs)仍可能持有未提交的字段。Esc 先退出确认框。关窗不能代替移除、重置或放弃的确认。搜索词只影响浏览。
 
 - **普通编辑**：换字段、切页或关窗时先提交合法输入。Esc 只取消当前字段，不校验、不保存，也不放弃之前写盘失败的设置。
-- **字段被拒、发生冲突或输入待核对**：修改文本可以消除错误提示，但不会退出核对。即使改回原值，Esc、切页和关窗也不能提交或丢弃这一项。玩家须点“应用”或明确取消本次输入。[草稿](../../../Source/UniversalSqueaker.Authoring/SettingsSurface.Page.cs)连同原命令地址和这个状态一起交接。[实机对照](kernel-evolution.md#esc-取消的是哪一步)按版本区分关窗结果。
+- **字段被拒、发生冲突或输入待核对**：修改文本可以消除错误提示，但不会退出核对。即使改回原值，Esc、切页和关窗也不能提交或丢弃这一项。玩家须点“应用”或明确取消本次输入。[草稿](../../../Source/UniversalSqueaker.RimWorld.Entry/SettingsSurface.Page.cs)连同原命令地址和这个状态一起交接。[实机对照](kernel-evolution.md#esc-取消的是哪一步)按版本区分关窗结果。
 - **窗口中断**：托管页交出未提交的改动、原版窗口意外退出或原窗口栈已被替换时，`NumberEditor.Recover` 让有改动或已待核对的字段进入同一核对状态，保留文本、原地址和错误。未改动且不待核对的字段不进入恢复页。原版恢复页、Esc 和关窗都看草稿上的 `RequiresDecision`。
 
 Icespar 0.3 的[关窗回调](../../../Source/UniversalSqueaker.UI.Icespar/SettingsPage.cs)可以否决或延后请求。延后时停止接收命令，下一帧[核对句柄里的编辑](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Editor.cs)与业务草稿。不能确认的文本先留给玩家核对。字段提交后，`SettingsSession.PrepareClose` 只处理本窗口的未提交决定。写入失败留窗，允许重试或明确放弃。后台重试已经写完时不再提供放弃。`CloseCancelled` 恢复操作，收到同一窗口的 `Closed` 才退出。

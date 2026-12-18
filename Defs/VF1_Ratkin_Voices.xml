@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Optional companion sounds using vanilla Core grains. Verify the clips and levels
-     on the target game build before using this example in a content pack. -->
+<!-- Official management only: vanilla Core sounds for the conditional Ratkin fallback. -->
 <Defs>
-  <!-- Chatter: Boomrat_Call folder + three GuineaPig Pain clip paths taken from the SR reference
-       combination (Call/Move/Social/Joy/Undraft/Work). Path reference only - named-clip existence and
-       real loading stay unverified until the in-game pass. -->
   <SoundDef>
     <defName>US_Voice_Chatter</defName>
     <context>MapOnly</context>
@@ -21,7 +17,6 @@
     </li></subSounds>
   </SoundDef>
 
-  <!-- Eat: the vanilla rodent eating folder. -->
   <SoundDef>
     <defName>US_Voice_Eat</defName>
     <context>MapOnly</context>
@@ -35,7 +30,6 @@
     </li></subSounds>
   </SoundDef>
 
-  <!-- Sleep: the Boomrat call folder alone (SR Sleep combination). -->
   <SoundDef>
     <defName>US_Voice_Sleep</defName>
     <context>MapOnly</context>
@@ -49,7 +43,6 @@
     </li></subSounds>
   </SoundDef>
 
-  <!-- Wounded: four GuineaPig Pain clip paths from the SR reference combination (path reference only). -->
   <SoundDef>
     <defName>US_Voice_Wounded</defName>
     <context>MapOnly</context>
@@ -66,7 +59,6 @@
     </li></subSounds>
   </SoundDef>
 
-  <!-- Angry: three GuineaPig Angry clip paths from the SR reference combination (path reference only). -->
   <SoundDef>
     <defName>US_Voice_Angry</defName>
     <context>MapOnly</context>
@@ -82,7 +74,6 @@
     </li></subSounds>
   </SoundDef>
 
-  <!-- Death: the GuineaPig death folder plus one Pain clip, lower pitch (SR Death combination). -->
   <SoundDef>
     <defName>US_Voice_Death</defName>
     <context>MapOnly</context>
@@ -97,7 +88,6 @@
     </li></subSounds>
   </SoundDef>
 
-  <!-- MentalBreak: the Boomrat death folder (SR MentalBreak combination). -->
   <SoundDef>
     <defName>US_Voice_MentalBreak</defName>
     <context>MapOnly</context>

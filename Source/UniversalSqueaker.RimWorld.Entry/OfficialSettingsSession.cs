@@ -1,4 +1,3 @@
-extern alias author;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -6,32 +5,49 @@ using RimWorld;
 using UniversalSqueaker.Kernel;
 using Verse;
 using Verse.Sound;
-using A = author::UniversalSqueaker;
 using Store = UniversalSqueaker.SqueakFallbackProfileStore;
 
 namespace UniversalSqueaker;
 
-internal sealed partial class SettingsSession
+/// <summary>One product editor over the existing runtime window session. VF1 writes never enter its journal.</summary>
+internal sealed class OfficialSettingsSession(IUsRuntimeSettings runtime) : IUsSettingsSession
 {
-    private IReadOnlyList<A.SettingsOption>? sounds;
-    private IReadOnlyList<A.SettingsTable>? races;
+    public bool CanEdit => runtime.CanEdit && DiscoveryRuntime.Ready && UniversalSqueakerMod.Instance != null;
+    public bool HasPendingEdits => runtime.HasPendingEdits;
+    public SettingsSnapshot Read() => runtime.Read();
+    public SettingsBehavior Behavior(SettingsTarget target) => runtime.Behavior(target);
+    public SettingsInstances Instances(string query) => runtime.Instances(query);
+    public IReadOnlyList<SettingsDefinition> Races() => runtime.Races();
+    public string? PrepareClose(SettingsClose intent) => runtime.PrepareClose(intent);
+    public SettingsCloseResult Close(SettingsClose intent) => runtime.Close(intent);
+    public SettingsResult Execute(SettingsCommand command)
+        => command is SetFallback or ChangeFallback
+            ? CanEdit ? EditFallback(command) : Rejected("SettingsWriterBusy")
+            : runtime.Execute(command);
+
+    private static SettingsResult Rejected(string reason) => new(SettingsOutcome.Rejected, reason);
+    private static readonly SettingsResult Unchanged = new(SettingsOutcome.Unchanged);
+    private static string Label(string key) => ActionPresentations.IsKnown(key)
+        ? ActionPresentations.Get(key).DisplayKey.Translate().ToString() : key;
+    private IReadOnlyList<SettingsOption>? sounds;
+    private IReadOnlyList<SettingsTable>? races;
     private (object Directory, BuiltInFallbackTable? Profiles) raceKey;
-    private (A.SettingsTarget Target, BuiltInFallbackTable? Table) tableKey;
-    private A.SettingsFallback? table;
+    private (SettingsTarget Target, BuiltInFallbackTable? Table) tableKey;
+    private SettingsFallback? table;
     private bool hadFile;
     private FallbackDelta? loadedDelta;
 
-    public IReadOnlyList<A.SettingsTable> FallbackTargets()
+    public IReadOnlyList<SettingsTable> FallbackTargets()
     {
-        var key = (RaceDefinitionCatalog.Current, Store.Current);
+        var key = (Races(), Store.Current);
         if (races != null && raceKey == key) return races;
         // Membership is already known. Do not open a VF1 file or bind sounds
         // for every candidate while browsing the directory.
         var existing = new HashSet<string>(Store.SupportedRaceDefNames(), StringComparer.Ordinal);
-        races = Array.AsReadOnly(RaceDefinitionCatalog.Current.Races
-            .Select(r => new A.SettingsTable(r.DefName, r.Label, existing.Contains(r.DefName))
+        races = Array.AsReadOnly(key.Item1
+            .Select(r => new SettingsTable(r.DefName, r.Label, existing.Contains(r.DefName))
             {
-                Source = r.SourcePackageName, PackageId = r.SourcePackageId
+                Source = r.Source, PackageId = r.PackageId
             })
             .OrderBy(r => r.Label, StringComparer.CurrentCulture).ToArray());
         raceKey = key;
@@ -42,29 +58,27 @@ internal sealed partial class SettingsSession
     // to the same unambiguous, in-map Core sounds that native Pawn playback will accept.
     private static bool Offer(SoundDef sound) => sound.modContentPack?.IsCoreMod == true
         && sound.context == SoundContext.MapOnly && !sound.sustain && !string.IsNullOrEmpty(sound.defName)
-        && UsAudioBindings.KeyFor(sound, reportRejection: false) != null
-        && SqueakSoundAvailabilityCache.Resolve(sound) is
-            { State: SqueakSoundAvailabilityState.Available, Context: SqueakSoundContextKind.InMapOnly };
+        && OfficialProfiles.Host.CanOffer(sound);
 
-    private IReadOnlyList<A.SettingsOption> Sounds() => sounds ??= Array.AsReadOnly(
+    private IReadOnlyList<SettingsOption> Sounds() => sounds ??= Array.AsReadOnly(
         DefDatabase<SoundDef>.AllDefsListForReading.Where(Offer)
-            .Select(s => new A.SettingsOption(s.defName, string.IsNullOrEmpty(s.label) ? s.defName : s.label))
+            .Select(s => new SettingsOption(s.defName, string.IsNullOrEmpty(s.label) ? s.defName : s.label))
             .OrderBy(s => s.Label, StringComparer.CurrentCulture).ToArray());
 
-    private static A.SettingsFallback Unavailable(string reason) => new(false, false, false,
-        Array.Empty<A.FallbackAction>(), Array.Empty<A.SettingsOption>(), reason);
+    private static SettingsFallback Unavailable(string reason) => new(false, false, false,
+        Array.Empty<FallbackAction>(), Array.Empty<SettingsOption>(), reason);
 
-    private static bool Mounted(ThingDef race) => race.comps?.Any(c => c is CompProperties_Squeaker) == true;
+    private static bool Mounted(ThingDef race) => OfficialProfiles.Host.Mounted(race);
 
-    public A.SettingsFallback Fallback(A.SettingsTarget target)
+    public SettingsFallback Fallback(SettingsTarget target)
     {
-        if (target.Kind != A.SettingsKind.Pawn || target.Child != "" || string.IsNullOrEmpty(target.DefName)
-            || !GameRuntime.IsOwnerThread || closed || !persistence.WindowWritable)
+        if (target.Kind != SettingsKind.Pawn || target.Child != "" || string.IsNullOrEmpty(target.DefName)
+            || !CanEdit)
             return Unavailable("UnavailableTarget");
         var key = (target, Store.Current);
         if (table != null && tableKey == key) return table;
         if (Scribe.mode != LoadSaveMode.Inactive) return Unavailable("SettingsWriterBusy");
-        if (DefDatabase<ThingDef>.GetNamedSilentFail(target.DefName) is not { } def || !IsRace(def))
+        if (DefDatabase<ThingDef>.GetNamedSilentFail(target.DefName) is not { } def || !OfficialProfiles.IsRace(def))
             return Unavailable("UnavailableTarget");
 
         var race = new RaceKey(def.defName);
@@ -74,7 +88,7 @@ internal sealed partial class SettingsSession
         if (!Store.TryReadPlayerTable(race, out loadedDelta, out hadFile)
             || !maintainer && hadFile != (active != null))
             return table = Unavailable("UnreadableFallbackTable");
-        var rows = new List<A.FallbackAction>();
+        var rows = new List<FallbackAction>();
         if (active != null)
             foreach (string action in BuiltInActionKeys.All)
             {
@@ -85,7 +99,7 @@ internal sealed partial class SettingsSession
             }
         string status = active != null && !Mounted(def) ? "US.VF1.Status.SavedRestart".Translate().ToString() : "";
         return table = new(active != null, maintainer, true, rows.AsReadOnly(),
-            active == null ? Array.Empty<A.SettingsOption>() : Sounds(), status);
+            active == null ? Array.Empty<SettingsOption>() : Sounds(), status);
     }
 
     private bool StillCurrent(RaceKey race)
@@ -96,9 +110,9 @@ internal sealed partial class SettingsSession
             && current.Overrides.All(x => loadedDelta.Overrides.TryGetValue(x.Key, out string? key) && key == x.Value);
     }
 
-    private A.SettingsResult EditFallback(A.SettingsCommand command)
+    private SettingsResult EditFallback(SettingsCommand command)
     {
-        var target = command is A.SetFallback entry ? entry.Target : ((A.ChangeFallback)command).Target;
+        var target = command is SetFallback entry ? entry.Target : ((ChangeFallback)command).Target;
         if (Scribe.mode != LoadSaveMode.Inactive) return Rejected("SettingsWriterBusy");
         var current = Fallback(target);
         if (!current.Editable) return Rejected(current.Status);
@@ -112,7 +126,7 @@ internal sealed partial class SettingsSession
         Store.StoreOutcome result;
         switch (command)
         {
-            case A.SetFallback change when current.Exists && BuiltInActionKeys.Contains(change.Action):
+            case SetFallback change when current.Exists && BuiltInActionKeys.Contains(change.Action):
                 if (!string.IsNullOrEmpty(change.Sound) &&
                     (DefDatabase<SoundDef>.GetNamedSilentFail(change.Sound) is not { } sound || !Offer(sound)))
                     return Rejected("UnavailableSound");
@@ -124,22 +138,22 @@ internal sealed partial class SettingsSession
                 else writes[change.Action] = change.Sound;
                 result = Store.SaveProfile(race, new FallbackDelta(writes));
                 break;
-            case A.ChangeFallback { Operation: A.FallbackOperation.Create } when !current.Exists:
+            case ChangeFallback { Operation: FallbackOperation.Create } when !current.Exists:
                 result = Store.SaveProfile(race, new FallbackDelta(new Dictionary<string, string>()));
                 break;
-            case A.ChangeFallback { Operation: A.FallbackOperation.Restore } when current.Maintainer:
+            case ChangeFallback { Operation: FallbackOperation.Restore } when current.Maintainer:
                 result = Store.RestoreDefault(race);
                 break;
-            case A.ChangeFallback { Operation: A.FallbackOperation.Delete } when current.Exists && !current.Maintainer:
+            case ChangeFallback { Operation: FallbackOperation.Delete } when current.Exists && !current.Maintainer:
                 result = Store.DeletePlayerTable(race);
                 break;
             default: return Rejected("UnsupportedFallbackOperation");
         }
         table = null;
         if (result == Store.StoreOutcome.WrittenRuntimeNotAdopted)
-            return new(A.SettingsOutcome.CommittedPending, "US.VF1.Status.SavedNotAdopted".Translate());
+            return new(SettingsOutcome.CommittedPending, "US.VF1.Status.SavedNotAdopted".Translate());
         if (result != Store.StoreOutcome.Written) return Rejected(result.ToString());
         bool restart = Store.For(race) != null && !Mounted(DefDatabase<ThingDef>.GetNamedSilentFail(target.DefName));
-        return new(A.SettingsOutcome.Committed, restart ? "US.VF1.Status.SavedRestart".Translate().ToString() : "");
+        return new(SettingsOutcome.Committed, restart ? "US.VF1.Status.SavedRestart".Translate().ToString() : "");
     }
 }

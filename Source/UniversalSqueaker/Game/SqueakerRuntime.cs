@@ -911,7 +911,9 @@ public static partial class SqueakerRuntime
                 var identity = new VoicePackInfo { defName = pack.defName, modContentPack = pack.modContentPack };
                 if (identity.TryGetPackKey(out string selectionKey))
                 {
-                    audioInputs.AddPack(pack.modContentPack?.PackageId ?? "", pack.defName, declaration, domain, Bind, selectionKey, pack.defName);
+                    string packageId = pack.modContentPack?.PackageId ?? "";
+                    audioInputs.AddPack(packageId, pack.defName, declaration, domain,
+                        reference => UsAudioBindings.BindReference(reference, packageId), selectionKey, pack.defName);
                 }
                 else
                 {
@@ -993,22 +995,6 @@ public static partial class SqueakerRuntime
         return new BehaviorDomain("Pawn", "", name, child);
     }
 
-    private static string? Bind(string name)
-    {
-        // The pack builder records individual misses and only warns if none of its references bind.
-        string? key = UsAudioBindings.KeyFor(DefDatabase<SoundDef>.GetNamedSilentFail(name), reportRejection: false);
-        if (key == null)
-        {
-            return null;
-        }
-        var sound = UsAudioBindings.Resolve(key);
-        if (sound == null)
-        {
-            return null;
-        }
-        return key;
-    }
-
 #if !US_SPLIT_KERNEL
     internal static SqueakDiagnosticLogResult LogResponse(Pawn pawn, bool exhausted, long suppressed = 0, double until = 0)
     {
@@ -1022,6 +1008,16 @@ public static partial class SqueakerRuntime
     }
 #endif
 
+#if US_SPLIT_KERNEL
+    internal static void RefreshAudio() => PublishRootAudio(RootAudioHost.Source);
+
+    internal static void PublishRootAudio(Kernel.IRootAudioSource source)
+    {
+        if (!UnityData.IsInMainThread) throw new InvalidOperationException("AudioOwnerThreadRequired");
+        Audio = new Kernel.AudioCatalog(audioInputs.Entries, source);
+        AudioSnapshot++;
+    }
+#else
     internal static void PublishFallbackAudio(Kernel.BuiltInFallbackTable committed)
     {
         if (!UnityData.IsInMainThread) throw new InvalidOperationException("FallbackAudioOwnerThreadRequired");
@@ -1038,6 +1034,7 @@ public static partial class SqueakerRuntime
         AudioSnapshot++;
     }
 
+#endif
     internal static void ReleasePawn(Pawn pawn)
     {
         if (FindSession(pawn) is not { } session) return;

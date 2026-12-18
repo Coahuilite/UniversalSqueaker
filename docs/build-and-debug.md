@@ -30,11 +30,15 @@ The [PowerShell wrapper](../scripts/pack-dev.ps1) forwards to Node. Use `./scrip
 
 Both roots receive the same five framework DLLs. `Assemblies/` holds `UniversalSqueaker.Authoring.dll`, `UniversalSqueaker.Hosting.dll` and `UniversalSqueaker.RimWorld.dll`. `UsKernel/` holds `UniversalSqueaker.Core.dll`, `UniversalSqueaker.Kernel.dll` and a package-specific `UsKernelManifest.xml`. Preserve those paths and each manifest. There is no `1.7/` prefix in either delivery. The packer excludes game binaries, Harmony, FerriteLib and Icespar itself.
 
-The official Mod takes tracked XML and PNG content from root `Defs/`, `Languages/`, `Patches/` and `Textures/` with the UI exceptions below. Check the staged files when adding assets. **Neither package supplies a voice pack.** The [Ratkin VF1 tables](examples/OptionalFallback/Defs/) are optional example content outside the packaging inputs. Use a separate [voice pack](voice-packs-zh.md) to check playback.
+The official Mod takes tracked XML and PNG content from root `Defs/`, `Languages/`, `Patches/` and `Textures/` with the UI exceptions below. Check the staged files when adding assets. **Neither package supplies a voice pack.** Only the official delivery includes the [VF1 profile](../Defs/VF1_Ratkin_FallbackProfile.xml) and [sound declarations](../Defs/VF1_Ratkin_Voices.xml). These reference Core audio and require no bundled recordings. The profile is used only with a valid target race. Install the [separate XML example](examples/ResourcePack/) to exercise Core, own-mod and external resource references.
 
 <a id="split-standalone-release-candidate-without-ferritelib"></a>
 
+The embedded archive has five shared assemblies and its manifest. Verify the official profile Def, store, editor commands and page interface belong to the management assembly. A package that happens to contain no profile XML could still open a player file if the store remained in the service.
+
 ## Include the optional Icespar window
+
+The optional adapter consumes the official page interface. The packer first builds the entry for that reference, then the adapter, then stamps the final entry with the adapter hash and module ID. Neither the core service nor an embedded host references the entry.
 
 The default package has the native settings window. Its `version.txt` reports `build=release-candidate-degraded`. The optional build reports `build=release-candidate-icespar`. To include both windows, point `$icespar` to the Icespar **Mod directory** in one compatible SDK. The packer checks `1.7/Assemblies/Icespar.Core.dll` and `Icespar.RimWorld.dll` for Release, net10.0 and matching product and assembly versions. Use the validator from that SDK. The adapter uses `mode="blur"`, `WithCapturedDrag`, `WithPreviewText`, `LiveMove` and `ExecuteTracked`.
 

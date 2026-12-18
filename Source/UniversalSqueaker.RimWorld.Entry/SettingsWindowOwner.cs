@@ -27,7 +27,8 @@ internal sealed class SettingsWindowOwner(string root)
     internal bool SuggestAssignment => DiscoveryRuntime.Ready && !IsOpen &&
         (suggestAssignment ??= DiscoveryRuntime.Kernel?.SuggestPackAssignment == true);
     internal IUsSettingsSession? Session => session ??= DiscoveryRuntime.Ready
-        ? DiscoveryRuntime.Kernel?.OpenSettings(Guid.NewGuid()) : null;
+        && DiscoveryRuntime.Kernel is { } kernel
+        ? new OfficialSettingsSession(kernel.OpenSettings(Guid.NewGuid())) : null;
     internal string? ReadCloseFailure()
     {
         // Maintenance may have completed the write after Close was refused. Another

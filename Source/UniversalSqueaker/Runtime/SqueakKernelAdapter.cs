@@ -56,6 +56,8 @@ internal static class SqueakKernelAdapter
         _ => SelectionMode.Off,
     };
 
+
+#if !US_SPLIT_KERNEL
     /// <summary>
     /// Creates the immutable formal kernel source table from data Defs. US ships no seed: an absent
     /// Def database yields BuiltInFallbackTable.Empty and startup remains fully functional.
@@ -122,5 +124,5 @@ internal static class SqueakKernelAdapter
         }
         return new BuiltInFallbackTable(profiles);
     }
-
+#endif
 }

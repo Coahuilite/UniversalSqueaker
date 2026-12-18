@@ -1,5 +1,6 @@
-#if US_SPLIT_KERNEL
-using RuntimeSettingsOwner = UniversalSqueaker.KernelComposition;
+#if US_OFFICIAL
+using RuntimeSettingsOwner = UniversalSqueaker.UniversalSqueakerMod;
+using SqueakLog = UniversalSqueaker.OfficialProfiles;
 #else
 using RuntimeSettingsOwner = UniversalSqueaker.SqueakerMod;
 #endif
@@ -264,7 +265,7 @@ internal static class SqueakFallbackProfileStore
         FallbackProfile resolved = disposition == CopyDisposition.MergeDelta
             ? FallbackProfileOperations.Merge(source, delta!)
             : source;
-#if !US_SPLIT_KERNEL
+#if !US_OFFICIAL
         if (disposition == CopyDisposition.RebuildFromSource)
             TryWrite(path, source, null);
         else if (disposition == CopyDisposition.MergeDelta)

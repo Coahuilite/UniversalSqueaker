@@ -120,6 +120,9 @@ public sealed class FallbackProfile
 }
 
 public sealed class BuiltInFallbackTable
+#if !US_OFFICIAL
+    : IRootAudioSource
+#endif
 {
     public static readonly BuiltInFallbackTable Empty = new(Array.Empty<FallbackProfile>());
 
@@ -144,7 +147,7 @@ public sealed class BuiltInFallbackTable
         => TryGetRootSound(new AudioDomain(race, null), actionKey, out soundKey);
 
     // Only declared target roots carry final supply. An unrelated root never borrows a race key.
-    internal bool TryGetRootSound(AudioDomain root, string actionKey, out string? soundKey)
+    public bool TryGetRootSound(AudioDomain root, string actionKey, out string? soundKey)
     {
         soundKey = null;
         return byRoot.TryGetValue(root, out var profile) && profile.TryGetSoundKey(actionKey, out soundKey);

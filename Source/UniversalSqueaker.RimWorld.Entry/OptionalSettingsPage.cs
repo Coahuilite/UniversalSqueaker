@@ -34,7 +34,7 @@ internal static class OptionalSettingsPage
         var providers = LoadedModManager.RunningMods.Where(m =>
             string.Equals(m.PackageId, "coahuilite.icespar", StringComparison.OrdinalIgnoreCase)).ToArray();
         if (providers.Length == 0) return null;
-        var contracts = typeof(IUsSettingsPage).Assembly;
+        var contracts = typeof(IUsRuntimeQueries).Assembly;
         var active = AppDomain.CurrentDomain.GetAssemblies();
         // Check ownership and ambiguity, not the SDK build. The CLR binds the adapter's
         // public API calls to the installed provider when the page opens.
@@ -46,7 +46,8 @@ internal static class OptionalSettingsPage
         }
         if (providers.Length != 1 || !OwnsUniqueAssembly("Icespar.Core") || !OwnsUniqueAssembly("Icespar.RimWorld"))
             throw new InvalidOperationException("IcesparProviderConflict");
-        if (!ReferenceEquals(active.Single(a => a.GetName().Name == contracts.GetName().Name), contracts)
+        if (!ReferenceEquals(active.Single(a => a.GetName().Name == shell.GetName().Name), shell)
+            || !ReferenceEquals(active.Single(a => a.GetName().Name == contracts.GetName().Name), contracts)
             || contracts.ManifestModule.ModuleVersionId.ToString() != OfficialPair.AuthoringMvid
             || !ReferenceEquals(active.SingleOrDefault(a => a.GetName().Name == Adapter), loaded))
             throw new InvalidOperationException("UnpairedSettingsProvider");

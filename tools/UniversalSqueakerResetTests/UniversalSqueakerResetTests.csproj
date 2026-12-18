@@ -5,6 +5,7 @@
     <Compile Include="../UniversalSqueakerSettingsMigrationTests/Stubs/*.cs" Link="PlatformDoubles/%(Filename)%(Extension)" />
     <PackageReference Include="Lib.Harmony" Version="2.4.2" />
     <Compile Include="../../Source/UniversalSqueaker/Core/**/*.cs" Link="Production/Core/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../Source/UniversalSqueaker/Fallback/BuiltInFallbackTable.cs" Link="Production/Fallback/BuiltInFallbackTable.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Models/*.cs" Link="Production/Models/%(Filename)%(Extension)" />
     <Compile Include="../../Source/UniversalSqueaker/Settings/*.cs" Link="Production/Settings/%(Filename)%(Extension)" />
     <Compile Include="../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs" Link="Production/GameSettingsPersistence.cs" />

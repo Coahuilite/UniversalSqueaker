@@ -4,18 +4,17 @@ namespace UniversalSqueaker
 {
     // Window-scoped, main-thread port. Navigation/search/drafts belong to the view. Projections
     // are detached, read-only snapshots, never live settings, native entities or audio services.
-    internal interface IUsSettingsQueries
+    internal interface IUsRuntimeQueries
     {
         SettingsSnapshot Read();
         SettingsBehavior Behavior(SettingsTarget target);
-        // Eligible Pawn roots (Key = DefName), including candidates without a table or pack.
-        IReadOnlyList<SettingsTable> FallbackTargets();
-        SettingsFallback Fallback(SettingsTarget target);
         SettingsInstances Instances(string query);
     }
 
-    internal interface IUsSettingsSession : IUsSettingsQueries
+    internal interface IUsRuntimeSettings : IUsRuntimeQueries
     {
+        bool CanEdit { get; }
+        IReadOnlyList<SettingsDefinition> Races();
         bool HasPendingEdits { get; }
         SettingsResult Execute(SettingsCommand command);
         string? PrepareClose(SettingsClose intent);
@@ -103,11 +102,6 @@ namespace UniversalSqueaker
     internal sealed record SettingsAction(string Id, string Label, IReadOnlyList<ActionField> Fields,
         string Status = "");
     internal sealed record SettingsOption(string Key, string Label);
-    internal sealed record SettingsTable(string Key, string Label, bool Exists)
-    {
-        internal string Source { get; init; } = "";
-        internal string PackageId { get; init; } = "";
-    }
     internal sealed record SettingsBehavior(IReadOnlyList<SettingsAction> Actions,
         IReadOnlyList<SettingsOption> Sources, string? SourceId, bool CanChangeSource,
         IReadOnlyList<SettingsOption> Presets, string Status = "");
@@ -116,14 +110,6 @@ namespace UniversalSqueaker
     internal sealed record ResetAction(SettingsTarget Target, string Action) : SettingsCommand;
     internal sealed record SetSource(SettingsTarget Target, string? SourceId) : SettingsCommand;
     internal sealed record ImportPreset(SettingsTarget Target, string PresetId) : SettingsCommand;
-
-    // Fallback files have a separate owner. null = inherit, "" = explicit silence.
-    internal sealed record FallbackAction(string Id, string Label, string? Own, string? Effective);
-    internal sealed record SettingsFallback(bool Exists, bool Maintainer, bool Editable,
-        IReadOnlyList<FallbackAction> Actions, IReadOnlyList<SettingsOption> Sounds, string Status = "");
-    internal sealed record SetFallback(SettingsTarget Target, string Action, string? Sound) : SettingsCommand;
-    internal enum FallbackOperation { Create, Restore, Delete }
-    internal sealed record ChangeFallback(SettingsTarget Target, FallbackOperation Operation) : SettingsCommand;
 
     // Browsing never selects a game object or redirects recording.
     internal sealed record SettingsDecision(SettingsTarget Target, long Tick, string Action, string Reason,

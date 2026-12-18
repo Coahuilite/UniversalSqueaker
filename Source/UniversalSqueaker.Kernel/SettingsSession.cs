@@ -12,12 +12,13 @@ namespace UniversalSqueaker;
 
 // One lifetime across both presentations. Commands are always checked against the latest
 // native catalog. The UI never supplies a replacement document or a live settings reference.
-internal sealed partial class SettingsSession : A.IUsSettingsSession
+internal sealed partial class SettingsSession : A.IUsRuntimeSettings
 {
     private readonly Guid token;
     private readonly GameSettings settings;
     private readonly GameSettingsPersistence persistence;
     private bool closed;
+    public bool CanEdit => !closed && GameRuntime.IsOwnerThread && !persistence.Owner.Writing && persistence.WindowWritable;
 
     internal SettingsSession(Guid token, GameSettings settings, GameSettingsPersistence persistence)
     {
@@ -63,7 +64,6 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
 
         // Persist-first and separate-file operations never enter the debounce journal.
         if (command is A.SetSource source) return ChangeSource(source);
-        if (command is A.SetFallback or A.ChangeFallback) return EditFallback(command);
         var before = persistence.Owner.Generation;
         var result = Unchanged;
         persistence.EditFromWindow(token, () => result = Edit(command));
@@ -121,6 +121,20 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
         string? failure = closed ? null : PrepareClose(intent);
         closed = failure == null;
         return new(closed, persistence.Owner.PublicationPending, failure ?? "");
+    }
+
+    private object? raceDirectory;
+    private IReadOnlyList<A.SettingsDefinition> races = Array.Empty<A.SettingsDefinition>();
+    public IReadOnlyList<A.SettingsDefinition> Races()
+    {
+        var current = RaceDefinitionCatalog.Current;
+        if (!ReferenceEquals(current, raceDirectory))
+        {
+            races = Array.AsReadOnly(current.Races.Select(r => new A.SettingsDefinition(r.DefName, r.Label,
+                r.SourcePackageName, r.SourcePackageId, false, r.IsHuman, r.IsHar)).ToArray());
+            raceDirectory = current;
+        }
+        return races;
     }
 
     private (object? Definitions, object? Language, bool Biotech) definitionKey;
@@ -182,7 +196,7 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
         var catalog = SqueakXenotypeCatalog.Current;
         // Selection checkmarks belong to the editor's generation, not the last successful
         // publication. During a repair a second click must edit the actual pending selection.
-        var key = (VoicePackDirectory.Directory, catalog, SqueakFallbackProfileStore.Current,
+        var key = (VoicePackDirectory.Directory, catalog, RootAudioHost.Races,
             LanguageDatabase.activeLanguage, persistence.Owner.Generation, ModsConfig.BiotechActive);
         if (projected == key) return domains;
         var packs = VoicePackDirectory.ForAssignments(catalog).ToLookup(Target);
@@ -191,7 +205,7 @@ internal sealed partial class SettingsSession : A.IUsSettingsSession
             if (row.TryDomain(out var id)) selections[Target(id)] = row.enabledPackKeys;
         var targets = new HashSet<A.SettingsTarget>(packs.Select(g => g.Key));
         targets.UnionWith(selections.Keys);
-        foreach (string race in SqueakFallbackProfileStore.SupportedRaceDefNames())
+        foreach (string race in RootAudioHost.Races)
             targets.Add(new(A.SettingsKind.Pawn, race));
         foreach (var child in targets.Where(x => x.Child.Length != 0).ToArray()) targets.Add(child with { Child = "" });
 

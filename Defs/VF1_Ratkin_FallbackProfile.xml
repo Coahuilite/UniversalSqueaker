@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Optional example for a host that defines Ratkin. Install together with the companion
-     SoundDefs. Unmapped actions stay silent. No race-specific code is required. -->
+<!-- Official management only: use this fallback only if Ratkin is a valid loaded race. -->
 <Defs>
   <UniversalSqueaker.UniversalSqueakerFallbackProfileDef Name="US_FallbackProfile_Ratkin">
     <defName>US_FallbackProfile_Ratkin</defName>

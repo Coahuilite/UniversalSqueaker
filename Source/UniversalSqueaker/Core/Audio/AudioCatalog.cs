@@ -16,7 +16,7 @@ public sealed class AudioPackSelection
 /// <summary>One normalized audio input revision. Selected packs are a decision-time configuration filter.</summary>
 public sealed class AudioCatalog
 {
-    public static readonly AudioCatalog Empty = new(Array.Empty<AudioCandidate>(), BuiltInFallbackTable.Empty);
+    public static readonly AudioCatalog Empty = new(Array.Empty<AudioCandidate>(), RootAudioIndex.Empty);
     private readonly SqueakPoolRegistry selector;
     public IReadOnlyList<VoicePackEntry> Packs { get; }
     private readonly HashSet<AudioDomain> domains;
@@ -27,7 +27,7 @@ public sealed class AudioCatalog
         ISoundGate? gate, Func<AudioDomain, string, bool>? selectedPacks)
         => selector.Authorizes(active, context, mode, gate, selectedPacks);
 
-    public AudioCatalog(IEnumerable<AudioCandidate> entries, BuiltInFallbackTable? fallback = null,
+    public AudioCatalog(IEnumerable<AudioCandidate> entries, IRootAudioSource? fallback = null,
         IEnumerable<VoicePackEntry>? nativePacks = null)
     {
         var packs = new List<VoicePackEntry>(nativePacks ?? Array.Empty<VoicePackEntry>());
@@ -44,7 +44,7 @@ public sealed class AudioCatalog
         }
         Packs = Array.AsReadOnly(packs.ToArray());
         domains = new HashSet<AudioDomain>(Packs.Select(x => x.Domain));
-        selector = new SqueakPoolRegistry(Packs, fallback ?? BuiltInFallbackTable.Empty);
+        selector = new SqueakPoolRegistry(Packs, fallback ?? RootAudioIndex.Empty);
     }
 
     public AudioCandidate? Select(SelectionContext context, SelectionMode mode, ISoundGate gate, IRollSource rolls, Func<AudioDomain, string, bool>? selectedPacks = null)

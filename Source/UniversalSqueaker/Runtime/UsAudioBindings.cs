@@ -188,6 +188,27 @@ internal static class UsAudioBindings
         return null;
     }
 
+    // Qualifiers only constrain an already verified native object. A referring pack
+    // never supplies the provider identity and cannot redirect a colliding defName.
+    internal static string? BindReference(string reference, string declaringPackage)
+    {
+        int split = reference.IndexOf('/');
+        string name = split < 0 ? reference : reference.Substring(split + 1);
+        if (split == 0 || name.Length == 0 || name.IndexOf('/') >= 0) return null;
+        var sound = DefDatabase<SoundDef>.GetNamedSilentFail(name);
+        if (sound == null || !identities.TryGetValue(sound, out var actual) || actual.DefName != name) return null;
+        if (split < 0) return actual.ToString();
+
+        string scope = reference.Substring(0, split);
+        string expected = scope switch
+        {
+            "core" => "ludeon.rimworld",
+            "self" => declaringPackage,
+            _ => scope,
+        };
+        return string.Equals(actual.PackageId, expected, StringComparison.OrdinalIgnoreCase) ? actual.ToString() : null;
+    }
+
     internal static string? KeyForName(string name) => KeyFor(DefDatabase<SoundDef>.GetNamedSilentFail(name));
     internal static SoundDef? Resolve(string key)
         => AudioId.TryParse(key, out var id) && objects.TryGetValue(id, out var sound) ? sound : null;

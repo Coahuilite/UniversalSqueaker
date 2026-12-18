@@ -48,7 +48,7 @@ public sealed class VoicePackDeclaration
     {
         // A failed custom load must not leave a partially parsed pack eligible for admission.
         Subject = "";
-        AuthorXml.Fields(node, "formatVersion", "subject", "child", "weight", "entries", "fallbacks", "participation", "actionParticipation");
+        AuthorXml.Fields(node, "formatVersion", "subject", "child", "weight", "entries", "sounds", "fallbacks", "participation", "actionParticipation");
         var subject = node.SelectSingleNode("subject") ?? throw new ArgumentException("Missing subject defName");
         SubjectKind = subject.Attributes?["kind"]?.Value;
         if (subject.Attributes?.Count != (SubjectKind == null ? 0 : 1) || subject.ChildNodes.OfType<XmlElement>().Any())
@@ -92,26 +92,78 @@ public sealed class VoicePackDeclaration
             }
 
             AuthorXml.Fields(entry, "key", "action", "sound", "sounds", "age", "egg", "weight", "enabled", "volume", "pitch", "participation");
-            var weightText = entry.SelectSingleNode("weight")?.InnerText;
-            var enabledText = entry.SelectSingleNode("enabled")?.InnerText;
-            var volumeText = entry.SelectSingleNode("volume")?.InnerText;
-            Entries.Add(new VoiceEntry
-            {
-                Key = AuthorXml.Required(entry, "key"),
-                Action = AuthorXml.Required(entry, "action"),
-                Sound = entry.SelectSingleNode("sound") == null ? "" : AuthorXml.Required(entry, "sound"),
-                Sounds = AuthorXml.Elements(entry.SelectSingleNode("sounds")).Select(x => x.Name == "li" ? AuthorXml.Required(x, ".") : throw new ArgumentException("Expected sound li")).ToList(),
-                Age = entry.SelectSingleNode("age") == null ? null : (Kernel.AgeBucket)Enum.Parse(typeof(Kernel.AgeBucket), AuthorXml.Required(entry, "age")),
-                Egg = bool.Parse(entry.SelectSingleNode("egg")?.InnerText ?? "false"),
-                Weight = weightText == null ? 1 : double.Parse(weightText, CultureInfo.InvariantCulture),
-                Enabled = enabledText == null ? null : bool.Parse(enabledText),
-                Volume = volumeText == null ? null : double.Parse(volumeText, CultureInfo.InvariantCulture),
-                Pitch = double.Parse(entry.SelectSingleNode("pitch")?.InnerText ?? "1", CultureInfo.InvariantCulture),
-                Participation = AuthorXml.Participation(entry.SelectSingleNode("participation"))
-            });
+            Entries.Add(ReadEntry(entry, AuthorXml.Required(entry, "key"), AuthorXml.Required(entry, "action")));
         }
+        ReadSounds(node.SelectSingleNode("sounds"));
         Subject = subject.InnerText;
         ValidateSubject();
+    }
+
+    // Compact syntax expands once, before the ordinary pack validation and binding pass.
+    // A variant key follows the action and reference, not its position in the file.
+    private void ReadSounds(XmlNode? sounds)
+    {
+        if (sounds == null) return;
+        if (sounds.Attributes?.Count > 0) throw new ArgumentException("Unexpected sounds attributes");
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (XmlNode group in AuthorXml.Elements(sounds))
+        {
+            string action = "us.core/" + group.Name;
+            if (group.Attributes?.Count > 0 || !CoreActions.All.Contains(action) || !seen.Add(action))
+                throw new ArgumentException("Unknown or duplicate built-in sound group: " + group.Name);
+            if (!group.ChildNodes.OfType<XmlElement>().Any())
+            {
+                AddVariant(action, group);
+                continue;
+            }
+            foreach (XmlNode variant in AuthorXml.Elements(group))
+            {
+                if (variant.Name != "li") throw new ArgumentException("Expected sound variant li in " + group.Name);
+                AddVariant(action, variant);
+            }
+        }
+    }
+
+    private void AddVariant(string action, XmlNode variant)
+    {
+        if (variant.Attributes?.Count > 0) throw new ArgumentException("Unexpected sound variant attributes");
+        if (!variant.ChildNodes.OfType<XmlElement>().Any())
+        {
+            string sound = AuthorXml.Required(variant, ".");
+            Entries.Add(new VoiceEntry { Action = action, Sound = sound, Key = VariantKey(action, sound) });
+            return;
+        }
+        AuthorXml.Fields(variant, "key", "sound", "age", "egg", "weight", "enabled", "volume", "pitch", "participation");
+        foreach (XmlNode field in AuthorXml.Elements(variant))
+            if (field.Name != "participation" && (field.Attributes?.Count > 0 || field.ChildNodes.OfType<XmlElement>().Any()))
+                throw new ArgumentException("Expected a scalar sound variant field: " + field.Name);
+        string reference = AuthorXml.Required(variant, "sound");
+        string key = variant.SelectSingleNode("key") == null ? VariantKey(action, reference) : AuthorXml.Required(variant, "key");
+        Entries.Add(ReadEntry(variant, key, action));
+    }
+
+    private static string VariantKey(string action, string sound) => "auto:" + action + ":" + sound;
+
+    private static VoiceEntry ReadEntry(XmlNode entry, string key, string action)
+    {
+        var weightText = entry.SelectSingleNode("weight")?.InnerText;
+        var enabledText = entry.SelectSingleNode("enabled")?.InnerText;
+        var volumeText = entry.SelectSingleNode("volume")?.InnerText;
+        return new VoiceEntry
+        {
+            Key = key,
+            Action = action,
+            Sound = entry.SelectSingleNode("sound") == null ? "" : AuthorXml.Required(entry, "sound"),
+            Sounds = AuthorXml.Elements(entry.SelectSingleNode("sounds")).Select(x => x.Name == "li" ? AuthorXml.Required(x, ".") : throw new ArgumentException("Expected sound li")).ToList(),
+            Age = entry.SelectSingleNode("age") == null ? null : (Kernel.AgeBucket)Enum.Parse(typeof(Kernel.AgeBucket), AuthorXml.Required(entry, "age")),
+            Egg = bool.Parse(entry.SelectSingleNode("egg")?.InnerText ?? "false"),
+            Weight = weightText == null ? 1 : double.Parse(weightText, CultureInfo.InvariantCulture),
+            Enabled = enabledText == null ? null : bool.Parse(enabledText),
+            Volume = volumeText == null ? null : double.Parse(volumeText, CultureInfo.InvariantCulture),
+            Pitch = double.Parse(entry.SelectSingleNode("pitch")?.InnerText ?? "1", CultureInfo.InvariantCulture),
+            Participation = AuthorXml.Participation(entry.SelectSingleNode("participation"))
+
+        };
     }
 }
 

@@ -13,7 +13,7 @@
   <Import Project="../UsNativeReferences.props" />
   <ItemGroup>
     <ProjectReference Include="../UniversalSqueaker.Authoring/UniversalSqueaker.Authoring.csproj" />
-    <Compile Include="../UniversalSqueaker/Game/SqueakerRuntime.cs;../UniversalSqueaker/Game/UsBehaviorPresetDef.cs;../UniversalSqueaker/Runtime/UniversalSqueakerFallbackProfileDef.cs;../UniversalSqueaker/Runtime/CompProperties_Squeaker.cs"/>
+    <Compile Include="../UniversalSqueaker/Game/SqueakerRuntime.cs;../UniversalSqueaker/Game/UsBehaviorPresetDef.cs;../UniversalSqueaker/Runtime/CompProperties_Squeaker.cs"/>
     <InternalsVisibleTo Include="UniversalSqueaker.Kernel" />
   </ItemGroup>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />

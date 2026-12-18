@@ -42,19 +42,11 @@ internal static class GameBootstrap
                     SqueakLog.BehaviorRefreshPaused(sourceFailure);
                 // Catalog and resolver share the same published snapshot source.
                 SqueakXenotypeCatalog.Refresh(Settings);
-                // VF1 order: the final-table store loads BEFORE the mount decision, because the support
-                // set is the union of pack-declared races and table races (maintainer or player). The
-                // store rebuilds from the immutable data-driven source; copies are independent Config
-                // artifacts outside the ModSettings debounce/write path.
-                SqueakFallbackProfileStore.LoadOrRebuild(SqueakKernelAdapter.BuildBuiltInSource());
-                SqueakerRuntime.RefreshAudio();
-                SqueakFallbackProfileStore.RuntimePublisher = SqueakerRuntime.PublishFallbackAudio;
-                // Route table: mount the default squeak comp on the support set, replacing the canonical
-                // author patch. Reads the refreshed snapshot and the loaded tables; runs on the main
-                // thread (ExecuteWhenFinished) before any pawn is generated. Author patches still win.
-                VoicePackCompAttach.Apply(
-                    SqueakXenotypeCatalog.Current,
-                    SqueakFallbackProfileStore.SupportedRaceDefNames().Concat(SqueakerRuntime.DeclaredRaces));
+                // A missing manager means no supplemental root source and no profile I/O.
+                if (KernelComposition.ProvidesManagement)
+                    DiscoveryRuntime.InitializeRootSource?.Invoke(new RootAudioHost());
+                VoicePackCompAttach.Apply(SqueakXenotypeCatalog.Current,
+                    RootAudioHost.Races.Concat(SqueakerRuntime.DeclaredRaces));
                 Settings.ApplyToRuntime();
                 // Definitions, final native audio, comp admission and the configuration snapshot are ready.
                 // Ordinary activation is process setup, never a side effect of selecting a pack or opening UI.

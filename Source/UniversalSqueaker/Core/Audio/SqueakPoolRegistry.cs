@@ -30,11 +30,11 @@ public sealed class DomainPool
 public sealed class SqueakPoolRegistry
 {
     private readonly IReadOnlyDictionary<AudioDomain, DomainPool> poolsByDomain;
-    private readonly BuiltInFallbackTable builtIn;
+    private readonly IRootAudioSource builtIn;
 
-    public static SqueakPoolRegistry Empty => new(Array.Empty<VoicePackEntry>(), BuiltInFallbackTable.Empty);
+    public static SqueakPoolRegistry Empty => new(Array.Empty<VoicePackEntry>(), RootAudioIndex.Empty);
 
-    public SqueakPoolRegistry(IReadOnlyList<VoicePackEntry> entries, BuiltInFallbackTable builtIn)
+    public SqueakPoolRegistry(IReadOnlyList<VoicePackEntry> entries, IRootAudioSource builtIn)
     {
         this.builtIn = builtIn ?? throw new ArgumentNullException(nameof(builtIn));
         Dictionary<AudioDomain, List<VoicePackEntry>> grouped = new();
@@ -211,7 +211,7 @@ public sealed class SqueakPoolRegistry
         return false;
     }
 
-    /// <summary>内置表 tier：TryParseBuiltIn（内置键 ↔ 枚举名一致性由 validator 双向锁）+ profile 键 + gate。</summary>
+    /// <summary>Exact root source and the same native gate as any other supply.</summary>
     private ChainResult SelectBuiltIn(SelectionContext ctx, AudioDomain targetRoot, ISoundGate gate)
     {
         if (!builtIn.TryGetRootSound(targetRoot, ctx.ActionKey, out string? key) || key == null)

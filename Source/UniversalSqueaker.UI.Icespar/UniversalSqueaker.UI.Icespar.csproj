@@ -11,7 +11,7 @@
   </PropertyGroup>
   <Import Project="../UsNativeReferences.props" />
   <ItemGroup>
-    <Compile Include="../UniversalSqueaker.UI/*.cs" />
+    <ProjectReference Include="../UniversalSqueaker.RimWorld.Entry/UniversalSqueaker.RimWorld.Entry.csproj" Private="false" />
     <EmbeddedResource Include="UniversalSqueaker.svg" LogicalName="UniversalSqueaker.svg" />
     <EmbeddedResource Include="Horizon.png" LogicalName="Horizon.png" />
     <ProjectReference Include="../UniversalSqueaker.Authoring/UniversalSqueaker.Authoring.csproj" Private="false" />

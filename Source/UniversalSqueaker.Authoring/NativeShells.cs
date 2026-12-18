@@ -27,7 +27,7 @@ internal interface INativeKernel
     bool OptionsEntry { get; }
     OutputStatus EntryStatus { get; }
     bool SuggestPackAssignment { get; }
-    IUsSettingsSession OpenSettings(Guid session);
+    IUsRuntimeSettings OpenSettings(Guid session);
     void Flush();
 #if US_DEV
     void SelectDevelopmentCandidate();
@@ -51,6 +51,7 @@ internal static class DiscoveryRuntime
     internal static Func<string, bool>? AcceptsPackage = null;
     internal static Func<Assembly, bool>? AcceptsCaller = null;
     internal static bool Admits(Assembly caller) => AcceptsCaller?.Invoke(caller) == true;
+    internal static Action<IRootAudioHost>? InitializeRootSource = null;
     internal static INativeKernel? Kernel { get; set; }
     internal static bool Ready { get; set; }
     internal static string Failure { get; set; } = "KernelNotReady";

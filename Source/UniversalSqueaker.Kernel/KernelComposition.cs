@@ -201,6 +201,8 @@ internal sealed partial class KernelComposition : A.INativeKernel
         __result = baseType;
     }
 
+    internal static bool ProvidesManagement => managed && authorized(PackageId);
+
     internal static void ReadyToServe() { A.DiscoveryRuntime.Failure = ""; A.DiscoveryRuntime.Ready = true; }
     internal static void Fail(string reason)
     {
@@ -287,7 +289,7 @@ internal sealed partial class KernelComposition : A.INativeKernel
     public A.OutputStatus EntryStatus => A.OutputStatus.From((A.SettingsMode)Settings.voicePackMode, Settings.globalVolumeFactor);
     public bool SuggestPackAssignment => persistence.WindowWritable &&
         SqueakAudioPoolNotificationService.SuggestAssignment(Settings, SqueakXenotypeCatalog.Current);
-    public A.IUsSettingsSession OpenSettings(Guid session) => new SettingsSession(session, Settings, persistence);
+    public A.IUsRuntimeSettings OpenSettings(Guid session) => new SettingsSession(session, Settings, persistence);
     public void Flush() => persistence.Flush(true);
 #if US_DEV
     public void SelectDevelopmentCandidate() => ResponseDebugActions.SelectCandidate();

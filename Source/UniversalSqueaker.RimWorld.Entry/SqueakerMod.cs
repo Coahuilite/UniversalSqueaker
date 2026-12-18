@@ -29,9 +29,12 @@ public sealed class UniversalSqueakerMod : Mod
             return;
         }
         Instance = this;
+        DiscoveryRuntime.InitializeRootSource = OfficialProfiles.Initialize;
         var harmony = new Harmony(PackageId + ".management");
         binding.RegisterManagementCleanup(() =>
         {
+            DiscoveryRuntime.InitializeRootSource = null;
+            OfficialProfiles.Detach();
             Instance = null;
             harmony.UnpatchAll(PackageId + ".management");
         });

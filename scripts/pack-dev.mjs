@@ -221,10 +221,13 @@ export async function packDev(root, f) {
     if (api.productVersion !== host.productVersion || api.assemblyVersion !== host.assemblyVersion) {
       throw new Error('Icespar provider DLLs must come from the same build.');
     }
+    // Build the management API before compiling its optional consumer. Only metadata changes
+    // on the final pass: the official Mod pins the actual adapter, never the external SDK.
+    await build('UniversalSqueaker.RimWorld.Entry', reuse);
     await build('UniversalSqueaker.UI.Icespar', [...reuse, '-p:IcesparSdkRoot=' + sdk]);
     const ui = stageImage('ui', 'UniversalSqueaker.UI.Icespar', 'UsUI',
       [...game, 'System.Collections.Immutable', 'System.Numerics.Vectors'],
-      { required: [authoring, api.simpleName, host.simpleName] });
+      { required: [authoring, 'UniversalSqueaker', api.simpleName, host.simpleName] });
     uiTrust.TrustedUi = ui.hash;
     uiTrust.TrustedUiMvid = ui.mvid;
   }

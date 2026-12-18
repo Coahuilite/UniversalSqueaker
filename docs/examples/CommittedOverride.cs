@@ -14,6 +14,6 @@ public static class QuietWorkOverride
     // Ordinary-edit alternative: true means row accepted and saving queued, not disk Committed.
     // Run on the native owner thread; the same 0.35s save owner handles the physical write later.
     public static bool TryQueue(out string diagnostic)
-        => SqueakerBehaviorOverrides.QueueOverride("Pawn", "", "Human", "", CoreActions.Work,
+        => SqueakerBehaviorOverrides.QueueRaceOverride("Human", CoreActions.Work,
             new BehaviorValues { Volume = 0 }, out diagnostic) == BehaviorOverrideResult.Queued;
 }

@@ -32,6 +32,7 @@
     <PackageReference Include="Lib.Harmony" Version="2.4.2" />
     <Compile Include="../../Source/UniversalSqueaker/Logging/*.cs" Link="Production/Logging/%(Filename)%(Extension)" />
     <Compile Include="../../Source/UniversalSqueaker/Core/**/*.cs" Link="Production/Core/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../Source/UniversalSqueaker/Fallback/BuiltInFallbackTable.cs" Link="Production/Fallback/BuiltInFallbackTable.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Game/VoicePackDirectory.cs" Link="Production/VoicePackDirectory.cs" />
     <Compile Include="../../tools/SharedFixtures/Runtime/SqueakerNotifications.cs" Link="Production/SqueakerNotifications.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Models/SqueakVoicePackModels.cs" Link="Production/VoicePackInfo.cs" />
