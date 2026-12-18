@@ -213,7 +213,7 @@
 
 ### 从自己的代码报告事件
 
-先声明一次，再在真实完工时通知 US。选择一种声明方式即可。
+先声明一次，再在真实完工时通知 US。下面是两种独立做法，选一种即可。`XmlFinished` 和 `Finished` 是两个不同的动作，不能把一个示例的通知接到另一个示例的声音映射。
 
 - **XML 声明**见[完工通知和地图音](examples/DeclaredNotification.xml)。它声明 `example.worker/XmlFinished` 并为人类提供同名动作的声音。分配后，在事件发生处调用 `SqueakerNotifications.TryProcess(pawn, "example.worker/XmlFinished")`。
 - **C# 声明**见[完工通知代码](examples/DeclaredNotification.cs)。定义初始化时调用一次 `Register()`，完工时把实际工作者传给 `TryProcessWorkFinished`。它使用注册时的同一个 `Contract`，同名新对象不能替代它。上面 `example.worker/Finished` 的短写可用于这个示例。

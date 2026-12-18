@@ -3,8 +3,12 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US project manager, native service and author entry points.
-- **Reviewed at:** 2026-12-18T15:10:30.6179723+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `3fa1aca` → `0312ea6`, plus this evidence handoff. Checked the coordinated entry, author, adapter and content changes, historical profile data, packaged identities, offline checks, isolated native comparisons and independent reviews. [Current evidence](docs/development/specification/kernel-evolution.md#08x-开发候选) separates binding and attachment from playback and [pending acceptance](TODO.md#08x-embedded-framework).
+- **Reviewed at:** 2026-12-18T16:26:34.6011514+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `b915ff8` → `18aa5ed`, plus this handoff. Reviewed the Ratkin client start, origin and level of reference recordings, packed author examples, ordinary host identity and independent observations. See [actual checks](docs/development/specification/kernel-evolution.md#08x-开发候选) and [remaining native work](TODO.md#08x-embedded-framework).
+
+**Compare the exact key at both ends of a preference.** The directory represents no child with an empty string. The raw historical constructor retains an empty xenotype, while a saved Race-only row has no xenotype. Construct the canonical race root before both reading and merging, then distinguish a queued preference from its runtime use. **Seen:** 2026-12-18.
+
+**Put playable native examples in mod folders.** The top-level examples inventory exercises US declarations with a pure loader. A combined native SoundDef and US pack needs its own mod folder and the game loader. Keep both consumers intact and verify the actual delivered template with audio added only in the isolated copy. **Seen:** 2026-12-18.
 
 **Constrain the provider independently of the visible target.** A pack with all three sound references pointing at the wrong providers still mounted the Human component. Keep the same definitions in place and restore one provider at a time. Verify the unavailable-audio result, not just component admission. Check map context before recommending a clip: the vanilla UI click is camera-only. **Seen:** 2026-12-18.
 
