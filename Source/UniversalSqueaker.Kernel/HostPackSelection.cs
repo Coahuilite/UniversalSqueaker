@@ -46,7 +46,10 @@ internal static class HostPackSelection
     {
         SqueakVoicePackScope.Thing or SqueakVoicePackScope.WorldObject
             => AudioDomain.NativeObject(pack.scope.ToString(), pack.targetDefName),
-        _ => AudioDomain.LegacyRaceForm(pack.raceDefName, pack.targetDefName)
+        // The pack directory stores an empty child on a race. Its saved row uses no xenotype.
+        SqueakVoicePackScope.Race => AudioDomains.RaceOnly(pack.raceDefName),
+        SqueakVoicePackScope.Xenotype => AudioDomain.LegacyRaceForm(pack.raceDefName, pack.targetDefName),
+        _ => throw new ArgumentOutOfRangeException(nameof(pack.scope))
     };
 
     private static VoicePackSelectionRecord? Row(GameSettings settings, AudioDomain domain)

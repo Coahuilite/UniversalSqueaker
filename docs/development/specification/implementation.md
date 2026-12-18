@@ -7,7 +7,7 @@
 | 问题 | 入口与所有者 | 如何核对 |
 | --- | --- | --- |
 | 哪个宿主在运行 | [宿主登记](../../../Source/UniversalSqueaker.Hosting/UsHost.cs) → [进程装配](../../../Source/UniversalSqueaker.Hosting/UsLocatorEntry.cs) → [内核组合](../../../Source/UniversalSqueaker.Kernel/KernelComposition.cs) | 分别读 `CarrierPackageId`、`IsAccepted`、`IsReady` 和 `IsManaged`。管理者、载体和事件来源可能不同。 |
-| 谁可以选包 | [调用方入口](../../../Source/UniversalSqueaker.Authoring/UsHostPacks.cs) → [已准入包的所有者索引](../../../Source/UniversalSqueaker.Kernel/HostPackSelection.cs) | 只认调用程序集所在的启用包。按来源和定义名找包，按实际声明域并入快照。官方接管后从官方选择读取。 |
+| 谁可以选包 | [调用方入口](../../../Source/UniversalSqueaker.Authoring/UsHostPacks.cs) → [已准入包的所有者索引](../../../Source/UniversalSqueaker.Kernel/HostPackSelection.cs) | 只认调用程序集所在的启用包。按来源和定义名找包，按实际声明域并入快照。普通种族使用 `RaceOnly`，与[保存行解析](../../../Source/UniversalSqueaker/Models/SqueakVoicePackModels.cs)一样不附加空异种键；真实异种仍保留完整身份。官方接管后从官方选择读取。 |
 | 如何证明采用 | [写入事务](../../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs) → [发布](../../../Source/UniversalSqueaker/Game/GameRuntime.cs) → [下一次响应](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) | `Queued` 表示已排队。另查 `PhysicalSaveCount`、`SavePending`、`PublicationPending`、`SaveFailure` 和原会话的实际选音。 |
 | 在哪里结束本局 | [原生完成点和会话所有者](../../../Source/UniversalSqueaker.Kernel/NativeSessionEnd.cs) → [释放实例](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) | `Game.Dispose` 及清空世界完成后标记旧局。加载与新局回调按实际 `Game` 身份接入。原生执行结果见[未结项](open-issues.md#退回主菜单时结束本局)。 |
 
