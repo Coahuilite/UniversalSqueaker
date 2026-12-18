@@ -10,7 +10,7 @@
 | 改条件、报告新事件 | [变化已有动作](voice-packs-zh.md#在已有动作上做变化) · [完工时回应](voice-packs-zh.md#让工作者在完工时回应) · [C# 声明](examples/DeclaredNotification.cs) |
 | 独立承载声音服务 | [Worker 组装与同装行为](voice-packs-zh.md#把框架嵌入自己的模组) · [宿主代码](examples/EmbeddedHost.cs) · [配套元数据与声音声明](examples/Worker/) |
 | 了解设置权限 | [C# 引用和设置结果](voice-packs-zh.md#c-引用与设置写入) · [启用自有包](../Source/UniversalSqueaker.Authoring/UsHostPacks.cs) · [动作覆盖](examples/CommittedOverride.cs) |
-| 使用可选回退 | [最终回退表说明](voice-packs-zh.md#可选的最终回退表) · [鼠族 VF1 数据](examples/OptionalFallback/Defs/)（默认包不加载） |
+| 分清声音来源与最终回退 | [独立声音包](examples/ResourcePack/) · [引用方式](voice-packs-zh.md#引用哪一个声音) · [官方最终回退表](mod-structure-reference-zh.md#官方管理端与声音来源) |
 
 ## 代码、构建与维护
 

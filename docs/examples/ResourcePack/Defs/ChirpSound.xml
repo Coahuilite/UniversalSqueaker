@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <SoundDef>
+    <defName>Example_PocketChirps_Greeting</defName>
+    <context>MapOnly</context>
+    <subSounds>
+      <li>
+        <grains>
+          <li Class="AudioGrain_Folder">
+            <clipFolderPath>Pawn/Animal/Boomrat/Boomrat_Call</clipFolderPath>
+          </li>
+        </grains>
+        <volumeRange>40~45</volumeRange>
+        <pitchRange>1.2~1.3</pitchRange>
+        <distRange>15~70</distRange>
+      </li>
+    </subSounds>
+  </SoundDef>
+</Defs>

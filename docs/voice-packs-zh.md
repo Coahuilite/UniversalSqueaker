@@ -1,56 +1,86 @@
 # 为 US 0.8.x 制作声音包与嵌入框架
 
-本文对应 **RimWorld 1.7 / net10.0 研发候选**。按你能提供的信息选择接入方式。
-
-| 要做的事 | 最少需要什么 |
-| --- | --- |
-| 给已有动作换声音 | [声音包 XML](#给人类角色加一声选中回应)和可用的 `SoundDef`。可以依赖官方模组，无需复制框架。 |
-| 报告自己的事件 | [声明动作](#让工作者在完工时回应)，由知道实际对象的代码发通知。调用方引用 Authoring。 |
-| 让玩家只装你的模组和 Harmony 就能使用这套声音服务 | [嵌入框架](#把框架嵌入自己的模组)，另引 Hosting，并提供自己的声音声明和管理入口。 |
-
-以下从官方管理端的分配流程开始。两个候选包默认都没有声音包或录音，示例文件需由作者选择并装入自己的模组。
+本文面向 **RimWorld 1.7 / US 0.8.x 研发候选**。给已有动作配音只要 XML。要[报告自己的事件](#让工作者在完工时回应)或[不依赖官方模组独立运行](#把框架嵌入自己的模组)，再看后面的 C# 示例。
 
 ## 给人类角色加一声选中回应
 
-假设你的模组已有名为 `MyHello` 的 `SoundDef`，希望玩家选中人类角色时有机会听到它。在模组的 `Defs/` 下放一份 XML。
+在你的模组里新建 `Defs/HumanVoice.xml`。下面的例子依赖官方 US 模组，声音用游戏自带的 `Pawn_Boomrat_Call`，不需要自己录音、编译 DLL 或声明新动作。
 
 ```xml
 <Defs>
   <UniversalSqueaker.UsVoicePackDef>
-    <defName>US_MyHumanVoice</defName>
+    <defName>Example_HumanVoice</defName>
     <label>人类选中回应</label>
     <declaration>
       <subject>Human</subject>
-      <entries>
-        <li>
-          <key>hello</key>
-          <action>us.core/Select</action>
-          <sound>MyHello</sound>
-        </li>
-      </entries>
+      <sounds>
+        <Select>core/Pawn_Boomrat_Call</Select>
+      </sounds>
     </declaration>
   </UniversalSqueaker.UsVoicePackDef>
 </Defs>
 ```
 
-- **给谁？** 在 `subject` 填游戏里的 `defName`，不用写它属于什么类型。只给某个异种配音时，再在旁边加一行 `<child>异种的定义名</child>`。
-- **什么时候？** `us.core/Select` 是选中动作的完整 ID。给受伤配音就写 `us.core/Wounded`。可以从[十五个官方动作的 XML](examples/OfficialFifteen.xml)里挑需要的条目。
-- **播什么？** 把 `MyHello` 换成实际的声音定义名，不填文件名。声音也可以来自[另一个模组](examples/ReferencedAudio.xml)，记得声明依赖。
+1. 在 `About/About.xml` 中把 `coahuilite.universalsqueaker` 列入 `modDependencies` 和 `loadAfter`，让官方模组先加载。可参考[完整元数据](examples/ResourcePack/About/About.xml)。为模组和声音包分别选定独有的 `packageId` 和 `defName`。两者合起来标识玩家选择的包，不要随意改名。
+2. 启用模组后，打开 **US 语音**，搜索 `label` 里的「人类选中回应」，核对目标是人类，点**分配**。安装不会自动分配普通声音包。使用 Fallback 模式时，可以先只分配这一个包。
+3. 在当前地图点选一名玩家控制、清醒、未倒地的人类角色。若只听见游戏本身的选中提示，见[排查步骤](#勾选后没听见)。
 
-`label` 是玩家在设置里看到的包名。`US_MyHumanVoice` 是包的定义名，`hello` 是这条映射在包内的唯一键。加第二条时，复制整个 `<li>`，给它另一个键。即使两条都用 `MyHello`，它们仍是两条独立的映射。
+换目标就改 `subject`，填游戏里的定义名而不是显示名。只给某个异种配音时，在 `subject` 之后加 `<child>异种的定义名</child>`。换动作就改 `Select`，例如受伤时用 `Wounded`。`sounds` 下的组名是[十五个内置动作](examples/OfficialFifteen.xml)去掉 `us.core/` 的部分，区分大小写，每个动作只写一组。
 
-**只想给已有动作配音，写到这里就够了。** 不需要 C#、开发模式或另一份行为定义。依赖官方模组时，在模组元数据里声明 `coahuilite.universalsqueaker`，让它先加载。安装内容不会自动分配。打开 US 设置，在首屏搜索「人类选中回应」，核对同一行的对象是人类，再点**分配**。原版窗口和 Icespar 窗口都这样操作。
+### 引用哪一个声音
+
+填的是游戏里的 `SoundDef`，不是文件名。斜线前限定谁提供这个定义，斜线后是准确的 `defName`。
+
+| 写法 | 含义 |
+| --- | --- |
+| `core/Click` | 原版游戏（`ludeon.rimworld`）定义的 `Click`。它是镜头音，不适合角色的地图回应。 |
+| `self/MySound` | 声明这个声音包的模组自己定义的 `MySound`。 |
+| `other.package/SomeDef` | `packageId` 为 `other.package` 的模组定义的 `SomeDef`。需要它时记得声明依赖。 |
+| `Click` | 兼容[旧包的裸名](examples/ReferencedAudio.xml)：使用能核实实际归属的同名定义，不限定提供者。 |
+
+下例的 `US_Voice_Chatter` 用的是游戏原版音频片段，但定义它的是官方 US，所以写 `coahuilite.universalsqueaker/US_Voice_Chatter`。引用它不需要安装鼠族，也不会把鼠族的回退表套到人类身上。
+
+### 同一个动作换着响
+
+想从完整模组改起，可以用[短鸣 · Pocket Chirps](examples/ResourcePack/)（`example.pocketchirps`）。它有[自带的声音定义](examples/ResourcePack/Defs/ChirpSound.xml)和[声音包声明](examples/ResourcePack/Defs/PocketChirps.xml)。下面两种写法二选一。
+
+**等权**：在 `sounds` 里把原来的 `Select` 换成列表，每个 `li` 是一个变体。两条都可用时，机会相同。
+
+```xml
+<Select>
+  <li>self/Example_PocketChirps_Greeting</li>
+  <li>coahuilite.universalsqueaker/US_Voice_Chatter</li>
+</Select>
+```
+
+**带权**：短鸣示例把第一条展开，给它 3 份权重，第二条省略权重就是 1 份。`Draft` 是独立的征召动作，不参加选中时的抽取。
+
+```xml
+<sounds>
+  <Draft>core/Pawn_Boomrat_Call</Draft>
+  <Select>
+    <li><sound>self/Example_PocketChirps_Greeting</sound><weight>3</weight></li>
+    <li>coahuilite.universalsqueaker/US_Voice_Chatter</li>
+  </Select>
+</sounds>
+```
+
+**省略可选字段时**，格式版本 `formatVersion` 为 `1`，包和变体的 `weight` 也都是 `1`。同一来源层先按包权重选包，再按变体权重在包内选。多写几条不会提高整个包的份额，也不会增加动作触发次数。变体默认启用、适用全年龄、不是彩蛋，音量 `volume` 和音调 `pitch` 都是 1 倍。要关闭某条用 `<enabled>false</enabled>`，不要把权重写成零。
+
+**怎样保持条目键稳定？** 简写按 `auto:完整动作ID:原样声音引用` 生成条目键，例如 `auto:us.core/Draft:core/Pawn_Boomrat_Call`。重排列表、调整权重不改键；换引用（包括改成裸名）会改键。要长期保留身份，或在同一动作下重复使用同一引用，给展开的变体写各自的固定键，例如 `<li><key>greeting</key><sound>self/MySound</sound></li>`。所有条目键在同一包内必须唯一。
+
+**少一个声音会怎样？** 资源缺失、实际归属不符或同名来源无法确认时，这条引用不供音，不会改用别家的同名定义。前缀不能解决重名冲突。完整动作 ID 写对了但提供动作的模组未加载时，只跳过相关映射。其他合格变体仍能参与。重复键、未知简写组、非法权重等则属于声明错误，会让整个声明失效。
 
 ### 给选中回应加几条备选录音
 
-把 `hello_01.ogg` 和 `hello_02.ogg` 放在模组的 `Sounds/MyVoice/Select/` 下，在 `Defs/` 下定义上例的 `MyHello`。两条录音放进同一个 `subSounds` 条目，游戏每次从中挑一条。路径相对 `Sounds/`，不写扩展名。
+把 `hello_01.ogg` 和 `hello_02.ogg` 放在模组的 `Sounds/MyVoice/Select/` 下。在 `Defs/` 下定义 `MySound`，把开头的选中音换成 `<Select>self/MySound</Select>`。这次 US 只选一个 `SoundDef`，由游戏在同一个 `subSounds` 条目的两条录音中挑一条。路径相对 `Sounds/`，不写扩展名。
 
 上例按模组根目录布局。如果自己的模组通过 `LoadFolders.xml` 另选 `1.7/`，就把上述两处都放在 `1.7/` 下，并检查 `v1.7` 选中了这个目录。只在 About 声明版本不会修正错误的加载表。
 
 ```xml
 <Defs>
   <SoundDef>
-    <defName>MyHello</defName>
+    <defName>MySound</defName>
     <context>MapOnly</context>
     <subSounds>
       <li>
@@ -71,13 +101,13 @@
 
 ### 从 0.6 换过来
 
-0.7 的 `subject` 写法沿用至此。更早的包在 `UsVoicePackDef` 的 `declaration` 里，用上面的 `subject` 替换 `race`，或者整组 `family`、`namespace`、`target`。**只写新字段。** 保持包的 `defName`、条目键和准确的异种不变。不要批量替换行为来源、玩家模板或设置文件里的字段。
+0.7 的 `subject` 和完整 `entries` 可以照用，不必改成简写。更早的包在 `UsVoicePackDef` 的 `declaration` 里，用上面的 `subject` 替换 `race`，或者整组 `family`、`namespace`、`target`。**只写新字段。** 保持包的 `defName`、条目键和准确的异种不变。不要批量替换行为来源、玩家模板或设置文件里的字段。
 
 比如一栋建筑也叫 “human”，但它的定义名是 `MyMod_HumanBuilding`，就不会收到 `Human` 的声音。US 看游戏加载完的定义，不看显示名，也不另选一次覆盖顺序。只有 `ThingDef` 和 `WorldObjectDef` 两张表里**都**有同一个定义名时，才需要说明查哪张表：在 `subject` 上加 `kind="Thing"` 或 `kind="WorldObject"`。
 
 ### 给物品、建筑和世界对象配音
 
-仍然用开头的 XML。改包名、`subject` 和 `sound`，保留 `us.core/Select`。普通物品和世界对象都不写 `child`，也不添加角色组件。
+仍然用开头的 XML。改包名、`subject` 和 `Select` 里的声音引用。普通物品和世界对象都不写 `child`，也不添加角色组件。
 
 | 想让谁响 | `subject` 的内容 | 给它的 SoundDef |
 | --- | --- | --- |
@@ -91,19 +121,62 @@
 
 ### 勾选后没听见？
 
-在地图上点选一名由玩家控制、清醒且没有倒地的人类角色。只有游戏接受这次选择、需要播放反馈，而且最终选中了这个角色，才有机会听到回应。连续点击还受选中间隔限制，默认为 0.3 秒，按现实时间计算。
+只有游戏接受这次选择、需要播放反馈，而且最终选中了这个角色，才有机会听到回应。连续点击还受选中间隔限制，默认为 0.3 秒，按现实时间计算。
 
-- **包没出现**：检查 `subject` 的拼写和大小写、前置模组、包名和条目键。动作必须写完整 ID，不能把 `us.core/Select` 简写成 `Select`。
-- **响的是别的声音**：异种自己的常规音排在种族常规音之前。Fallback 取第一个有声音的层，Remix 在有声音的层间抽选。Vanilla 只读最终回退表，Disabled 不派发。
-- **动作成立却无声**：检查实际加载的 `SoundDef`、播放条件、音量和玩家开关。使用 Icespar 界面时，在**设置 → 诊断**中查该实例的**最近事件**，核对原因、实际请求的声音和当时的剩余冷却。出现选择反馈不等于 US 已派发。详见[选中资格](openspec/specs/official-actions/spec.md)和[声音选择](openspec/specs/audio-selection/spec.md)。
+- **找不到包**：检查模组加载顺序、`subject` 拼写、`defName` 和条目键。只有简写组能写 `<Select>`；完整条目要写 `<action>us.core/Select</action>`。
+- **包在，声音却不可用**：检查声音的实际提供者和播放位置。角色用 `MapOnly`，子声音的 `onCamera` 均为 `false`。写对来源不等于能在地图上播。若有引用失败且全包都没有绑定到声音，查 `PackAudioUnavailable`。
+- **响的是别的声音**：核对异种、同一目标分配的其他包和[播放模式](#可选的最终回退表)。游戏自己的选中反馈不等于 US 已派发声音。
+- **动作成立却无声**：再看玩家开关、音量和冷却。使用 Icespar 界面时，在**设置 → 诊断**中查该实例的**最近事件**，核对原因、实际请求的声音和当时的剩余冷却。详见[选中资格](openspec/specs/official-actions/spec.md)和[声音选择](openspec/specs/audio-selection/spec.md)。
 
 ### 可选的最终回退表
 
-[鼠族 VF1 示例](examples/OptionalFallback/Defs/)把十五个动作映射到引用游戏原版音频的 `SoundDef`，不随默认包加载。需要示范数据时，把配置表和声音定义两个 XML 一起放进独立内容模组的 `Defs/`，并确保目标 `Ratkin` 已加载。换目标或共存多个示例时，同步改种族名、定义名和引用。
+对角色，**Fallback** 按顺序取第一个有可用声音的层：异种常规音 → 同种族常规音 → 当前精确目标已分配包的[包内备用音](#在已有动作上做变化) → 种族最终回退表。异种不会借用父种族包的备用音。**Remix** 在有声音的层之间等权抽取，**Vanilla** 只查最终表，**Disabled** 不派发。
 
-最终回退表独立于普通声音包分配。仅靠新表为一个原先没有声明的种族启用响应时，完整重启游戏以安装组件。已接入种族的表可在带 Icespar 侧栏的官方管理端单独编辑保存。
+**只有官方管理端提供 VF1 最终回退表。** 官方模组在根目录 `Defs/` 提供[鼠族动作表](../Defs/VF1_Ratkin_FallbackProfile.xml)和[配套声音定义](../Defs/VF1_Ratkin_Voices.xml)。只有加载了有效的 `Ratkin` 种族才采用这张表。它把十五个动作映射到使用原版音频片段的声音，不附带录音，也不替玩家分配普通声音包。嵌入框架不含 VF1 的类型、配置、默认内容或编辑器，不要把这两份 XML 复制进宿主。
+
+仅靠新表为一个原先没有声明的种族启用响应时，完整重启游戏以安装组件。已接入种族的表可在带 Icespar 侧栏的官方管理端单独编辑保存。
 
 ## 在已有动作上做变化
+
+### 完整条目和包内备用音
+
+想把几种声音编成一个变体，或给自定义动作配音，就用 `entries`。例如，把开头的 `declaration` 整段替换为下面这段：选中成年角色时，从两个可用声音中等权挑一个，整条共用一组音量和调制设置。受伤时另用单个声音。
+
+```xml
+<declaration>
+  <subject>Human</subject>
+  <entries>
+    <li>
+      <key>adult-greeting</key>
+      <action>us.core/Select</action>
+      <sounds>
+        <li>core/Pawn_Boomrat_Call</li>
+        <li>coahuilite.universalsqueaker/US_Voice_Chatter</li>
+      </sounds>
+      <age>Adult</age>
+      <volume>0.8</volume>
+      <participation><li key="us.core/Age">Skip</li></participation>
+    </li>
+    <li>
+      <key>hurt</key>
+      <action>us.core/Wounded</action>
+      <sound>coahuilite.universalsqueaker/US_Voice_Wounded</sound>
+    </li>
+  </entries>
+  <fallbacks>
+    <li action="us.core/Select">core/Pawn_Boomrat_Call</li>
+  </fallbacks>
+</declaration>
+```
+
+- `declaration` 下的 `sounds` 是内置动作简写；`entries` 的每个 `li` 必须写 `key` 和完整 `action`，再选一个 `sound` 或一个非空的 `sounds` 列表。条目内的列表只列声音引用，共享该条目的权重；相同资源在这个列表内会去重。简写与完整条目可以共存，键不能相撞，见 [Worker 声明](examples/Worker/Defs/WorkerVoice.xml)。
+- `age` 可填 `Baby`、`Toddler`、`Child`、`Adult`。同包同动作先找精确年龄组，没有才用全年龄。若精确组已存在，因彩蛋许可或资源缺失而筛空，也不会再用同包全年龄。`egg` 标记彩蛋；上面的 `Skip` 跳过年龄调制，不取消年龄筛选。
+- 包权重写在 `declaration`，变体权重写在 `li`。`weight`、`pitch` 都要用有限正数；`volume` 用有限非负数，可以为零。简写里展开的 `li` 也能写 `age`、`egg`、`enabled`、`volume`、`pitch` 和 `participation`。
+- `fallbacks` 给这个包的每个动作至多一个备用音，按完整动作 ID 写，沿用同一套声音引用语法。它跟着包的分配生效，不是 VF1，不需要官方回退表。
+
+### 改条件、继承和调制
+
+以下示例分别演示一种用法。按需替换 `Ratkin` 和外部声音引用。若看到 `Click` 占位，也要换成适合角色的地图音。
 
 | 想做的事 | 从哪里开始 |
 | --- | --- |
@@ -114,15 +187,15 @@
 | 提供一套可选的行为默认值 | [行为来源](examples/BehaviorSource.xml)要单独选定。[玩家模板](examples/PlayerTemplate.xml)要手动导入，导入不会绑定行为来源。 |
 | 按年龄或心情调音，或使用持续音 | [调制和持续音示例](examples/Responses.xml) · [调制与输出规则](openspec/specs/audio-output/spec.md) |
 
-**同一个动作有多种声音。** 每条映射用 `sound` 或 `sounds` 其中一种。包的 `weight` 决定先选中哪个包，条目的 `weight` 决定包内变体的份额。多写几条不会让这个包更常被选中。条目音量可以为零，`pitch` 必须是有限正数。年龄与彩蛋筛选见[音频选择](openspec/specs/audio-selection/spec.md)。
+**需要核对字段时**，看[声明解析与简写展开](../Source/UniversalSqueaker/Core/Definitions/DefinitionCatalog.cs)、[条目校验与缺失隔离](../Source/UniversalSqueaker/Core/Definitions/AudioInputBuilder.cs)和[游戏资源绑定](../Source/UniversalSqueaker/Runtime/UsAudioBindings.cs)。
 
-**玩家改了作者给的值。** 声音包决定自己的声音和调制参与方式。行为来源可以给出默认值，玩家随后按通用、种族、异种的顺序逐项覆盖。玩家明确填的 `0` 和 `false` 都算设置；玩家也可以改变条目的调制参与方式，行为来源不能替玩家做这个选择。见[配置规则](openspec/specs/behavior-configuration/spec.md)。
+**玩家设置优先。** 包的 `participation` 定义调制参与方式；同包的 `actionParticipation` 可以按动作改写，条目里的 `participation` 再细化到变体。行为来源可以给出行为默认值，但不能替玩家决定条目的调制参与方式。玩家可按通用、种族、异种的顺序逐项覆盖，明确填的 `0` 和 `false` 都算设置。见[配置规则](openspec/specs/behavior-configuration/spec.md)。
 
 ## 让工作者在完工时回应
 
 如果现有动作没有表达你要报告的事件，先声明，再由知道事件确实发生的代码通知 US。下面两种写法选一种。
 
-- **XML 声明**：[示例](examples/DeclaredNotification.xml)声明了 `example.worker/XmlFinished` 并配好声音。工作完成时调用 `SqueakerNotifications.TryProcess(pawn, "example.worker/XmlFinished")`。
+- **XML 声明**：[示例](examples/DeclaredNotification.xml)声明了 `example.worker/XmlFinished` 并给出了对应的声音条目。如果用的是 `Click` 占位，先换成 `core/Pawn_Boomrat_Call` 等地图音。工作完成时调用 `SqueakerNotifications.TryProcess(pawn, "example.worker/XmlFinished")`。
 - **C# 声明**：[示例](examples/DeclaredNotification.cs)在定义初始化阶段调用一次 `Register()`。完工时把实际工作者传给 `TryProcessWorkFinished`。它使用注册时的同一个 `Contract`；同名新对象不能替代它。给这个示例配音时，动作 ID 用 `example.worker/Finished`。
 
 这里响应的是**完成工作的角色**。通知返回 `true` 表示已处理这次输入。角色还在冷却时也可以返回 `true`，但不会出声。只有要引入新事实或调制算法时，才需要[提供器接口](../Source/UniversalSqueaker/Core/Definitions/DefinitionCatalog.cs)。通过 `IUsDefinitionProvider.Collect` 提供 `IUsFactSource` 或 `IUsResponseRule`。缺少事实时 US 不会猜条件成立，也不会改播 Call。
@@ -161,18 +234,40 @@ Worker/
 
 - **接入服务时**，在宿主自身的 `Mod` 构造函数里调用 `UsHost.Attach(content)`，保留返回的 [UsHostBinding](../Source/UniversalSqueaker.Hosting/UsHost.cs)。`IsAccepted` 表示宿主已获接纳。`IsReady` 才表示服务就绪。未就绪时查看 `Failure`，不要自行创建第二个内核。
 - **单装 Worker 时**，在 Worker Voices 设置里勾选 **Worker voice**。示例在游戏线程调用 `UsHostPacks.Read("WorkerVoice")` 和 `SetEnabled("WorkerVoice", enabled)`，使用自己声明的包的 `defName`。`Enabled` 或 `Disabled` 表示当前偏好。只有可写时才提供修改。
-- **与官方模组同装时**，兼容宿主应共用一套服务。以 `IsManaged` 判断官方管理端是否已接管。接管时隐藏宿主的语音设置入口，改在 **US 语音** 中给人类分配 **worker voice**。宿主仍可报告事件。保留自己的本地偏好，移除官方端并重启后应恢复使用。不要根据加载顺序、`CarrierPackageId` 或是否打开窗口推断谁能写入。
+- **与官方模组同装时**，用 `IsManaged` 判断官方端是否已接管。接管后隐藏宿主的语音设置入口，在 **US 语音** 中给人类分配 **worker voice**。宿主仍可报告事件，本地偏好保留，不自动导入官方设置。移除官方端并重启后应恢复使用本地偏好。不要根据加载顺序、`CarrierPackageId` 或是否打开窗口推断谁能写入。
 - **示例有两种触发方式**。选中符合条件的人类角色使用 `us.core/Select`。另一条 `example.worker/ColonyReady` 来自 `WorkerArrival` 对 `Pawn.SpawnSetup` 的 Harmony 后置补丁。进入游玩状态后，每局只对首个新生成到地图、清醒且未倒地的 `Human` 自由殖民者尝试通知一次。读档恢复已有角色时会跳过。示例无需在存档中增加 `GameComponent`。
-- **两条映射都用原版 `Click` 作占位**。要区分选中反馈和自己的回应，请换成容易辨认的声音，结合事件和派发记录判断。成功编译或听到一次点击都不能证明同装时仅派发了一次。
+- **两条映射都用 `core/Pawn_Boomrat_Call`。** `Select` 用简写，`example.worker/ColonyReady` 用完整条目。要区分两次请求，请换成容易辨认的不同声音，结合事件和派发记录判断。成功编译或听到一次声音都不能证明同装时仅派发了一次。
 
 ## C# 引用与设置写入
 
 从旧工程迁移时，用当前包根目录下的 `Assemblies/UniversalSqueaker.Authoring.dll` 替换旧 Contracts.V07 引用并重新编译。声明、通知和一般作者调用无需引用 Core、Kernel 或官方管理端。使用宿主接入时再引用 Hosting。直接调用旧 `SqueakerMod` 或 `GameSettings` 的代码需要改写。
 
-**启用自有包和覆盖目标动作是两种权限。** Worker 可以为原版 `Human` 提供并启用自己的包，但不因此获得修改原版人类动作的宿主权限。单装宿主的动作覆盖只限其拥有的目标。官方管理时，嵌入宿主收到 `ManagedByOfficial` 应让出写入。检查 `CanWriteSettings` 并处理每次请求的返回值。
+### 启用自己声明的包
 
-- [自有包设置](../Source/UniversalSqueaker.Authoring/UsHostPacks.cs)的 `Queued` 表示已排队。通过绑定读取 `SavePending`、`SaveFailure` 和 `PublicationPending`，分别判断是否待保存、保存失败或待运行时采用。`UnknownPack` 时核对定义名和包归属。`Unavailable`、`NotAuthorized` 均不能视为成功。
-- [动作覆盖示例](examples/CommittedOverride.cs)演示有权限的调用方如何通过 `SqueakerBehaviorOverrides` 替换一整行动作覆盖。`QueueOverride` 的 `Queued` 仅表示已排队。`CommitOverride` 的 `Committed` 表示已写盘。若诊断为 `Committed:RuntimePublishFailed`，只修复发布，避免重复写盘。见[配置提交](openspec/specs/configuration-publication/spec.md)。
+在游戏线程先检查 `IsReady`、`IsManaged` 和 `CanWriteSettings`，再处理[自有包接口](../Source/UniversalSqueaker.Authoring/UsHostPacks.cs)每次调用的结果。`Read` 和 `SetEnabled` 用的是包的 `defName`。`Enabled`、`Disabled` 表示当前偏好；请求与现状相同时不必再保存。`UnknownPack` 时核对归属和声明是否被接受；`Unavailable`、`NotAuthorized` 不算成功，收到 `ManagedByOfficial` 应让出写权。
+
+### 按种族替换动作覆盖值
+
+**启用包和覆盖动作是两种权限。** 单装 Worker 可以给原版 `Human` 提供并启用自己的声音包，却不能以宿主身份改人类的工作设置。单装宿主只能改自己拥有的目标。下面的 `ownedRace` 要传入宿主自己定义的种族名，在游戏线程调用。
+
+```csharp
+using UniversalSqueaker;
+
+public static class WorkVolume
+{
+    public static BehaviorOverrideResult QueueQuietWork(string ownedRace, out string diagnostic)
+        => SqueakerBehaviorOverrides.QueueRaceOverride(ownedRace, CoreActions.Work,
+            new BehaviorValues { Volume = 0 }, out diagnostic);
+}
+```
+
+[`QueueRaceOverride`](../Source/UniversalSqueaker.Authoring/SqueakerBehaviorOverrides.cs) **整行替换这个种族对该动作的覆盖值**，不是只改一个字段。上例显式把工作音量设为零；如果这一行原来还有自定义音调，省略 `Pitch` 会让它恢复继承。要保留的覆盖值须一起提交。需要指定异种或其他目标时用 `QueueOverride`。
+
+### 怎样判断是否保存
+
+- `Queued` **只表示已接受并排队**，无论来自包开关还是动作覆盖，都不是写盘回执。即使当前效果已改变，保存仍可能失败。通过宿主的 `UsHostBinding` 查看是否待保存（`SavePending`）、失败原因（`SaveFailure`）、写盘次数（`PhysicalSaveCount`）和运行时是否仍待采用（`PublicationPending`）。这些状态只反映当前宿主自己的设置。
+- 动作覆盖返回 `Rejected` 或 `KernelUnavailable` 时查看 `diagnostic`。例如 `OutsideHostScope` 表示越过宿主权限，`ManagedByOfficial` 表示应交给官方端。
+- 确需先写盘再采用，见[两种调用的对照示例](examples/CommittedOverride.cs)。`CommitOverride` 返回 `Committed` 才表示已写盘。若诊断以 `Committed:RuntimePublishFailed` 开头，文件已提交，只修复运行时发布，不要重复写盘。见[配置提交](openspec/specs/configuration-publication/spec.md)。
 
 ## 不经过游戏的纯 Core 调用
 

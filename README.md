@@ -8,7 +8,7 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 
 **0.8.x development candidate for RimWorld 1.7 only (`net10.0`).** This guide follows the working source. See the [framework design](docs/openspec/changes/us08-embedded-framework/design.md) and [open checks](TODO.md) for the intended behavior and remaining native verification. The candidate is unpublished.
 
-US supplies the audio framework. **Neither package includes a voice pack, recordings or a default Ratkin fallback.** For voices, enable a compatible content mod.
+**US includes no recordings or assignable voice packs.** For recorded voices, enable a compatible content mod and assign its pack. In-game playback and volume levels still need verification.
 
 ## For players
 
@@ -21,6 +21,8 @@ US supplies the audio framework. **Neither package includes a voice pack, record
 | Both together | The design calls for one service. When official management is active, use **US Voices**. The host yields its controls and keeps its own preferences. After removing the official Mod and restarting, the host should resume its saved choices. |
 
 `UniversalSqueaker.Framework` is for mod authors to include in a host. As a player, install the host mod as supplied. Both routes require Harmony.
+
+**Why might a Ratkin respond without an assigned pack?** The official Mod includes the [0.7 Ratkin fallback table](docs/mod-structure-reference-zh.md#官方管理端与声音来源) and sound definitions that reuse RimWorld audio. The table applies only when the game loads `Ratkin` as a valid pawn race. In **Fallback** mode, US tries regular sounds from assigned packs, then matching backups in those packs, then the race’s final table. The embedded framework alone has no such table.
 
 ### Assign a voice pack
 
@@ -77,7 +79,8 @@ To update the official Mod, quit the game and move its old directory out of Mods
 
 ## For voice-pack authors
 
-- **Give an existing action a sound.** Use [XML](docs/voice-packs-zh.md#给人类角色加一声选中回应) with `<subject>Human</subject>`, an action such as `us.core/Select` and a `SoundDef`. Keep the 0.7 subject form or [migrate a 0.6 declaration](docs/voice-packs-zh.md#从-06-换过来). No DLL required in a content pack.
+- **Give an existing action a sound.** In a [short XML declaration](docs/voice-packs-zh.md#给人类角色加一声选中回应), pair `<subject>Human</subject>` with `<sounds><Select>core/Pawn_Boomrat_Call</Select></sounds>`. No DLL required. See the [XML sample pack](docs/examples/ResourcePack/) for variants. Use `entries` for advanced rules and custom actions. [Migrating from 0.6?](docs/voice-packs-zh.md#从-06-换过来)
+- **Choose a `SoundDef`.** `core/Pawn_Boomrat_Call` checks that the sound comes from the base game, `self/Def` from the mod declaring the pack, and `other.package/Def` from the named mod. A bare name like `Pawn_Boomrat_Call` still needs a verified source. Prefixes are not file paths and do not set fallback order.
 - **Report a new event.** Declare the action and [notify US](docs/examples/DeclaredNotification.cs) from the mod that knows which object was involved. Recompile against `UniversalSqueaker.Authoring.dll` for 1.7.
 - **Run without the official Mod.** Use the [Worker host example](docs/voice-packs-zh.md#把框架嵌入自己的模组) and [host code](docs/examples/EmbeddedHost.cs). Merge `Assemblies/` and `UsKernel/` from `UniversalSqueaker.Framework` into the folder the game loads for your mod. Reference Hosting as well as Authoring. Keep your own mod identity, settings entry and content.
 

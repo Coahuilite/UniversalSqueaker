@@ -8,7 +8,7 @@ Universal Squeaker（US）让 RimWorld 里的角色、物品、建筑和世界�
 
 **0.8.x 研发候选，仅面向 RimWorld 1.7（`net10.0`），尚未发布。** 下文按当前源码介绍用法。宿主协作的目标见[框架设计](docs/openspec/changes/us08-embedded-framework/design.md)，仍需实机确认的项目见[待办](TODO.md)。
 
-US 提供声音框架。**两个包都不附带声音包、录音或默认鼠族回退表。** 想听到回应，请启用提供相应声音的内容模组。
+**US 不附带录音或可分配的声音包。** 想用录制的语音，请启用兼容的内容模组，再分配它提供的声音包。游戏内实际播放和音量仍待验证。
 
 ## 给玩家
 
@@ -21,6 +21,8 @@ US 提供声音框架。**两个包都不附带声音包、录音或默认鼠族
 | 两者同装 | 设计上共用一个服务。官方管理端正常接管时，使用**US 语音**。宿主让出管理入口，保留本地偏好。移除官方模组并重启游戏后，宿主应沿用上次在本地保存的选择。 |
 
 `UniversalSqueaker.Framework` 供作者装入自己的模组。玩家直接安装带框架的宿主模组即可。两种方式都需要 Harmony。
+
+**没分配声音包，鼠族为什么也可能回应？** 官方模组沿用 [0.7 的鼠族回退表](docs/mod-structure-reference-zh.md#官方管理端与声音来源)和配套声音定义，借用游戏原版音效。只有实际加载了有效的 `Ratkin` 种族，这张表才生效。在**回退**模式下，US 先找已分配包的常规音，再找匹配的包内备用音，最后才查种族的最终回退表。单独的嵌入框架不带这张表。
 
 ### 先分配声音包
 
@@ -77,7 +79,8 @@ US 提供声音框架。**两个包都不附带声音包、录音或默认鼠族
 
 ## 给语音包作者
 
-- **给已有动作配音**只需[写 XML](docs/voice-packs-zh.md#给人类角色加一声选中回应)，指定 `<subject>Human</subject>`、`us.core/Select` 等动作和 `SoundDef`。沿用 0.7 的对象写法，或[迁移 0.6 的声明](docs/voice-packs-zh.md#从-06-换过来)。纯内容包不用带 DLL。
+- **给已有动作配音**可用 [XML 简写](docs/voice-packs-zh.md#给人类角色加一声选中回应)，在声明中写 `<subject>Human</subject>` 和 `<sounds><Select>core/Pawn_Boomrat_Call</Select></sounds>`，不用带 DLL。多种声音的写法见 [XML 声音包示例](docs/examples/ResourcePack/)。进阶规则和自定义动作仍可用 `entries`。旧包见 [0.6 声明迁移](docs/voice-packs-zh.md#从-06-换过来)。
+- **指定声音来源**时，`core/Pawn_Boomrat_Call` 要求 `SoundDef` 来自游戏本体，`self/Def` 要求来自声明声音包的模组，`other.package/Def` 要求来自指定模组。裸名如 `Pawn_Boomrat_Call` 不限定提供方，但仍须核实来源。前缀不是文件路径，也不决定回退顺序。
 - **报告新事件**由知道实际对象的模组声明动作并[通知 US](docs/examples/DeclaredNotification.cs)。C# 调用方请引用 1.7 的 `UniversalSqueaker.Authoring.dll` 重新编译。
 - **独立运行**可参考 [Worker 宿主示例](docs/voice-packs-zh.md#把框架嵌入自己的模组)和[接入代码](docs/examples/EmbeddedHost.cs)。把 `UniversalSqueaker.Framework` 中的 `Assemblies/` 和 `UsKernel/` 合入游戏实际加载的宿主目录，编译时另引 Hosting。宿主保留自己的模组身份、设置入口和内容。
 
