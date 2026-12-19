@@ -174,7 +174,7 @@ public sealed class AudioInputBuilder
                 if (bound == null)
                 {
                     MissingReference("Unbound fallback " + fallback.Value, "UnboundFallback", fallback.Value, definitions.KnownAction(fallback.Key));
-                    continue;
+                    bound = ""; // Keep the mapping distinct from an undeclared fallback.
                 }
                 batch.Add(new AudioCandidate(key + "/fallback/" + fallback.Key, bound, fallback.Key, domain.Target, 1,
                     family: domain.Identity.ResponseFamily, targetNamespace: domain.Namespace, sourceDomain: domain.Identity,

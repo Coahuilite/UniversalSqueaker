@@ -72,7 +72,7 @@ public sealed class BehaviorConfiguration
     private readonly ILookup<string, BehaviorPlayerOverride> playersByAction;
     private readonly HashSet<Kernel.AudioDomain> configuredDomains = new();
     public bool HasDomain(Kernel.AudioDomain domain) => configuredDomains.Contains(domain)
-        || selectedPacks != null && selectedPacks.ContainsKey(domain);
+        || selectedPacks != null && selectedPacks.TryGetValue(domain, out var keys) && keys.Count != 0;
     private readonly string failure = "";
     public BehaviorConfiguration(string sourcesXml, IEnumerable<BehaviorPlayerOverride> players, bool enabled, double activity, double systemVolume,
         Kernel.SelectionMode sourceMode = Kernel.SelectionMode.Fallback, IEnumerable<Kernel.AudioPackSelection>? selection = null,
@@ -162,16 +162,22 @@ public sealed class BehaviorConfiguration
         {
             if (!paused)
             {
-                var layers = playersByAction[action].Where(x => domain != null ? x.Applies(domain)
+                var path = directory.Lineage(action);
+                // Stable sort retains ancestor-to-child order within one target layer.
+                // A narrow parent setting must still override a wider child setting.
+                var rows = path.Length == 1 ? playersByAction[action]
+                    : path.SelectMany(key => playersByAction[key]).OrderBy(row => row.Layer);
+                var layers = rows.Where(x => domain != null ? x.Applies(domain)
                     : x.Target == "" && x.Family == family && x.Namespace == targetNamespace).ToArray();
                 if (layers.Any(x => !x.ValidScope)) throw new ArgumentException("InvalidPlayerScope");
+                BehaviorValues Values(BehaviorPlayerOverride row) => row.Action == action ? row.Captured : directory.Inherited(action, row.Action, row.Captured);
                 if (domain != null)
-                    result = BehaviorSourceState.ResolveLayers(domain, action, directory, layers.Select(x => x.Captured), implementationAvailable,
+                    result = BehaviorSourceState.ResolveLayers(domain, action, directory, layers.Select(Values), implementationAvailable,
                         out paused, reason => problem = reason, origins, dependencies, FindBinding);
                 else
                     for (int i = 0; i < layers.Length; i++)
                     {
-                        var values = layers[i].Captured; (result ??= new BehaviorValues()).Overlay(values);
+                        var values = Values(layers[i]); (result ??= new BehaviorValues()).Overlay(values);
                         foreach (string key in values.PresentKeys()) origins[key] = "player:" + i;
                     }
                 foreach (string key in origins.Keys.ToArray())

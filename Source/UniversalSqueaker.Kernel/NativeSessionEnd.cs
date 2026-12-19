@@ -112,6 +112,7 @@ public static partial class SqueakerRuntime
         var life = lifetimes.GetValue(game, static _ => new Lifetime());
         if (life.Ended) return;
         life.Ended = true;
+        UsIngestionObservation.Reset(game);
         RequestLifecycle();
     }
 

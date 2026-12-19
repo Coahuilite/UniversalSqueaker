@@ -32,17 +32,57 @@ internal static class OfficialPair
         && coreFile == "UniversalSqueaker.Core.dll" && kernelFile == "UniversalSqueaker.Kernel.dll"
         && offer.ReadCoreSha256 == Core && offer.ReadKernelSha256 == Kernel;
 
-    internal static Assembly VerifyDiscovery(Assembly[] active, ModContentPack[] mods, string component)
+    internal static Assembly VerifyDiscovery(Assembly[] active, ModContentPack[] mods,
+        IReadOnlyList<UsPackageProbeResult> packages)
     {
-        var assembly = active.Single(a => a.GetName().Name == "UniversalSqueaker." + component);
-        var stamp = "US.Trusted" + component;
-        if (assembly.ManifestModule.ModuleVersionId.ToString() != Stamp(stamp + "Mvid")
-            || !mods.Any(m => m.assemblies.loadedAssemblies.Contains(assembly)) || string.IsNullOrEmpty(assembly.Location))
-            throw new InvalidOperationException(component + "IdentityMismatch");
-        using var stream = File.OpenRead(assembly.Location);
-        if (Convert.ToHexStringLower(SHA256.HashData(stream)) != Stamp(stamp))
-            throw new InvalidOperationException(component + "DigestMismatch");
-        return assembly;
+        var hashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var hosting = Verify("Hosting");
+        var authoring = Verify("Authoring");
+        var shell = Verify("RimWorld");
+
+        // LoadFrom may return an earlier image. Check the effective files that Verse offered
+        // to the loader, including copies from carriers whose private payload lost the election.
+        for (int i = 0; i < mods.Length; i++)
+        {
+            var mod = mods[i];
+            var loaded = mod.assemblies.loadedAssemblies;
+            if (packages[i].ManifestPrioritySlot < 0 && !loaded.Contains(hosting)
+                && !loaded.Contains(authoring) && !loaded.Contains(shell)) continue;
+            foreach (var item in ModContentPack.GetAllFilesForModPreserveOrder(mod, "Assemblies/",
+                         ext => ext.Equals(".dll", StringComparison.OrdinalIgnoreCase)))
+            {
+                var file = item.Item2;
+                if (hashes.TryGetValue(file.Name, out var expected) && Digest(file.FullName) != expected)
+                    throw new InvalidOperationException("DiscoveryBuildConflict:" + packages[i].PackageId + ":" + file.Name);
+            }
+        }
+        return authoring;
+
+        Assembly Verify(string component)
+        {
+            var name = "UniversalSqueaker." + component;
+            var stamp = "US.Trusted" + component;
+            bool isLocator = component == "Hosting";
+            var matches = active.Where(a => a.GetName().Name == name).ToArray();
+            if (matches.Length != 1) throw new InvalidOperationException(component + "IdentityMismatch");
+            var assembly = matches[0];
+            if ((isLocator ? assembly != typeof(OfficialPair).Assembly
+                    : assembly.ManifestModule.ModuleVersionId.ToString() != Stamp(stamp + "Mvid"))
+                || AssemblyLoadContext.GetLoadContext(assembly) != AssemblyLoadContext.Default
+                || !mods.Any(m => m.assemblies.loadedAssemblies.Contains(assembly)) || string.IsNullOrEmpty(assembly.Location))
+                throw new InvalidOperationException(component + "IdentityMismatch");
+            var digest = Digest(assembly.Location);
+            if (!isLocator && digest != Stamp(stamp))
+                throw new InvalidOperationException(component + "DigestMismatch");
+            hashes.Add(name + ".dll", digest);
+            return assembly;
+        }
+
+        static string Digest(string path)
+        {
+            using var stream = File.OpenRead(path);
+            return Convert.ToHexStringLower(SHA256.HashData(stream));
+        }
     }
 }
 
@@ -98,21 +138,20 @@ internal static class UsLocatorEntry
         {
             var fact = discovery.AddBindingPackage(mod.RootDir, mod.foldersToLoadDescendingOrder, mod.PackageId);
             foreach (var note in fact.Notes)
-                if (note.Code is UsProbeNoteCode.OfferRejected or UsProbeNoteCode.RequirementRejected or UsProbeNoteCode.ManifestMalformed)
-                    Report(1, fact.PackageId + " " + note.Code);
+                if (note.Code is UsProbeNoteCode.OfferRejected or UsProbeNoteCode.RequirementRejected
+                    or UsProbeNoteCode.ManifestMalformed or UsProbeNoteCode.ManifestUnreadable or UsProbeNoteCode.LocatorProtocolUnsupported)
+                    Report(1, fact.PackageId + " " + note.Code + (note.Detail.StartsWith("OfficialPairRejected:", StringComparison.Ordinal)
+                        ? " " + note.Detail : ""));
         }
         var selection = discovery.Select(UsSelectionPolicy.Production);
         var offer = selection.Candidate;
         if (!selection.HasSingleCandidate || offer == null)
             throw new InvalidOperationException("NoValidCarrier:" + selection.Status);
         var active = AppDomain.CurrentDomain.GetAssemblies();
-        if (!mods.Any(m => m.assemblies.loadedAssemblies.Contains(typeof(UsLocatorEntry).Assembly))
-            || active.Count(a => a.GetName().Name == "UniversalSqueaker.Hosting") != 1
-            || active.Any(a => a.GetName().Name is "UniversalSqueaker.Core" or "UniversalSqueaker.Kernel"
+        if (active.Any(a => a.GetName().Name is "UniversalSqueaker.Core" or "UniversalSqueaker.Kernel"
                 or "UniversalSqueaker.Bootstrap" or "UniversalSqueaker.Standalone"))
             throw new InvalidOperationException("BindFailedConflict");
-        var authoring = OfficialPair.VerifyDiscovery(active, mods, "Authoring");
-        OfficialPair.VerifyDiscovery(active, mods, "RimWorld");
+        var authoring = OfficialPair.VerifyDiscovery(active, mods, discovery.Packages);
         var authority = new HostAuthority(selection, discovery.Packages, mods, active);
         if (authority.Hosts.Count == 0) throw new InvalidOperationException("NoCompatibleHost");
         if (active.SingleOrDefault(a => a.GetName().Name == "0Harmony")?.GetType("HarmonyLib.Harmony") == null)
@@ -125,7 +164,7 @@ internal static class UsLocatorEntry
             throw new InvalidOperationException("BindFailedIdentity");
         var composition = kernel.GetType("UniversalSqueaker.KernelComposition", true)!;
         var method = composition.GetMethod("Attach", InternalStatic, null,
-            new[] { typeof(string), typeof(string), typeof(Assembly), typeof(Assembly), typeof(Action<int, string>) }, null);
+            new[] { typeof(Assembly), typeof(Assembly), typeof(Action<int, string>) }, null);
         if (method == null || method.ReturnType != authoring.GetType("UniversalSqueaker.INativeKernel", true))
             throw new InvalidOperationException("AttachSignatureMismatch");
 
@@ -143,8 +182,7 @@ internal static class UsLocatorEntry
             packages.SetValue(null, (Func<string, bool>)authority.AcceptsPackage);
             callers.SetValue(null, (Func<Assembly, bool>)authority.AcceptsCaller);
             configure(authority.Hosts, authority.Owner, authority.OwnsSettings, authority.DeclineManagement, authority.Stop);
-            object? service = method.Invoke(null, new object[] { authority.Manager?.FolderName ?? "", authority.Handle,
-                core, authoring, (Action<int, string>)SqueakLogSink.Emit });
+            object? service = method.Invoke(null, new object[] { core, authoring, (Action<int, string>)SqueakLogSink.Emit });
             if (service == null || !ReferenceEquals(service.GetType().Assembly, kernel))
                 throw new InvalidOperationException("AttachServiceIdentityMismatch");
         }

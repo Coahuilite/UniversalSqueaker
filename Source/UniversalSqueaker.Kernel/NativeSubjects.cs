@@ -30,9 +30,11 @@ internal readonly struct NativeSubject
         ? !Thing.Destroyed && Thing.SpawnedParentOrMe is { } root && root.Map is { Disposed: false } map
             && map.spawnedThings?.Contains(root) == true
         : !World!.Destroyed && Find.World != null && World.Spawned;
+    // Match SoundDefHelper.CorrectContextNow. A map may render the world as a background,
+    // and switching to the planet need not clear Find.CurrentMap.
     internal bool VisibleSurface => Present && Current.ProgramState == ProgramState.Playing
-        && (Thing != null ? !WorldRendererUtility.WorldRendered && Thing.MapHeld == Find.CurrentMap
-            : WorldRendererUtility.WorldRendered);
+        && (Thing != null ? Thing.MapHeld == Find.CurrentMap && WorldRendererUtility.DrawingMap
+            : WorldRendererUtility.WorldSelected);
     internal bool InView => VisibleSurface && (Thing == null || Find.CameraDriver.CurrentViewRect.ExpandedBy(10).Contains(Thing.PositionHeld));
 
     // Use the actual Thing as maker. TargetInfo resolves MapHeld and PositionHeld, so moving the
@@ -94,7 +96,7 @@ internal sealed class ObjectResponseAdapter : NativeResponseAdapter, ISoundGate
         => Subject.TryAnchor(sound, out info, out playability);
     public bool Playable(string key, SelectionContext context)
         => context.Domain == domain.Identity && UsAudioBindings.Resolve(key) is { } sound
-           && Subject.TryAnchor(sound, out _, out _);
+           && (!sound.sustain || context.Sustained) && Subject.TryAnchor(sound, out _, out _);
 
     internal override ResponseFrame Capture(BehaviorConfiguration accepted, string? eventKey, string eventFact,
         bool activeCommand, string? registeredAction, UsIngestionObservation.Result? result,

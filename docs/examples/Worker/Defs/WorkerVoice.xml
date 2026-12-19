@@ -10,9 +10,9 @@
     <declaration>
       <subject>Human</subject>
       <sounds>
-        <Select>core/Pawn_Boomrat_Call</Select>
+        <Select>Pawn_Boomrat_Call</Select>
         <li action="example.worker/ColonyReady">
-          <li><key>arrival</key><sound>core/Pawn_Boomrat_Call</sound></li>
+          <li><key>arrival</key><sound>Pawn_Boomrat_Call</sound></li>
         </li>
       </sounds>
     </declaration>

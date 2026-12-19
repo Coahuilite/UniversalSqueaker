@@ -46,8 +46,27 @@ internal static class UsIngestionObservation
             Accepted = !item.Destroyed && item.IngestibleNow;
         }
     }
-    private static readonly Dictionary<JobDriver, Process> processes = new();
-    private static ConditionalWeakTable<JobDriver, object> ended = new();
+    private sealed class Records
+    {
+        internal readonly Dictionary<JobDriver, Process> Processes = new();
+        internal readonly ConditionalWeakTable<JobDriver, object> Ended = new();
+    }
+#if US_SPLIT_KERNEL
+    // PostLoadInit restores jobs before LoadedGame, even if the rest of loading later fails.
+    // Keep those observations with the actual Game, independently of the active audio session.
+    private static readonly ConditionalWeakTable<Game, Records> games = new();
+    private static Records? ForCurrentGame(bool create = false)
+    {
+        if (Verse.Current.Game is not { } game || SqueakerRuntime.HasEnded(game)) return null;
+        if (create) return games.GetValue(game, static _ => new Records());
+        return games.TryGetValue(game, out var records) ? records : null;
+    }
+    internal static void Reset(Game game) => games.Remove(game);
+#else
+    private static Records records = new();
+    private static Records ForCurrentGame(bool create = false) => records;
+    internal static void Reset() => records = new Records();
+#endif
     private static readonly HashSet<string> reported = new(StringComparer.Ordinal);
     internal static IEnumerable<FactDiagnostic> Diagnostics
     {
@@ -73,17 +92,19 @@ internal static class UsIngestionObservation
     }
     internal static void SetupProcess(JobDriver driver)
     {
-        ended.Remove(driver);
+        if (ForCurrentGame(create: true) is not { } state) return;
+        state.Ended.Remove(driver);
         Pawn? recipient = driver is JobDriver_Ingest ? driver.pawn
             : driver is JobDriver_FoodFeedPatient ? driver.job.targetB.Pawn : null;
-        if (recipient != null) processes[driver] = new Process(driver, recipient);
+        if (recipient != null) state.Processes[driver] = new Process(driver, recipient);
     }
     internal static void EndProcess(JobDriver driver)
     {
-        ended.GetValue(driver, _ => new object());
-        if (processes.TryGetValue(driver, out var process))
+        if (ForCurrentGame(create: true) is not { } state) return;
+        state.Ended.GetValue(driver, _ => new object());
+        if (state.Processes.TryGetValue(driver, out var process))
         {
-            processes.Remove(driver);
+            state.Processes.Remove(driver);
             SqueakerRuntime.IngestionChanged(process.Recipient);
         }
     }
@@ -96,14 +117,17 @@ internal static class UsIngestionObservation
             original?.Invoke(); // failed/replaced/throwing init is not entry
             var driver = toil.actor?.jobs?.curDriver;
             if (driver == null || !ReferenceEquals(Current!.Invoke(driver, null), toil)
-                || !processes.TryGetValue(driver, out var process) || !process.Active || process.Recipient != chewer) return;
+                || ForCurrentGame() is not { } state || !state.Processes.TryGetValue(driver, out var process)
+                || !process.Active || process.Recipient != chewer) return;
             process.Execution = toil; process.ItemIndex = itemIndex; process.Generation++; entered = process;
             SqueakerRuntime.IngestionChanged(chewer);
         };
         toil.AddFinishAction(() =>
         {
             var process = entered;
-            if (process != null && ReferenceEquals(process.Execution, toil))
+            if (process != null && ReferenceEquals(process.Execution, toil)
+                && ForCurrentGame() is { } state && state.Processes.TryGetValue(process.Driver, out var current)
+                && ReferenceEquals(current, process))
             {
                 process.Execution = null;
                 process.ItemIndex = TargetIndex.A; // Supported vanilla process preparation targets A; the execution override ends with its Toil.
@@ -114,10 +138,11 @@ internal static class UsIngestionObservation
     }
     internal static void Capture(Pawn recipient, IDictionary<string, Truth> facts)
     {
-        var active = processes.Values.Where(x => x.Recipient == recipient && x.Active).ToArray();
+        var state = ForCurrentGame();
+        var active = state?.Processes.Values.Where(x => x.Recipient == recipient && x.Active).ToArray() ?? Array.Empty<Process>();
         var ownDriver = recipient.jobs?.curDriver;
         // A normal self Ingest can be positively classified without a phase hook; feed never uses the feeder's identity.
-        bool self = recipient.CurJob?.def == JobDefOf.Ingest && ownDriver != null && !ended.TryGetValue(ownDriver, out _);
+        bool self = recipient.CurJob?.def == JobDefOf.Ingest && ownDriver != null && state?.Ended.TryGetValue(ownDriver, out _) != true;
         facts[EatPolicy.Process] = active.Length > 0 || self ? Truth.True : ProcessReady ? Truth.False : Truth.Unknown;
         bool ambiguous = active.Length > 1;
         var process = active.Length == 1 ? active[0] : null;
@@ -129,12 +154,13 @@ internal static class UsIngestionObservation
         facts[EatPolicy.Drug] = known ? Yes(item!.def.IsDrug) : Truth.Unknown;
     }
     internal static string Describe(Pawn recipient)
-        => string.Join(";", processes.Values.Where(x => x.Recipient == recipient && x.Active)
+        => ForCurrentGame() is not { } state ? "" : string.Join(";", state.Processes.Values.Where(x => x.Recipient == recipient && x.Active)
             .Select(x => "actor=" + x.Driver.pawn.ThingID + ",ingester=" + recipient.ThingID + ",item=" + x.Item?.ThingID + ",phaseGeneration=" + x.Generation));
     // Confirmed departure only. Refresh remaining recipients, never a respawn of the exiting pawn.
     internal static List<Pawn>? DetachPawnExiting(Pawn? pawn)
     {
-        if (pawn == null || processes.Count == 0) return null;
+        if (pawn == null || ForCurrentGame() is not { } state || state.Processes.Count == 0) return null;
+        var processes = state.Processes;
         List<KeyValuePair<JobDriver, Process>>? stale = null;
         foreach (var pair in processes)
         {
@@ -148,7 +174,7 @@ internal static class UsIngestionObservation
         var recipients = new HashSet<Pawn>();
         foreach (var entry in stale)
         {
-            ended.GetValue(entry.Key, _ => new object());
+            state.Ended.GetValue(entry.Key, _ => new object());
             if (processes.TryGetValue(entry.Key, out var current) && ReferenceEquals(current, entry.Value))
             {
                 processes.Remove(entry.Key);
@@ -165,7 +191,6 @@ internal static class UsIngestionObservation
             SqueakerRuntime.IngestionChanged(recipient);
         }
     }
-    internal static void Reset() { processes.Clear(); ended = new ConditionalWeakTable<JobDriver, object>(); }
     private static Truth Yes(bool value) => value ? Truth.True : Truth.False;
 }
 

@@ -11,6 +11,7 @@ namespace Example.Worker;
 public sealed class WorkerMod : Mod
 {
     public UsHostBinding Service { get; }
+    private OwnPackResult? lastRequest;
 
     public WorkerMod(ModContentPack content) : base(content)
     {
@@ -30,11 +31,19 @@ public sealed class WorkerMod : Mod
         {
             bool enabled = state == OwnPackResult.Enabled;
             layout.CheckboxLabeled("Worker voice", ref enabled);
-            if (enabled != (state == OwnPackResult.Enabled)) state = SetPack(enabled);
+            if (enabled != (state == OwnPackResult.Enabled)) lastRequest = SetPack(enabled);
         }
-        else layout.Label(Service.IsReady ? state.ToString() : Service.Failure);
-        if (Service.SavePending) layout.Label("Saving…");
-        if (Service.SaveFailure.Length > 0) layout.Label(Service.SaveFailure);
+        else
+        {
+            layout.Label($"Worker voice: {state}");
+            if (!Service.IsReady && Service.Failure.Length > 0) layout.Label(Service.Failure);
+        }
+        // A queued choice can be read before it is saved or takes effect.
+        if (lastRequest.HasValue) layout.Label($"Last request: {lastRequest}");
+        if (Service.IsReady) layout.Label($"Settings saved this session: {Service.PhysicalSaveCount}");
+        if (Service.IsReady && Service.SaveFailure.Length > 0) layout.Label(Service.SaveFailure);
+        else if (Service.SavePending) layout.Label("Saving…");
+        else if (Service.PublicationPending) layout.Label("Saved. Applying changes…");
         layout.End();
     }
 

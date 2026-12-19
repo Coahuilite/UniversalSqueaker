@@ -62,8 +62,10 @@ public static class BehaviorContract
         return new BehaviorValues
         {
             Scope = pawn ? action.Scope : null, Enabled = true,
-            SimulationIntervalTicks = BuiltInActionKeys.Contains(action.Key) ? null : action.Interval,
-            InteractionIntervalSeconds = BuiltInActionKeys.Contains(action.Key) ? null : action.InteractionIntervalSeconds,
+            SimulationIntervalTicks = BuiltInActionKeys.Contains(action.Key)
+                || action.InheritedClock != null && !UsResponsePolicy.IsOfficialInteraction(action.InheritedClock) ? null : action.Interval,
+            InteractionIntervalSeconds = BuiltInActionKeys.Contains(action.Key)
+                || action.InheritedClock != null && UsResponsePolicy.IsOfficialInteraction(action.InheritedClock) ? null : action.InteractionIntervalSeconds,
             TalkingEnabled = pawn ? !action.SkipTalking : null, Volume = 1, Pitch = 1,
             Phase = pawn && UsesEat(action.Condition) ? EatPhase.WholeProcess : null,
             NutritionScope = pawn && UsesEat(action.Condition) ? EatNutritionScope.Any : null,

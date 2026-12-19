@@ -11,8 +11,8 @@ using A = author::UniversalSqueaker;
 
 namespace UniversalSqueaker;
 
-// The production owner belongs to the elected Kernel. The original Mod folder/handle are
-// supplied by the discovery entry, not inferred from the directory that supplied these bytes.
+// Hosting proves which package can manage settings. The Kernel alone selects the file for
+// that role, independent of which package supplied the implementation.
 internal sealed partial class KernelComposition : A.INativeKernel
 {
     internal const string PackageId = "coahuilite.universalsqueaker";
@@ -68,9 +68,13 @@ internal sealed partial class KernelComposition : A.INativeKernel
         return null;
     }
 
-    private static GameSettingsPersistence StartSettings(string folder, string handle)
+    private static GameSettingsPersistence StartSettings()
     {
-        if (authorized(PackageId) && LoadSettings(PackageId, folder, handle) is { } official)
+        // These are persistent storage identities, not type names or authorization tokens.
+        // Keep the roles distinct even if two owners have the same final directory name.
+        const string officialHandle = "UniversalSqueakerMod";
+        const string localHandle = "UniversalSqueaker";
+        if (authorized(PackageId) && LoadSettings(PackageId, hosts[PackageId].FolderName, officialHandle) is { } official)
         {
             managed = true;
             return official;
@@ -78,7 +82,6 @@ internal sealed partial class KernelComposition : A.INativeKernel
         // An unavailable manager is never a reason to overwrite its file. A healthy management
         // installation returns above and never even opens a host’s private US settings.
         declineManagement();
-        const string localHandle = "UniversalSqueaker";
         var candidates = hosts.Where(h => authorized(h.Key)).ToArray();
         var groups = candidates.GroupBy(h =>
             GameSettingsPersistence.TargetFileFor(h.Value.FolderName, localHandle), StringComparer.OrdinalIgnoreCase);
@@ -153,7 +156,7 @@ internal sealed partial class KernelComposition : A.INativeKernel
 
     // Exactly one entry verified by the trusted preflight. K cannot infer configuration identity
     // from its own assembly location.
-    internal static A.INativeKernel Attach(string folder, string handle, Assembly core, Assembly contracts, Action<int, string> emit)
+    internal static A.INativeKernel Attach(Assembly core, Assembly contracts, Action<int, string> emit)
     {
         if (Instance != null) throw new InvalidOperationException("US Kernel already attached");
         if (!ReferenceEquals(core, typeof(CoreActions).Assembly)
@@ -165,7 +168,7 @@ internal sealed partial class KernelComposition : A.INativeKernel
         {
             harmony = new Harmony(PackageId + ".kernel");
             InstallKnownExposableResolution(harmony);
-            instance = new KernelComposition(StartSettings(folder, handle));
+            instance = new KernelComposition(StartSettings());
             Settings = instance.persistence.LocalSettings;
             Instance = instance;
             A.DiscoveryRuntime.Kernel = instance;
@@ -263,7 +266,14 @@ internal sealed partial class KernelComposition : A.INativeKernel
             diagnostic = "IncompatibleClient";
             return A.BehaviorOverrideResult.Rejected;
         }
-        if (hosts.ContainsKey(id) && id != PackageId)
+        // An admitted definition or notification provider has no settings writer of its own.
+        // In particular it must never fall through to the official player's document.
+        if (!hosts.ContainsKey(id))
+        {
+            diagnostic = "SettingsAuthorityUnavailable";
+            return A.BehaviorOverrideResult.Rejected;
+        }
+        if (id != PackageId)
         {
             if (managed || !locals.TryGetValue(id, out writer) || !OwnsTarget(id, family, targetNamespace, target))
             {

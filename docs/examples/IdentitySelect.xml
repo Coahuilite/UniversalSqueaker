@@ -3,7 +3,7 @@
   <UniversalSqueaker.UsActionDef>
     <defName>US_ExampleInjuredSelect</defName>
     <declaration><key>example/InjuredSelect</key><baseAction>us.core/Select</baseAction><priority>40</priority>
-      <condition><ref>us.core/HasCurrentInjury</ref></condition>
+      <condition><all><ref>us.core/SelectEvent</ref><ref>us.core/HasCurrentInjury</ref></all></condition>
     </declaration>
   </UniversalSqueaker.UsActionDef>
   <UniversalSqueaker.UsVoicePackDef>

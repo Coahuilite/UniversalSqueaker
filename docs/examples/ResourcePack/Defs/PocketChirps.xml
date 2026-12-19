@@ -6,14 +6,14 @@
     <declaration>
       <subject>Human</subject>
       <sounds>
-        <Draft>core/Pawn_Boomrat_Call</Draft>
+        <Draft>Pawn_Boomrat_Call</Draft>
         <!-- 选中时两条回应的权重为 3:1。省略权重默认为 1；任一声音缺失，另一条仍可用。 -->
         <Select>
           <li>
-            <sound>self/Example_PocketChirps_Greeting</sound>
+            <sound>Example_PocketChirps_Greeting</sound>
             <weight>3</weight>
           </li>
-          <li>coahuilite.universalsqueaker/US_Voice_Chatter</li>
+          <li>US_Voice_Chatter</li>
         </Select>
       </sounds>
     </declaration>

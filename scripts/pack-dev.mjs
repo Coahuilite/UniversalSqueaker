@@ -48,9 +48,8 @@ function requireAttach(shape) {
     }
   };
   expect(0); // default calling convention, not generic or instance
-  if (compressed() !== 5) throw new Error('Attach arity differs.');
+  if (compressed() !== 3) throw new Error('Attach arity differs.');
   reference('UniversalSqueaker', 'INativeKernel', [authoring]);
-  expect(0x0e); expect(0x0e); // folder, handle
   const bcl = ['System.Runtime'];
   reference('System.Reflection', 'Assembly', bcl);
   reference('System.Reflection', 'Assembly', bcl);

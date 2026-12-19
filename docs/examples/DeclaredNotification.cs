@@ -4,7 +4,7 @@ using Verse;
 
 namespace Example.Worker;
 
-// Call Register during definition initialization, before response subjects become active.
+// Call Register once in the owning Mod constructor, just after a successful UsHost.Attach.
 // This single C# declaration replaces the old unregistered-string notification prerequisite.
 public static class FinishedNotification
 {

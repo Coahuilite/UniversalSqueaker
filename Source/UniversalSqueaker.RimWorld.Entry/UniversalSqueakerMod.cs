@@ -4,12 +4,10 @@ using UnityEngine;
 using Verse;
 using UniversalSqueaker.Hosting;
 
-[assembly: System.Reflection.AssemblyMetadata("US.SettingsHandle", "SqueakerMod")]
-
 namespace UniversalSqueaker;
 
-/// <summary>The only independent Mod entry. Registration supplies the original physical identity;
-/// it has no static dependency on the elected Core or Kernel.</summary>
+/// <summary>The optional management entry. Hosting verifies this entry before the Kernel
+/// opens the official settings. The entry does not reference Core or Kernel.</summary>
 public sealed class UniversalSqueakerMod : Mod
 {
     public const string PackageId = "coahuilite.universalsqueaker";

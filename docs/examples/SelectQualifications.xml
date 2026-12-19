@@ -2,7 +2,8 @@
   <UniversalSqueaker.UsActionDef>
     <defName>US_ExampleQualifiedSelected</defName>
     <declaration><key>example/QualifiedSelected</key><baseAction>us.core/Select</baseAction>
-      <priority>40</priority><condition><ref>us.core/HasCurrentInjury</ref></condition>
+      <priority>40</priority>
+      <condition><all><ref>us.core/SelectEvent</ref><ref>us.core/HasCurrentInjury</ref></all></condition>
     </declaration>
   </UniversalSqueaker.UsActionDef>
   <UniversalSqueaker.UsActionDef>
@@ -11,7 +12,7 @@
       <condition><ref>us.core/SelectEvent</ref></condition>
     </declaration>
   </UniversalSqueaker.UsActionDef>
-  <!-- Choose this source explicitly. Parent configuration never supplies child parameters.
+  <!-- Choose this source explicitly. Each action sets its own selection qualifications.
        The independent root declares accepted feedback, with no automatic Pawn qualifications. -->
   <UniversalSqueaker.UsBehaviorSourceDef>
     <defName>US_ExampleSelectQualifications</defName>

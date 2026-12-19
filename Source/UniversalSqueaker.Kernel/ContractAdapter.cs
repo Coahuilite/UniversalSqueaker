@@ -47,7 +47,7 @@ internal static class ContractAdapter
     internal static NotificationContract Notification(AA.NotificationContract value)
     {
         var declaration = value.Declaration();
-        return new NotificationContract(value.ActionId, declaration.Interval, declaration.Priority, Condition(declaration.Condition.Children[1]));
+        return new NotificationContract(value.ActionId, declaration.Interval!.Value, declaration.Priority, Condition(declaration.Condition.Children[1]));
     }
 
     internal static VoicePackDeclaration Pack(AA.VoicePackDeclaration value)

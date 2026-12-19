@@ -78,12 +78,11 @@ internal static class HostPackSelection
         bool selected = row?.enabledPackKeys.Contains(key) == true;
         if (!enabled.HasValue || selected == enabled.Value) return selected ? Result.Enabled : Result.Disabled;
 
-        // Normalize only this domain. Removing an empty final row must not uncover an older duplicate.
+        // Normalize only this domain, including the explicit empty choice after the last removal.
         var keys = row?.enabledPackKeys.ToList() ?? new List<string>();
         if (enabled.Value) keys.Add(key);
         else keys.RemoveAll(k => k == key);
-        local.voicePackSelections.RemoveAll(r => r != null && r.TryDomain(out var d) && d == domain);
-        if (keys.Count != 0) Append(local, pack).enabledPackKeys = keys;
+        local.ReplaceSelection(domain, keys);
         writer.QueueHostSelection();
         return Result.Queued;
     }

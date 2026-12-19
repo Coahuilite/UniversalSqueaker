@@ -188,13 +188,25 @@ public sealed class ActionDeclaration
     public Condition Condition = new("all");
     public bool Sustained;
     public int Priority;
-    public long Interval;
-    public double InteractionIntervalSeconds;
-    public double Chance = 1;
+    public long? Interval;
+    public double? InteractionIntervalSeconds;
+    public double? Chance;
     public bool CheckShared = true, WriteShared = true;
-    public bool RequiresVocal, TalkingEnabled;
+    public bool RequiresVocal;
+    public bool? TalkingEnabled;
+    private bool useDefName;
+    internal ActionDeclaration ForDef(string defIdentity)
+    {
+        if (!useDefName) return this;
+        var resolved = (ActionDeclaration)MemberwiseClone();
+        resolved.Key = defIdentity;
+        return resolved;
+    }
     public void LoadDataFromXmlCustom(XmlNode node)
     {
+        // A failed parse must never acquire a working identity from its containing Def.
+        Key = "";
+        useDefName = false;
         AuthorXml.Fields(node, "formatVersion", "key", "baseAction", "condition", "playback", "priority", "intervalTicks", "interactionIntervalSeconds", "chance", "checkShared", "writeShared", "requiresVocal", "talkingEnabled");
         string playback = node.SelectSingleNode("playback")?.InnerText ?? "OneShot";
         if (playback != "OneShot" && playback != "Sustained")
@@ -203,16 +215,16 @@ public sealed class ActionDeclaration
         }
         Sustained = playback == "Sustained";
         FormatVersion = AuthorXml.Version(node);
-        Key = AuthorXml.Required(node, "key");
+        string? key = node.SelectSingleNode("key") == null ? null : AuthorXml.Required(node, "key");
         BaseAction = node.SelectSingleNode("baseAction") == null ? "" : AuthorXml.Required(node, "baseAction");
         Priority = int.Parse(node.SelectSingleNode("priority")?.InnerText ?? "0", CultureInfo.InvariantCulture);
-        Interval = long.Parse(node.SelectSingleNode("intervalTicks")?.InnerText ?? "0", CultureInfo.InvariantCulture);
-        InteractionIntervalSeconds = double.Parse(node.SelectSingleNode("interactionIntervalSeconds")?.InnerText ?? "0", CultureInfo.InvariantCulture);
-        Chance = double.Parse(node.SelectSingleNode("chance")?.InnerText ?? "1", CultureInfo.InvariantCulture);
+        Interval = node.SelectSingleNode("intervalTicks") is { } ticks ? long.Parse(ticks.InnerText, CultureInfo.InvariantCulture) : null;
+        InteractionIntervalSeconds = node.SelectSingleNode("interactionIntervalSeconds") is { } seconds ? double.Parse(seconds.InnerText, CultureInfo.InvariantCulture) : null;
+        Chance = node.SelectSingleNode("chance") is { } chance ? double.Parse(chance.InnerText, CultureInfo.InvariantCulture) : null;
         CheckShared = bool.Parse(node.SelectSingleNode("checkShared")?.InnerText ?? "true");
         WriteShared = bool.Parse(node.SelectSingleNode("writeShared")?.InnerText ?? "true");
         RequiresVocal = bool.Parse(node.SelectSingleNode("requiresVocal")?.InnerText ?? "false");
-        TalkingEnabled = bool.Parse(node.SelectSingleNode("talkingEnabled")?.InnerText ?? "false");
+        TalkingEnabled = node.SelectSingleNode("talkingEnabled") is { } talking ? bool.Parse(talking.InnerText) : null;
         var roots = AuthorXml.Elements(node.SelectSingleNode("condition")).ToArray();
         if (roots.Length != 1)
         {
@@ -221,6 +233,8 @@ public sealed class ActionDeclaration
 
         var root = roots[0];
         Condition = AuthorXml.Condition(root);
+        Key = key ?? "";
+        useDefName = key == null;
     }
 }
 
@@ -407,7 +421,7 @@ public sealed class DefinitionCatalog
     public DefinitionCatalog Publish()
     {
         if (published) return this;
-        sourceDirectory = new BehaviorSourceDirectory(behaviorSources);
+        sourceDirectory = new BehaviorSourceDirectory(behaviorSources, actions.Values);
         stateCandidates = actions.Values.ToArray();
         eventCandidates = stateCandidates.SelectMany(action => action.RequiredFacts, (action, fact) => (action, fact))
             .GroupBy(x => x.fact, StringComparer.Ordinal)
@@ -489,7 +503,7 @@ public sealed class DefinitionCatalog
     public bool TryGetNotificationFact(string actionId, out string factId) => notifications.TryGetValue(actionId, out factId!);
     internal string? KnownAction(string? key) => key != null && actions.TryGetValue(key, out var action) ? action.Key : null;
     private readonly List<BehaviorSource> behaviorSources = new();
-    public BehaviorSourceDirectory BehaviorSources => sourceDirectory ?? new(behaviorSources);
+    public BehaviorSourceDirectory BehaviorSources => sourceDirectory ?? new(behaviorSources, actions.Values);
     public bool HasFact(string key) => facts.ContainsKey(key);
     // The host supplies only the built-ins it actually observes. External facts are captured
     // against the same instance key, and declared notifications have explicit true/false values.
@@ -590,7 +604,8 @@ public sealed class DefinitionCatalog
         var pending = new Dictionary<string, ActionDeclaration>(StringComparer.Ordinal);
         foreach (var group in groups)
         {
-            if (!AuthorXml.ActionId(group.Key) || group.Count() != 1 || actions.ContainsKey(group.Key))
+            if (!AuthorXml.ActionId(group.Key) || group.Key.StartsWith("us.core/", StringComparison.Ordinal)
+                || group.Count() != 1 || actions.ContainsKey(group.Key))
             {
                 AddIssue("Action:" + group.Key + ":Duplicate/invalid identity", KnownAction(group.Key) ?? "Action", "InvalidActionIdentity", claim: AuthoringIssue.Inputs(group.Key));
                 continue;
@@ -618,16 +633,10 @@ public sealed class DefinitionCatalog
                     if (!Resolve(declaration.BaseAction)) throw new ArgumentException("Unavailable parent " + declaration.BaseAction);
                     parent = actions[declaration.BaseAction];
                 }
-                // Inherit fixed conditions only. Routing, priority and mutable configuration are not inherited identities.
-                var condition = parent == null ? declaration.Condition
-                    : new Condition("all", "", parent.Condition, declaration.Condition);
-                foreach (string fact in condition.OrderedRequiredFacts)
+                // Only the child's expression can route an event or require a subject fact.
+                foreach (string fact in declaration.Condition.OrderedRequiredFacts)
                     if (!facts.ContainsKey(fact)) throw new ArgumentException("Missing required fact " + fact);
-                actions.Add(key, new ActionPlan(key, declaration.Priority, condition,
-                    declaration.Interval, declaration.CheckShared, declaration.WriteShared, declaration.Chance,
-                    declaration.BaseAction, !declaration.TalkingEnabled, sustained: declaration.Sustained,
-                    requiresVocal: declaration.RequiresVocal || parent?.RequiresVocal == true,
-                    subjectRole: parent?.SubjectRole, interactionIntervalSeconds: declaration.InteractionIntervalSeconds));
+                actions.Add(key, new ActionPlan(declaration, parent));
                 return true;
             }
             catch (Exception error)

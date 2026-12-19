@@ -54,6 +54,27 @@ public sealed class VoicePackEntry
         }
     }
 
+    // A declaration's entry key uses its author identity. The player's pack-selection key
+    // may differ. Keep both so a continuing sound is checked against its actual declaration.
+    private readonly Dictionary<string, string>? fallbackEntryKeys;
+
+    internal VoicePackEntry(string packKey, AudioDomain domain, float weight,
+        IEnumerable<Responses.AudioCandidate> fallbacks, IReadOnlyDictionary<string, IReadOnlyList<ActionSoundSet>> actions)
+        : this(packKey, domain, weight, actions)
+    {
+        Dictionary<string, string>? sounds = null;
+        foreach (var fallback in fallbacks)
+        {
+            (sounds ??= new(StringComparer.Ordinal)).Add(fallback.Action, fallback.AudioId);
+            (fallbackEntryKeys ??= new(StringComparer.Ordinal)).Add(fallback.Action, fallback.EntryKey);
+        }
+        if (sounds != null)
+            PackFallback = new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(sounds);
+    }
+
+    internal string FallbackKey(string action)
+        => fallbackEntryKeys == null ? PackKey + "/fallback/" + action : fallbackEntryKeys[action];
+
     public bool TryGetAction(string actionKey, out IReadOnlyList<ActionSoundSet> sets) => Actions.TryGetValue(actionKey, out sets!);
 }
 
@@ -75,7 +96,7 @@ public readonly struct ChainResult
     // Supplying domain, not the original subject domain (e.g. Race fallback for a Xeno subject).
     public readonly SelectionContext? SelectedContext;
     public readonly string? SelectedEntryKey;
-    public AudioId? Resource => AudioId.TryParse(SoundKey, out var id) ? id : null;
+    public AudioId? Resource => AudioId.FromSoundKey(SoundKey);
 
     public ChainResult(string? soundKey, ChainTier? tier, string? poolStableKey, bool isEgg = false, SelectionContext? context = null, ActionSoundSet? variant = null, string? entryKey = null)
     {
@@ -97,14 +118,16 @@ public readonly struct SelectionContext
     public readonly AgeBucket Age;
     public readonly bool Production;
     public readonly bool AllowEggs;
+    public readonly bool Sustained;
 
-    public SelectionContext(AudioDomain domain, string actionKey, AgeBucket age, bool production, bool allowEggs = false)
+    public SelectionContext(AudioDomain domain, string actionKey, AgeBucket age, bool production, bool allowEggs = false, bool sustained = false)
     {
         Domain = domain;
         ActionKey = actionKey;
         Age = age;
         Production = production;
         AllowEggs = allowEggs;
+        Sustained = sustained;
     }
 }
 

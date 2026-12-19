@@ -60,7 +60,6 @@ internal sealed class HostAuthority
     internal readonly Dictionary<string, ModContentPack> Hosts = new(StringComparer.Ordinal);
     internal readonly string Carrier;
     internal ModContentPack? Manager { get; private set; }
-    internal string Handle { get; private set; } = "";
     internal bool Active { get; private set; } = true;
     internal Func<bool> Ready = null!;
     internal Func<string> Failure = null!;
@@ -91,8 +90,7 @@ internal sealed class HostAuthority
         foreach (string id in refused.OrderBy(x => x, StringComparer.Ordinal))
             UsLocatorEntry.Report(1, "IncompatibleClient:" + id);
 
-        // The management entry declares the existing file identity itself. A winning carrier
-        // has no authority to supply this name, nor does an arbitrary package with that id.
+        // Management depends on the verified entry and its owner, never a settings file name.
         if (!Hosts.TryGetValue(UsBootstrapLayer.OfficialStandalonePackageId, out var manager)
             || !packages.Any(p => p.Offer is { IsVerifiedOfficialStandalone: true, Assurance: UsOfferAssurance.StaticPreflightPassed }))
             return;
@@ -100,11 +98,7 @@ internal sealed class HostAuthority
         if (entry == null || entry.GetName().Version?.ToString() != OfficialPair.Release
             || Owner(entry) != UsBootstrapLayer.OfficialStandalonePackageId
             || entry.GetType("UniversalSqueaker.UniversalSqueakerMod")?.IsSubclassOf(typeof(Mod)) != true) return;
-        string? handle = entry.GetCustomAttributes<AssemblyMetadataAttribute>()
-            .SingleOrDefault(a => a.Key == "US.SettingsHandle")?.Value;
-        if (handle != "SqueakerMod") return;
         Manager = manager;
-        Handle = handle;
     }
 
     internal string? Owner(Assembly caller) => owners.TryGetValue(caller, out var id) ? id : null;

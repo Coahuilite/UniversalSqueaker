@@ -62,7 +62,18 @@ internal static class DiscoveryRuntime
 public static class SqueakerNotifications
 {
     private static readonly Dictionary<string, NotificationContract> declarations = new(StringComparer.Ordinal);
-    internal static IEnumerable<NotificationContract> Declarations => declarations.Values;
+    private static bool declarationsClosed;
+
+    // Action IDs and sound mappings are collected together, once per process. A return
+    // to the main menu does not open another definition phase.
+    internal static IEnumerable<NotificationContract> CloseDeclarations()
+    {
+        lock (declarations)
+        {
+            declarationsClosed = true;
+            return declarations.Values;
+        }
+    }
 
     public static string SubjectKey(Pawn subject) => subject == null ? throw new ArgumentNullException(nameof(subject))
         : "Pawn/" + subject.thingIDNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -80,10 +91,14 @@ public static class SqueakerNotifications
         if (contract == null) throw new ArgumentNullException(nameof(contract));
         if (!DiscoveryRuntime.Admits(Assembly.GetCallingAssembly()))
             throw new InvalidOperationException("US caller unavailable");
-        if (declarations.ContainsKey(contract.ActionId)) throw new ArgumentException("Notification already declared: " + contract.ActionId);
-        var kernel = DiscoveryRuntime.Kernel ?? throw new InvalidOperationException("US Kernel unavailable");
-        if (!kernel.Declare(contract)) throw new ArgumentException("Notification declaration rejected: " + contract.ActionId);
-        declarations.Add(contract.ActionId, contract);
+        lock (declarations)
+        {
+            if (declarationsClosed) throw new InvalidOperationException("NotificationDeclarationRequiresDefinitionPhase");
+            if (declarations.ContainsKey(contract.ActionId)) throw new ArgumentException("Notification already declared: " + contract.ActionId);
+            var kernel = DiscoveryRuntime.Kernel ?? throw new InvalidOperationException("US Kernel unavailable");
+            if (!kernel.Declare(contract)) throw new ArgumentException("Notification declaration rejected: " + contract.ActionId);
+            declarations.Add(contract.ActionId, contract);
+        }
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

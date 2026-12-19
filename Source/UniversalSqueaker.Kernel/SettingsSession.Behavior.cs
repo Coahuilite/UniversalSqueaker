@@ -122,10 +122,10 @@ internal sealed partial class SettingsSession
         Visit(Field.Enabled, own.Enabled, actual.Enabled, v => own.Enabled = v);
         Visit(Field.Volume, own.Volume, actual.Volume, v => own.Volume = v);
         Visit(Field.Pitch, own.Pitch, actual.Pitch, v => own.Pitch = v);
-        bool interaction = action.RequiredFacts.Any(InteractionOpportunity.IsOfficialInteractionFact);
-        if (interaction)
+        if (action.AcceptsSeconds)
             Visit(Field.InteractionIntervalSeconds, own.InteractionIntervalSeconds, actual.InteractionIntervalSeconds, v => own.InteractionIntervalSeconds = v);
-        if (!interaction || !ActionPresentations.IsKnown(action.Key) && action.RequiredFacts.Any(SqueakerRuntime.Definitions.IsNotificationFact))
+        // Only Pawns get periodic state opportunities. Other subjects need a notification to use ticks.
+        if (action.AcceptsTicks && (target.Kind == A.SettingsKind.Pawn || action.RequiredFacts.Any(SqueakerRuntime.Definitions.IsNotificationFact)))
             Visit(Field.SimulationIntervalTicks, own.SimulationIntervalTicks, actual.SimulationIntervalTicks, v => own.SimulationIntervalTicks = v);
         if (target.Kind != A.SettingsKind.Pawn) return accepted;
 

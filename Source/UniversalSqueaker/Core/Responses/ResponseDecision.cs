@@ -235,6 +235,49 @@ public sealed class ActionPlan
     public readonly bool Sustained;
     public readonly string? SubjectRole;
     public readonly BehaviorScope Scope;
+    // Only a built-in root can supply a policy-dependent default. An explicit value
+    // in the corresponding unit (including zero) ends that lookup for its descendants.
+    internal readonly string? InheritedClock;
+    internal readonly bool InheritTicks, InheritSeconds;
+    private readonly bool acceptsTicks, acceptsSeconds;
+    // Built-ins enter the catalog directly, without an author declaration.
+    internal bool AcceptsTicks => Kernel.BuiltInActionKeys.Contains(Key) ? !UsResponsePolicy.IsOfficialInteraction(Key) : acceptsTicks;
+    internal bool AcceptsSeconds => Kernel.BuiltInActionKeys.Contains(Key) ? UsResponsePolicy.IsOfficialInteraction(Key) : acceptsSeconds;
+
+    internal ActionPlan(Authoring.ActionDeclaration declaration, ActionPlan? parent)
+        : this(declaration.Key, declaration.Priority, declaration.Condition,
+            declaration.Interval ?? parent?.Interval ?? 0, declaration.CheckShared, declaration.WriteShared,
+            declaration.Chance ?? parent?.Chance ?? 1, declaration.BaseAction,
+            !declaration.TalkingEnabled ?? parent?.SkipTalking ?? true, sustained: declaration.Sustained,
+            requiresVocal: declaration.RequiresVocal,
+            interactionIntervalSeconds: declaration.InteractionIntervalSeconds ?? parent?.InteractionIntervalSeconds ?? 0)
+    {
+        (acceptsTicks, acceptsSeconds) = AcceptedClocks(Condition);
+        if (parent == null) return;
+        InheritSeconds = acceptsSeconds && parent.AcceptsSeconds;
+        InheritTicks = acceptsTicks && parent.AcceptsTicks;
+        if (!InheritTicks && !declaration.Interval.HasValue) Interval = 0;
+        if (!InheritSeconds && !declaration.InteractionIntervalSeconds.HasValue) InteractionIntervalSeconds = 0;
+        string clock = parent.InheritedClock ?? parent.Key;
+        if (Kernel.BuiltInActionKeys.Contains(clock)
+            && (UsResponsePolicy.IsOfficialInteraction(clock)
+                ? InheritSeconds && !declaration.InteractionIntervalSeconds.HasValue
+                : InheritTicks && !declaration.Interval.HasValue))
+            InheritedClock = clock;
+    }
+
+    // Classify once at registration using the same three-valued expression as playback.
+    // A simulation has no accepted interaction. Each interaction has exactly one event.
+    // Leave all other facts unknown and exclude a clock only when its use is impossible.
+    private static (bool Ticks, bool Seconds) AcceptedClocks(Condition condition)
+    {
+        var interactions = condition.OrderedRequiredFacts.Where(InteractionOpportunity.IsOfficialInteractionFact).ToArray();
+        if (interactions.Length == 0) return (true, false);
+        bool Possible(string? accepted) => condition.Evaluate(new FactSnapshot(interactions.Select(fact =>
+            new KeyValuePair<string, Truth>(fact, fact == accepted ? Truth.True : Truth.False)))) != Truth.False;
+        return (Possible(null), interactions.Any(Possible));
+    }
+
     // Runtime-only fold. A source rejection still allows the next candidate to compete;
     // a selected but blocked action consumes this opportunity.
     internal readonly string? BlockReason, SourceRejection;
@@ -402,7 +445,10 @@ public sealed class AudioCandidate
     public readonly IReadOnlyList<string> SoundIds;
     public readonly Kernel.AgeBucket? Age;
     public readonly bool Egg, IsFallback;
-    public Kernel.AudioId? Resource => Kernel.AudioId.TryParse(AudioId, out var id) ? id : null;
+    // Set only on the detached dispatch copy. Composed volume also includes the
+    // variant and modulation, so it cannot identify a muted action on its own.
+    internal readonly bool? ActionMuted;
+    public Kernel.AudioId? Resource => Kernel.AudioId.FromSoundKey(AudioId);
     public readonly string Action;
     public readonly string Domain;
     public readonly SubjectFamily Family;
@@ -414,6 +460,13 @@ public sealed class AudioCandidate
     public readonly double Volume;
     public readonly double Pitch;
     public readonly IReadOnlyDictionary<string, bool> Participation;
+    internal AudioCandidate(AudioCandidate selected, double volume, double pitch, bool actionMuted)
+        : this(selected.EntryKey, selected.AudioId, selected.Action, selected.Domain, selected.Weight,
+            volume, selected.Family, selected.TargetNamespace, pitch: pitch,
+            participation: selected.Participation, packKey: selected.PackKey, packWeight: selected.PackWeight,
+            childDomain: selected.ChildDomain, sourceDomain: selected.SourceDomain, sourceTier: selected.SourceTier)
+        => ActionMuted = actionMuted;
+
     public AudioCandidate(string entryKey, string audioId, string action, string domain, double weight, double volume = 1, SubjectFamily family = SubjectFamily.PawnRace, string targetNamespace = "", double pitch = 1,
         IReadOnlyDictionary<string, bool>? participation = null, string packKey = "", double packWeight = 1, string childDomain = "",
         Kernel.AudioDomain? sourceDomain = null, Kernel.ChainTier? sourceTier = null, IReadOnlyList<string>? sounds = null,
@@ -520,6 +573,7 @@ public sealed class DecisionInput
     public ModulationPlan Modulation;
     public IReadOnlyDictionary<string, ModulationPlan> ActionModulation = new Dictionary<string, ModulationPlan>();
     public string ActiveSustainedKey = "";
+    internal string? FailedEnd;
 
     public DecisionInput() => Modulation = new();
 
@@ -642,10 +696,24 @@ public sealed class ResponseDecision
             return Stop(state, policy, input, "", "TickOccupied");
         }
 
-        ActionPlan? action = ChooseAction(input, out string rejectedAction, out string selectionReason, out var diagnostics);
+        ActionPlan? action = ChooseAction(input, out string rejectedAction, out string selectionReason, out var diagnostics,
+            out var selection, out var supplyFailure);
         if (action == null)
         {
-            return Stop(state, policy, input, rejectedAction, selectionReason, diagnostics);
+            return Stop(state, policy, input, "", selectionReason, diagnostics, rejectedAction);
+        }
+        if (input.FailedEnd != null)
+        {
+            if (!interaction) state.AttemptTick = input.Tick;
+            var rejected = new PlaybackReceipt(PlaybackResult.Rejected, "NewStartNotEntered:" + input.FailedEnd);
+            Settle(state, policy, input, action, rejected);
+            return new DecisionOutcome(action.Key, rejected.Reason, rejected, diagnostics);
+        }
+        if (supplyFailure is PlaybackReceipt failure)
+        {
+            if (!interaction) state.AttemptTick = input.Tick;
+            Settle(state, policy, input, action, failure);
+            return new DecisionOutcome(action.Key, "UnhandledDispatchFault", failure, diagnostics);
         }
         if (action.BlockReason != null || input.BlockedActions.Contains(action.Key))
         {
@@ -693,7 +761,8 @@ public sealed class ResponseDecision
                 return Stop(state, policy, input, action.Key, "ChanceRejected", diagnostics);
             }
 
-            var audio = Select(input, action, random);
+            var audio = input.AudioCatalog.Select(selection, input.SourceMode, input.SoundGate ?? BoundAudioGate.Instance,
+                new SelectionRandom(random), input.SelectedPacks);
             if (audio == null)
             {
                 return Stop(state, policy, input, action.Key, "NoBoundAudio", diagnostics);
@@ -706,10 +775,7 @@ public sealed class ResponseDecision
                 audio.Participation, random, input.RegisteredResponses);
             if (!local.Valid)
                 return Stop(state, policy, input, action.Key, local.Reason, diagnostics);
-            audio = new AudioCandidate(audio.EntryKey, audio.AudioId, audio.Action, audio.Domain, audio.Weight,
-                local.Volume, audio.Family, audio.TargetNamespace, pitch: local.Pitch,
-                participation: audio.Participation, packKey: audio.PackKey, packWeight: audio.PackWeight,
-                childDomain: audio.ChildDomain, sourceDomain: audio.SourceDomain, sourceTier: audio.SourceTier);
+            audio = new AudioCandidate(audio, local.Volume, local.Pitch, action.Volume == 0);
             enteredBackend = true;
             var receipt = backend.Dispatch(new PlaybackRequest(input.Subject, input.Domain, action.Key, audio, input.Tick, local.Pitch,
                 action.Sustained, action.Priority, action.Condition, action.SubjectRole ?? input.SubjectRole, input.ChildDomain, input.Facts.Ingestion));
@@ -747,10 +813,14 @@ public sealed class ResponseDecision
             && (!state.PhaseActive(policy) || !double.IsNaN(targetSpeedFactor) && !double.IsInfinity(targetSpeedFactor));
 
     private static ActionPlan? ChooseAction(DecisionInput input, out string rejectedAction, out string reason,
-        out IReadOnlyList<FactDiagnostic> diagnostics)
+        out IReadOnlyList<FactDiagnostic> diagnostics, out Kernel.SelectionContext selection, out PlaybackReceipt? supplyFailure)
     {
+        selection = default;
+        supplyFailure = null;
         rejectedAction = "";
         string? sourceRejection = null;
+        bool hasDomain = input.TryAudioDomain(out var domain);
+        var captured = input.AudioContext;
         reason = "NoTrueAction";
         var failures = new List<FactDiagnostic>();
         diagnostics = failures.AsReadOnly();
@@ -772,7 +842,28 @@ public sealed class ResponseDecision
             {
                 var rejected = action.SourceRejection;
                 if (rejected == null)
-                    return action;
+                {
+                    // The same context is used for the eventual draw. A silent declaration
+                    // doesn't reserve this tick or consume the winning action's random stream.
+                    selection = new Kernel.SelectionContext(domain, action.Key, captured?.Age ?? Kernel.AgeBucket.Adult,
+                        captured?.Production ?? true, captured?.AllowEggs ?? false, action.Sustained);
+                    Kernel.AudioSupply supply;
+                    try
+                    {
+                        supply = hasDomain ? input.AudioCatalog.Supply(selection, input.SourceMode, input.SoundGate, input.SelectedPacks)
+                            : Kernel.AudioSupply.None;
+                    }
+                    catch (Exception error)
+                    {
+                        // A broken gate is a failed attempt, never permission to try another sound.
+                        supplyFailure = new PlaybackReceipt(PlaybackResult.Rejected, error.GetType().Name);
+                        return action;
+                    }
+                    if (supply == Kernel.AudioSupply.Playable) return action;
+                    rejected = "NoBoundAudio";
+                    if (supply == Kernel.AudioSupply.Unavailable)
+                        failures.Add(new FactDiagnostic(action.Key, "AudioSupply", "Unavailable"));
+                }
                 if (sourceRejection == null)
                 {
                     rejectedAction = action.Key;
@@ -802,18 +893,9 @@ public sealed class ResponseDecision
         return null;
     }
 
-    private static AudioCandidate? Select(DecisionInput input, ActionPlan plan, IResponseRandom random)
-    {
-        if (!input.TryAudioDomain(out var domain)) return null;
-        var captured = input.AudioContext;
-        var context = new Kernel.SelectionContext(domain, plan.Key,
-            captured?.Age ?? Kernel.AgeBucket.Adult, captured?.Production ?? true, captured?.AllowEggs ?? false);
-        return input.AudioCatalog.Select(context, input.SourceMode, input.SoundGate ?? new BoundAudioGate(),
-            new SelectionRandom(random), input.SelectedPacks);
-    }
-
     private sealed class BoundAudioGate : Kernel.ISoundGate
     {
+        internal static readonly BoundAudioGate Instance = new();
         public bool Playable(string audioId, Kernel.SelectionContext context) => true;
     }
 
@@ -849,7 +931,8 @@ public sealed class ResponseDecision
         return value;
     }
 
-    private static DecisionOutcome Stop(DecisionState state, StatePolicy policy, DecisionInput input, string action, string reason, IReadOnlyList<FactDiagnostic>? diagnostics = null)
+    private static DecisionOutcome Stop(DecisionState state, StatePolicy policy, DecisionInput input, string action, string reason,
+        IReadOnlyList<FactDiagnostic>? diagnostics = null, string? rejectedAction = null)
     {
         if (input.StateOpportunity)
         {
@@ -861,7 +944,7 @@ public sealed class ResponseDecision
             state.NextStateTick = state.Align(lowerBound, policy, StateScheduleKind.Retry, targetSpeedFactor: input.TargetSpeedFactor);
         }
 
-        return new DecisionOutcome(action, reason, diagnostics: diagnostics);
+        return new DecisionOutcome(rejectedAction ?? action, reason, diagnostics: diagnostics);
     }
 
     private static void Settle(DecisionState state, StatePolicy policy, DecisionInput input, ActionPlan action, PlaybackReceipt receipt)

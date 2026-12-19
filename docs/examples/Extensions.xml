@@ -8,6 +8,7 @@
     <declaration>
       <formatVersion>1</formatVersion>
       <key>example/OnDutyWork</key><priority>40</priority><baseAction>us.core/Work</baseAction>
+      <requiresVocal>true</requiresVocal>
       <condition><all><ref>us.core/WorkState</ref><ref>example/OnDuty</ref></all></condition>
     </declaration>
   </UniversalSqueaker.UsActionDef>

@@ -218,6 +218,44 @@ public sealed class BehaviorSourceDirectory
     private readonly BehaviorSource[] sources;
     private readonly HashSet<Kernel.AudioDomain> domains;
     private readonly Dictionary<Kernel.AudioDomain, BehaviorSource[]> candidates;
+    private readonly Dictionary<string, string[]> lineages = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Responses.ActionPlan> plans = new(StringComparer.Ordinal);
+    internal BehaviorSourceDirectory(IEnumerable<BehaviorSource> sources, IEnumerable<Responses.ActionPlan> actions) : this(sources)
+    {
+        // The catalog already validated every parent and rejected cycles. Keep this
+        // index with the captured revision, including when a notification is added.
+        foreach (var plan in actions) plans.Add(plan.Key, plan);
+        foreach (var plan in plans.Values)
+        {
+            var path = new List<string> { plan.Key };
+            for (var item = plan; item.BaseAction != "" && item.BaseAction != item.Key; item = plans[item.BaseAction])
+                path.Add(item.BaseAction);
+            path.Reverse();
+            lineages.Add(plan.Key, path.ToArray());
+        }
+    }
+    internal string[] Lineage(string action) => lineages.TryGetValue(action, out var path) ? path : new[] { action };
+
+    // Only common tuning crosses an edge. A clock-specific field stops at the first
+    // action that cannot use it, including when a later descendant uses that unit again.
+    internal BehaviorValues Inherited(string action, string ancestor, BehaviorValues values)
+    {
+        long? ticks = values.SimulationIntervalTicks;
+        double? seconds = values.InteractionIntervalSeconds;
+        for (string key = action; key != ancestor && (ticks.HasValue || seconds.HasValue);)
+        {
+            var plan = plans[key];
+            if (!plan.InheritTicks) ticks = null;
+            if (!plan.InheritSeconds) seconds = null;
+            key = plan.BaseAction;
+        }
+        return new BehaviorValues
+        {
+            Enabled = values.Enabled, Volume = values.Volume, Pitch = values.Pitch, TalkingEnabled = values.TalkingEnabled,
+            SimulationIntervalTicks = ticks, InteractionIntervalSeconds = seconds
+        };
+    }
+
     public BehaviorSourceDirectory(IEnumerable<BehaviorSource> sources)
     {
         this.sources = sources.Distinct().Select(x => x.Copy()).ToArray();
@@ -327,6 +365,8 @@ public sealed class BehaviorSourceState
     {
         var result = new BehaviorValues();
         paused = false;
+        var path = directory.Lineage(action);
+        Dictionary<string, (string Source, BehaviorContribution Row)>? inheritedRequirements = null;
         // 统一域身份：解算入口一次可复用 typed 映射，层序由 SubjectDomain 的 ExactDomain/TargetRoot
         // 状态机判定（root != exact）；合法 Pawn 与历史 NonPawn 在桥接形态中区分，非法投影走单层。
         bool hasAuthorSubLayer = domain.Identity.HasSeparateTargetRoot;
@@ -337,64 +377,32 @@ public sealed class BehaviorSourceState
             {
                 continue;
             }
-            if (binding.RejectedTimingActions.Contains(action, StringComparer.Ordinal))
-            {
-                paused = true;
-                reportPause?.Invoke(binding.RejectedTimingReason);
-                continue;
-            }
             var current = directory.FindCaptured(layer, binding.SourceId);
-            bool hasCompatibleSnapshot = binding.Snapshot?.Semantics == 1;
-            if (current?.Semantics != 1 && !hasCompatibleSnapshot)
+            foreach (string key in path)
             {
-                // Unknown semantics is not an empty contribution. Preserve the record and suspend
-                // the actions known to depend on that source until a compatible identity returns.
-                bool depends = binding.Snapshot?.Contributions.Any(x => x.Action == action) == true
-                    || current?.Contributions.Any(x => x.Action == action) == true;
-                paused |= depends;
-                if (depends)
-                {
-                    reportPause?.Invoke("IncompatibleAuthorSnapshot:" + binding.SourceId + ":" + action);
-                }
-                continue;
-            }
-            BehaviorContribution? contribution = null;
-            if (current?.Semantics == 1)
-            {
-                contribution = current.Contributions.SingleOrDefault(x => x.Action == action);
-                // A valid live source omitting this action deliberately contributes nothing.
-                if (contribution == null)
-                {
-                    continue;
-                }
-            }
-            bool fromSnapshot = contribution == null || !Valid(contribution, layer.Family);
-            if (fromSnapshot)
-            {
-                contribution = binding.Snapshot?.Semantics == 1
-                    ? binding.Snapshot.Contributions.SingleOrDefault(x => x.Action == action)
-                    : null;
-            }
-            if (contribution == null)
-            {
-                // A newly invalid action without a good snapshot cannot become an enabled default.
-                if (current?.Contributions.Any(x => x.Action == action) == true)
+                var contribution = FindContribution(binding, current, key, out bool fromSnapshot, out string failure);
+                if (failure != "")
                 {
                     paused = true;
-                    reportPause?.Invoke("InvalidAuthorContribution:" + binding.SourceId + ":" + action);
+                    reportPause?.Invoke(failure);
+                    continue;
                 }
-                continue;
+                if (contribution == null) continue;
+
+                bool own = key == action;
+                if (own && !RequirementsAvailable(binding.SourceId, contribution)) paused = true;
+                var values = own ? contribution.Values : directory.Inherited(action, key, contribution.Values);
+                result.Overlay(values);
+                foreach (string field in values.PresentKeys())
+                {
+                    // An ancestor's requirements accompany only fields still read from it.
+                    if (!own && contribution.RequiredFacts.Length != 0)
+                        (inheritedRequirements ??= new(StringComparer.Ordinal))[field] = (binding.SourceId, contribution);
+                    else inheritedRequirements?.Remove(field);
+                    if (origins != null) origins[field] = "author:" + binding.SourceId
+                        + "@" + layer.Family + ":" + layer.Namespace + ":" + layer.Target + ":" + layer.Child + (fromSnapshot ? ":snapshot" : "");
+                }
             }
-            if (contribution.RequiredFacts.Any(x => !implementationAvailable(x)))
-            {
-                paused = true;
-                reportPause?.Invoke("MissingRequiredImplementation:" + binding.SourceId + ":" + action);
-            }
-            if (dependencies != null) foreach (string required in contribution.RequiredFacts) dependencies.Add(required);
-            result.Overlay(contribution.Values);
-            if (origins != null)
-                foreach (string key in contribution.Values.PresentKeys()) origins[key] = "author:" + binding.SourceId
-                    + "@" + layer.Family + ":" + layer.Namespace + ":" + layer.Target + ":" + layer.Child + (fromSnapshot ? ":snapshot" : "");
         }
         int playerIndex = 0;
         foreach (var player in playerLayers)
@@ -405,11 +413,53 @@ public sealed class BehaviorSourceState
                 throw new ArgumentException("InvalidPlayerBehaviorContribution");
             }
             result.Overlay(player);
-            if (origins != null)
-                foreach (string key in player.PresentKeys()) origins[key] = "player:" + playerIndex;
+            foreach (string key in player.PresentKeys())
+            {
+                inheritedRequirements?.Remove(key);
+                if (origins != null) origins[key] = "player:" + playerIndex;
+            }
             playerIndex++;
         }
+        if (inheritedRequirements != null)
+            foreach (var entry in inheritedRequirements.Values.Distinct())
+                if (!RequirementsAvailable(entry.Source, entry.Row)) paused = true;
         return result;
+
+        bool RequirementsAvailable(string source, BehaviorContribution row)
+        {
+            if (dependencies != null) foreach (string required in row.RequiredFacts) dependencies.Add(required);
+            if (row.RequiredFacts.All(implementationAvailable)) return true;
+            reportPause?.Invoke("MissingRequiredImplementation:" + source + ":" + row.Action);
+            return false;
+        }
+    }
+
+    private static BehaviorContribution? FindContribution(BehaviorBinding binding, BehaviorSource? current,
+        string action, out bool fromSnapshot, out string failure)
+    {
+        fromSnapshot = false;
+        failure = "";
+        if (binding.RejectedTimingActions.Contains(action, StringComparer.Ordinal))
+        {
+            failure = binding.RejectedTimingReason;
+            return null;
+        }
+        var live = current?.Contributions.SingleOrDefault(x => x.Action == action);
+        if (current?.Semantics == 1)
+        {
+            // A valid live source omitting this action deliberately contributes nothing.
+            if (live == null || Valid(live, binding.Domain.Family)) return live;
+        }
+        var saved = binding.Snapshot?.Contributions.SingleOrDefault(x => x.Action == action);
+        if (current?.Semantics != 1 && binding.Snapshot?.Semantics != 1)
+        {
+            if (live != null || saved != null) failure = "IncompatibleAuthorSnapshot:" + binding.SourceId + ":" + action;
+            return null;
+        }
+        fromSnapshot = true;
+        if (binding.Snapshot?.Semantics != 1) saved = null;
+        if (saved == null && live != null) failure = "InvalidAuthorContribution:" + binding.SourceId + ":" + action;
+        return saved;
     }
 
     public string ToXml()

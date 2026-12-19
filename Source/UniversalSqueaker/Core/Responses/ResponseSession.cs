@@ -123,8 +123,15 @@ public sealed class ResponseSession
         // Fold in declaration order. Only sort this opportunity's detached, unique-key plans.
         if (plans.Length > 1) Array.Sort(plans, (a, b) => a.Priority != b.Priority
             ? b.Priority.CompareTo(a.Priority) : StringComparer.Ordinal.Compare(a.Key, b.Key));
+        // An event can arrive between a settings publication and the next maintenance
+        // pass. A new mapping for the same action cannot keep the old handle alive.
+        string? failedEnd = null;
+        if (sustained.ActiveAudio is { } active && !AudioAuthorized(view, frame, active, selectedPolicy)
+            && !Stop("CurrentAudioAuthorizationUnavailable"))
+            failedEnd = LastEndReason;
         return Respond(new DecisionInput(frame.Subject, domain, facts, view.Definitions, frame.NumericFacts, plans)
         {
+            FailedEnd = failedEnd,
             SubjectRole = frame.SubjectRole, Tick = frame.Tick,
             StateOpportunity = frame.StateOpportunity, Eligible = frame.Eligible, Interaction = frame.Interaction,
             EventFact = frame.EventFact,
@@ -147,9 +154,7 @@ public sealed class ResponseSession
         var effective = view.Configuration.ResolveAction(frame.Domain, action, selectedPolicy, view.Definitions.BehaviorSources, frame.AvailableFacts.Contains);
         var behavior = effective.Captured;
         var active = sustained.ActiveAudio;
-        if (active != null && !view.Audio.Authorizes(active,
-            new Kernel.SelectionContext(frame.Domain.Identity, action.Key, frame.Age, true, view.Configuration.AllowEggs),
-            view.Configuration.SourceMode, frame.SoundGate, view.Configuration.IsPackSelected))
+        if (active != null && !AudioAuthorized(view, frame, active, selectedPolicy, effective))
         {
             Stop("CurrentAudioAuthorizationUnavailable");
             return LastEndReason;
@@ -157,6 +162,26 @@ public sealed class ResponseSession
         return Review(frame.Tick, frame.Facts, BehaviorContract.EffectiveCondition(action, behavior),
             frame.Eligible && BehaviorContract.Authorized(view.Configuration, effective, behavior, frame)
             && BehaviorContract.InvalidParameters(action, behavior) == "" && (!action.RequiresVocal || frame.HasVocalOrgans), force);
+    }
+
+    private bool AudioAuthorized(RuntimeView view, ResponseFrame frame, AudioCandidate active,
+        UsResponsePolicy policy, EffectiveBehavior? current = null)
+    {
+        if (view.Definitions.FindAction(active.Action) is not { Sustained: true } action) return false;
+        // A zero local gain with a positive action gain is already silent independently
+        // of this setting. Changing the action alone cannot make that handle audible.
+        if (active.ActionMuted is bool muted && (muted || active.Volume != 0))
+        {
+            // An unrelated event may omit the active action from this opportunity's plans.
+            // Maintenance always supplies its own fresh fold, never the previous event's.
+            current ??= effectiveActions.TryGetValue(active.Action, out var folded) ? folded
+                : view.Configuration.ResolveAction(frame.Domain, action, policy,
+                    view.Definitions.BehaviorSources, frame.AvailableFacts.Contains);
+            if ((current.Captured.Volume == 0) != muted) return false;
+        }
+        return view.Audio.Authorizes(active,
+            new Kernel.SelectionContext(frame.Domain.Identity, active.Action, frame.Age, true, view.Configuration.AllowEggs, true),
+            view.Configuration.SourceMode, frame.SoundGate, view.Configuration.IsPackSelected);
     }
 
     public PlaybackReceipt StartPrepared(PlaybackRequest request, bool sustainedMaterial, Func<SustainedStart> start)

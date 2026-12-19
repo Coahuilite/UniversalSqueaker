@@ -80,14 +80,14 @@ public sealed class UsResponsePolicy
     internal BehaviorValues Defaults(ActionPlan action, string family)
     {
         var values = BehaviorContract.DeclaredDefaults(action, family);
-        if (development != null && BuiltInActionKeys.Contains(action.Key))
-            values.SimulationIntervalTicks = action.Key == CoreActions.Wounded ? development.WoundedInterval : development.Interval;
-        else if (intervals.TryGetValue(action.Key, out long interval)) values.SimulationIntervalTicks = interval;
-        if (IsOfficialInteraction(action.Key))
+        string clock = action.InheritedClock ?? action.Key;
+        if (IsOfficialInteraction(clock))
         {
-            values.SimulationIntervalTicks = null;
-            values.InteractionIntervalSeconds = development == null ? action.Key == CoreActions.Select ? 0.3 : 0.6 : development.InteractionIntervalSeconds;
+            values.InteractionIntervalSeconds = development == null ? clock == CoreActions.Select ? 0.3 : 0.6 : development.InteractionIntervalSeconds;
         }
+        else if (development != null && BuiltInActionKeys.Contains(clock))
+            values.SimulationIntervalTicks = clock == CoreActions.Wounded ? development.WoundedInterval : development.Interval;
+        else if (intervals.TryGetValue(clock, out long interval)) values.SimulationIntervalTicks = interval;
         if (values.Scope.HasValue && scopes.TryGetValue(action.Key, out var scope)) values.Scope = scope;
         return values;
     }

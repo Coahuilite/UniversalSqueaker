@@ -17,6 +17,7 @@
     <defName>US_ExampleSustainedWork</defName>
     <declaration>
       <key>example/SustainedWork</key><priority>40</priority><baseAction>us.core/Work</baseAction>
+      <requiresVocal>true</requiresVocal>
       <condition><ref>us.core/WorkState</ref></condition>
       <playback>Sustained</playback>
     </declaration>

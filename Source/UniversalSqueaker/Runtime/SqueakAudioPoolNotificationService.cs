@@ -52,8 +52,10 @@ public static class SqueakAudioPoolNotificationService
                 scope is SqueakVoicePackScope.Thing or SqueakVoicePackScope.WorldObject
                     ? x.scope == scope && x.objectDefName == target && x.raceDefName == "" && x.xenotypeDefName == ""
                     : VoicePackSelectionRecord.SameDomain(x, scope, race, target));
-            if (row != null && group.Any(p => p.TryGetPackKey(out var key)
-                    && row.enabledPackKeys.Contains(key, StringComparer.Ordinal))) continue;
+            // An empty saved set is the player's choice. Only a missing row or stale
+            // references with no installed alternative still need an assignment.
+            if (row != null && (row.enabledPackKeys.Count == 0 || group.Any(p => p.TryGetPackKey(out var key)
+                    && row.enabledPackKeys.Contains(key, StringComparer.Ordinal)))) continue;
             yield return group.Key;
         }
     }

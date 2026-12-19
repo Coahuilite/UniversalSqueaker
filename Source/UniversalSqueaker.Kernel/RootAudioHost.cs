@@ -26,7 +26,7 @@ internal sealed class RootAudioHost : author::UniversalSqueaker.IRootAudioHost
             var domain = new AudioDomain(new RaceKey(race), null);
             races.Add(race);
             foreach (var (action, reference) in entries)
-                if (UsAudioBindings.KeyForName(reference) is { } key) sounds.Add((domain, action), key);
+                sounds.Add((domain, action), UsAudioBindings.KeyForName(reference) ?? "");
         }
 
         // Publish the prepared revision before committing its derived membership.

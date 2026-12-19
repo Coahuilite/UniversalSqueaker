@@ -204,7 +204,8 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
         foreach (var row in settings.voicePackSelections)
             if (row.TryDomain(out var id)) selections[Target(id)] = row.enabledPackKeys;
         var targets = new HashSet<A.SettingsTarget>(packs.Select(g => g.Key));
-        targets.UnionWith(selections.Keys);
+        // An empty preference survives a missing mod but cannot create an orphan assignment.
+        targets.UnionWith(selections.Where(x => x.Value.Count != 0).Select(x => x.Key));
         foreach (string race in RootAudioHost.Races)
             targets.Add(new(A.SettingsKind.Pawn, race));
         foreach (var child in targets.Where(x => x.Child.Length != 0).ToArray()) targets.Add(child with { Child = "" });
@@ -299,7 +300,7 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
         var row = Domains().FirstOrDefault(r => r.Target == remove.Target);
         if (row == null || !row.Packs.Any(p => p.Key == remove.Key && p.Selected && p.Missing))
             return Rejected("NotMissingPack");
-        return Select(remove.Target, remove.Key, false);
+        return Select(remove.Target, remove.Key, false, forgetIfEmpty: true);
     }
 
     private A.SettingsResult ForgetUnloaded(A.ForgetUnloadedAssignment forget)
@@ -309,19 +310,17 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
             || !Unloaded(row.Target, DefinitionFor(row.Target)))
             return Rejected("NotUnloadedAssignment");
         // Select also checks that the exact key still belongs to this saved domain.
-        return Select(row.Target, forget.Key, false);
+        return Select(row.Target, forget.Key, false, forgetIfEmpty: true);
     }
 
-    private A.SettingsResult Select(A.SettingsTarget target, string key, bool enabled)
+    private A.SettingsResult Select(A.SettingsTarget target, string key, bool enabled, bool forgetIfEmpty = false)
     {
         var domain = Domain(target).Identity;
         var keys = settings.voicePackSelections.LastOrDefault(r => r.TryDomain(out var id) && id == domain)
             ?.enabledPackKeys.ToList() ?? new List<string>();
         if (enabled) keys.Add(key);
         else if (keys.RemoveAll(id => id == key) == 0) return Unchanged;
-        if (domain.IsNonPawn) settings.SetObjectSelection(domain, keys);
-        else settings.SetVoicePackSelection(target.Child.Length == 0 ? SqueakVoicePackScope.Race
-            : SqueakVoicePackScope.Xenotype, target.DefName, target.Child, keys);
+        settings.SetSelection(domain, forgetIfEmpty && keys.Count == 0 ? null : keys);
         return Unchanged;
     }
 }

@@ -3,7 +3,8 @@
     <defName>US_ExampleInjuredEat</defName>
     <declaration>
       <key>example/InjuredEat</key><baseAction>us.core/Eat</baseAction><priority>40</priority>
-      <condition><ref>us.core/HasCurrentInjury</ref></condition>
+      <requiresVocal>true</requiresVocal>
+      <condition><all><ref>us.core/IngestionProcess</ref><ref>us.core/HasCurrentInjury</ref></all></condition>
     </declaration>
   </UniversalSqueaker.UsActionDef>
   <UniversalSqueaker.UsActionDef>

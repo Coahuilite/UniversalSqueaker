@@ -8,7 +8,7 @@ using UniversalSqueaker.Kernel;
 namespace UniversalSqueaker;
 
 /// <summary>
-/// 内核↔适配层接缝：完整AudioId编码键进入原选择器，SoundDef仅从已验证最终对象绑定解析；
+/// 内核↔适配层接缝：按原生 defName 绑定游戏最终加载的 SoundDef；
 /// ISoundGate核对动态资格，Verse.Rand收敛为IRollSource；
 /// catalog 域包投影为 VoicePackEntry[]。域身份端到端 = AudioDomain（记录自身 raceDefName/xenotypeDefName），
 /// 无内置种族特判。Race 候选按 pack 声明的 raceDefName 精确匹配域，跨 race 池隔离。
@@ -32,7 +32,7 @@ internal static class SqueakKernelAdapter
         {
             if (soundKey == null) return false;
             SoundDef? sound = UsAudioBindings.Resolve(soundKey);
-            if (sound == null) return false;
+            if (sound == null || sound.sustain && !ctx.Sustained) return false;
             return (ctx.Production ? SqueakSoundAvailabilityCache.GetProductionPlayability(sound, pawn) : SqueakSoundAvailabilityCache.GetNativePlayability(sound, map, target)) == SqueakSoundPlayability.Playable;
         }
     }

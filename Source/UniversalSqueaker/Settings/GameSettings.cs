@@ -375,35 +375,39 @@ public partial class GameSettings : ModSettings
     {
         if (scope != SqueakVoicePackScope.Race && scope != SqueakVoicePackScope.Xenotype) return;
         string target = scope == SqueakVoicePackScope.Race ? "" : targetDefName ?? "";
-        if (string.IsNullOrWhiteSpace(raceDefName)) return;
         if (scope == SqueakVoicePackScope.Xenotype && target.Length == 0) return;
-        voicePackSelections.RemoveAll(x => VoicePackSelectionRecord.SameDomain(x, scope, raceDefName, target));
+        if (!Kernel.AudioDomains.TryCreate(raceDefName, target, out var domain)) return;
         List<string> keys = (enabledKeys ?? Array.Empty<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.Ordinal).ToList();
-        if (keys.Count > 0) voicePackSelections.Add(new VoicePackSelectionRecord
-        {
-            scope = scope,
-            raceDefName = raceDefName,
-            xenotypeDefName = target,
-            enabledPackKeys = keys
-        });
+        SetSelection(domain, keys);
+    }
+
+    internal void SetSelection(Kernel.AudioDomain domain, List<string>? keys)
+    {
+        ReplaceSelection(domain, keys);
         PublishResolverChange();
     }
 
-#if US_SPLIT_KERNEL
-    internal void SetObjectSelection(Kernel.AudioDomain domain, IReadOnlyList<string> keys)
+    // Publication belongs to the caller. Independent hosts must queue their own writer.
+    // A present row with no keys records an explicit choice. Forgetting removes the row.
+    internal void ReplaceSelection(Kernel.AudioDomain domain, List<string>? keys)
     {
-        if (domain.Family is not (Kernel.AudioDomainFamily.Thing or Kernel.AudioDomainFamily.WorldObject))
-            throw new ArgumentException(nameof(domain));
-        voicePackSelections.RemoveAll(x => x.TryDomain(out var saved) && saved == domain);
-        if (keys.Count != 0) voicePackSelections.Add(new VoicePackSelectionRecord
+        var scope = domain.Family switch
         {
-            scope = domain.Family == Kernel.AudioDomainFamily.Thing ? SqueakVoicePackScope.Thing : SqueakVoicePackScope.WorldObject,
-            objectDefName = domain.ObjectTarget!,
-            enabledPackKeys = new List<string>(keys)
+            Kernel.AudioDomainFamily.Pawn => domain.IsRaceOnly ? SqueakVoicePackScope.Race : SqueakVoicePackScope.Xenotype,
+            Kernel.AudioDomainFamily.Thing => SqueakVoicePackScope.Thing,
+            Kernel.AudioDomainFamily.WorldObject => SqueakVoicePackScope.WorldObject,
+            _ => throw new ArgumentException(nameof(domain))
+        };
+        voicePackSelections.RemoveAll(row => row != null && row.TryDomain(out var saved) && saved == domain);
+        if (keys != null) voicePackSelections.Add(new VoicePackSelectionRecord
+        {
+            scope = scope,
+            raceDefName = domain.IsNonPawn ? "" : domain.Race.DefName,
+            xenotypeDefName = domain.Xenotype?.DefName ?? "",
+            objectDefName = domain.ObjectTarget ?? "",
+            enabledPackKeys = keys
         });
-        PublishResolverChange();
     }
-#endif
 
     private void PublishResolverChange()
     {

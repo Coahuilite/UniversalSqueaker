@@ -559,7 +559,11 @@ public sealed class PawnResponseAdapter : NativeResponseAdapter
 
     internal override string NativeLabel => pawn.ThingID;
     internal override bool OnMap(Map map) => pawn.MapHeld == map;
+#if US_SPLIT_KERNEL
+    internal override bool OnCurrentSurface => pawn.Spawned && new NativeSubject(pawn).VisibleSurface;
+#else
     internal override bool OnCurrentSurface => pawn.Spawned && !pawn.Destroyed && pawn.MapHeld == Find.CurrentMap;
+#endif
     internal override bool InView => OnCurrentSurface && Find.CameraDriver.CurrentViewRect.ExpandedBy(10).Contains(pawn.Position);
     internal override string StateEvidence => "StateOpportunity:job=" + pawn.CurJob?.def?.defName
         + ",driver=" + pawn.jobs?.curDriver?.GetType().FullName;
@@ -836,25 +840,55 @@ public static partial class SqueakerRuntime
 
     public static void Initialize()
     {
-#if !US_SPLIT_KERNEL
+#if US_SPLIT_KERNEL
+        var registeredNotifications = SqueakerNotifications.CloseDeclarations();
+#else
         ResetSession();
+        var registeredNotifications = SqueakerNotifications.Declarations;
 #endif
         ordinaryPolicy = null;
         catalog = new DefinitionCatalog(720, 216, fullDevCandidate: true);
         audioInputs = new AudioInputBuilder(catalog);
-        #if US_SPLIT_KERNEL
-        foreach (var notification in SqueakerNotifications.Declarations) catalog.DeclareNotification(ContractAdapter.Notification(notification));
+        static string Identity(Def def) => (def.modContentPack?.PackageId ?? "") + "/" + def.defName;
+        var declarations = new List<(string Source, ActionDeclaration Action)>();
+        foreach (var def in DefDatabase<UsActionDef>.AllDefsListForReading)
+        {
+#if US_SPLIT_KERNEL
+            if (!ContributionAccess.Allows(def)) continue;
+            declarations.Add((Identity(def), ContractAdapter.Action(def.declaration.ForDef(Identity(def)))));
 #else
-        foreach (var notification in SqueakerNotifications.Declarations) catalog.DeclareNotification(notification);
+            declarations.Add((Identity(def), def.declaration.ForDef(Identity(def))));
+#endif
+        }
+        var notifications = new List<(string Source, NotificationContract Contract)>();
+        foreach (var notification in registeredNotifications)
+#if US_SPLIT_KERNEL
+            notifications.Add(("C#", ContractAdapter.Notification(notification)));
+#else
+            notifications.Add(("C#", notification));
 #endif
         foreach (var notification in DefDatabase<UsNotificationDef>.AllDefsListForReading)
         {
 #if US_SPLIT_KERNEL
             if (!ContributionAccess.Allows(notification)) continue;
 #endif
-            try { catalog.DeclareNotification(new NotificationContract(notification.actionId, notification.intervalTicks, notification.priority)); }
+            try { notifications.Add((Identity(notification), new NotificationContract(notification.actionId, notification.intervalTicks, notification.priority))); }
             catch (Exception error) { catalog.AddIssue(notification.defName + ":" + error.Message, notification.defName, "InvalidNotification", detail: error.Message); }
         }
+        // Notifications and action Defs share a protocol key. Check the entire load
+        // before registering any notification facts or resolving inheritance.
+        var conflicts = new HashSet<string>(StringComparer.Ordinal);
+        var claims = declarations.Select(d => (Key: d.Action.Key, d.Source))
+            .Concat(notifications.Select(n => (Key: n.Contract.ActionId, n.Source)));
+        foreach (var group in claims.GroupBy(c => c.Key, StringComparer.Ordinal).Where(g => g.Count() != 1))
+        {
+            conflicts.Add(group.Key);
+            string owners = string.Join(", ", group.Select(c => c.Source).OrderBy(x => x, StringComparer.Ordinal));
+            catalog.AddIssue("Action:" + group.Key + ":Duplicate identity: " + owners, "Action", "DuplicateIdentity",
+                claim: AuthoringIssue.Inputs(group.Key, owners));
+        }
+        foreach (var item in notifications)
+            if (!conflicts.Contains(item.Contract.ActionId)) catalog.DeclareNotification(item.Contract);
         foreach (var provider in DefDatabase<UsProviderDef>.AllDefsListForReading)
         {
             try
@@ -873,11 +907,7 @@ public static partial class SqueakerRuntime
             }
         }
 
-        #if US_SPLIT_KERNEL
-        catalog.AddActions(DefDatabase<UsActionDef>.AllDefsListForReading.Where(ContributionAccess.Allows).Select(x => ContractAdapter.Action(x.declaration)));
-#else
-        catalog.AddActions(DefDatabase<UsActionDef>.AllDefsListForReading.Select(x => x.declaration));
-#endif
+        catalog.AddActions(declarations.Where(d => !conflicts.Contains(d.Action.Key)).Select(d => d.Action));
 
         foreach (var source in DefDatabase<UsBehaviorSourceDef>.AllDefsListForReading)
         {
@@ -913,7 +943,7 @@ public static partial class SqueakerRuntime
                 {
                     string packageId = pack.modContentPack?.PackageId ?? "";
                     audioInputs.AddPack(packageId, pack.defName, declaration, domain,
-                        reference => UsAudioBindings.BindReference(reference, packageId), selectionKey, pack.defName);
+                        UsAudioBindings.KeyForName, selectionKey, pack.defName);
                 }
                 else
                 {
@@ -1131,7 +1161,7 @@ public static partial class SqueakerRuntime
         }
 
         session.Maintain();
-        if (RuntimeSettingsOwner.Settings.CaptureBehaviorConfiguration().SystemEnabled && pawn.MapHeld == Find.CurrentMap)
+        if (RuntimeSettingsOwner.Settings.CaptureBehaviorConfiguration().SystemEnabled && session.OnCurrentSurface)
         {
             session.Tick();
         }
@@ -1179,8 +1209,8 @@ public static partial class SqueakerRuntime
         sessions.Clear();
         sessionGame = game == null ? null : new System.WeakReference<Game>(game);
         worldReady = ready;
-#endif
         UsIngestionObservation.Reset();
+#endif
         SqueakLog.ResetSession();
         // Do not admit callbacks from the outgoing game to the incoming game during End.
         if (existing.Length == 0) return;

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
   <!-- Put one or more short recordings in Sounds/ExampleStudio/Select/.
-       For distribution, use a unique packageId, folder, defNames and self/ reference. -->
+       For distribution, use a unique packageId, folder and defNames. Update the sound reference too. -->
   <SoundDef>
     <defName>ExampleStudio_Greeting</defName>
     <context>MapOnly</context>
@@ -24,7 +24,7 @@
     <declaration>
       <subject>Human</subject>
       <sounds>
-        <Select>self/ExampleStudio_Greeting</Select>
+        <Select>ExampleStudio_Greeting</Select>
       </sounds>
     </declaration>
   </UniversalSqueaker.UsVoicePackDef>

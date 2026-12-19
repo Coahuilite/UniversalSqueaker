@@ -10,7 +10,7 @@
       <subject>Human</subject>
       <sounds>
         <li action="example.worker/XmlFinished">
-          <li><key>finished</key><sound>core/Pawn_Boomrat_Call</sound></li>
+          <li><key>finished</key><sound>Pawn_Boomrat_Call</sound></li>
         </li>
       </sounds>
     </declaration>

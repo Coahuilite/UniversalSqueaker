@@ -3,11 +3,20 @@ using System.Collections.Generic;
 
 namespace UniversalSqueaker.Kernel;
 
-/// <summary>Resource identity comes from the loaded definition, never its referring voice pack.</summary>
+/// <summary>Native defName in 0.8. Older callers may still supply a qualified key.</summary>
 public readonly struct AudioId : IEquatable<AudioId>
 {
     public readonly string PackageId;
     public readonly string DefName;
+
+    private AudioId(string name)
+    {
+        PackageId = "";
+        DefName = name;
+    }
+
+    internal static AudioId? FromSoundKey(string? key)
+        => key != null && ValidPart(key) ? new AudioId(key) : TryParse(key, out var id) ? id : null;
 
     public AudioId(string packageId, string defName)
     {
@@ -47,10 +56,10 @@ public readonly struct AudioId : IEquatable<AudioId>
     public bool Equals(AudioId other) => PackageId == other.PackageId && DefName == other.DefName;
     public override bool Equals(object? other) => other is AudioId id && Equals(id);
     public override int GetHashCode() => (PackageId?.GetHashCode() ?? 0) * 397 ^ (DefName?.GetHashCode() ?? 0);
-    public override string ToString() => PackageId + "/" + DefName;
+    public override string ToString() => PackageId == "" ? DefName : PackageId + "/" + DefName;
 }
 
-/// <summary>Finite startup observations. No XML nodes, game objects or runtime state live here.</summary>
+/// <summary>Legacy qualified-key resolver. The 0.8 runtime does not observe XML or construct this index.</summary>
 public sealed class AudioSourceIndex
 {
     private readonly Dictionary<string, List<string>> originals = new(StringComparer.Ordinal);
