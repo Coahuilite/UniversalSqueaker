@@ -2,20 +2,21 @@
 
 ## 0.8.x embedded framework
 
-**RimWorld 1.7 / net10.0 only.** [0.8 design](docs/openspec/changes/us08-embedded-framework/design.md) · [P0 decisions](docs/openspec/changes/us08-embedded-framework/p0.md) · [Implementation](docs/development/specification/implementation.md) · [Observed results](docs/development/specification/kernel-evolution.md#p0-实机对照). The P0 implementation is in `22d51a6`. The local A4 packages were built from that source before commit. Identify them by their recorded digests.
+**RimWorld 1.7 / net10.0 only.** [0.8 design](docs/openspec/changes/us08-embedded-framework/design.md) · [P0 decisions](docs/openspec/changes/us08-embedded-framework/p0.md) · [Implementation](docs/development/specification/implementation.md) · [Observed results](docs/development/specification/kernel-evolution.md#p0-实机对照). The local A4 packages were built from the source of `22d51a6` before commit. Identify them by their recorded digests. They predate the D6 revision.
 
 **[Release scope frozen](docs/openspec/changes/us08-embedded-framework/authoring-review.md#首发边界).** Publication remains on hold. Reuse the [earlier playback comparison](docs/development/specification/kernel-evolution.md#实机选包与退局) within its scope. Use the [short client plan](docs/openspec/changes/us08-embedded-framework/p0.md#快测计划) only for questions the affected files and existing observations cannot answer.
 
 ### P0 before publication
 
-The [architecture review](docs/openspec/changes/us08-embedded-framework/architecture-review.md) describes the earlier baseline. P0 separates verified management from storage, preserves explicit empty selections and accepts native sound names. It defines action identity, inherited settings and competition. The Worker ran alone, through managed takeover in either order and after removal. File contention, automatic retry, one physical save and restart readback were observed. The older caller DLL exercised its own subset of the API. The remaining questions below belong to acceptance.
+The [architecture review](docs/openspec/changes/us08-embedded-framework/architecture-review.md) describes the earlier baseline. The Worker ran alone, through managed takeover in either order and after removal. File contention, automatic retry, one physical save and restart readback were observed. The older caller DLL exercised its own subset of the API. Review D5 inheritance and D7 compatibility together without extending the observed compatibility claim.
+
+- [ ] **[D6 B and VF1 runtime supply](docs/openspec/changes/us08-embedded-framework/p0.md#回退与动作竞争).** In Fallback, distinguish an assigned pack supplying any eligible action from an action supplied only by the final table. Keep the other modes intact. Check the winning action and source together, including pack-local fallback, original-source authorization and standalone operation. The A4 mining observation cannot establish B. Leave VF1 storage and editing in the official mod.
 
 - [ ] **Offline coverage.** The US contract owner must reconcile the [15 stopped groups](docs/development/specification/kernel-evolution.md#离线结果和未覆盖范围) against the pre-release decisions before claiming acceptance. Track the assertions that did not execute, including implicit parent conditions. The current assignment excludes changing checks or adding cases. No broad client rerun can settle this disagreement.
 - [ ] **Save boundaries.** The native adapter owner should use an actual caller or existing failure record to verify revocation between queue and replace, a busy Scribe frame, and a native post-commit publication failure. Source checks cover authority and busy frames. Publication repair without another write has evidence from doubles. A locked file exercises a different failure.
 - [ ] **Session lifetime.** Verify [cancelled departures and late callbacks](docs/development/specification/open-issues.md#退回主菜单时结束本局) when an affected caller is available. Preserve the existing cancellation, view change, held item, world object, reused ID, sustained handle and menu observations. Ordinary reloads do not force a late callback.
 - [ ] **Scope of support.** Keep all five framework files together. The old discovery layer can run first and decline new management. Do not claim independent mixed-build upgrades, full ABI compatibility or another product's integration. The runtime notification observed was Worker XML. The C# declaration example has compilation evidence.
 - [ ] **Cost and acceptance.** Keep the short process-level timing comparison scoped to the measured intermediate build. For a release performance claim, identify the actual hot path and final inputs first. The short samples cannot establish long-session resource behavior.
-- The [Ratkin defaults](docs/development/specification/kernel-evolution.md#官方默认与玩家选择) retain their position in the existing modes. Revisit a changed mapping or selection rule only if it affects a player outcome.
 - Keep the Core-only commitment-mode return error separate from US lifetime evidence.
 
 ### P1 existing player and author paths
@@ -30,6 +31,8 @@ The [architecture review](docs/openspec/changes/us08-embedded-framework/architec
 - [ ] **Delivery.** Follow the [release runbook](docs/release-runbook-zh.md) for package identity, distribution, privacy, recovery and approval. The target date alone does not lift the hold.
 
 ### After 0.8
+
+- [ ] Revisit [deferred playback and authoring proposals](docs/openspec/changes/us08-embedded-framework/p0.md#暂不开放) only for concrete player needs. No replacement fallback pack or missing-pack policy has been selected.
 
 - [ ] **[P2](docs/openspec/changes/us08-embedded-framework/architecture-review.md#p2-增量开放).** Revisit conditional assignment, separate sound and tuning references, and shorthand for observed actions using the [identity cases](docs/openspec/changes/us08-embedded-framework/authoring-review.md#角色和实例). Keep the simple XML entry points.
 - [ ] **[P3](docs/openspec/changes/us08-embedded-framework/architecture-review.md#p3-按需扩展).** Reconsider generated built-in Defs, durable instance selection and editor expansion only for concrete users. A universal rule language remains exploratory.

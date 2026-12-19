@@ -3,8 +3,10 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US development lead, native service and author entry points.
-- **Reviewed at:** 2026-12-20T02:45:26.3076403+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `2e059a1` to `22d51a6`, including the [P0 decisions](docs/openspec/changes/us08-embedded-framework/p0.md), independent snapshot review, staged delivery, external caller and [native results](docs/development/specification/kernel-evolution.md#p0-实机对照). Compared the actual retry count with the earlier comment and corrected the comment only. [Open acceptance](TODO.md#08x-embedded-framework) covers interrupted legacy checks and unobserved failure and departure paths. No stable specification adoption or publication.
+- **Reviewed at:** 2026-12-20T03:59:10.3302904+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `22d51a6` to `7796169` and the [D6 decision update](docs/openspec/changes/us08-embedded-framework/p0.md#回退与动作竞争). Reconciled the stopped checks with their assertions and the A4 mining record with the actual custom declaration. Reviewed D5 inheritance and D7 caller boundaries against source and existing observations. [Open work](TODO.md#08x-embedded-framework) includes implementing B. No new client run, stable specification adoption or publication.
+
+**Read the failing expression before classifying a stopped check.** The [A4 report](docs/development/specification/kernel-evolution.md#离线结果和未覆盖范围) in `7796169` inferred missing patches from a message in checks 22 and 23. The expression compared a prefixed sound key. Separate what the comparison proves from earlier checks and the paths that never ran. **Seen:** 2026-12-20.
 
 **Name the decision before starting the client.** Repeating the entire load-order exercise after a local audio change added client time without isolating that change. A normal restart also destroys the very queue needed to observe loss of write authority. Use the [affected path](docs/openspec/changes/us08-embedded-framework/p0.md#快测计划) to pick the smallest observation that could change the decision. Keep earlier inputs and receipts when they still answer it. **Seen:** 2026-12-20.
 

@@ -35,7 +35,7 @@
 
 #### 动作、声音与会话
 
-- **无声与拒绝。** 在 [Responses.xml](../../examples/Responses.xml) 的隔离副本中省略动作键，引用推导出的 `example.worker/US_ExampleSustainedWork`，将占位声音换成已有的 `Roping`。同一名正在采矿的 Pawn 在第 307 刻，无该映射时记录子动作缺声，`Move` 同次派发。分配后在相同位置听到持续音。关闭父项后旧句柄消失，重载到同一刻，子项被拒且没有改播其他动作。保持父项关闭而显式开启子项，又能建立持续音。未据此确认可选的年龄、心情调制或 C# 声明样例已运行。
+- **无声与拒绝。** 在 [Responses.xml](../../examples/Responses.xml) 的隔离副本中省略动作键，引用推导出的 `example.worker/US_ExampleSustainedWork`，将占位声音换成已有的 `Roping`。同一名 Pawn 在第 307 刻执行 `Mine` 任务。未分配该声音时，自定义持续工作动作缺声，`Move` 同次派发。记录没有指明具体的采矿步骤。分配后在相同位置听到持续音。关闭父项后旧句柄消失，重载到同一刻，子项被拒且没有改播其他动作。保持父项关闭而显式开启子项，又能建立持续音。此对照未验证后来批准的 [D6 方案 B](../../openspec/changes/us08-embedded-framework/p0.md#回退与动作竞争)，也未确认可选的年龄、心情调制或 C# 声明样例已运行。
 - **省略和零。** 以上一局最终的玩家设置和同一存档开始，仅将该子项的 `intervalTicks` 改为 `0`。在第 307 刻，自身截止从 1027 变为 307，共享截止两次均为 523。撤掉分配后恢复模拟，采样不再出现该句柄，录音中绳索声停止。
 - **取消与重载。** 取消退局后仍能观察到五个 Pawn 会话和一个持续句柄。重载同档时先看到五个会话、无旧句柄，原编号在第 307 刻能再次发声。带持续音退回菜单后两次采样均未看到旧 Game、响应会话或持续句柄，仍保留一份宿主授权与两个绑定。采样无法证明对象同一性、所有回调已完成或长期无泄漏。
 - **物品与世界对象。** A2 观察两堆钢材和两处聚落，另存后停用框架能读取同一份存档，持有中的钢材仍可选中。A4 读取同一存档，Pawn、持有中的钢材和聚落均有声。世界视图采样有五个会话，重载后只见三个 Pawn 会话。相同编号的两个对象在同一游戏刻可重新发声。分别取消分配，两行均保留为空，两个对象缺声而 Pawn 仍有声。
@@ -47,9 +47,10 @@
 
 | 组别 | 首个失败与当前决定 |
 | --- | --- |
-| [17](../../../tools/UniversalSqueakerOneShotTests/Program.cs) | 旧检查要求无声动作阻挡后续候选。当前缺声让位，有声但被明确拒绝才终止。 |
-| [18、19、20、21、24、26–31、34](../../../tools/UniversalSqueakerAudioBindingTests/Program.cs) | 要求按原始声明批次拒绝曾重名或无法证明唯一来源的声音。当前按最终原生对象和可播放性解析。 |
-| [22、23](../../../tools/UniversalSqueakerAudioBindingTests/DaSelectMissingTargetTests.cs) | 仍要求安装旧的原始来源观察补丁。该补丁已退役。 |
+| [17](../../../tools/UniversalSqueakerOneShotTests/Program.cs#L198) | T10 同时给出 Work 和 Call。旧检查要求 Work 缺声后整次静默。A4 允许自己条件成立的 Call 用自己的声音响应。未涉及最终表与玩家包竞争。 |
+| [18、20、21、24、26–31、34](../../../tools/UniversalSqueakerAudioBindingTests/Program.cs#L259) | 共用的 `CompleteBinding()` 要求拒绝曾被同名覆盖的声音。A4 按最终原生对象和可播放性解析，后续各业务路径未执行。 |
+| [19](../../../tools/UniversalSqueakerAudioBindingTests/Program.cs#L309) | 旧检查要求来源观察不完整时，即使另一项被删除也拒绝绑定。A4 已取消这项来源观察。 |
+| [22、23](../../../tools/UniversalSqueakerAudioBindingTests/DaSelectMissingTargetTests.cs#L61) | 缺少一端时隔离选中观察器的前置检查已通过。首败断言比较 `fixture.readiness/ReadinessAudio`，A4 返回 `ReadinessAudio`。这条比较无法判定补丁是否安装。后续独立 Work 路径未执行。 |
 
 **开销的观察边界。** `18aa5ed` 与中间构建 A3 使用相同存档、五名角色、一倍速和相同操作。约 31 秒内分别为 59.05 和 59.95 tick/s。中段各 20 个样本的进程分配均值约为 1.078 和 1.006 MB/s，GC 暂停累计 2.861 和 3.583 ms。数据含游戏及其他模组，不能归因于 US，也不代表 A4 性能。
 
