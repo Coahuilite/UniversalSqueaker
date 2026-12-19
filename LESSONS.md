@@ -3,20 +3,22 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US project manager, native service and author entry points.
-- **Reviewed at:** 2026-12-19T20:57:36.6524716+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `9ba9e51` and the [scope freeze](docs/openspec/changes/us08-embedded-framework/authoring-review.md#首发边界). Checked the unchanged product since `18aa5ed`, local package contents, the [native evidence](docs/development/specification/kernel-evolution.md#08x-开发候选), and the limits of the authoring exercise. [Native verification](TODO.md#08x-embedded-framework) is the next work, with no release approval.
+- **Reviewed at:** 2026-12-19T22:22:36.2919864+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `cf92428` and the [graphical client comparison](docs/development/specification/kernel-evolution.md#实机选包与退局) on unchanged `18aa5ed`. Checked process recordings against selections, assignment and restart, host ownership, fallback recovery, save contents and the Core-only exit control. The [remaining work](TODO.md#08x-embedded-framework) includes the settings and sound reference changes, write counts, object lifetimes and player judgment. No release approval.
+
+**Check the time of the decision before explaining silence.** With global output disabled the screen still showed the last successful dispatch. The new click had no response record and only the game click was audible. Match the input to a new decision and a recording from the same process. Keep the preceding event available as history. **Seen:** 2026-12-19.
 
 **Follow a Def into the consuming assembly before proposing a new type.** I described `UsActionDef` as missing. It already existed at `d5f781b`. The RimWorld project compiles it through `US_DISCOVERY_CONTRACT`, and the adapter copies a separate key into the catalog. Trace the declaration, the registered identity and the built-in path separately. Check the history before attributing that split to a maintainer decision. **Seen:** 2026-12-19.
 
 **Compare the exact key at both ends of a preference.** The directory represents no child with an empty string. The raw historical constructor retains an empty xenotype, while a saved Race-only row has no xenotype. Construct the canonical race root before both reading and merging, then distinguish a queued preference from its runtime use. **Seen:** 2026-12-18.
 
-**Put playable native examples in mod folders.** The top-level examples inventory exercises US declarations with a pure loader. A combined native SoundDef and US pack needs its own mod folder and the game loader. Keep both consumers intact and verify the actual delivered template with audio added only in the isolated copy. **Seen:** 2026-12-18.
+**Put playable native examples in mod folders.** The top-level examples inventory exercises US declarations with a pure loader. A combined native SoundDef and US pack needs its own mod folder and the game loader. Keep both consumers intact and verify the actual delivered template with audio added only in the isolated copy. Compare the same selection before assignment, after restart and after removal to isolate the game click. **Seen:** 2026-12-18, 2026-12-19.
 
 **Constrain the provider independently of the visible target.** A pack with all three sound references pointing at the wrong providers still mounted the Human component. Keep the same definitions in place and restore one provider at a time. Verify the unavailable-audio result, not just component admission. Check map context before recommending a clip: the vanilla UI click is camera-only. **Seen:** 2026-12-18.
 
 **Inspect shipped identities, not just folders.** Removing XML alone left profile storage and editor types in the framework. Check the delivered assemblies and restart without the management Mod while leaving the player table in place. On this candidate only the managed run added the table-only race. **Seen:** 2026-12-18.
 
-**Check an actual save for component markers.** Verse persisted the old empty lifecycle component even without fields. The next build reported a missing type on load. Hook the native completion points and inspect an existing save before assuming uninstall safety. Only the exact empty marker is skipped in the load view. Removal after writing a new save remains unobserved. **Seen:** 2026-12-18.
+**Check an actual save for component markers.** Verse persisted the old empty lifecycle component even without fields. The next build reported a missing type on load. Check the exact empty marker in an old save with the reader present. Separately, write a new save and load it with the framework absent. On `18aa5ed` the [new map](docs/development/specification/kernel-evolution.md#保存与返回菜单) loaded, advanced and saved again. **Seen:** 2026-12-18, 2026-12-19.
 
 **Name the role that failed.** When an official settings file was ahead of the reader, a second message described a kernel still starting, even though it subsequently became ready. Check management permission separately from readiness and retain the first refusal reason. The same isolated document confirmed the correction. **Seen:** 2026-12-18.
 
@@ -24,7 +26,7 @@
 
 **Draw the receipt back to the owner.** A Core → game arrow hid the output interface and left settlement out of the diagram. Show [the port, its adapter and the return path](docs/openspec/changes/us08-embedded-framework/design.md#一次响应如何返回) separately from assembly references. A synchronous call out of Core does not justify a platform dependency. **Seen:** 2026-12-17.
 
-**Stop at the menu before loading again.** The next Game constructor resets the session, masking a missing teardown on exit. A map-only release cannot account for a WorldObject. Inspect the original game's outstanding sessions and callbacks while still at the menu; verify replacement separately. [Source and unresolved native check](docs/development/specification/open-issues.md#退回主菜单时结束本局). **Seen:** 2026-12-17.
+**Stop at the menu before loading again.** The next Game constructor resets the session, masking a missing teardown on exit. A clear history still leaves [object and callback lifetime](docs/development/specification/open-issues.md#退回主菜单时结束本局) unobserved. When a stack lists a US prefix, repeat the same departure without US before assigning cause. The commitment-mode error also occurred on a fresh Core-only game. **Seen:** 2026-12-17, 2026-12-19.
 
 **Swap the dependency before rebuilding the caller.** On `3bb2889` the native window still worked after an Icespar update, but the sidebar disappeared. An unchanged-source rebuild hid the US lock on external module IDs. Keep the original US package and settings, confirm which window opened and read the edit back. [Check ownership separately from API compatibility](docs/build-and-debug.md#split-standalone-release-candidate-without-ferritelib): on `ac0a09e` two compatible builds worked and an older build with the same version number lacked a required method. **Seen:** 2026-12-16.
 
