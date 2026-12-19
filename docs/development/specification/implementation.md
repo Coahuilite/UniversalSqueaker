@@ -150,6 +150,14 @@ Icespar 页用 `mode="blur"` 接收切焦或确认键提交的原文。先核对
 - 个人选择优先于同名选择，未选择才沿用普通分配。明确不用包时没有包供音，键不可用时保留该选择。两者都按原模式处理缺声。原版模式和关闭模式仍然不取包音。
 - 每次机会只捕获一次选择。[响应和复核](../../../Source/UniversalSqueaker/Core/Responses/ResponseSession.cs)把同一筛选条件交给原选择器。玩家修改时标记相关持续音待复核，改名在后续机会或正常复核时读取。复核只检查原来源，不补播。动作资格、音量来源和冷却仍归原有路径。
 
+### 从判定回查当前动作
+
+在最近判定里展开「查看当前动作设置」。[回查](../../../Source/UniversalSqueaker.Kernel/SettingsSession.Behavior.cs)使用记录中的对象类型、定义、异种和动作 ID。供音包可以来自较宽的种族层。只有调音的异种也能按[运行时使用的域](../../../Source/UniversalSqueaker/Game/GameRuntime.cs)读取，不增加可编辑目标。设置待采用、原对象或动作不可用时保留历史，不自动改查父级。
+
+[当前生效值](../../../Source/UniversalSqueaker.UI/DecisionText.cs)来自设置页与响应共用的[配置合并](../../../Source/UniversalSqueaker/Core/Configuration/BehaviorConfiguration.cs)。管理页在合并时按字段记录实际采用的作者或玩家动作，从该动作沿已验证的 `baseAction` 路径显示到当前动作。后续覆盖会替换先前的来源。相同数值、显式关闭和零倍率都保留实际来源。历史判定保留当时的证据，当前值不能证明过去使用了同一套设置。
+
+回查就地展开，显示角色种族、异种或其他定义的适用范围。原有搜索、游戏选择、编辑目标和待保存内容保持原样，不抽签、不试播、不写设置。调音仍走原有动作编辑器。
+
 ### 拆分版诊断接入检查
 
 **两个设置界面已有共用的判定摘要。完整追踪还缺单实例录制和读取通路。** 按 [0.7 诊断分工](../../openspec/changes/us06-unified-subject-and-embedded/design.md#同一次响应两个诊断问题)核对了 RW 1.7 拆分版基线 `a8b038a` 和设置候选 `ac0a09e` 的源码。既有[选中与派发记录](kernel-evolution.md)不覆盖新追踪。[下一阶段任务](../../../TODO.md#player-troubleshooting-and-instance-tracing)另列。

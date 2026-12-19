@@ -66,7 +66,18 @@ internal static class FieldText
     {
         if (value.StartsWith("package:", StringComparison.Ordinal)) return "US.Panel.Source.Default".Translate();
         if (value.StartsWith("author:", StringComparison.Ordinal))
-            return "US.Panel.Source.Author".Translate() + " · " + value[7..];
+        {
+            string owner = value[7..];
+            int at = owner.LastIndexOf('@');
+            if (at >= 0)
+            {
+                var layer = owner[(at + 1)..].Split(':');
+                if (layer.Length is 4 or 5 && layer[1] == "")
+                    owner = owner[..at] + " · " + layer[2] + (layer[3] == "" ? "" : " / " + layer[3])
+                        + (layer.Length == 5 && layer[4] == "snapshot" ? " · " + "US.Trace.Snapshot".Translate() : "");
+            }
+            return "US.Panel.Source.Author".Translate() + " · " + owner;
+        }
         if (!value.StartsWith("player:", StringComparison.Ordinal)) return value;
         var parts = value.Split(':');
         if (parts.Length is not (4 or 5) || parts[2] != "") return value;
@@ -119,6 +130,21 @@ internal static class FieldText
             _ => number
         };
     }
+
+    // The trace has room for an author's exact multiplier, including old values
+    // between the steps of the compact volume control.
+    internal static string TraceReading(ActionField field) => field switch
+    {
+        ActionField<bool> f => Reading(f),
+        ActionField<long> f => Reading(f),
+        ActionField<double> { Key: SettingsField.Volume, Effective: double level } when level > 0 => Value(level) + "×",
+        ActionField<double> f => Reading(f),
+        ActionField<BehaviorScope> f => Reading(f),
+        ActionField<EatPhase> f => Reading(f),
+        ActionField<EatNutritionScope> f => Reading(f),
+        ActionField<EatDrugScope> f => Reading(f),
+        _ => throw new ArgumentOutOfRangeException(nameof(field))
+    };
 
     // A new adjustment uses tenths in the displayed unit. Reading an old value
     // never commits it, including when a draft is opened and closed untouched.

@@ -825,12 +825,12 @@ public static partial class SqueakerRuntime
     }
 
     internal static EffectiveBehavior ExplainSubject(BehaviorConfiguration configuration, ActionPlan action, string family,
-        string target, string child, Func<string, bool> available)
+        string target, string child, Func<string, bool> available, IDictionary<string, string>? sourceActions = null)
     {
         var policy = CurrentPolicy;
         var defaults = policy == null ? BehaviorContract.DeclaredDefaults(action, family) : BehaviorContract.Defaults(action, policy, family);
-        var effective = target == "" ? configuration.ResolveProfile(family, "", action.Key, defaults, catalog.BehaviorSources, available, action.RequiredFacts)
-            : configuration.Resolve(new BehaviorDomain(family, "", target, child), action.Key, defaults, catalog.BehaviorSources, available, action.RequiredFacts);
+        var domain = target == "" ? null : new BehaviorDomain(family, "", target, child);
+        var effective = configuration.Explain(domain, family, action, defaults, catalog.BehaviorSources, available, sourceActions);
         string invalid = BehaviorContract.InvalidParameters(action, effective.Captured);
         return !effective.Paused && invalid != "" ? new EffectiveBehavior(effective.Captured, true, invalid,
             effective.Origins.ToDictionary(x => x.Key, x => x.Value, StringComparer.Ordinal), effective.Dependencies) : effective;

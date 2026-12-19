@@ -12,6 +12,7 @@ internal sealed partial class NativeSettingsPage
     private Observation[]? observations;
     private System.Collections.Generic.IReadOnlyList<NamedVoice> names = Array.Empty<NamedVoice>();
     private Observation? expanded;
+    private SettingsDecision? inspecting;
     private bool limited;
 
     private static Observation Describe(SettingsInstance instance)
@@ -36,6 +37,7 @@ internal sealed partial class NativeSettingsPage
         {
             observations = null;
             expanded = null;
+            inspecting = null;
             Details.Reset();
         }
         if (observations == null)
@@ -94,7 +96,10 @@ internal sealed partial class NativeSettingsPage
                 float y = row.center.y - 16f;
                 if (Option(new Rect(row.xMax - 239f, y, 110f, 32f),
                         T(open ? "US.Native.Hide" : "US.Panel.Details")))
+                {
                     expanded = open ? null : item;
+                    inspecting = null;
+                }
                 var at = item.Decision.Target;
                 if (at.DefName != "" && Widgets.ButtonText(new Rect(row.xMax - 121f, y, 113f, 32f), T("US.Native.FindPacks")))
                 {
@@ -109,6 +114,18 @@ internal sealed partial class NativeSettingsPage
             list.Take(5f);
             if (!ReferenceEquals(item, expanded)) continue;
             list.Label(DecisionText.Detail(item.Decision), Muted);
+            if (item.Decision.Action != "" && item.Decision.Target.DefName != "")
+            {
+                bool showing = inspecting == item.Decision;
+                if (Option(list.Take(34f), T(showing ? "US.Trace.Hide" : "US.Trace.Tuning")))
+                    inspecting = showing ? null : item.Decision;
+                list.Take(6f);
+                if (inspecting == item.Decision)
+                {
+                    list.Label(DecisionText.Address(item.Decision), Gold);
+                    list.Label(DecisionText.Tuning(item.Decision, state, queries));
+                }
+            }
             if (item.Pawn is { } pawn && VoiceChoices(list, state, pawn) is { } edit)
             {
                 observations = null;

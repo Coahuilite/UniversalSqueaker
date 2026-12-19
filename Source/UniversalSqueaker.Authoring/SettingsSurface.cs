@@ -8,6 +8,7 @@ namespace UniversalSqueaker
     {
         SettingsSnapshot Read();
         SettingsBehavior Behavior(SettingsTarget target);
+        SettingsAction? InspectAction(SettingsDecision decision);
         SettingsInstances Instances(string query);
     }
 
@@ -96,7 +97,10 @@ namespace UniversalSqueaker
         TalkingEnabled, AgeEnabled, MoodEnabled, SelectRequirePlayerControlled,
         SelectRequireAwake, SelectRequireNotDowned, Phase, NutritionScope, DrugScope
     }
-    internal abstract record ActionField(SettingsField Key, string Source);
+    internal abstract record ActionField(SettingsField Key, string Source)
+    {
+        internal IReadOnlyList<string> InheritedActions { get; init; } = System.Array.Empty<string>();
+    }
     internal sealed record ActionField<T>(SettingsField Key, T? Own, T? Effective,
         string Source = "", IReadOnlyList<T>? Choices = null) : ActionField(Key, Source) where T : struct;
     internal sealed record SettingsAction(string Id, string Label, IReadOnlyList<ActionField> Fields,

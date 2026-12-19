@@ -24,6 +24,33 @@ internal static class DecisionText
     internal static string Recorded(SettingsDecision d, bool isEvent) =>
         T(isEvent ? "US.Panel.LastEvent" : "US.Panel.LastState") + " · tick " + d.Tick;
 
+    internal static string Address(SettingsDecision d) =>
+        T("US.Panel.Kind." + d.Target.Kind) + " · " + FieldText.Id(d.Target) + " · " + d.Action;
+
+    // Read the current configuration of exactly the recorded target and action. A
+    // broader supplying pack never redirects a child to the race's tuning page.
+    internal static string Tuning(SettingsDecision d, SettingsSnapshot state, IUsSettingsQueries queries)
+    {
+        if (state.PublicationPending) return T("US.Trace.Pending");
+        if (!state.Readable) return T("US.Trace.Unavailable");
+        var action = queries.InspectAction(d);
+        if (action == null) return T("US.Trace.Unavailable");
+        var lines = new List<string>
+        {
+            T(d.Target.Kind != SettingsKind.Pawn ? "US.Trace.Objects"
+                : d.Target.Child == "" ? "US.Trace.Race" : "US.Trace.Child")
+        };
+        if (action.Status != "") lines.Add(action.Status);
+        foreach (var field in action.Fields)
+        {
+            string text = FieldText.Label(field.Key) + " · " + FieldText.TraceReading(field);
+            if (field.Source != "") text += " · " + FieldText.Source(field.Source);
+            if (field.InheritedActions.Count > 0) text += " · " + string.Join(" → ", field.InheritedActions);
+            lines.Add(text);
+        }
+        return string.Join("\n", lines);
+    }
+
     internal static string Summary(SettingsDecision d)
     {
         string result = T("US.Diagnostics.Capture.State." + d.Result);

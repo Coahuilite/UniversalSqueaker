@@ -71,6 +71,7 @@ internal sealed partial class NativeSettingsPage
         layer = Layer.Target;
         observations = null;
         expanded = null;
+        inspecting = null;
     }
 
     internal SettingsCommand? Draw(Rect body, Rect mixer, SettingsSnapshot state, IUsSettingsQueries queries)

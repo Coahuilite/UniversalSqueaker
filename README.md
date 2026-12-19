@@ -48,7 +48,8 @@ In the development build, select the pawn in game. Open **Why no sound?**, refre
 - **Muted** means US volume is zero. Raise it at the top of the native window or in the Icespar sidebar. Click the percentage to enter a value like `12.5`. New adjustments use tenths of a percent. An older value shown as `<0.1%` is still above zero.
 - **Off** means the output mode is **Disabled**. In **Sound** (**Output** in the native window), choose **Fallback** to prefer assigned packs. Check response frequency there, too. Assigning a pack doesn't switch modes. If you see **Off · Muted**, change both settings.
 - **0× · Muted** beside an action means its volume multiplier is zero. Set a positive value. **Inherit** restores the parent value, which can also be zero. The action switch is separate.
-- **Check the last response.** Open **Why no sound?** to review recent events. In the native window, click **Find packs** and open **Actions** on the matching row. A pack may not cover every action. A dispatch means playback was requested.
+- **Check the last response.** Open **Why no sound?** to see the current output state. Expand a record for its game tick, sound source and playback request. A past dispatch can remain visible while US is off.
+- **Check current tuning.** Under a recorded action, expand **Current action settings** to see the effective values, sources and who shares them. A xenotype can use a race pack with its own tuning. This view leaves your editing target and game selection alone.
 - **Restore one field.** Choose **Inherit** to clear just one override. To restore a silenced fallback in the native window, open **Actions → Muted fallbacks** on the race row. Confirming saves the fallback table immediately, separately from other settings.
 
 ### Fine-tune a response

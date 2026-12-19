@@ -361,7 +361,7 @@ public sealed class BehaviorSourceState
     internal static BehaviorValues ResolveLayers(BehaviorDomain domain, string action, BehaviorSourceDirectory directory,
         IEnumerable<BehaviorValues> playerLayers, Func<string, bool> implementationAvailable, out bool paused,
         Action<string>? reportPause, IDictionary<string, string>? origins, ISet<string>? dependencies,
-        Func<BehaviorDomain, BehaviorBinding?> find)
+        Func<BehaviorDomain, BehaviorBinding?> find, IDictionary<string, string>? sourceActions = null)
     {
         var result = new BehaviorValues();
         paused = false;
@@ -401,6 +401,7 @@ public sealed class BehaviorSourceState
                     else inheritedRequirements?.Remove(field);
                     if (origins != null) origins[field] = "author:" + binding.SourceId
                         + "@" + layer.Family + ":" + layer.Namespace + ":" + layer.Target + ":" + layer.Child + (fromSnapshot ? ":snapshot" : "");
+                    if (sourceActions != null) sourceActions[field] = key;
                 }
             }
         }

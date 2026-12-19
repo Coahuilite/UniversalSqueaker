@@ -130,11 +130,13 @@ internal sealed partial class SettingsModel
 
     private string? expandedInstance;
     private bool showLastState;
+    private SettingsDecision? inspecting;
 
     private void InspectInstance(string key, bool lastState)
     {
         expandedInstance = expandedInstance == key && showLastState == lastState ? null : key;
         showLastState = lastState;
+        inspecting = null;
     }
 
     private Item WithRecord(Item item, string details)
@@ -175,7 +177,15 @@ internal sealed partial class SettingsModel
                 () => InspectInstance(key, false),
                 T(latest ? "US.Native.Hide" : "US.Panel.LastState"), hasState ? () => InspectInstance(key, true) : null);
             items.Add(open ? WithRecord(row, DecisionText.Detail(d)) : row);
-            if (open && entry.Pawn is { } pawn) VoiceChoices(key, pawn);
+            if (!open) continue;
+            if (d.Action != "" && d.Target.DefName != "")
+            {
+                bool showing = inspecting == d;
+                var trace = new Item(key + "/tuning", T("US.Trace.Tuning"), DecisionText.Address(d),
+                    T(showing ? "US.Panel.Less" : "US.Panel.More"), () => inspecting = showing ? null : d);
+                items.Add(showing ? WithRecord(trace, DecisionText.Tuning(d, state, queries)) : trace);
+            }
+            if (entry.Pawn is { } pawn) VoiceChoices(key, pawn);
         }
         foreach (var d in state.Domains)
             foreach (var p in d.Packs)

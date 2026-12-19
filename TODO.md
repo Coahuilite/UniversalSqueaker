@@ -39,6 +39,7 @@ The [two settings views](docs/development/specification/implementation.md#当前
 Use `6e14d1c` for the separate P1 checkpoint. Later development does not add launch commitments. Keep client verification together. Do not carry an observation from one build to another without checking the affected path.
 
 - [ ] **[P2 session voices](docs/development/specification/implementation.md#本局角色配音).** The two settings views expose a pack for one Pawn or an exact short name. Check the actual choice, receipt and sustained source after a rename, an individual override, inheritance, explicit exclusion, a reused slot and a reload. Confirm ordinary assignments and saved settings stay intact. Compilation and existing offline checks cover the adjacent paths. They do not exercise the new controls.
+- [ ] **[P3 action lookup](docs/development/specification/implementation.md#从判定回查当前动作).** Compare the historical source with current values, ancestor contributions, a retained snapshot and player overrides. Include a race pack serving a child with distinct tuning. Check both views, long IDs, a pending publication, return position and unchanged selections. Keep this readback separate from any editor expansion.
 
 ### After 0.8
 

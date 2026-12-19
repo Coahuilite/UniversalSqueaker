@@ -162,6 +162,14 @@
   <US.Session.Ordinary>沿用普通分配</US.Session.Ordinary>
   <US.Session.Applied>已更新本局分配，读档后清除。</US.Session.Applied>
   <US.Session.Refresh>请刷新列表，核对角色和声音包。</US.Session.Refresh>
+  <US.Trace.Tuning>查看当前动作设置</US.Trace.Tuning>
+  <US.Trace.Hide>收起当前设置</US.Trace.Hide>
+  <US.Trace.Pending>设置正在等待应用，请在应用后查看生效值。</US.Trace.Pending>
+  <US.Trace.Unavailable>当前无法读取这个对象和动作的设置。上方保留当时的判定。</US.Trace.Unavailable>
+  <US.Trace.Race>适用于该种族的所有角色，异种可单独覆盖。子动作可继承通用参数。</US.Trace.Race>
+  <US.Trace.Child>适用于该种族和异种下的所有角色。子动作可继承通用参数。</US.Trace.Child>
+  <US.Trace.Objects>适用于这个定义的所有实例。子动作可继承通用参数。</US.Trace.Objects>
+  <US.Trace.Snapshot>已保存的快照</US.Trace.Snapshot>
   <US.Panel.Remaining>本次判定后剩余冷却</US.Panel.Remaining>
   <US.Panel.Reason.Cooldown>冷却尚未结束，本次没有再次发声。</US.Panel.Reason.Cooldown>
   <US.Panel.Reason.NoAudio>没有找到可用声音。请检查分配、声音包内容和回退设置。</US.Panel.Reason.NoAudio>

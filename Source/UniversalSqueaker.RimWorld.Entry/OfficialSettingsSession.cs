@@ -16,6 +16,7 @@ internal sealed class OfficialSettingsSession(IUsRuntimeSettings runtime) : IUsS
     public bool HasPendingEdits => runtime.HasPendingEdits;
     public SettingsSnapshot Read() => runtime.Read();
     public SettingsBehavior Behavior(SettingsTarget target) => runtime.Behavior(target);
+    public SettingsAction? InspectAction(SettingsDecision decision) => runtime.InspectAction(decision);
     public SettingsInstances Instances(string query) => runtime.Instances(query);
     public IReadOnlyList<SettingsDefinition> Races() => runtime.Races();
     public string? PrepareClose(SettingsClose intent) => runtime.PrepareClose(intent);
