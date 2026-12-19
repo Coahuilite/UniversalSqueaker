@@ -3,7 +3,7 @@
 
 ## 普通调用者与宿主写权
 
-[调用方准入](../../../Source/UniversalSqueaker.Hosting/UsHost.cs)与[覆盖写入](../../../Source/UniversalSqueaker.Kernel/KernelComposition.cs)是不同检查。已登记的嵌入宿主有目标归属和管理权限制；未登记为宿主的普通作者可参与声明和通知，但当前覆盖路径对其不执行相同的宿主目标检查。仅据源码尚不能认定该路径代表玩家授权。先确认原有外部调用承诺和实际文件归属，再决定是否收紧。不要用新手包装把永久写入当成本包局部调音。
+在 `18aa5ed`，普通作者的覆盖路径缺少宿主目标检查。0.8 开发线已将[调用方准入](../../../Source/UniversalSqueaker.Hosting/UsHost.cs)和[覆盖写入](../../../Source/UniversalSqueaker.Kernel/KernelComposition.cs)分开。可参与声明和通知的作者不因此获得设置写权。独立宿主可以分配自己声明的包，只能替自己拥有的目标提交行为覆盖。官方端取得管理权后经玩家入口写入。观察排队入场、实际落盘和失权拒绝时，分别记录原调用者和被改动的文件。
 
 `QueueRaceOverride` 按完整稀疏行替换，不是字段增量命令。若提供单字段命令，须覆盖窗口撤销重放的交错情形：窗口临时改音高，外部只改音量，窗口放弃后只保留外部调整。
 
@@ -13,9 +13,11 @@
 
 **图形客户端已核对的边界。** `18aa5ed` 在取消退局时保留历史，直接读档或确认退到菜单后清空历史，另存的新档可停用 US 读取。承诺模式存档成功，随后返回菜单出现的 `WorldSelector` 空引用在只启用 Core 的新局也能复现。见[存档和菜单对照](kernel-evolution.md#保存与返回菜单)。
 
-**剩余验收。** 仍要在菜单停留时确认旧局实例、持有中的物品、世界对象、持续音和延迟调用都已解除。换档复用同一编号时检查新旧对象是否串用状态。取消离图及普通视图切换时应保留仍有效的会话。诊断历史、冷启或结束进程都无法单独证明这些结果。详见[生命周期边界](../../openspec/changes/us08-embedded-framework/design.md#结束本局不等于结束内核)。
+**P0 补证。** [本轮对照](kernel-evolution.md#p0-实机对照)观察到取消退局后仍有会话和持续音，持有中的物品与世界对象可以发声，重载同档后同一编号可再次响应。退菜单后采样未见旧局会话或持续句柄。取样不能证明原生结束回调次数、迟到调用的去向或长时间资源占用。第三方取消 `DeSpawn` 与玩家取消退局属于不同事件。后续有相应调用者时，再对照[生命周期边界](../../openspec/changes/us08-embedded-framework/design.md#结束本局不等于结束内核)。
 
 ## 内核检查覆盖
+
+以下是历史修订记录。`22d51a6` 上 Gate 34 在旧归属断言处先退出，不能沿用下表的通过数。现行范围见[离线结果](kernel-evolution.md#离线结果和未覆盖范围)。
 
 US `bb2b9f0` 的[四个现有入口](../../build-and-debug.md#select-the-checks-affected-by-a-local-change)已在本地 Release 运行（2026-12-12）。最能区分结果的是 [Gate 34 的通知链](../../../tools/UniversalSqueakerAudioBindingTests/RefactorThroughTests.cs)：同样是 `TryProcess=true`，缺映射时为 `NoBoundAudio` 且没有回执，输出预检拒绝时有 `Rejected` 回执。换 Race 与显示 ID 后，原会话和硬截止仍在；配置撤权后，原持续音只结束一次。
 

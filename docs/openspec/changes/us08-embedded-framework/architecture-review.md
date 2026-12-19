@@ -2,7 +2,7 @@
 
 **开发顺序。** 先让官方管理资格脱离旧文件名，明确每个调用者能写什么。再从作者声明走到一次实际响应，定下首发后不能无损改写的含义。最后用同一批交付物验证混装、保存和退局。简单声音包、内置动作和扩展通知都走同一个响应会话。管理端可以晚些开放更多编辑能力。
 
-US 项目负责人基于 `0.8.x` 的 `2e1d478` 审阅。目标为 RimWorld 1.7 / net10.0，产品候选仍是 `18aa5ed`。下文的「现状」指该候选。对照[架构设计](design.md)、[历史决策](decisions.md)、[首发边界](authoring-review.md#首发边界)和[实机证据](../../../development/specification/kernel-evolution.md#实机选包与退局)。[开发清单](../../../../TODO.md#08x-embedded-framework)跟踪实施和未完验收。
+US 项目负责人基于 `0.8.x` 的 `2e1d478` 审阅。目标为 RimWorld 1.7 / net10.0，当时的产品候选是 `18aa5ed`。下文的「现状」指该候选。实施后的取舍见 [P0 决议](p0.md)。对照[架构设计](design.md)、[历史决策](decisions.md)、[首发边界](authoring-review.md#首发边界)和[实机证据](../../../development/specification/kernel-evolution.md#实机选包与退局)。[开发清单](../../../../TODO.md#08x-embedded-framework)跟踪实施和未完验收。
 
 | 顺序 | 本阶段要回答的问题 | 边界 |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ US 项目负责人基于 `0.8.x` 的 `2e1d478` 审阅。目标为 RimWorld 1.7 /
 
 ### 管理资格与文件归属
 
-[入口](../../../../Source/UniversalSqueaker.RimWorld.Entry/SqueakerMod.cs)已叫 `UniversalSqueakerMod`，元数据仍声明 `US.SettingsHandle = SqueakerMod`。[HostAuthority](../../../../Source/UniversalSqueaker.Hosting/UsHost.cs)把旧值当成身份判据，[引导入口](../../../../Source/UniversalSqueaker.Hosting/UsLocatorEntry.cs)再传给 [KernelComposition](../../../../Source/UniversalSqueaker.Kernel/KernelComposition.cs)，最终进入[设置路径](../../../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs) `Mod_<folder>_<handle>.xml`。只改类名没有退役旧句柄。全仓替换还会改到历史输入和离线替身。
+`18aa5ed` 的入口（[现行代码](../../../../Source/UniversalSqueaker.RimWorld.Entry/UniversalSqueakerMod.cs)）已叫 `UniversalSqueakerMod`，元数据仍声明 `US.SettingsHandle = SqueakerMod`。[HostAuthority](../../../../Source/UniversalSqueaker.Hosting/UsHost.cs)把旧值当成身份判据，[引导入口](../../../../Source/UniversalSqueaker.Hosting/UsLocatorEntry.cs)再传给 [KernelComposition](../../../../Source/UniversalSqueaker.Kernel/KernelComposition.cs)，最终进入[设置路径](../../../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs) `Mod_<folder>_<handle>.xml`。只改类名没有退役旧句柄。全仓替换还会改到历史输入和离线替身。
 
 **建议。** 用官方 packageId、载体资格、实际入口程序集与所属模组、版本、类型和运行中宿主核实管理权。之后由已识别的官方入口确定新文件身份。可评估沿用宿主的 `UniversalSqueaker` 后缀，先核对目录规范化后的冲突。旧文件不导入、不覆盖。保留不可读文档的拒写和恢复行为。
 

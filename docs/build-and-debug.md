@@ -103,6 +103,8 @@ Compilation checks these source callers only. Discovery, binary compatibility wi
 
 ## Select the checks affected by a local change
 
+For the current 0.8 candidate, see the [P0 decision record](openspec/changes/us08-embedded-framework/p0.md) and [observed coverage](development/specification/kernel-evolution.md#p0-实机对照). Gate 17 expects an unmapped action to block later candidates. Several native doubles require the old provider index and its Harmony hooks. Those checks stop early on the new paths. Record the exit status and the assertions that did not run. Keep the existing checks, corpus and inputs intact.
+
 Start at the [Kernel/Core caller map](development/specification/implementation.md#kernel-与-core).
 For an XML example, start with **32**. Add **17** for declaration or decision changes, **1** for the selector, **33** for identity and **34** for game wiring. These five tools compile production `Core/**/*.cs` directly. Only 33 and 34 use platform doubles.
 
@@ -150,6 +152,8 @@ Inspect `dist/verify/<run>/summary.json`, `gate-NN.log` and, on failure, `verifi
 [CI](../.github/workflows/ci.yml) runs the offline scope on Windows for pushes and pull requests targeting `main` or `0.8.x`. Its projection check covers only `ci-summary.json` and `verification.json`. Upload also requires the privacy step. No hosted coverage of native packaging, Gate 37, game loading or publishing is implied. See the [privacy procedure](push-privacy-gate.md).
 
 ## Focused game verification
+
+Use the [short client plan](openspec/changes/us08-embedded-framework/p0.md#快测计划) to select evidence for the affected path. Reuse an existing observation when it still answers the question. Keep the exact delivered files and the caller DLL identifiable. When a client is needed, use the isolated graphical client and retain both configuration snapshots. Link receipts, audio and restart readback to the same input. Compile the current sample against the packaged API and run an unchanged older caller DLL separately when checking binary compatibility.
 
 Only install and run candidates with authorization. Record the candidate, game build, loaded modules, language and UI scale without paths or raw logs. Enable Harmony before either host. Restart after replacing assemblies or admitting a new table-only race. Keep any external voice content fixed while comparing these expected behaviors.
 

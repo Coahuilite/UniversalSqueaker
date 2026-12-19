@@ -26,7 +26,8 @@ public enum SettingsSaveState { Idle, Saving, Saved, Failed }
 public sealed class SettingsSaveOwner
 {
     private const int AutomaticRetries = 4;
-    private const double FirstRetryDelay = 1.5;   // real seconds: 1.5, 6, 24, 96, then stop asking
+    // The initial failure counts toward AutomaticRetries. Ordinary waits are 1.5, 6 and 24 real seconds.
+    private const double FirstRetryDelay = 1.5;
     private const double RetryGrowth = 4;
 
     private long requested, persisted, failed = -1, closeRetried = -1, closingTicket = -1;

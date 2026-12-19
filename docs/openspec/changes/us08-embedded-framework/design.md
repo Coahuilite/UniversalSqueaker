@@ -1,6 +1,6 @@
 # US 0.8 · 同一套声音框架，可选的官方管理端
 
-> 0.8 的[首发边界](authoring-review.md#首发边界)已冻结。旧配置兼容目标已撤回。下文保留候选的机制和实现背景。公开前待裁决的行为与后续扩展见[架构审阅](architecture-review.md)，当前缺口见[验收清单](../../../../TODO.md#08x-embedded-framework)。
+> 0.8 的[首发边界](authoring-review.md#首发边界)已冻结。开发线的公开行为选择见 [P0 决议](p0.md)。[架构审阅](architecture-review.md)保留修改前的反例和后续取舍，[验收清单](../../../../TODO.md#08x-embedded-framework)列出未完事项。
 
 **0.8.x 研发决议，起点为 0.7.x 的 `5da8c3f`。** 本文描述目标架构。[实现决策与回退](decisions.md)说明候选取舍。[现有实现](../../../development/specification/implementation.md)、[原生证据](../../../development/specification/kernel-evolution.md)和[待办](../../../../TODO.md)分开记录。首个接入目标是 RimWorld 1.7.5028 rev893 / net10.0。尚未发行嵌入包，也未将本决议归档为[稳定规格](../../../specification.md)。
 
@@ -14,14 +14,9 @@ US 是基于路由、数据驱动、原生可嵌入的音频响应框架。一�
 
 机制是可以组合的能力，合同只约束输入、结果、所有权和失败语义。简单入口不要求作者理解窗口草稿、事务或核心类型。进阶作者仍能使用完整动作标识、条件、事实提供者和调制规则。C# 的种族覆盖简写显式排队替换整行，不把暂存报告成已写盘。
 
-| 声音引用 | 满足条件 |
-| --- | --- |
-| `core/Pawn_Boomrat_Call` | 已加载的定义属于原版 Core。 |
-| `self/MyVoice` | 已加载的定义属于声明该声音包的模组。 |
-| `publisher.mod/MyVoice` | 已加载的定义属于指定的启用模组或 DLC。 |
-| `MyVoice` | 兼容已有声明，仍须证明最终资源的唯一归属。 |
+原版、本包和其他作者的声音都用 `SoundDef.defName`，例如 `Pawn_Boomrat_Call`。游戏完成解析后，按引用查找最终对象并检查能否播放。缺失或不适用的声音不妨碍其余合法变体参与。声音包仍有独立的归属、分配域和条目身份。动作和通知使用完整 ID，包的简写可用内置动作名。
 
-前缀是来源限制，不是写入身份的授权。资源身份取自最终 `SoundDef` 及原始来源证据。包的选择归属、资源的提供者和事件主体分别保留。找不到或来源不符的引用不改投同名资源，余下的合法变体仍能参与。这里只引用游戏已加载的定义，不接受网络地址或任意文件路径。
+`baseAction` 只传递可继承的通用配置。每个动作写出自己的条件、机会和声音。条件成立但没有适用供音时，继续检查独立候选。选出有供音的候选后才消耗派发机会，静音、冷却、概率和后端失败都不能通过改投另一个动作绕过。
 
 ## 官方端与中立框架
 
@@ -62,15 +57,15 @@ US 是基于路由、数据驱动、原生可嵌入的音频响应框架。一�
 
 ### 从 0.7 迁出
 
-- 旧版 SqueakerMod 与 Standalone 组件退役。[新入口](../../../../Source/UniversalSqueaker.RimWorld.Entry/SqueakerMod.cs)只登记第一方身份、申请管理权并接上 UI，不拥有全局服务。取消平级 Game、综合 Contracts、独立 Application 和 Bootstrap 顶层组件。
-- 将 [宿主登记与装配](../../../../Source/UniversalSqueaker.Hosting/UsLocatorEntry.cs) 的进程装配与 [KernelComposition.Attach](../../../../Source/UniversalSqueaker.Kernel/KernelComposition.cs) 中读取第一方设置的步骤解开。配置身份由实际管理者显式提供，不从获选 DLL 目录或入口类名猜。不能要求宿主伪造 US Mod。
+- 旧版 SqueakerMod 与 Standalone 组件退役。[新入口](../../../../Source/UniversalSqueaker.RimWorld.Entry/UniversalSqueakerMod.cs)只登记第一方身份、申请管理权并接上 UI，不拥有全局服务。取消平级 Game、综合 Contracts、独立 Application 和 Bootstrap 顶层组件。
+- [宿主登记与装配](../../../../Source/UniversalSqueaker.Hosting/UsLocatorEntry.cs)核对身份和管理资格。[KernelComposition.StartSettings](../../../../Source/UniversalSqueaker.Kernel/KernelComposition.cs)依据实际所有者的目录及其角色确定文件。获选载体不能指定玩家文件地址。官方管理端启用新文件，保留旧文件原样。
 - 取消 [Contracts.V07 的命名和版本绑定](../../../../scripts/pack-dev.mjs)，同步改引用、清单、校验器、打包与真实作者编译入口。保留官方载体配对校验，不能把它变成外部依赖的精确构建锁。未发布的 US 可以断开旧入口，无需同名垫片；不得暗改旧字段、覆盖未知配置或借此改动已公开的第三方契约。
 
 ## 启动、接管与失效
 
 1. 在游戏发现启用程序集后收齐每个合作包的需求与可选载体。首个调用者只唤起进程级决定；不能按 Mod 构造顺序决定谁有资格。沿用[选举与接管](../us06-unified-subject-and-embedded/election.md)中的需求与报价分离、单次绑定、逐贡献归属和写权原则；其中 V07、固定小版本区间与旧文件名只描述 0.7。
 2. 只装配一组可信、兼容的 Core 与 Kernel。载体落选不取消该宿主的有效需求；不兼容者在注册、声明和调用处都不能生效。绑定后待定义、资源和配置就绪才服务。失败则撤回本次接线并明确不可用，不再启动第二套内核或写入假默认值。
-3. 只有合作宿主时，各自管理授权范围。官方端健康并获权后统一管理，宿主保留原有设置小节，不替官方端写盘。授权变化后在物理写入前拒绝过期请求。排队、落盘、运行时采用分别回读；已落盘但发布失败只修复发布。拒绝或释放一方不撤销其他来源的合法贡献。
+3. 只有合作宿主时，各自管理授权范围。官方端健康并获权后统一管理，宿主继续提供包和事件，收起自己的分配入口。其私有文件保持原样，移走官方端后恢复原有偏好。授权变化后在物理写入前拒绝过期请求。排队、落盘、运行时采用分别回读；已落盘但发布失败只修复发布。拒绝或释放一方不撤销其他来源的合法贡献。
 
 ## 一次响应如何返回
 
@@ -85,7 +80,7 @@ sequenceDiagram
     participant G as 游戏音频
     R->>K: 实际选中对象与机会
     K->>C: Respond，带本次快照与输出接口
-    C->>C: 匹配、资格、冷却、选音与调制
+    C->>C: 匹配、供音预检、资格、冷却、选音与调制
     alt 未请求播放
         C-->>K: DecisionOutcome，保留停止原因
     else 请求播放

@@ -14,7 +14,7 @@
 
 ## 从简单声明到真实资源
 
-[创作简写](../../../Source/UniversalSqueaker/Core/Definitions/DefinitionCatalog.cs)将 `sounds` 内置动作展开为 `VoiceEntry`，与作者的进阶条目一同交给 [AudioInputBuilder](../../../Source/UniversalSqueaker/Core/Definitions/AudioInputBuilder.cs)。[来源约束](../../../Source/UniversalSqueaker/Runtime/UsAudioBindings.cs)只在装载时检查，实际身份仍由已完成绑定的对象提供。内置 `core` 表示原版，`self` 表示声明包，其他前缀指启用模组的 packageId。
+[创作简写](../../../Source/UniversalSqueaker/Core/Definitions/DefinitionCatalog.cs)将 `sounds` 展开为 `VoiceEntry`，与完整条目一同交给 [AudioInputBuilder](../../../Source/UniversalSqueaker/Core/Definitions/AudioInputBuilder.cs)。游戏完成声音解析后，[绑定器](../../../Source/UniversalSqueaker/Runtime/UsAudioBindings.cs)按 `SoundDef.defName` 查找实际引用的对象，核对可用性，缓存成功的绑定。已绑定名称不能在更新表时悄悄换到别的对象。0.8 不收集原始 XML 归属证据。
 
 [官方表](../../../Source/UniversalSqueaker.RimWorld.Entry/OfficialProfiles.cs)与[编辑器](../../../Source/UniversalSqueaker.RimWorld.Entry/OfficialSettingsSession.cs)独占 VF1 定义、版本和玩家文件。服务只接受[根音源快照](../../../Source/UniversalSqueaker.Kernel/RootAudioHost.cs)，不把播放器、配置目录或表对象传进选择器。挂载与实际播放是两个观察点。查看[设计约束](../../openspec/changes/us08-embedded-framework/design.md#官方端与中立框架)。
 
@@ -55,8 +55,8 @@
 | 到期状态 | [CompTick](../../../Source/UniversalSqueaker/Runtime/CompSqueaker.EntryPoints.cs) → `TryTick` → `Maintain` → 允许服务时进入 `Tick` | 维护不等于新机会。未到 `NextStateTick` 不做新的状态决定；模拟事件和状态共用同主体的 tick 尝试预算。 |
 
 1. **采集。** [NativeResponseAdapter.Tick](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) 捕获定义、配置、音频三个引用组成 `RuntimeView`；`Capture` 把主体、域、事实和机会放入 `ResponseFrame`。作者经 [Collect](../../../Source/UniversalSqueaker/Core/Definitions/DefinitionCatalog.cs) 提供事实与规则；`Capture(string subject)` 与 [Evaluate](../../../Source/UniversalSqueaker/Core/Responses/ResponseModulation.cs) 的 `context.Subject` 都指本次实例，不是配置行键。
-2. **决定。** `ResponseSession.Respond` 为每个候选[合并默认值、作者配置和玩家覆盖](../../../Source/UniversalSqueaker/Core/Configuration/BehaviorConfiguration.cs)。[ResponseDecision.Run](../../../Source/UniversalSqueaker/Core/Responses/ResponseDecision.cs) 按优先级和完整动作键择一。来源不符可以继续找；一旦选定，概率未中、[选音](../../../Source/UniversalSqueaker/Core/Audio/AudioCatalog.cs)落空或输出失败都不改选。只有选到声音才需要组合调制参数。
-3. **输出。** [NativeResponseAdapter.Dispatch](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) 核主体和供给，按 `AudioId` 绑定原生对象。包键、`EntryKey` 和真实资源提供者不能互推。OneShot 与持续路径都把 `UsInstanceOutput.Mark` 放在调用前，并释放请求标记；后端不重选。
+2. **决定。** `ResponseSession.Respond` 为每个候选[合并默认值、作者配置和玩家覆盖](../../../Source/UniversalSqueaker/Core/Configuration/BehaviorConfiguration.cs)。[ResponseDecision.Run](../../../Source/UniversalSqueaker/Core/Responses/ResponseDecision.cs) 按优先级和完整动作键比较。来源不符、无适用供音都可以继续找。`Supply` 只询问当前模式是否有可播映射，没有抽签。选定后静音、冷却、概率未中、正式[选音](../../../Source/UniversalSqueaker/Core/Audio/AudioCatalog.cs)落空或输出失败都不改投。没有候选能赢时，保留拒绝对象用于解释，调度仍按未选定动作计算。
+3. **输出。** [NativeResponseAdapter.Dispatch](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) 核主体和供给，按已绑定的 `defName` 取得原生对象。包键、`EntryKey` 和声音名各自独立。OneShot 与持续路径都把 `UsInstanceOutput.Mark` 放在调用前，并释放请求标记；后端不重选。
 4. **回读。** 从原会话的 `LastOutcome.Action / Reason / Receipt` 和 [Settle](../../../Source/UniversalSqueaker/Core/Responses/ResponseDecision.cs) 看决定与截止，再查 [RecordOutcome](../../../Source/UniversalSqueaker.Kernel/NativeDiagnostics.cs)。拆分构建不调用旧的 `SqueakDiagnosticsOverlay.RecordSettled`。`NoBoundAudio` 时无回执；`Rejected` 不写派发保护，`AlreadyActive` 不刷新，`Indeterminate` 只保护不确认，`Dispatched` 才确认。听感另看真实游戏。见[机会与时钟](../../openspec/specs/response-opportunities/spec.md)、[输出与释放](../../openspec/specs/audio-output/spec.md)。
 
 ### 1.7 的时钟和发声由谁负责
@@ -73,7 +73,7 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 ### 选不到声音，先分清准入和供给
 
-拆分版从[实际启动](../../../Source/UniversalSqueaker.Hosting/UsLocatorEntry.cs)跟到 [GameBootstrap](../../../Source/UniversalSqueaker/Game/GameBootstrap.cs) 的 `ReadyToServe`。启动时先由 [UsAudioBindings.Publish](../../../Source/UniversalSqueaker/Runtime/UsAudioBindings.cs) 把最终的 `SoundDef` 绑定到已加载的资源，再由 [SqueakerRuntime.Initialize](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) 解析包的目标和声音引用。设置里能看见包，只能确认声明进了目录。若听到的是原版动物声，先查 `us.core/Select` 用的是勾选包的声音还是最终回退表。
+拆分版从[实际启动](../../../Source/UniversalSqueaker.Hosting/UsLocatorEntry.cs)跟到 [GameBootstrap](../../../Source/UniversalSqueaker/Game/GameBootstrap.cs) 的 `ReadyToServe`。启动时先由 [UsAudioBindings.Publish](../../../Source/UniversalSqueaker/Runtime/UsAudioBindings.cs) 打开按需绑定，再由 [SqueakerRuntime.Initialize](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) 解析包的目标并绑定实际引用的声音。设置里能看见包，只能确认声明进了目录。若听到的是原版动物声，先查 `us.core/Select` 用的是勾选包的声音还是最终回退表。
 
 有 comp 只代表可接收机会。先看请求的 Race／Xenotype，再看候选的 `SourceDomain`、`SourceTier` 和包键。例如异种可以用本 Race 的常规音，但不能借这个 Race 包的包内回退。[Select](../../../Source/UniversalSqueaker/Core/Audio/SqueakPoolRegistry.cs) 和持续音的 [Authorizes](../../../Source/UniversalSqueaker/Core/Audio/SqueakPoolRegistry.cs) 要一起核对：前者从当前可用层选，后者只问原供给还是否合法。
 
@@ -83,7 +83,7 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 **设计与交接先看[玩家优先与渐进式披露](../../../AGENTS.md#player-first-settings-and-progressive-disclosure)。** 例如，玩家给某个种族分配声音包、选择回退模式，不必进入回退表编辑器。主动打开调音时要能认出对象和生效范围；回到分配列表时，原来的查找位置应当还在。交接时分开说明玩家路径、创作入口和实际验证范围。下文记录现有实现，不规定下一版的窗口数量。
 
-[官方原生入口](../../../Source/UniversalSqueaker.RimWorld.Entry/SettingsWindowOwner.cs)只持有一个窗口会话。主菜单、选项和模组设置都走同一个入口。[未分配判定](../../../Source/UniversalSqueaker/Runtime/SqueakAudioPoolNotificationService.cs)查有声音可用、还没有选包的对象。配置不可写、总音量为零或当前模式不用包时不提醒。入口只改提示，不开会话、不代选；成功关闭设置后本次进程不再提醒。
+[官方原生入口](../../../Source/UniversalSqueaker.RimWorld.Entry/SettingsWindowOwner.cs)只持有一个窗口会话。主菜单、选项和模组设置都走同一个入口。[未分配判定](../../../Source/UniversalSqueaker/Runtime/SqueakAudioPoolNotificationService.cs)查有声音可用、尚未选择或仅有失效引用的对象。主动清空留下空行，避免重新提醒。配置不可写、总音量为零或当前模式不用包时不提醒。入口只改提示，不开会话、不代选；成功关闭设置后本次进程不再提醒。
 
 **静音和关闭分开读。** 入口从 Kernel 读取 `EntryStatus`，两套设置页从会话快照读[同样的两个标志](../../../Source/UniversalSqueaker.Authoring/SettingsSurface.cs)。总音量为零才标静音，模式为 `Disabled` 才标已关闭，两者可同时成立。原版模式只走回退表。动作旁的 `0× · 静音` 看该项生效倍率，包括继承值；不改动作开关，不据此给整个模组标静音。标识说的是当前设置，保存和等待应用仍看各自回执。
 

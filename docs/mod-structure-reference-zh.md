@@ -36,7 +36,7 @@ UniversalSqueaker.Framework/             # 供作者合入宿主
 
 - **最终回退表**由[官方管理端](../Source/UniversalSqueaker.RimWorld.Entry/OfficialProfiles.cs)按种族提供。只有实际加载了有效的 `Ratkin` 角色种族，才采用上面的默认表。它不需要分配，也不需要作者复制 XML。
 - **包内备用音**由声音包的 `fallbacks` 声明，跟随该包的分配和目标。在**回退**模式下，先找常规音，再找匹配的包内备用音，最后才查种族表。
-- **资源引用**只说明用哪个 `SoundDef`。`core/Pawn_Boomrat_Call` 限游戏本体，`self/Def` 限声明声音包的模组，`other.package/Def` 限指定模组；裸名如 `Pawn_Boomrat_Call` 不限提供方，仍须通过来源核验。见 [XML 简写](voice-packs-zh.md#给人类角色加一声选中回应)和[声音包示例](examples/ResourcePack/)。
+- **资源引用**只说明用哪个 `SoundDef`。原版、本包和其他模组都填最终的 `defName`，例如 `Pawn_Boomrat_Call`。需要外部定义时由模组声明依赖。见 [XML 简写](voice-packs-zh.md#给人类角色加一声选中回应)和[声音包示例](examples/ResourcePack/)。
 
 ## 仓库中的权威入口
 

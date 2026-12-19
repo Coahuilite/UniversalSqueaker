@@ -2,7 +2,7 @@
 
 **0.8 首发范围已冻结。** 先让玩家装好后听见预期的声音，能改、能保存，也能安全退出。首轮[实机对照](../../../development/specification/kernel-evolution.md#实机选包与退局)已有结果，剩余工作见[开发清单](../../../../TODO.md#08x-embedded-framework)。角色分配和统一规则编辑器留给后续评审。
 
-本文由 US 项目负责人维护，复核 `0.8.x` 的[设计](design.md)和[自主决策](decisions.md)。冻结时的文档基线为 `9ba9e51`，产品候选为 `18aa5ed`。下表区分本次交付与后续探索。[P0–P3 架构审阅](architecture-review.md)对照了动作身份、继承和分配方案的兼容成本，具体取舍仍待裁决。下文保留讨论依据，示例只讲语义。当前可用的 XML 见[作者指南](../../../voice-packs-zh.md)。
+本文由 US 项目负责人维护，复核 `0.8.x` 的[设计](design.md)和[自主决策](decisions.md)。冻结时的文档基线为 `9ba9e51`，产品候选为 `18aa5ed`。下表区分本次交付与后续探索。[P0–P3 架构审阅](architecture-review.md)对照了动作身份、继承和分配方案的兼容成本，开发线采用的取舍见 [P0 决议](p0.md)。下文保留讨论依据，示例只讲语义。当前可用的 XML 见[作者指南](../../../voice-packs-zh.md)。
 
 ## 首发边界
 
@@ -17,7 +17,7 @@
 
 **冻结时的差距。** 旧句柄仍参与管理端识别，裸名仍经过归属索引，实际选包、派发、听感和退局证据也未齐。保留现有候选作对照，修复后在待交付文件上复验。若要改变以上边界，由维护者明确决定。
 
-**开发进度。** 已在 `18aa5ed` 听到模板选包和重启后的实际声音，核对了鼠族开箱默认、播放模式、默认音修改失败后的恢复和宿主接管。Worker 的空投通知也观察到了派发和未派发两支。首发仍有旧句柄、音源归属限制、空列表提示和部分写入与退局验收待处理。下文的设计提案尚未实施。
+**实施进度。** `18aa5ed` 上已核对模板选包、播放模式与默认音编辑。`22d51a6` 已退役旧句柄和音源归属限制，确定动作身份、设置继承与缺声让位规则。[实测](../../../development/specification/kernel-evolution.md#p0-实机对照)覆盖宿主接管、私有偏好恢复、保存重试和正常退局。下文保留当时的讨论。未实施的扩展仍按[后续优先级](architecture-review.md#p2-增量开放)处理。
 
 ## 先记住玩家和作者各自要做什么
 
@@ -28,7 +28,7 @@
 | 扩充动作 | XML 表达数据、条件和调音。C# 提供游戏里真实发生的事。子动作默认继承设置，允许玩家显式覆盖，不自动借用父动作的声音。 | 设置继承、条件成立、找到可用声音分别判断。 |
 | 只想改一部分 | 动作、对象和具体实例都有使用场景。普通创作者无需先学会全部底层机制。 | 原创角色可能有专属定义，也可能靠模组逻辑认出。先确定玩家要选的是谁。 |
 
-**兼容边界已确认。** 本轮只涉及 US，未发布的接口和旧配置可断开，不需要旧配置兼容。`SqueakerMod` 已决定退役。[决策 05](decisions.md)保留旧物理句柄的动机不再成立。候选的 [UniversalSqueakerMod 入口](../../../../Source/UniversalSqueaker.RimWorld.Entry/SqueakerMod.cs)仍声明 `US.SettingsHandle = SqueakerMod`，[UsHost](../../../../Source/UniversalSqueaker.Hosting/UsHost.cs)还用这个值判定管理端。单改类名或文件名不能完成退役。这个决定不授权覆盖旧文件、改写存档或改动其他产品。
+**兼容边界已确认。** 本轮只涉及 US，未发布的接口和旧配置可断开，不需要旧配置兼容。`SqueakerMod` 已决定退役。[决策 05](decisions.md)保留旧物理句柄的动机不再成立。`18aa5ed` 的 [UniversalSqueakerMod 入口](../../../../Source/UniversalSqueaker.RimWorld.Entry/UniversalSqueakerMod.cs)当时仍声明 `US.SettingsHandle = SqueakerMod`，[UsHost](../../../../Source/UniversalSqueaker.Hosting/UsHost.cs)当时还用这个值判定管理端。单改类名或文件名不能完成退役。这个决定不授权覆盖旧文件、改写存档或改动其他产品。
 
 ## 官方默认声音与播放模式
 
@@ -47,13 +47,13 @@ VF1 是候选中按种族保存动作到声音映射的表。以鼠鼠为例，[
 
 ## 自由引用和条目身份
 
-候选已支持裸名。[BindReference](../../../../Source/UniversalSqueaker/Runtime/UsAudioBindings.cs)先用游戏的 `DefDatabase<SoundDef>` 按名字查找，再核对[音频来源索引](../../../../Source/UniversalSqueaker/Core/Audio/AudioSourceIndex.cs)所记录的身份。可选的 `core/`、`self/` 和指定包名只能拒绝来自其他提供方的同名声音，不能从多个同名定义中改选一个。**维护者要自由引用。** 谁提供声音和谁有权修改某个声音包是两件事。
+`18aa5ed` 的 `BindReference` 曾在按名字查找后核对来源。可选的 `core/`、`self/` 和指定包名只能拒绝来自其他提供方的同名声音，不能从多个同名定义中改选一个。[现行绑定器](../../../../Source/UniversalSqueaker/Runtime/UsAudioBindings.cs)按 `SoundDef.defName` 取最终对象。修改设置仍需要相应所有者的授权。
 
 | 信息 | 用途与简化提案 |
 | --- | --- |
-| 声音名 | 直接用 `defName`。去掉来源前缀和只服务于来源断言的校验。缺失声音、用途不符的地图或镜头音效仍需能定位。重名时是否完全沿用游戏的结果需明确。 |
+| 声音名 | 直接用 `defName` 并沿用游戏的最终解析结果。缺失声音、用途不符的地图或镜头音效仍需能定位。 |
 | 包身份 | 玩家选择以[包目录](../../../../Source/UniversalSqueaker/Game/VoicePackDirectory.cs)的 `packageId:defName` 持久化。去掉声音的来源限定不会消除包选择或宿主写入权限。 |
-| 条目身份 | [声明展开](../../../../Source/UniversalSqueaker/Core/Definitions/DefinitionCatalog.cs)生成 `auto:<动作>:<原始声音引用>`。同动作同声音、不同调音仍会撞键。候选的持续播放、稳定排序、诊断等需要能区分条目。可考虑只在本次装载期间分配内部身份，逐项核对消费者后再定是否保留作者键。 |
+| 条目身份 | [声明展开](../../../../Source/UniversalSqueaker/Core/Definitions/DefinitionCatalog.cs)生成 `auto:<动作>:<原始声音引用>`。同动作同声音、不同调音仍会撞键。候选的持续播放、稳定排序、诊断等需要能区分条目。自动键只在本次加载中使用。需要区分同一声音的多个变体时写不同的显式键。 |
 | 索引 | 每次加载定义时完成绑定，保留频繁使用的目标、动作和声音查询。玩家改选择只改筛选。删掉重复的查询和重建前须确认用途，静态包本身不能证明删索引会更快。 |
 
 已有录音可以使用[录音示例](../../../examples/RecordedVoice/)的 `AudioGrain_Folder`。游戏处理目录内的录音。简单映射不必暴露每个底层选项，进阶作者仍能分别控制权重和条件。
@@ -62,13 +62,13 @@ VF1 是候选中按种族保存动作到声音映射的表。以鼠鼠为例，[
 
 **纠正最初判断。** `d5f781b` 已有 `UsActionDef`，`9083105` 已校验完整动作身份，`5f1d4e4` 可追到通知入口。[实际编译项](../../../../Source/UniversalSqueaker.RimWorld/UniversalSqueaker.RimWorld.csproj)通过 `US_DISCOVERY_CONTRACT` 纳入 [UsActionDef 和 UsNotificationDef](../../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs)。前者把 XML 的 `<key>` 读到 `declaration.Key`，后者有 `actionId`。[适配器](../../../../Source/UniversalSqueaker.Kernel/ContractAdapter.cs)转换声明后，[目录](../../../../Source/UniversalSqueaker/Core/Definitions/DefinitionCatalog.cs)按字符串注册，[内置动作](../../../../Source/UniversalSqueaker/Core/Definitions/BuiltInPawnContracts.cs)则由 C# 直接建表。
 
-能追到的是既有实现被沿用。没有证据把多套身份归因于维护者要求 XML 调音、C# 入口、框架中立或兼容旧配置。提案以动作 Def 的 `defName` 作为唯一公开标识，装载时仍可编译为不依赖 Verse 的执行计划。需要保住的是原生事件接入、跨模组引用、条件求值和通知结果，没发现这些能力必须依赖作者重复填写身份。
+能追到的是既有实现被沿用。没有证据把多套身份归因于维护者要求 XML 调音、C# 入口、框架中立或兼容旧配置。最初提案只用 `defName`。P0 保留完整动作 ID，在省略 XML 的 `key` 时用 `packageId/defName` 推导身份。需要保住的是原生事件接入、跨模组引用、条件求值和通知结果，没发现这些能力必须依赖作者重复填写身份。
 
 **选举胜方生成内置 Def 的提案。** 以 1.7.5041 rev1065 原版源码静态核对，`LoadedModManager.CreateModClasses` 期间已有机会通过 `UsHost.Attach` 参加选举。`PlayDataLoader.DoPlayLoad` 中的 `DefGenerator.GenerateImpliedDefs_PreResolve` 可供胜方在交叉引用完成前用 `AddImpliedDef` 注册。这个时间点已赶不上 XML 补丁和 `ParentName`。还要处理[声明归属](../../../../Source/UniversalSqueaker.Kernel/ContributionAccess.cs)要求的 `modContentPack`、原 C# 登记去重、内置名称冲突和无管理端宿主。候选实测使用的 1.7.5028 rev893 没有验证过这条新路径。
 
 ## 继承、条件与声音
 
-**维护者方向。** 保留一个可多级继承的 `baseAction`，仅负责设置继承和界面归类。条件由作者自由组合。只配 `Eat` 时沿用原来的 `Eat`，作者给具体阶段配音后才有该阶段的响应。候选 `DefinitionCatalog.AddActions` 目前会把父子条件自动相与，还带入部分父动作约束，和这个方向有差距。
+**维护者方向。** 保留一个可多级继承的 `baseAction`，仅负责设置继承和界面归类。条件由作者自由组合。只配 `Eat` 时沿用原来的 `Eat`，作者给具体阶段配音后才有该阶段的响应。`18aa5ed` 曾把父子条件自动相与。开发线现在要求子动作自己声明完整条件，见 [P0 的继承与竞争](p0.md#作者能依赖哪些含义)。
 
 | 问题 | 待审的具体做法 |
 | --- | --- |

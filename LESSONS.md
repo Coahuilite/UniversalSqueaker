@@ -2,11 +2,13 @@
 
 ## Split Kernel and author entry points
 
-- **Review owner:** US project manager, native service and author entry points.
-- **Reviewed at:** 2026-12-20T00:38:22.6451097+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `2e1d478` and the [P0–P3 review](docs/openspec/changes/us08-embedded-framework/architecture-review.md) of unchanged `18aa5ed`. Traced management eligibility, write ownership, declaration defaults and response selection. Compared the existing [Worker run](docs/development/specification/kernel-evolution.md#嵌入宿主与通知) with the selection writers and checked two embedded builds against their manifests. No new client run or contract adoption. [Mixed-build operation, write counts, session cleanup and player judgment](TODO.md#08x-embedded-framework) remain open.
+- **Review owner:** US development lead, native service and author entry points.
+- **Reviewed at:** 2026-12-20T02:45:26.3076403+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `2e059a1` to `22d51a6`, including the [P0 decisions](docs/openspec/changes/us08-embedded-framework/p0.md), independent snapshot review, staged delivery, external caller and [native results](docs/development/specification/kernel-evolution.md#p0-实机对照). Compared the actual retry count with the earlier comment and corrected the comment only. [Open acceptance](TODO.md#08x-embedded-framework) covers interrupted legacy checks and unobserved failure and departure paths. No stable specification adoption or publication.
 
-**Check where a choice loses its meaning.** On `18aa5ed` the Worker comparison established successful assignment and cancellation. It did not establish that a later reader could identify an explicit refusal. [Removing the last selected pack](Source/UniversalSqueaker/Settings/GameSettings.cs) leaves no row for that scope. Similarly, the [action reader](Source/UniversalSqueaker/Core/Definitions/DefinitionCatalog.cs) supplies zero before the adapter can tell an omitted interval from an explicit zero. Before proposing automatic defaults or inheritance, follow both inputs through the first conversion and the final reader. If they converge, record the tradeoff before promising a distinction. **Seen:** 2026-12-20.
+**Name the decision before starting the client.** Repeating the entire load-order exercise after a local audio change added client time without isolating that change. A normal restart also destroys the very queue needed to observe loss of write authority. Use the [affected path](docs/openspec/changes/us08-embedded-framework/p0.md#快测计划) to pick the smallest observation that could change the decision. Keep earlier inputs and receipts when they still answer it. **Seen:** 2026-12-20.
+
+**Check where a choice loses its meaning.** On `18aa5ed` a cleared Worker selection and a missing preference had the same representation. Omitted action intervals also became zero before inheritance. Trace both values through the first conversion and the final consumer. On `22d51a6` a cleared domain survived restart as an empty row, and an explicit zero changed the action deadline while leaving the shared deadline intact. **Seen:** 2026-12-20.
 
 **Check the time of the decision before explaining silence.** With global output disabled the screen still showed the last successful dispatch. The new click had no response record and only the game click was audible. Match the input to a new decision and a recording from the same process. Keep the preceding event available as history. **Seen:** 2026-12-19.
 
@@ -16,7 +18,7 @@
 
 **Put playable native examples in mod folders.** The top-level examples inventory exercises US declarations with a pure loader. A combined native SoundDef and US pack needs its own mod folder and the game loader. Keep both consumers intact and verify the actual delivered template with audio added only in the isolated copy. Compare the same selection before assignment, after restart and after removal to isolate the game click. **Seen:** 2026-12-18, 2026-12-19.
 
-**Constrain the provider independently of the visible target.** A pack with all three sound references pointing at the wrong providers still mounted the Human component. Keep the same definitions in place and restore one provider at a time. Verify the unavailable-audio result, not just component admission. Check map context before recommending a clip: the vanilla UI click is camera-only. **Seen:** 2026-12-18.
+**Check the actual playback binding independently of the target.** A Human component can be present without playable audio. The earlier provider-prefix examples apply only to the old binding rules. For [0.8](docs/voice-packs-zh.md), check the final native Def, its context and the actual playback result. The vanilla UI click is camera-only. Keep pack ownership separate from sound references. **Seen:** 2026-12-18, 2026-12-20.
 
 **Inspect shipped identities, not just folders.** Removing XML alone left profile storage and editor types in the framework. Check the delivered assemblies and restart without the management Mod while leaving the player table in place. On this candidate only the managed run added the table-only race. **Seen:** 2026-12-18.
 
