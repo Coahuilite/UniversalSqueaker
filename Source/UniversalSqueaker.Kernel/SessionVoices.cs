@@ -19,7 +19,7 @@ public abstract partial class NativeResponseAdapter
 
     private protected void CaptureSessionVoice(Pawn pawn, BehaviorConfiguration config, ResponseFrame frame, bool record)
     {
-        var selection = config.SourceMode is SelectionMode.Fallback or SelectionMode.Remix
+        var selection = SqueakerRuntime.SessionVoices.EnabledFor(config)
             ? SqueakerRuntime.SessionSelection(pawn, frame.Domain) : null;
         frame.PackSelection = selection?.Allows;
         if (!record) return; // A maintenance check must not change the last decision.
@@ -39,6 +39,9 @@ public static partial class SqueakerRuntime
     // object. Its individual choices neither keep it alive nor follow a replacement.
     internal sealed class SessionVoices
     {
+        internal static bool EnabledFor(BehaviorConfiguration config) =>
+            config.SystemEnabled && config.SourceMode is SelectionMode.Fallback or SelectionMode.Remix;
+
         internal sealed class Selection(A.SessionVoice voice, A.NamedVoice? named = null)
         {
             internal readonly A.SessionVoice Voice = voice;
@@ -99,10 +102,15 @@ public static partial class SqueakerRuntime
     internal static SessionVoices.Selection? SessionSelection(Pawn pawn, BehaviorDomain domain) =>
         active?.Voices?.Resolve(pawn, new(A.SettingsKind.Pawn, domain.Target, domain.Child));
 
+    private static A.SettingsTarget VoiceTarget(Pawn pawn, BehaviorConfiguration config)
+    {
+        var context = GameRuntime.Current.ResolveContext(pawn, config);
+        return new(A.SettingsKind.Pawn, pawn.def.defName, context.Xenotype?.defName ?? "");
+    }
+
     internal static A.SettingsPawn DescribePawn(Pawn pawn, int id, Guid session)
     {
-        var context = GameRuntime.Current.ResolveContext(pawn, KernelComposition.Settings.CaptureBehaviorConfiguration());
-        var target = new A.SettingsTarget(A.SettingsKind.Pawn, pawn.def.defName, context.Xenotype?.defName ?? "");
+        var target = VoiceTarget(pawn, KernelComposition.Settings.CaptureBehaviorConfiguration());
         string name = ShortName(pawn);
         var voices = active?.Voices;
         return new(id, session, target, name, voices?.Individual(pawn, target)?.Voice, voices?.ByName(target, name)?.Voice);
@@ -112,6 +120,7 @@ public static partial class SqueakerRuntime
     {
         static A.SettingsResult Stale() => new(A.SettingsOutcome.Rejected, "US.Session.Refresh".Translate());
         if (resetting || !InCurrentGame || active == null) return Stale();
+        var config = KernelComposition.Settings.CaptureBehaviorConfiguration();
         A.SettingsTarget affected;
         string name;
         if (command is A.ClearNamedVoice clear)
@@ -137,16 +146,21 @@ public static partial class SqueakerRuntime
             (active.Voices ??= new()).Set(pawn, edit);
             if (!edit.ByName)
             {
-                session.ReviewVoiceOnMaintenance();
+                if (SessionVoices.EnabledFor(config) && session.HasActiveSlot
+                    && (row.Individual ?? row.ByName) != (edit.Voice ?? row.ByName))
+                    session.ReviewVoiceOnMaintenance();
                 return Applied();
             }
         }
         else return Stale();
 
-        // Never run facts or reroll audio from a settings command.
+        // A forced review runs the owner's condition providers on the next tick.
+        // A common name and race alone cannot authorize it for another xenotype.
+        if (!SessionVoices.EnabledFor(config)) return Applied();
         foreach (var session in sessions.Values)
-            if (session.HasActiveSlot && session.Instance is Pawn pawn && pawn.def.defName == affected.DefName
-                && ShortName(pawn) == name && active.Voices.Individual(pawn, affected) == null)
+            if (session.Instance is Pawn pawn && pawn.def.defName == affected.DefName && session.HasActiveSlot
+                && ShortName(pawn) == name && VoiceTarget(pawn, config) == affected
+                && active.Voices.Individual(pawn, affected) == null)
                 session.ReviewVoiceOnMaintenance();
         return Applied();
 
