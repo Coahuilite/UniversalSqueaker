@@ -3,8 +3,10 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US project manager, native service and author entry points.
-- **Reviewed at:** 2026-12-19T22:22:36.2919864+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `cf92428` and the [graphical client comparison](docs/development/specification/kernel-evolution.md#实机选包与退局) on unchanged `18aa5ed`. Checked process recordings against selections, assignment and restart, host ownership, fallback recovery, save contents and the Core-only exit control. The [remaining work](TODO.md#08x-embedded-framework) includes the settings and sound reference changes, write counts, object lifetimes and player judgment. No release approval.
+- **Reviewed at:** 2026-12-20T00:38:22.6451097+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `2e1d478` and the [P0–P3 review](docs/openspec/changes/us08-embedded-framework/architecture-review.md) of unchanged `18aa5ed`. Traced management eligibility, write ownership, declaration defaults and response selection. Compared the existing [Worker run](docs/development/specification/kernel-evolution.md#嵌入宿主与通知) with the selection writers and checked two embedded builds against their manifests. No new client run or contract adoption. [Mixed-build operation, write counts, session cleanup and player judgment](TODO.md#08x-embedded-framework) remain open.
+
+**Check where a choice loses its meaning.** On `18aa5ed` the Worker comparison established successful assignment and cancellation. It did not establish that a later reader could identify an explicit refusal. [Removing the last selected pack](Source/UniversalSqueaker/Settings/GameSettings.cs) leaves no row for that scope. Similarly, the [action reader](Source/UniversalSqueaker/Core/Definitions/DefinitionCatalog.cs) supplies zero before the adapter can tell an omitted interval from an explicit zero. Before proposing automatic defaults or inheritance, follow both inputs through the first conversion and the final reader. If they converge, record the tradeoff before promising a distinction. **Seen:** 2026-12-20.
 
 **Check the time of the decision before explaining silence.** With global output disabled the screen still showed the last successful dispatch. The new click had no response record and only the game click was audible. Match the input to a new decision and a recording from the same process. Keep the preceding event available as history. **Seen:** 2026-12-19.
 

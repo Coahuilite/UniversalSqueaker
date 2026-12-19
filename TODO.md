@@ -6,19 +6,34 @@
 
 **[Release scope frozen](docs/openspec/changes/us08-embedded-framework/authoring-review.md#首发边界).** The [graphical client comparison](docs/development/specification/kernel-evolution.md#实机选包与退局) covers audible XML assignment and restart on `18aa5ed`. Publication remains on hold. Recheck affected outcomes on the files intended for delivery.
 
-- [ ] **Settings identity and audio references.** Retire the old `SqueakerMod` handle at declaration and management detection. Verify fresh settings without rewriting old data. Resolve a sound by native Def name without requiring proof of provider ownership. Retain valid context checks and pack write ownership. Recheck the recording template and action extensions with the delivered API.
-- [ ] **Empty pack list and silence.** Remove the 0.7 requirement from the empty list in both languages and make clear that supported races can still have official sounds. Check native and Icespar views with no assignable pack. When globally disabled, distinguish the last recorded dispatch from the current reason for silence. Preserve history.
+### P0 before publication
+
+Use the [architecture review](docs/openspec/changes/us08-embedded-framework/architecture-review.md) to distinguish work already in scope from proposed decisions. Resolve the meaning of an exposed behavior before relying on it in the SDK. Changes to the frozen scope or an existing contract need explicit adoption.
+
+- [ ] **Management and settings ownership first.** Retire the old `SqueakerMod` handle at declaration and management detection. Verify that a new settings identity leaves management eligibility intact, each owner uses its own file, and old data stays untouched. Review [ordinary caller and host write scope](docs/development/specification/open-issues.md#普通调用者与宿主写权) against actual callers before promising or changing write access.
+- [ ] **Audio references and selection.** Resolve a sound by native Def name without requiring proof of provider ownership. Retain context checks, pack write ownership, source roles, playback modes and the original source of sustained audio. Recheck the recording template and action extensions with the delivered API.
+- [ ] **Public behavior decisions.** Settle [action identity, inheritance, competition and saved intent](docs/openspec/changes/us08-embedded-framework/architecture-review.md#p0-公开契约). Compare omitted intervals with explicit zero and an unassigned scope with a deliberately cleared selection. Record the chosen behavior or version boundary before changing the implementation.
+- [ ] **Host compatibility.** Establish the [supported combinations](docs/openspec/changes/us08-embedded-framework/architecture-review.md#同版本能否独立升级) on actual delivery builds. Distinguish eligible callers from the winning carrier. Check one binding and one response across load orders. Recompiling Worker does not establish compatibility with an existing host DLL.
 - [ ] **Single-host settings.** Worker assignment, restart, official takeover and recovery were audible. Still observe `Queued` and the physical write count for one edit. Cover an incompatible caller and a stale queued edit at the write boundary.
 - [ ] **Official defaults and eligibility.** The [Ratkin comparison](docs/development/specification/kernel-evolution.md#官方默认与玩家选择) covers `Select`, playback modes and fallback edit recovery. Check affected actions beyond `Select` if their bindings change. Keep the no-pack and manager-absent controls separate.
 - [ ] **Session lifetime.** Follow [the remaining objects and sounds](docs/development/specification/open-issues.md#退回主菜单时结束本局) across cancellation, reload, replacement and departure. Keep the Core-only commitment-mode error separate from evidence about US cleanup.
+
+### P1 existing player and author paths
+
+- [ ] **Empty pack list and silence.** Remove the 0.7 requirement from the empty list in both languages and make clear that supported races can still have official sounds. Check native and Icespar views with no assignable pack. When globally disabled, distinguish the last recorded dispatch from the current reason for silence. Preserve history.
+- [ ] **Author and player readback.** Check that shipped examples and both settings views agree with the effective pack and tuning sources. Verify the existing player journeys for 0.8. Keep [future conditional assignment](docs/openspec/changes/us08-embedded-framework/architecture-review.md#p1-现有入口) on the existing decision path when needed.
 - [ ] **Presentation and cost.** Confirm the Icespar build paired for delivery, OS-level editing and gameplay timings. Reserve unassisted discovery, comfort, voice suitability and repetition fatigue for a person. Preserve the older pending player checks below at their stated scope.
+
+### Release acceptance
+
 - [ ] **Independent acceptance.** Reconcile the remaining observations at the precise candidate before adopting or publishing. The sample host is US-owned. Another product’s integration remains outside this repository.
 - [ ] **Delivery.** Follow the [release runbook](docs/release-runbook-zh.md) for package identity, distribution, privacy, recovery and approval. The target date alone does not lift the hold.
 
 ### After 0.8
 
-- [ ] Revisit [assignment and editor proposals](docs/openspec/changes/us08-embedded-framework/authoring-review.md#后续设计备忘) when a real author or player task requires them. Keep the [identity cases](docs/openspec/changes/us08-embedded-framework/authoring-review.md#角色和实例). Defer a unified rule schema, built-in Def generation, per-instance assignment and editor expansion.
-- [ ] Resolve [ordinary caller and host write scope](docs/development/specification/open-issues.md#普通调用者与宿主写权) before adding any field-patch shortcut. Existing edits must still preserve explicit zero, false, clear and inherit through journal replay.
+- [ ] **[P2](docs/openspec/changes/us08-embedded-framework/architecture-review.md#p2-增量开放).** Revisit conditional assignment, separate sound and tuning references, and shorthand for observed actions using the [identity cases](docs/openspec/changes/us08-embedded-framework/authoring-review.md#角色和实例). Keep the simple XML entry points.
+- [ ] **[P3](docs/openspec/changes/us08-embedded-framework/architecture-review.md#p3-按需扩展).** Reconsider generated built-in Defs, durable instance selection and editor expansion only for concrete users. A universal rule language remains exploratory.
+- [ ] Keep field-level editing separate from existing whole-row replacements. Any future shortcut must respect the agreed write scope and preserve explicit zero, false, clear and inherit through journal replay.
 
 ## Retained 0.7 acceptance
 
