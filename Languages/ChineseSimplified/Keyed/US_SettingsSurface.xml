@@ -21,7 +21,7 @@
   <US.Native.FinishNumber>回车或点别处保存，Esc 取消</US.Native.FinishNumber>
   <US.Native.FrequencyNote>1× 为正常频率。调高后更容易触发回应，动作条件和冷却时间不变。</US.Native.FrequencyNote>
   <US.Native.HasSounds>有可用声音</US.Native.HasSounds>
-  <US.Native.NoPacks>请在模组列表中启用适用于 US 0.7 的声音包和它的前置。</US.Native.NoPacks>
+  <US.Native.NoPacks>支持的种族仍可播放官方回退音。想换声音，可在模组列表启用声音包。</US.Native.NoPacks>
   <US.Native.Muted>US 音量为零。点击上方的「+」或向右拖动滑块即可解除总静音。</US.Native.Muted>
   <US.Native.ActionsNote>所有符合该定义的对象都用这套设置。选「继承」只撤掉这一项的覆盖。</US.Native.ActionsNote>
   <US.Native.DefaultsNote>正在调整这类对象的通用设置。单独设置过的对象仍按自己的设置回应。</US.Native.DefaultsNote>
@@ -32,11 +32,11 @@
   <US.Native.Recent>本局最近的判定</US.Native.Recent>
   <US.Native.FindPacks>查找声音包</US.Native.FindPacks>
   <US.Native.Hide>收起详情</US.Native.Hide>
-  <US.Native.Checks>请确认包里有这个动作的声音，动作已开启，音量不为零。「已派发」只表示已请求播放，不含游戏选中音。</US.Native.Checks>
+  <US.Native.Checks>请检查动作是否开启、音量是否为零，以及声音包或回退表有没有对应声音。「已派发」只表示当时请求了播放，游戏选中音另计。</US.Native.Checks>
   <US.Native.NoEventsTitle>还没有回应记录</US.Native.NoEventsTitle>
-  <US.Native.NoEvents>在游戏中选中一个已分配声音包的对象，再回来刷新列表。</US.Native.NoEvents>
+  <US.Native.NoEvents>开启 US 响应后，在游戏中选中一个支持的对象，再回来刷新列表。</US.Native.NoEvents>
   <US.Panel.Target>给哪个对象分配声音包？</US.Panel.Target>
-  <US.Panel.NoTargets>尚无可管理的对象。请在模组列表中启用适用于 US 0.7 的声音包和它的前置。</US.Panel.NoTargets>
+  <US.Panel.NoTargets>尚无可管理的对象。可在模组列表启用声音包。</US.Panel.NoTargets>
   <US.Panel.Kind.Pawn>角色</US.Panel.Kind.Pawn>
   <US.Panel.Kind.Thing>物品与建筑</US.Panel.Kind.Thing>
   <US.Panel.Kind.WorldObject>世界对象</US.Panel.Kind.WorldObject>
@@ -108,7 +108,12 @@
   <US.Panel.Route.Fallback>优先使用所选声音包，缺少声音时再回退。</US.Panel.Route.Fallback>
   <US.Panel.Route.Remix>在有声音的各层中等概率选择。</US.Panel.Route.Remix>
   <US.Panel.Route.Vanilla>只使用最终回退表，保留声音包选择。</US.Panel.Route.Vanilla>
-  <US.Panel.Route.Disabled>关闭 US 响应，保留当前音量和声音包选择。</US.Panel.Route.Disabled>
+  <US.Panel.Route.Disabled>US 响应已关闭，当前音量和声音包选择已保留。</US.Panel.Route.Disabled>
+  <US.Panel.Now.Off>US 响应已关闭。切换播放模式可恢复响应。下方是本局历史。</US.Panel.Now.Off>
+  <US.Panel.Now.Muted>US 总音量为零。调高音量后再试。下方是本局历史。</US.Panel.Now.Muted>
+  <US.Panel.Now.OffMuted>US 响应已关闭，总音量为零。请切换播放模式并调高音量。下方是本局历史。</US.Panel.Now.OffMuted>
+  <US.Panel.Now.Pending>设置正在等待应用。下方记录反映当时的判定。</US.Panel.Now.Pending>
+  <US.Panel.Now.ReadOnly>设置只读。下方记录反映当时的判定。</US.Panel.Now.ReadOnly>
   <US.Panel.Muted>静音</US.Panel.Muted>
   <US.Panel.Off>已关闭</US.Panel.Off>
   <US.Panel.OffMuted>已关闭 · 静音</US.Panel.OffMuted>
@@ -141,6 +146,8 @@
   <US.Panel.Source.Author>作者</US.Panel.Source.Author>
   <US.Panel.LastEvent>最近事件</US.Panel.LastEvent>
   <US.Panel.LastState>最近状态</US.Panel.LastState>
+  <US.Panel.SuppliedBy>当时的声音来源</US.Panel.SuppliedBy>
+  <US.Panel.SoundEntry>声音条目</US.Panel.SoundEntry>
   <US.Panel.Remaining>本次判定后剩余冷却</US.Panel.Remaining>
   <US.Panel.Reason.Cooldown>冷却尚未结束，本次没有再次发声。</US.Panel.Reason.Cooldown>
   <US.Panel.Reason.NoAudio>没有找到可用声音。请检查分配、声音包内容和回退设置。</US.Panel.Reason.NoAudio>

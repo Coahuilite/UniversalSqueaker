@@ -23,8 +23,10 @@ The [D6 B comparison](docs/development/specification/kernel-evolution.md#d6-离�
 
 ### P1 existing player and author paths
 
-- [ ] **Empty pack list and silence.** Remove the 0.7 requirement from the empty list in both languages and make clear that supported races can still have official sounds. Check native and Icespar views with no assignable pack. When globally disabled, distinguish the last recorded dispatch from the current reason for silence. Preserve history. Check how the sample host presents the last failed save while a subsequent request is pending.
-- [ ] **Author and player readback.** Check that shipped examples and both settings views agree with the effective pack and tuning sources. Verify the existing player journeys for 0.8. Keep [future conditional assignment](docs/openspec/changes/us08-embedded-framework/architecture-review.md#p1-现有入口) on the existing decision path when needed.
+The [two settings views](docs/development/specification/implementation.md#当前状态与历史判定) now separate current output from recorded ticks. The empty list explains official fallback sounds. Requests retain the actual supplying domain and entry alongside pack, tier and tuning sources. The [Worker example](docs/examples/EmbeddedHost.cs) shows unsaved changes, publication delay and the last failure independently. Gates 12, 17, 32 and 36 passed. The split views and Worker compiled with RW 1.7 and the optional adapter built against Icespar `8fc86ca1`. Gate 12 does not render these views.
+
+- [ ] **Empty pack list and silence.** Check the native and Icespar views with no assignable pack, a filtered list, a past dispatch while disabled, zero volume and both controls off. Confirm pending publication and the Worker’s last failed save alongside a new request.
+- [ ] **Author and player readback.** Follow the recorded action, supplying domain, pack or final table, entry and field sources to the heard result. Check the ordinary XML pack, host notification and the current player journeys in the same client batch. Keep placeholder audio in the [offline examples](docs/voice-packs-zh.md) separate from the playable packs.
 - [ ] **Presentation and cost.** Confirm the Icespar build paired for delivery, OS-level editing and gameplay timings. Reserve unassisted discovery, comfort, voice suitability and repetition fatigue for a person. Preserve the older pending player checks below at their stated scope.
 
 ### Release acceptance

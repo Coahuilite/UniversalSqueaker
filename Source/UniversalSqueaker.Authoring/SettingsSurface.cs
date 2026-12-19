@@ -113,7 +113,7 @@ namespace UniversalSqueaker
 
     // Browsing never selects a game object or redirects recording.
     internal sealed record SettingsDecision(SettingsTarget Target, long Tick, string Action, string Reason,
-        string Result, string ReceiptReason, string Tier, string Pack, string Sound, string IntervalSource,
+        string Result, string ReceiptReason, string SourceDomain, string Tier, string Pack, string Entry, string Sound, string IntervalSource,
         string VolumeSource, double? Seconds, long? Ticks);
     internal sealed record SettingsInstance(string Id, string Label, SettingsDecision Latest,
         SettingsDecision? LastEvent);

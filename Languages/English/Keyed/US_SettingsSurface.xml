@@ -21,7 +21,7 @@
   <US.Native.FinishNumber>Enter or click elsewhere to save. Esc cancels.</US.Native.FinishNumber>
   <US.Native.FrequencyNote>1× is normal. Higher values encourage more responses without changing conditions or cooldowns.</US.Native.FrequencyNote>
   <US.Native.HasSounds>Has sounds</US.Native.HasSounds>
-  <US.Native.NoPacks>Enable a US 0.7 voice pack and its dependencies in the Mods list.</US.Native.NoPacks>
+  <US.Native.NoPacks>Supported races can still use official fallback sounds. For more voices, enable a pack in Mods.</US.Native.NoPacks>
   <US.Native.Muted>US volume is zero. Click + or drag the slider to the right to unmute.</US.Native.Muted>
   <US.Native.ActionsNote>Changes apply to all instances of this target. Inherit removes only the selected override.</US.Native.ActionsNote>
   <US.Native.DefaultsNote>These defaults apply to the whole type. Individual target overrides still take priority.</US.Native.DefaultsNote>
@@ -32,11 +32,11 @@
   <US.Native.Recent>Recent decisions in this game</US.Native.Recent>
   <US.Native.FindPacks>Find packs</US.Native.FindPacks>
   <US.Native.Hide>Hide details</US.Native.Hide>
-  <US.Native.Checks>Check that the pack covers this action, the action is on and the volume is up. Dispatched means US requested playback. The game's selection click is separate.</US.Native.Checks>
+  <US.Native.Checks>Check the action, volume and sounds in packs or fallback tables. Dispatched means US requested playback at the time. The game's selection click is separate.</US.Native.Checks>
   <US.Native.NoEventsTitle>No responses recorded yet</US.Native.NoEventsTitle>
-  <US.Native.NoEvents>Select a target with an assigned pack in game, then refresh this list.</US.Native.NoEvents>
+  <US.Native.NoEvents>With US responses on, select a supported target in game, then refresh this list.</US.Native.NoEvents>
   <US.Panel.Target>Assign voice packs to</US.Panel.Target>
-  <US.Panel.NoTargets>No targets yet. Enable a US 0.7 voice pack and its dependencies in the Mods list.</US.Panel.NoTargets>
+  <US.Panel.NoTargets>No targets yet. You can enable a voice pack in Mods.</US.Panel.NoTargets>
   <US.Panel.Kind.Pawn>Pawn</US.Panel.Kind.Pawn>
   <US.Panel.Kind.Thing>Thing</US.Panel.Kind.Thing>
   <US.Panel.Kind.WorldObject>World object</US.Panel.Kind.WorldObject>
@@ -108,7 +108,12 @@
   <US.Panel.Route.Fallback>Try selected packs first, then use fallback sounds.</US.Panel.Route.Fallback>
   <US.Panel.Route.Remix>Give each available sound layer equal weight.</US.Panel.Route.Remix>
   <US.Panel.Route.Vanilla>Use only the final fallback table. Keep pack choices.</US.Panel.Route.Vanilla>
-  <US.Panel.Route.Disabled>Turn off US responses. Keep the current volume and pack choices.</US.Panel.Route.Disabled>
+  <US.Panel.Route.Disabled>US responses are off. Volume and pack choices are kept.</US.Panel.Route.Disabled>
+  <US.Panel.Now.Off>US responses are off. Change playback mode to resume. Records below show past decisions.</US.Panel.Now.Off>
+  <US.Panel.Now.Muted>US volume is zero. Raise it and try again. Records below show past decisions.</US.Panel.Now.Muted>
+  <US.Panel.Now.OffMuted>US is off and volume is zero. Change mode and raise the volume. Records below are historical.</US.Panel.Now.OffMuted>
+  <US.Panel.Now.Pending>Settings are waiting to apply. Records below show past decisions.</US.Panel.Now.Pending>
+  <US.Panel.Now.ReadOnly>Settings are read-only. Records below show past decisions.</US.Panel.Now.ReadOnly>
   <US.Panel.Muted>Muted</US.Panel.Muted>
   <US.Panel.Off>Off</US.Panel.Off>
   <US.Panel.OffMuted>Off · Muted</US.Panel.OffMuted>
@@ -141,6 +146,8 @@
   <US.Panel.Source.Author>Author</US.Panel.Source.Author>
   <US.Panel.LastEvent>Last event</US.Panel.LastEvent>
   <US.Panel.LastState>Last state</US.Panel.LastState>
+  <US.Panel.SuppliedBy>Recorded sound source</US.Panel.SuppliedBy>
+  <US.Panel.SoundEntry>Sound entry</US.Panel.SoundEntry>
   <US.Panel.Remaining>Cooldown left at decision</US.Panel.Remaining>
   <US.Panel.Reason.Cooldown>The cooldown blocked this response.</US.Panel.Reason.Cooldown>
   <US.Panel.Reason.NoAudio>No playable sound. Check assignments, pack contents and fallback settings.</US.Panel.Reason.NoAudio>

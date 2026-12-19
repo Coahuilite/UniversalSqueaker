@@ -130,18 +130,23 @@ internal sealed partial class SettingsModel
 
     private void Diagnostics(SettingsOutput o)
     {
+        flags[Flag.HasNotice] = true;
+        captions[Caption.Notice] = DecisionText.Current(state);
         var data = queries.Instances(Query);
         Heading(T("US.Panel.Instances") + (data.Truncated ? "   ·   " + T("US.Panel.Limited") : ""), search: true);
         items.Add(new("diagnostics", T("US.Diagnostics.Logging.Label"), FieldText.Value(o.Logging),
             Options: state.Readable ? Presets(o.Logging, SettingsLogging.Disabled, SettingsLogging.Auto,
                 SettingsLogging.Enabled, value => { if (value != o.Logging) Send(new SetLogging(value)); }) : null));
-        items.Add(new("refresh", T("US.Panel.Instances"), data.Status, T("US.UI.Refresh"), () => receipt = ""));
+        bool empty = data.Items.Count == 0 && data.Status == "" && string.IsNullOrWhiteSpace(Query);
+        items.Add(new("refresh", T(empty ? "US.Native.NoEventsTitle" : "US.Panel.Instances"),
+            empty ? T("US.Native.NoEvents") : data.Status, T("US.UI.Refresh"), () => receipt = ""));
         foreach (var entry in data.Items)
         {
             string label = entry.Label + "  ·  " + entry.Id;
             var preferred = entry.LastEvent ?? entry.Latest;
             bool hasState = entry.LastEvent != null && entry.LastEvent != entry.Latest;
-            items.Add(new("instance:" + entry.Id, label, Id(preferred.Target) + "   ·   " + DecisionText.Summary(preferred),
+            string recorded = DecisionText.Recorded(preferred, entry.LastEvent != null);
+            items.Add(new("instance:" + entry.Id, label, recorded + " · " + DecisionText.Summary(preferred) + " · " + Id(preferred.Target),
                 T(entry.LastEvent != null ? "US.Panel.LastEvent" : "US.Panel.Details"),
                 () => dialog = new(label, DecisionText.Detail(preferred)),
                 T("US.Panel.LastState"), hasState ? () => dialog = new(label, DecisionText.Detail(entry.Latest)) : null));

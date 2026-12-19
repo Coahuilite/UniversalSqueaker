@@ -40,10 +40,14 @@ public sealed class WorkerMod : Mod
         }
         // A queued choice can be read before it is saved or takes effect.
         if (lastRequest.HasValue) layout.Label($"Last request: {lastRequest}");
-        if (Service.IsReady) layout.Label($"Settings saved this session: {Service.PhysicalSaveCount}");
-        if (Service.IsReady && Service.SaveFailure.Length > 0) layout.Label(Service.SaveFailure);
-        else if (Service.SavePending) layout.Label("Saving…");
-        else if (Service.PublicationPending) layout.Label("Saved. Applying changes…");
+        if (Service.IsReady)
+        {
+            layout.Label($"Settings saved this session: {Service.PhysicalSaveCount}");
+            if (Service.SavePending) layout.Label("Unsaved changes");
+            if (Service.PublicationPending) layout.Label("Waiting to apply changes");
+            string failure = Service.SaveFailure;
+            if (failure.Length > 0) layout.Label($"Last save failed ({failure})");
+        }
         layout.End();
     }
 

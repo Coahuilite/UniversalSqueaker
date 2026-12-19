@@ -261,6 +261,7 @@ Worker/
 
 - **接入服务时**，在宿主自身的 `Mod` 构造函数里调用 `UsHost.Attach(content)`，保留返回的 [UsHostBinding](../Source/UniversalSqueaker.Hosting/UsHost.cs)。`IsAccepted` 表示宿主已获接纳。`IsReady` 才表示服务就绪。未就绪时查看 `Failure`，不要自行创建第二个内核。
 - **单装 Worker 时**，在 Worker Voices 设置里勾选 **Worker voice**。示例在游戏线程用 `UsHostPacks.Read("WorkerVoice")` 读回偏好，可写时才调用 `SetEnabled("WorkerVoice", enabled)`。`Last request` 显示上次请求结果，`Settings saved this session` 统计本次启动的实际写入。`Queued` 后勾选状态可能已更新，等保存与采用完成，再重启核对。
+- **写入失败后再改**，`SaveFailure` 仍可报告上次失败。`SavePending` 表示还有未写入的修改，`PublicationPending` 表示设置仍待运行时采用。[示例窗口](examples/EmbeddedHost.cs)分别显示这三项，不能从其中一项推断另外两项。
 - **与官方模组同装时**，用 `IsManaged` 判断官方端是否已接管。接管后隐藏宿主的语音设置入口，在 **US 语音** 中给人类分配 **worker voice**。宿主仍可报告事件，本地偏好保留，不自动导入官方设置。移除官方端并重启后，宿主从自己的 `Mod_<folder>_UniversalSqueaker.xml` 读回原偏好。请按 `IsManaged` 和 `CanWriteSettings` 判断写权。
 - **示例有两种触发方式**。选中符合条件的人类角色使用 `us.core/Select`。另一条 `example.worker/ColonyReady` 来自 `WorkerArrival` 对 `Pawn.SpawnSetup` 的 Harmony 后置补丁。进入游玩状态后，每局只对首个新生成到地图、清醒且未倒地的 `Human` 自由殖民者尝试通知一次。读档恢复已有角色时会跳过。示例无需在存档中增加 `GameComponent`。
 - **两条映射都用 `Pawn_Boomrat_Call`。** [Worker 声明](examples/Worker/Defs/WorkerVoice.xml)将 `Select` 和 `example.worker/ColonyReady` 放在同一个 `sounds` 下。后者展开变体保留原先的 `arrival` 键。要区分两次请求，请换成容易辨认的不同声音，结合事件和派发记录判断。成功编译或听到一次声音都不能证明同装时仅派发了一次。

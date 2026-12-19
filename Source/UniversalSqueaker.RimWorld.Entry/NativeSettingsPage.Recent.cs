@@ -24,15 +24,13 @@ internal sealed partial class NativeSettingsPage
         string title = instance.Label + (action == "" ? "" : "  ·  " + action)
             + "  ·  " + T("US.Diagnostics.Capture.State." + last.Result);
         string reason = DecisionText.Reason(last);
-        string context = T(instance.LastEvent == null ? "US.Panel.LastState" : "US.Panel.LastEvent") + "  ·  " + instance.Id;
+        string context = DecisionText.Recorded(last, instance.LastEvent != null) + "  ·  " + instance.Id;
         if (last.Target.Child != "") context += "  ·  " + FieldText.Id(last.Target);
         return new(last, title, reason, context);
     }
 
     private void Recent(Rect area, SettingsSnapshot state, IUsSettingsQueries queries)
     {
-        string route = T("US.Panel.Route." + state.Output.Mode);
-        if (state.Output.Status.Muted) route = T("US.Native.Muted") + "  " + route;
         if (Option(new Rect(area.width - 118f, area.y, 118f, 34f), T("US.UI.Refresh")))
         {
             observations = null;
@@ -48,7 +46,8 @@ internal sealed partial class NativeSettingsPage
         string title = T("US.Native.Recent") + (limited ? " · " + T("US.Panel.Limited") : "");
         CenterLabel(new Rect(0f, area.y, area.width - 130f, 34f), title, Gold);
         area.yMin += 42f;
-        Note(ref area, route, state.Output.Status.Muted ? Gold : Color.white);
+        Note(ref area, DecisionText.Current(state), state.Output.Status.Off || state.Output.Status.Muted
+            || state.PublicationPending || !state.Readable ? Gold : Color.white);
         if (observations.Length == 0)
         {
             Empty(area, T("US.Native.NoEventsTitle"), T("US.Native.NoEvents"), microphone);

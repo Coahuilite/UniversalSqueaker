@@ -4,10 +4,26 @@ using Verse;
 
 namespace UniversalSqueaker.UI;
 
-// Format a recorded result. Opening either view must never replay a decision.
+// Keep current settings separate from history. Opening either view never replays a decision.
 internal static class DecisionText
 {
     private static string T(string key) => key.Translate();
+    internal static string Current(SettingsSnapshot state)
+    {
+        if (state.PublicationPending) return T("US.Panel.Now.Pending");
+        if (!state.Readable) return T("US.Panel.Now.ReadOnly");
+        return state.Output.Status switch
+        {
+            { Off: true, Muted: true } => T("US.Panel.Now.OffMuted"),
+            { Off: true } => T("US.Panel.Now.Off"),
+            { Muted: true } => T("US.Panel.Now.Muted"),
+            _ => T("US.Panel.Route." + state.Output.Mode)
+        };
+    }
+
+    internal static string Recorded(SettingsDecision d, bool isEvent) =>
+        T(isEvent ? "US.Panel.LastEvent" : "US.Panel.LastState") + " · tick " + d.Tick;
+
     internal static string Summary(SettingsDecision d)
     {
         string result = T("US.Diagnostics.Capture.State." + d.Result);
@@ -39,7 +55,9 @@ internal static class DecisionText
         if (d.Sound.Length != 0)
         {
             lines.Add("");
-            lines.Add(string.Join("   ·   ", new[] { d.Tier, d.Pack }.Where(x => x.Length != 0)));
+            lines.Add(string.Join("   ·   ", new[] { T("US.Panel.SuppliedBy"), d.SourceDomain, d.Tier, d.Pack }
+                .Where(x => x.Length != 0)));
+            if (d.Entry.Length != 0) lines.Add(T("US.Panel.SoundEntry") + "   ·   " + d.Entry);
             lines.Add(d.Sound);
         }
         if (d.IntervalSource != "" || d.VolumeSource != "") lines.Add("");

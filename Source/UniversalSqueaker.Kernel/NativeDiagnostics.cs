@@ -70,7 +70,8 @@ public abstract partial class NativeResponseAdapter
         }
         return new(new(kind, observedRace, observedChild), lastObservation, action, LastOutcome.Reason,
             LastOutcome.Receipt?.Result.ToString() ?? "NotRequested", LastOutcome.Receipt?.Reason ?? "",
-            lastRequest?.Audio.SourceTier?.ToString() ?? "", lastRequest?.Audio.PackKey ?? "",
+            lastRequest?.Audio.SourceDomain.ToString() ?? "", lastRequest?.Audio.SourceTier?.ToString() ?? "",
+            lastRequest?.Audio.PackKey ?? "", lastRequest?.Audio.EntryKey ?? "",
             lastRequest?.Audio.AudioId ?? "", Source(observedInteraction.HasValue
                 ? "interactionIntervalSeconds" : "simulationIntervalTicks"), Source("volume"), seconds, ticks);
     }

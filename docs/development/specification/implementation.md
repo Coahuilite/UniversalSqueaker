@@ -135,6 +135,12 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 Icespar 页用 `mode="blur"` 接收切焦或确认键提交的原文。先核对源、行、写口与版本，按操作号读回原文，再由原对象的数字编辑器校验。只有被拒或需要核对时才在原位保留“应用”。搜索仍用 `live`。[原版页的数字编辑](../../../Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Playback.cs)使用游戏输入框。普通数字在点别处或确认时按原地址提交，组合输入不作为确认；Esc 取消。衰减起点和最大距离分框显示，草稿保留整对数值以便校验和接续。[恢复界面](../../../Source/UniversalSqueaker.RimWorld.Entry/SettingsWindow.cs)要求显式决定，不能因再次失焦重试已拒绝的写入。
 
+### 当前状态与历史判定
+
+[原生页](../../../Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Recent.cs)和 [Icespar 页](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Output.cs)共用[判定文案](../../../Source/UniversalSqueaker.UI/DecisionText.cs)。先看当前设置是否待应用、只读、已关闭或总音量为零，再看事件或状态发生时的游戏刻。暂停时多次点击可以在同一刻。最近一次派发只说明当时请求了播放。无可分配包时，支持的种族仍可用官方回退表。搜索无结果单独提示。
+
+[历史详情](../../../Source/UniversalSqueaker.Kernel/NativeDiagnostics.cs)保留请求对象，从实际播放请求读取供音域、层、包键、条目键和声音。具体异种可以用种族层的常规音，最终表可以没有包键。间隔和音量来源取自该次动作结算使用的有效配置。没有请求时不补猜声音，浏览不会重选、抽样或修改冷却。
+
 ### 拆分版诊断接入检查
 
 **两个设置界面已有共用的判定摘要。完整追踪还缺单实例录制和读取通路。** 按 [0.7 诊断分工](../../openspec/changes/us06-unified-subject-and-embedded/design.md#同一次响应两个诊断问题)核对了 RW 1.7 拆分版基线 `a8b038a` 和设置候选 `ac0a09e` 的源码。既有[选中与派发记录](kernel-evolution.md)不覆盖新追踪。[下一阶段任务](../../../TODO.md#player-troubleshooting-and-instance-tracing)另列。
