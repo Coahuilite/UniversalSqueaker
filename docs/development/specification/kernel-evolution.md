@@ -4,6 +4,24 @@
 
 按源码修订核对运行结果。这里只声明实际执行的范围。[设计与恢复选择](../../openspec/changes/us08-embedded-framework/decisions.md)和[开放验收](../../../TODO.md#08x-embedded-framework)另列。
 
+### P1 到 P3 的离线核对
+
+**2026-12-20，RimWorld 1.7 / net10.0，发布 HOLD。** `6e14d1c` 单独保留[首发范围](../../openspec/changes/us08-embedded-framework/authoring-review.md#首发边界)。后续开发版 `c8880bd` 增加[本局角色配音](implementation.md#本局角色配音)和[从判定回查当前动作](implementation.md#从判定回查当前动作)。两批交付物不能混装。本轮未运行游戏，早期 A4 的实机观察仍只适用于原候选。
+
+| 源码与官方窗口 | 官方 ZIP | 嵌入 ZIP |
+| --- | --- | --- |
+| P1 `6e14d1c`，含可选适配器 | `8CE5559F71A6E249` | `C4C9737A36B4D4E8` |
+| 开发版 `c8880bd`，只带原版窗口 | `4CBA0D0946DA6988` | `3BAA00F5C7921771` |
+| 开发版 `c8880bd`，含可选适配器 | `8FECFEA1B7CFFB04` | `3BAA00F5C7921771` |
+
+本节文件散列取 SHA-256 前 16 位。两批均用干净提交执行 [pack-dev 和外部作者编译](../../build-and-debug.md#compile-against-the-dll-the-author-receives)。P1 的 Gate 12、17、32、36 通过。[两个窗口](implementation.md#当前状态与历史判定)分别显示当前输出和历史判定，Worker 示例分开读取待写、待应用和上次保存失败。
+
+**开发版验证。** 在干净的 `c8880bd` 上运行 `node scripts/verify-local.mjs --pack-dev`，带目标游戏引用和 Icespar。27 组离线检查及 Gate 37 外部作者与宿主编译全部通过，无跳过。Gate 1 的冻结语料及重复回放逐字节一致。Gate 30 的 `Fallback` 仍只派发一次 `us.core/Work`，由 `RacePack` 供音。[D6 对照](#d6-离线对照与交付)的最终表由检查直接提供。
+
+对比完整验证和两次 ZIP 构建生成的官方包与嵌入包，每个共享 DLL 的完整散列在六份产物中均一致。Authoring 为 `A01D0C8209A95ECE`，Hosting 为 `81F7FCA652960EC0`，RimWorld 为 `77D8900FFD2FF68D`，Core 为 `C85E033D25A40434`，Kernel 为 `762542C7E3F5D960`。用这三次开发版构建的嵌入包分别编译 [Worker](../../examples/EmbeddedHost.cs)，得到的 `Example.Worker.dll` 均为 `912F896D66367D76`。
+
+**证据边界。** 可选适配器编译引用 Icespar `0.3.0`（修订 `8fc86ca1`）。打包后的 `US_SettingsSurface.xml` 中英文键名一致。该模组副本未附 SDK 校验器，尚未验证布局。Gate 12 覆盖既有界面逻辑，不渲染拆分版窗口。已有检查也没有直接操作新控件。本局分配、改名与退局、持续音复核、历史记录和当前继承路径仅核对了源码接线。实际操作、听感与性能留在[待验清单](../../../TODO.md#08x-embedded-framework)。
+
 ### D6 离线对照与交付
 
 **2026-12-20，RimWorld 1.7 / net10.0，发布 HOLD。** [回退决议](../../openspec/changes/us08-embedded-framework/p0.md#回退与动作竞争)由 `ca95353` 实现，`81f5b8d` 同步既有检查。以下构建和完整离线验证使用干净的 `81f5b8d`。没有用这批文件运行游戏。

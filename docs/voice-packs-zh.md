@@ -27,6 +27,8 @@
 
 换目标就改 `subject`，填游戏里的定义名。只给某个异种配音时，在 `subject` 之后加 `<child>异种的定义名</child>`。换动作就改 `Select`，例如受伤时用 `Wounded`。内置动作可以省略 `us.core/` 前缀。其他动作写[完整 ID](#让工作者在完工时回应)。动作区分大小写，每个动作在 `sounds` 下只写一组。
 
+**想让角色睡觉时出声？** 在上面示例的 `sounds` 里加一行 `<Sleep>Pawn_Boomrat_Call</Sleep>`。它给[内置动作](../Source/UniversalSqueaker/Core/Definitions/BuiltInPawnContracts.cs) `us.core/Sleep` 配音。US 在状态检查时读取[当前任务的睡眠标志](../Source/UniversalSqueaker/Game/UsPawnFacts.cs)，没有当前任务驱动器时状态未知。角色睡着后仍受间隔和其他播放条件限制。只想在刚入睡时响一次，需要另有能观察到那一刻的事件。
+
 ### 引用哪一个声音
 
 **填游戏最终加载的 `SoundDef.defName`。** 原版、本包和[其他模组的声音](examples/ReferencedAudio.xml)都用同一种写法。下面的例子用 `Pawn_Boomrat_Call` 引用原版声音，用 `Example_PocketChirps_Greeting` 引用本包声音，用 `US_Voice_Chatter` 引用官方 US 的定义。最后一条复用原版录音，无需安装鼠族。
@@ -191,6 +193,12 @@
 **需要核对字段时**，看[声明解析与简写展开](../Source/UniversalSqueaker/Core/Definitions/DefinitionCatalog.cs)、[条目校验与缺失隔离](../Source/UniversalSqueaker/Core/Definitions/AudioInputBuilder.cs)和[游戏资源绑定](../Source/UniversalSqueaker/Runtime/UsAudioBindings.cs)。
 
 **玩家设置优先。** 包的 `participation` 定义调制参与方式；同包的 `actionParticipation` 可以按动作改写，条目里的 `participation` 再细化到变体。行为来源可以给出行为默认值，但不能替玩家决定条目的调制参与方式。行为来源和玩家设置都可逐项覆盖启用、音量、音调、说话开关及适用的间隔。先处理作者设置，再处理玩家设置。每一方先从通用到具体（如种族再到异种），同一目标内再从父动作到子动作。比如玩家关闭父动作，作者开启子动作也不会让它响。玩家在同一目标单独开启子动作则可覆盖父项。明确填的 `0` 和 `false` 都算设置。见[0.8 的继承规则](openspec/changes/us08-embedded-framework/p0.md#作者能依赖哪些含义)。
+
+### 用甲的录音和乙的调音
+
+先分配甲的声音包。如果乙为同一个目标提供了[行为来源](examples/BehaviorSource.xml)，在 [Icespar 设置页](../README.zh-CN.md#想再调细一点)打开这个目标的动作列表，在「此目标的行为来源」点「来源」，选乙提供的条目。单独分配甲的包不会替你选择乙。乙的模组移除后，仍可读取[有效的调音快照](../Source/UniversalSqueaker/Core/Configuration/BehaviorSources.cs)。快照里没有录音，移除甲后能否出声仍取决于其他可用声音和播放模式。
+
+如果只想复制一次参数，可以导入作者提供的[玩家模板](examples/PlayerTemplate.xml)。[导入](../Source/UniversalSqueaker/Settings/BehaviorPresetImporter.cs)只在所选目标上把模板列出的参数写成玩家覆盖。模板以后改动不会自动改写这些值。想让某项重新跟随上层，就在该项选「继承」。
 
 ## 让工作者在完工时回应
 

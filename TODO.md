@@ -36,16 +36,16 @@ The [two settings views](docs/development/specification/implementation.md#当前
 
 ### Development beyond the frozen release
 
-Use `6e14d1c` for the separate P1 checkpoint. Later development does not add launch commitments. Keep client verification together. Do not carry an observation from one build to another without checking the affected path.
+Use `6e14d1c` for the separate P1 checkpoint. The [development build and offline results](docs/development/specification/kernel-evolution.md#p1-到-p3-的离线核对) at `c8880bd` include the two changes below. Later development does not add launch commitments. Keep client verification together and pair each official package with its own framework. Verify the Icespar layout with the matching SDK before claiming presentation acceptance.
 
 - [ ] **[P2 session voices](docs/development/specification/implementation.md#本局角色配音).** The two settings views expose a pack for one Pawn or an exact short name. Check the actual choice, receipt and sustained source after a rename, an individual override, inheritance, explicit exclusion, a reused slot and a reload. Confirm ordinary assignments and saved settings stay intact. Compilation and existing offline checks cover the adjacent paths. They do not exercise the new controls.
-- [ ] **[P3 action lookup](docs/development/specification/implementation.md#从判定回查当前动作).** Compare the historical source with current values, ancestor contributions, a retained snapshot and player overrides. Include a race pack serving a child with distinct tuning. Check both views, long IDs, a pending publication, return position and unchanged selections. Keep this readback separate from any editor expansion.
+- [ ] **[P3 action lookup](docs/development/specification/implementation.md#从判定回查当前动作).** Compare the historical source with current values, inherited defaults, author contributions, a retained snapshot and player overrides. Include a race pack serving a child with distinct tuning. Check both views, switching from an event to a later state, long IDs, a pending publication, return position and unchanged selections. Keep this readback separate from any editor expansion.
 
 ### After 0.8
 
 - [ ] Revisit [deferred playback and authoring proposals](docs/openspec/changes/us08-embedded-framework/p0.md#暂不开放) only for concrete player needs. No replacement fallback pack or missing-pack policy has been selected.
 
-- [ ] **[P2 proposals](docs/openspec/changes/us08-embedded-framework/architecture-review.md#p2-增量开放).** Revisit provider-defined roles, separate sound and tuning references, and shorthand for observed actions using the [identity cases](docs/openspec/changes/us08-embedded-framework/authoring-review.md#角色和实例). Keep the simple XML entry points.
+- [ ] **[P2 proposals](docs/openspec/changes/us08-embedded-framework/architecture-review.md#p2-增量开放).** Revisit provider-defined roles, separate sound and tuning references across actions and shorthand for observed actions using the [identity cases](docs/openspec/changes/us08-embedded-framework/authoring-review.md#角色和实例). Start from the [existing independent voice and tuning choices](docs/voice-packs-zh.md#用甲的录音和乙的调音) and the built-in `Sleep` action. Keep the simple XML entry points.
 - [ ] **[P3](docs/openspec/changes/us08-embedded-framework/architecture-review.md#p3-按需扩展).** Reconsider generated built-in Defs, durable instance selection and editor expansion only for concrete users. A universal rule language remains exploratory.
 - [ ] Keep field-level editing separate from existing whole-row replacements. Any future shortcut must respect the agreed write scope and preserve explicit zero, false, clear and inherit through journal replay.
 
