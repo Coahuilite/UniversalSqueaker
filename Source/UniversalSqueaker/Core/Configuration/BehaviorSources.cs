@@ -236,6 +236,13 @@ public sealed class BehaviorSourceDirectory
     }
     internal string[] Lineage(string action) => lineages.TryGetValue(action, out var path) ? path : new[] { action };
 
+    internal string DefaultSource(string action, string field)
+    {
+        while (plans.TryGetValue(action, out var plan) && plan.InheritsDefault(field))
+            action = plan.BaseAction;
+        return action;
+    }
+
     // Only common tuning crosses an edge. A clock-specific field stops at the first
     // action that cannot use it, including when a later descendant uses that unit again.
     internal BehaviorValues Inherited(string action, string ancestor, BehaviorValues values)

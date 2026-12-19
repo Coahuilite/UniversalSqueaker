@@ -240,6 +240,16 @@ public sealed class ActionPlan
     // in the corresponding unit (including zero) ends that lookup for its descendants.
     internal readonly string? InheritedClock;
     internal readonly bool InheritTicks, InheritSeconds;
+    // A compatible edge can pass a player's interval even when the child declares
+    // its own default. Keep omission distinct from an explicit equal value.
+    private readonly bool defaultTicksFromParent, defaultSecondsFromParent, talkingFromParent;
+    internal bool InheritsDefault(string field) => field switch
+    {
+        "simulationIntervalTicks" => defaultTicksFromParent,
+        "interactionIntervalSeconds" => defaultSecondsFromParent,
+        "talkingEnabled" => talkingFromParent,
+        _ => false
+    };
     private readonly bool acceptsTicks, acceptsSeconds;
     // Built-ins enter the catalog directly, without an author declaration.
     internal bool AcceptsTicks => Kernel.BuiltInActionKeys.Contains(Key) ? !UsResponsePolicy.IsOfficialInteraction(Key) : acceptsTicks;
@@ -257,13 +267,14 @@ public sealed class ActionPlan
         if (parent == null) return;
         InheritSeconds = acceptsSeconds && parent.AcceptsSeconds;
         InheritTicks = acceptsTicks && parent.AcceptsTicks;
+        defaultTicksFromParent = InheritTicks && !declaration.Interval.HasValue;
+        defaultSecondsFromParent = InheritSeconds && !declaration.InteractionIntervalSeconds.HasValue;
+        talkingFromParent = !declaration.TalkingEnabled.HasValue;
         if (!InheritTicks && !declaration.Interval.HasValue) Interval = 0;
         if (!InheritSeconds && !declaration.InteractionIntervalSeconds.HasValue) InteractionIntervalSeconds = 0;
         string clock = parent.InheritedClock ?? parent.Key;
         if (Kernel.BuiltInActionKeys.Contains(clock)
-            && (UsResponsePolicy.IsOfficialInteraction(clock)
-                ? InheritSeconds && !declaration.InteractionIntervalSeconds.HasValue
-                : InheritTicks && !declaration.Interval.HasValue))
+            && (UsResponsePolicy.IsOfficialInteraction(clock) ? defaultSecondsFromParent : defaultTicksFromParent))
             InheritedClock = clock;
     }
 

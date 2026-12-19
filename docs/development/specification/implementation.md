@@ -156,6 +156,8 @@ Icespar 页用 `mode="blur"` 接收切焦或确认键提交的原文。先核对
 
 [当前生效值](../../../Source/UniversalSqueaker.UI/DecisionText.cs)来自设置页与响应共用的[配置合并](../../../Source/UniversalSqueaker/Core/Configuration/BehaviorConfiguration.cs)。管理页在合并时按字段记录实际采用的作者或玩家动作，从该动作沿已验证的 `baseAction` 路径显示到当前动作。后续覆盖会替换先前的来源。相同数值、显式关闭和零倍率都保留实际来源。历史判定保留当时的证据，当前值不能证明过去使用了同一套设置。
 
+未被覆盖的间隔和说话开关也能沿[声明时实际继承的字段](../../../Source/UniversalSqueaker/Core/Responses/ResponseDecision.cs)查到来源。例如[受伤选中动作](../../examples/IdentitySelect.xml)未绑定行为来源且没有玩家覆盖时，秒间隔来自 `us.core/Select`。子动作明写值就停止查找该项默认值，哪怕与父项相等。间隔不跨不兼容的时钟。作者来源和玩家覆盖仍按各自可继承的字段合并。
+
 回查就地展开，显示角色种族、异种或其他定义的适用范围。若上次选中之后还有状态判定，两个界面都可在「最近事件」和「最近状态」之间切换。回查跟随当前展开的判定。原有搜索、游戏选择、编辑目标和待保存内容保持原样，不抽签、不试播、不写设置。调音仍走原有动作编辑器。
 
 ### 拆分版诊断接入检查

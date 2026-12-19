@@ -199,7 +199,12 @@ public sealed class BehaviorConfiguration
             }
             // Fill absent fields only after every sparse contribution has been folded.
             var completed = ownsDefaults ? defaults : defaults.Copy();
-            foreach (string key in defaults.PresentKeys()) if (!origins.ContainsKey(key)) origins[key] = "package:" + action;
+            foreach (string key in defaults.PresentKeys())
+            {
+                if (origins.ContainsKey(key)) continue;
+                origins[key] = "package:" + action;
+                if (sourceActions != null) sourceActions[key] = directory.DefaultSource(action, key);
+            }
             if (result != null) completed.Overlay(result);
             result = completed;
             if (result.UnsupportedTiming != "") throw new ArgumentException(result.UnsupportedTiming);
