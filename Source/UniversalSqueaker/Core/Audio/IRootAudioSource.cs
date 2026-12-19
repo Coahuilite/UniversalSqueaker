@@ -12,6 +12,7 @@ internal sealed class RootAudioIndex : IRootAudioSource
 {
     internal static readonly RootAudioIndex Empty = new(new Dictionary<(AudioDomain, string), string>());
     private readonly Dictionary<(AudioDomain, string), string> sounds;
+    internal bool IsEmpty => sounds.Count == 0;
 
     internal RootAudioIndex(Dictionary<(AudioDomain, string), string> sounds)
         => this.sounds = sounds;

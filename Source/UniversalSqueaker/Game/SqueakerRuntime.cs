@@ -102,6 +102,10 @@ public abstract partial class NativeResponseAdapter : IResponseOutput, IResponse
     internal bool HasEvaluation { get; private set; }
     internal long ObservationSequence { get; private set; }
     private bool detailedEvidenceCaptured;
+    // A skipped action may still have a final-table sound. Only its assigned packs were read.
+    private static string MissingReason(FactDiagnostic missing) => missing.Provider == FactDiagnostic.AssignedPacks
+        ? missing.Reason + "(" + missing.Provider + ")" : missing.Reason;
+
     internal string DiagnosticText => !HasEvaluation ? "stage=NotEvaluated subject=" + owner.Subject
         : "tick=" + lastObservation + " action=" + LastOutcome.Action
         + " reason=" + LastOutcome.Reason + " receipt=" + LastOutcome.Receipt?.Result
@@ -129,7 +133,7 @@ public abstract partial class NativeResponseAdapter : IResponseOutput, IResponse
         + " result=" + resultEvidence
         + " observation=" + observationEvidence
         + " rolls=" + string.Join(",", draws.Select(x => x.Key + ":" + x.Value))
-        + " missing=" + string.Join(",", (LastOutcome.Diagnostics ?? Array.Empty<FactDiagnostic>()).Select(x => x.Key + ":" + x.Reason));
+        + " missing=" + string.Join(",", (LastOutcome.Diagnostics ?? Array.Empty<FactDiagnostic>()).Select(x => x.Key + ":" + MissingReason(x)));
     internal SqueakResponseLogData CaptureResponseLog() => new()
     {
         Subject = owner.Subject, RequestedAction = requestedAction, Action = LastOutcome.Action,
@@ -225,7 +229,7 @@ public abstract partial class NativeResponseAdapter : IResponseOutput, IResponse
                 foreach (var origin in effective.Origins) evidence.Detail("origin." + SqueakResponseEvidence.Safe(origin.Key), origin.Value);
             foreach (var draw in draws) evidence.Detail("roll." + draw.Key, draw.Value);
             foreach (var missing in LastOutcome.Diagnostics ?? Array.Empty<FactDiagnostic>())
-                evidence.Detail("missing." + SqueakResponseEvidence.Safe(missing.Key), missing.Reason);
+                evidence.Detail("missing." + SqueakResponseEvidence.Safe(missing.Key), MissingReason(missing));
         }
         return evidence;
     }

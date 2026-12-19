@@ -31,6 +31,7 @@ public sealed class SqueakPoolRegistry
 {
     private readonly IReadOnlyDictionary<AudioDomain, DomainPool> poolsByDomain;
     private readonly IRootAudioSource builtIn;
+    internal bool HasFinalSource => builtIn is not RootAudioIndex { IsEmpty: true };
 
     public static SqueakPoolRegistry Empty => new(Array.Empty<VoicePackEntry>(), RootAudioIndex.Empty);
 
@@ -57,16 +58,20 @@ public sealed class SqueakPoolRegistry
     /// <summary>选择链求值。<see cref="SelectionMode"/> 是内核 API，适配层负责从设置枚举映射。
     /// 空/空白 ActionKey 与未知 SelectionMode 均显式返回 None，绝不落入 Remix 或字典异常路径。</summary>
     public ChainResult Select(SelectionContext ctx, SelectionMode mode, ISoundGate gate, IRollSource rolls, Func<AudioDomain, string, bool>? selectedPacks = null)
+        => Select(ctx, mode, AudioPass.ByMode, gate, rolls, selectedPacks);
+
+    internal ChainResult Select(SelectionContext ctx, SelectionMode mode, AudioPass pass,
+        ISoundGate gate, IRollSource rolls, Func<AudioDomain, string, bool>? selectedPacks)
     {
         if (gate == null) throw new ArgumentNullException(nameof(gate));
         if (rolls == null) throw new ArgumentNullException(nameof(rolls));
-        return Evaluate(ctx, mode, gate, selectedPacks, rolls, null, out _);
+        return Evaluate(ctx, mode, pass, gate, selectedPacks, rolls, null, out _);
     }
 
-    internal AudioSupply Supply(SelectionContext ctx, SelectionMode mode, ISoundGate? gate,
+    internal AudioSupply Supply(SelectionContext ctx, SelectionMode mode, AudioPass pass, ISoundGate? gate,
         Func<AudioDomain, string, bool>? selectedPacks)
     {
-        Evaluate(ctx, mode, gate, selectedPacks, null, null, out var supply);
+        Evaluate(ctx, mode, pass, gate, selectedPacks, null, null, out var supply);
         return supply;
     }
 
@@ -77,13 +82,13 @@ public sealed class SqueakPoolRegistry
             !ctx.Domain.MatchesResponse(active.Family, active.TargetNamespace, active.Domain, active.ChildDomain))
             return false;
 
-        Evaluate(ctx, mode, gate, selectedPacks, null, active, out var supply);
+        Evaluate(ctx, mode, AudioPass.ByMode, gate, selectedPacks, null, active, out var supply);
         return supply == AudioSupply.Playable;
     }
 
     // A read without rolls only checks availability. For an active sound, restrict every tier
     // to its original source. A newly available higher tier cannot displace or renew that sound.
-    private ChainResult Evaluate(SelectionContext ctx, SelectionMode mode, ISoundGate? gate,
+    private ChainResult Evaluate(SelectionContext ctx, SelectionMode mode, AudioPass pass, ISoundGate? gate,
         Func<AudioDomain, string, bool>? selectedPacks, IRollSource? rolls,
         Responses.AudioCandidate? active, out AudioSupply supply)
     {
@@ -95,7 +100,7 @@ public sealed class SqueakPoolRegistry
         var root = exact.TargetRoot;
         var query = new SupplyQuery(ctx, gate, selectedPacks, active);
         ChainResult vanilla = ChainResult.None;
-        if (query.Allows(root, ChainTier.BuiltInFallback) && (active == null || active.PackKey == "")
+        if (pass != AudioPass.PacksOnly && query.Allows(root, ChainTier.BuiltInFallback) && (active == null || active.PackKey == "")
             && builtIn.TryGetRootSound(root, ctx.ActionKey, out var sound))
         {
             supply = AudioSupply.Unavailable;
@@ -107,7 +112,7 @@ public sealed class SqueakPoolRegistry
                     entryKey: FinalKey(root, ctx.ActionKey));
             }
         }
-        if (mode == SelectionMode.Off) return vanilla;
+        if (mode == SelectionMode.Off || pass == AudioPass.FinalOnly) return vanilla;
 
         ChainResult x = exact.HasSeparateTargetRoot
             ? EvaluateTier(PoolFor(exact), ChainTier.XenotypePack, query, rolls, ref supply)

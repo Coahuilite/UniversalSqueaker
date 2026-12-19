@@ -71,6 +71,7 @@ public readonly struct PlaybackReceipt
 /// <summary>A captured failure identity; logging never samples a provider again.</summary>
 public readonly struct FactDiagnostic
 {
+    internal const string AssignedPacks = "AssignedPacks";
     public readonly string Key;
     public readonly string Provider;
     public readonly string Reason;
@@ -697,7 +698,7 @@ public sealed class ResponseDecision
         }
 
         ActionPlan? action = ChooseAction(input, out string rejectedAction, out string selectionReason, out var diagnostics,
-            out var selection, out var supplyFailure);
+            out var selection, out var pass, out var supplyFailure);
         if (action == null)
         {
             return Stop(state, policy, input, "", selectionReason, diagnostics, rejectedAction);
@@ -761,7 +762,7 @@ public sealed class ResponseDecision
                 return Stop(state, policy, input, action.Key, "ChanceRejected", diagnostics);
             }
 
-            var audio = input.AudioCatalog.Select(selection, input.SourceMode, input.SoundGate ?? BoundAudioGate.Instance,
+            var audio = input.AudioCatalog.Select(selection, input.SourceMode, pass, input.SoundGate ?? BoundAudioGate.Instance,
                 new SelectionRandom(random), input.SelectedPacks);
             if (audio == null)
             {
@@ -813,9 +814,11 @@ public sealed class ResponseDecision
             && (!state.PhaseActive(policy) || !double.IsNaN(targetSpeedFactor) && !double.IsInfinity(targetSpeedFactor));
 
     private static ActionPlan? ChooseAction(DecisionInput input, out string rejectedAction, out string reason,
-        out IReadOnlyList<FactDiagnostic> diagnostics, out Kernel.SelectionContext selection, out PlaybackReceipt? supplyFailure)
+        out IReadOnlyList<FactDiagnostic> diagnostics, out Kernel.SelectionContext selection,
+        out Kernel.AudioPass pass, out PlaybackReceipt? supplyFailure)
     {
         selection = default;
+        pass = input.AudioCatalog.FirstPass(input.SourceMode);
         supplyFailure = null;
         rejectedAction = "";
         string? sourceRejection = null;
@@ -824,6 +827,34 @@ public sealed class ResponseDecision
         reason = "NoTrueAction";
         var failures = new List<FactDiagnostic>();
         diagnostics = failures.AsReadOnly();
+        List<(ActionPlan Action, Kernel.AudioSupply Supply)>? deferred = null;
+
+        Kernel.AudioSupply Supply(ActionPlan plan, Kernel.AudioPass currentPass,
+            out Kernel.SelectionContext context, out PlaybackReceipt? fault)
+        {
+            context = new Kernel.SelectionContext(domain, plan.Key, captured?.Age ?? Kernel.AgeBucket.Adult,
+                captured?.Production ?? true, captured?.AllowEggs ?? false, plan.Sustained);
+            fault = null;
+            try
+            {
+                return hasDomain ? input.AudioCatalog.Supply(context, input.SourceMode, currentPass, input.SoundGate, input.SelectedPacks)
+                    : Kernel.AudioSupply.None;
+            }
+            catch (Exception error)
+            {
+                // A broken gate is a failed attempt, never permission to try another sound.
+                fault = new PlaybackReceipt(PlaybackResult.Rejected, error.GetType().Name);
+                return Kernel.AudioSupply.Unavailable;
+            }
+        }
+
+        void Missing(ActionPlan plan, Kernel.AudioSupply supply, string source)
+        {
+            if (supply == Kernel.AudioSupply.Unavailable)
+                failures.Add(new FactDiagnostic(plan.Key, "AudioSupply", "Unavailable"));
+            failures.Add(new FactDiagnostic(plan.Key, source, "NoBoundAudio"));
+        }
+
         foreach (var action in input.Candidates())
         {
             Truth result;
@@ -840,36 +871,28 @@ public sealed class ResponseDecision
 
             if (result == Truth.True)
             {
-                var rejected = action.SourceRejection;
-                if (rejected == null)
+                if (action.SourceRejection is { } rejected)
+                    failures.Add(new FactDiagnostic(action.Key, "CandidateSource", rejected));
+                else
                 {
-                    // The same context is used for the eventual draw. A silent declaration
-                    // doesn't reserve this tick or consume the winning action's random stream.
-                    selection = new Kernel.SelectionContext(domain, action.Key, captured?.Age ?? Kernel.AgeBucket.Adult,
-                        captured?.Production ?? true, captured?.AllowEggs ?? false, action.Sustained);
-                    Kernel.AudioSupply supply;
-                    try
+                    var supply = Supply(action, pass, out selection, out supplyFailure);
+                    if (supplyFailure.HasValue || supply == Kernel.AudioSupply.Playable)
                     {
-                        supply = hasDomain ? input.AudioCatalog.Supply(selection, input.SourceMode, input.SoundGate, input.SelectedPacks)
-                            : Kernel.AudioSupply.None;
-                    }
-                    catch (Exception error)
-                    {
-                        // A broken gate is a failed attempt, never permission to try another sound.
-                        supplyFailure = new PlaybackReceipt(PlaybackResult.Rejected, error.GetType().Name);
+                        if (deferred != null)
+                            foreach (var earlier in deferred)
+                                Missing(earlier.Action, earlier.Supply, FactDiagnostic.AssignedPacks);
                         return action;
                     }
-                    if (supply == Kernel.AudioSupply.Playable) return action;
-                    rejected = "NoBoundAudio";
-                    if (supply == Kernel.AudioSupply.Unavailable)
-                        failures.Add(new FactDiagnostic(action.Key, "AudioSupply", "Unavailable"));
+                    if (pass == Kernel.AudioPass.PacksOnly && hasDomain)
+                        (deferred ??= new()).Add((action, supply));
+                    else
+                        Missing(action, supply, "CandidateSource");
                 }
                 if (sourceRejection == null)
                 {
                     rejectedAction = action.Key;
-                    sourceRejection = rejected;
+                    sourceRejection = action.SourceRejection ?? "NoBoundAudio";
                 }
-                failures.Add(new FactDiagnostic(action.Key, "CandidateSource", rejected));
             }
 
             if (result == Truth.Unknown)
@@ -889,6 +912,18 @@ public sealed class ResponseDecision
             }
         }
 
+        // Reuse the original order and eligibility. A pack winner never asks the final table
+        // for a sound, even if its later cooldown, random draw or output fails.
+        if (deferred != null)
+        {
+            pass = Kernel.AudioPass.FinalOnly;
+            foreach (var (action, packSupply) in deferred)
+            {
+                var supply = Supply(action, pass, out selection, out supplyFailure);
+                if (supplyFailure.HasValue || supply == Kernel.AudioSupply.Playable) return action;
+                Missing(action, supply == Kernel.AudioSupply.None ? packSupply : supply, "CandidateSource");
+            }
+        }
         reason = sourceRejection ?? reason;
         return null;
     }

@@ -55,7 +55,7 @@
 | 到期状态 | [CompTick](../../../Source/UniversalSqueaker/Runtime/CompSqueaker.EntryPoints.cs) → `TryTick` → `Maintain` → 允许服务时进入 `Tick` | 维护不等于新机会。未到 `NextStateTick` 不做新的状态决定；模拟事件和状态共用同主体的 tick 尝试预算。 |
 
 1. **采集。** [NativeResponseAdapter.Tick](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) 捕获定义、配置、音频三个引用组成 `RuntimeView`；`Capture` 把主体、域、事实和机会放入 `ResponseFrame`。作者经 [Collect](../../../Source/UniversalSqueaker/Core/Definitions/DefinitionCatalog.cs) 提供事实与规则；`Capture(string subject)` 与 [Evaluate](../../../Source/UniversalSqueaker/Core/Responses/ResponseModulation.cs) 的 `context.Subject` 都指本次实例，不是配置行键。
-2. **决定。** `ResponseSession.Respond` 为每个候选[合并默认值、作者配置和玩家覆盖](../../../Source/UniversalSqueaker/Core/Configuration/BehaviorConfiguration.cs)。[ResponseDecision.Run](../../../Source/UniversalSqueaker/Core/Responses/ResponseDecision.cs) 按优先级和完整动作键比较。来源不符、无适用供音都可以继续找。`Supply` 只询问当前模式是否有可播映射，没有抽签。选定后静音、冷却、概率未中、正式[选音](../../../Source/UniversalSqueaker/Core/Audio/AudioCatalog.cs)落空或输出失败都不改投。没有候选能赢时，保留拒绝对象用于解释，调度仍按未选定动作计算。
+2. **决定。** `ResponseSession.Respond` 为每个候选[合并默认值、作者配置和玩家覆盖](../../../Source/UniversalSqueaker/Core/Configuration/BehaviorConfiguration.cs)。[ResponseDecision.Run](../../../Source/UniversalSqueaker/Core/Responses/ResponseDecision.cs) 按优先级和完整动作键比较。来源不符、无适用供音都可以继续找。`Supply` 只查供音资格，不抽签。`Fallback` 先比较已分配包，连包内备用音也没有的候选暂存。只有玩家包全部落空，才按原顺序查最终表，动作条件只求值一次。选定后静音、冷却、概率未中、胜出来源内正式[选音](../../../Source/UniversalSqueaker/Core/Audio/AudioCatalog.cs)落空或输出失败都不改投。没有候选能赢时，保留拒绝对象用于解释，调度仍按未选定动作计算。
 3. **输出。** [NativeResponseAdapter.Dispatch](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) 核主体和供给，按已绑定的 `defName` 取得原生对象。包键、`EntryKey` 和声音名各自独立。OneShot 与持续路径都把 `UsInstanceOutput.Mark` 放在调用前，并释放请求标记；后端不重选。
 4. **回读。** 从原会话的 `LastOutcome.Action / Reason / Receipt` 和 [Settle](../../../Source/UniversalSqueaker/Core/Responses/ResponseDecision.cs) 看决定与截止，再查 [RecordOutcome](../../../Source/UniversalSqueaker.Kernel/NativeDiagnostics.cs)。拆分构建不调用旧的 `SqueakDiagnosticsOverlay.RecordSettled`。`NoBoundAudio` 时无回执；`Rejected` 不写派发保护，`AlreadyActive` 不刷新，`Indeterminate` 只保护不确认，`Dispatched` 才确认。听感另看真实游戏。见[机会与时钟](../../openspec/specs/response-opportunities/spec.md)、[输出与释放](../../openspec/specs/audio-output/spec.md)。
 
@@ -75,9 +75,9 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 拆分版从[实际启动](../../../Source/UniversalSqueaker.Hosting/UsLocatorEntry.cs)跟到 [GameBootstrap](../../../Source/UniversalSqueaker/Game/GameBootstrap.cs) 的 `ReadyToServe`。启动时先由 [UsAudioBindings.Publish](../../../Source/UniversalSqueaker/Runtime/UsAudioBindings.cs) 打开按需绑定，再由 [SqueakerRuntime.Initialize](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) 解析包的目标并绑定实际引用的声音。设置里能看见包，只能确认声明进了目录。若听到的是原版动物声，先查 `us.core/Select` 用的是勾选包的声音还是最终回退表。
 
-有 comp 只代表可接收机会。先看请求的 Race／Xenotype，再看候选的 `SourceDomain`、`SourceTier` 和包键。例如异种可以用本 Race 的常规音，但不能借这个 Race 包的包内回退。[Select](../../../Source/UniversalSqueaker/Core/Audio/SqueakPoolRegistry.cs) 和持续音的 [Authorizes](../../../Source/UniversalSqueaker/Core/Audio/SqueakPoolRegistry.cs) 要一起核对：前者从当前可用层选，后者只问原供给还是否合法。
+有 comp 只代表可接收机会。先看请求的 Race／Xenotype，再看候选的 `SourceDomain`、`SourceTier` 和包键。例如异种可以用本 Race 的常规音，但不能借这个 Race 包的包内回退。[Select](../../../Source/UniversalSqueaker/Core/Audio/SqueakPoolRegistry.cs) 和持续音的 [Authorizes](../../../Source/UniversalSqueaker/Core/Audio/SqueakPoolRegistry.cs) 共用供音判断。前者从胜出的来源范围内选，后者只问原供给还是否合法。`NoBoundAudio(AssignedPacks)` 表示该动作在已分配的包中没有可用声音，最终表未查。
 
-遇到 `Off`，先核[模式转换](../../../Source/UniversalSqueaker/Runtime/SqueakKernelAdapter.cs)：它对应玩家的 Vanilla，仍读最终表；`Disabled` 才不派发。Fallback 取首个可用层，Remix 在非空层间抽取。不要借调整遍历顺序改变随机数消耗，见 [AUDIO-02](../../openspec/specs/audio-selection/spec.md)。
+遇到 `Off`，先核[模式转换](../../../Source/UniversalSqueaker/Runtime/SqueakKernelAdapter.cs)：它对应玩家的 Vanilla，仍读最终表；`Disabled` 才不派发。`Fallback` 在胜出动作内先取异种常规音，再取种族常规音，再取精确目标的包内备用音。`Remix` 只在胜出动作的非空层间抽取。不要借调整遍历顺序改变随机数消耗，见 [AUDIO-02](../../openspec/specs/audio-selection/spec.md)。
 
 ### 设置从哪打开，由谁保存
 

@@ -7,6 +7,10 @@ namespace UniversalSqueaker.Kernel;
 
 internal enum AudioSupply { None, Unavailable, Playable }
 
+// Fallback compares all actions in the pack pass before opening the final table.
+// A direct, single-action selection and a review of an existing sound keep the full mode.
+internal enum AudioPass { ByMode, PacksOnly, FinalOnly }
+
 public sealed class AudioPackSelection
 {
     public AudioDomain Domain { get; }
@@ -24,9 +28,15 @@ public sealed class AudioCatalog
     private readonly HashSet<AudioDomain> domains;
     public bool HasDomain(AudioDomain domain) => domains.Contains(domain);
 
-    internal AudioSupply Supply(SelectionContext context, SelectionMode mode, ISoundGate? gate,
+    internal AudioPass FirstPass(SelectionMode mode)
+    {
+        if (mode != SelectionMode.Fallback || !selector.HasFinalSource) return AudioPass.ByMode;
+        return Packs.Count == 0 ? AudioPass.FinalOnly : AudioPass.PacksOnly;
+    }
+
+    internal AudioSupply Supply(SelectionContext context, SelectionMode mode, AudioPass pass, ISoundGate? gate,
         Func<AudioDomain, string, bool>? selectedPacks)
-        => selector.Supply(context, mode, gate, selectedPacks);
+        => selector.Supply(context, mode, pass, gate, selectedPacks);
 
     // Review the original supply, never run selection or sample replacement audio.
     internal bool Authorizes(AudioCandidate active, SelectionContext context, SelectionMode mode,
@@ -57,8 +67,12 @@ public sealed class AudioCatalog
     }
 
     public AudioCandidate? Select(SelectionContext context, SelectionMode mode, ISoundGate gate, IRollSource rolls, Func<AudioDomain, string, bool>? selectedPacks = null)
+        => Select(context, mode, AudioPass.ByMode, gate, rolls, selectedPacks);
+
+    internal AudioCandidate? Select(SelectionContext context, SelectionMode mode, AudioPass pass,
+        ISoundGate gate, IRollSource rolls, Func<AudioDomain, string, bool>? selectedPacks)
     {
-        var chosen = selector.Select(context, mode, gate, rolls, selectedPacks);
+        var chosen = selector.Select(context, mode, pass, gate, rolls, selectedPacks);
         if (chosen.IsNone) return null;
         var entry = chosen.SelectedVariant?.Entry;
         return new AudioCandidate(entry?.EntryKey ?? chosen.SelectedEntryKey!, chosen.SoundKey!, context.ActionKey,
