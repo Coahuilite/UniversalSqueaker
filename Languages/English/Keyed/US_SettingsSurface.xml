@@ -159,7 +159,7 @@
   <US.Session.Priority>Pawn, then matching name, then normal packs.</US.Session.Priority>
   <US.Session.NoPacks>No packs</US.Session.NoPacks>
   <US.Session.Final>Fallback sounds can still play.</US.Session.Final>
-  <US.Session.Ordinary>Using normal pack choices</US.Session.Ordinary>
+  <US.Session.Ordinary>No temporary pack choice</US.Session.Ordinary>
   <US.Session.Applied>Updated for this game only. Reloading clears this choice.</US.Session.Applied>
   <US.Session.Refresh>Refresh the list and check the target and pack.</US.Session.Refresh>
   <US.Trace.Tuning>Current action settings</US.Trace.Tuning>

@@ -23,7 +23,7 @@ internal static class SessionChoices
         foreach (var pack in packs) yield return pack;
     }
 
-    internal static string Title(SettingsPawn pawn) => T("US.Session.Title") + " · " + FieldText.Id(pawn.Target)
+    internal static string Scope(SettingsPawn pawn) => FieldText.Id(pawn.Target)
         + (pawn.Name == "" ? "" : " · " + "US.Session.Name".Translate(pawn.Name));
 
     internal static string Describe(SettingsSnapshot state, SessionVoice voice)

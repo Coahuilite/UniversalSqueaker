@@ -154,14 +154,14 @@ internal sealed partial class SettingsModel
         items.Add(new("diagnostics", T("US.Diagnostics.Logging.Label"), FieldText.Value(o.Logging),
             Options: state.Readable ? Presets(o.Logging, SettingsLogging.Disabled, SettingsLogging.Auto,
                 SettingsLogging.Enabled, value => { if (value != o.Logging) Send(new SetLogging(value)); }) : null));
-        bool empty = data.Items.Count == 0 && data.Status == "" && string.IsNullOrWhiteSpace(Query);
+        bool empty = data.Items.Count == 0 && data.Names.Count == 0 && data.Status == "" && string.IsNullOrWhiteSpace(Query);
         items.Add(new("refresh", T(empty ? "US.Native.NoEventsTitle" : "US.Panel.Instances"),
             empty ? T("US.Native.NoEvents") : data.Status, T("US.UI.Refresh"), () => receipt = ""));
         int index = 0;
         foreach (var name in data.Names)
-            items.Add(new("name:" + index++, T("US.Session.Names") + " · " + name.Name,
-                Id(name.Target) + " · " + SessionChoices.Describe(state, name.Voice),
-                T("US.Panel.Remove"), Writable(() => Send(new ClearNamedVoice(name))), NameTarget: name));
+            items.Add(WithRecord(new("name:" + index++, T("US.Session.Names"), Id(name.Target),
+                T("US.Panel.Remove"), Writable(() => Send(new ClearNamedVoice(name))), NameTarget: name),
+                name.Name + " · " + SessionChoices.Describe(state, name.Voice)));
         foreach (var entry in data.Items)
         {
             string key = "instance:" + (entry.Pawn?.Session.ToString("N") ?? entry.Id);
@@ -197,16 +197,19 @@ internal sealed partial class SettingsModel
     {
         var choices = SessionChoices.For(state, pawn).ToArray();
         if (choices.Length == 0) return;
-        items.Add(new(key + "/voice", SessionChoices.Title(pawn), SessionChoices.Current(state, pawn)));
+        items.Add(WithRecord(new(key + "/voice", T("US.Session.Title")),
+            SessionChoices.Scope(pawn) + "\n" + SessionChoices.Current(state, pawn)));
         if (!state.Readable) return;
         foreach (var choice in choices)
         {
             string id = choice.Voice == null ? "inherit" : Address(choice.Voice.Source) + "/" + choice.Voice.Key;
-            items.Add(new(key + "/voice/" + id, choice.Label, choice.Detail,
+            string title = FieldText.Excerpt(choice.Label, ListWidth - 344, "");
+            items.Add(WithRecord(new(key + "/voice/" + id, title, "",
                 Mark(pawn.Individual == choice.Voice, T("US.Session.Individual")),
                 () => Send(new SetSessionVoice(pawn, false, choice.Voice)),
                 Mark(pawn.ByName == choice.Voice, T("US.Session.ByName")),
-                pawn.Name == "" ? null : () => Send(new SetSessionVoice(pawn, true, choice.Voice)), VoiceTarget: pawn));
+                pawn.Name == "" ? null : () => Send(new SetSessionVoice(pawn, true, choice.Voice)), VoiceTarget: pawn),
+                title == choice.Label ? choice.Detail : choice.Label + "\n" + choice.Detail));
         }
     }
 

@@ -8,11 +8,13 @@ namespace UniversalSqueaker;
 
 internal sealed partial class NativeSettingsPage
 {
-    private sealed record Observation(SettingsDecision Decision, string Heading, string Reason, string Context, SettingsPawn? Pawn);
+    private sealed record Observation(SettingsDecision Decision, string Heading, string Reason, string Context,
+        SettingsPawn? Pawn, SettingsDecision? LatestState);
     private Observation[]? observations;
     private System.Collections.Generic.IReadOnlyList<NamedVoice> names = Array.Empty<NamedVoice>();
     private Observation? expanded;
     private SettingsDecision? inspecting;
+    private bool showLastState;
     private bool limited;
 
     private static Observation Describe(SettingsInstance instance)
@@ -28,7 +30,7 @@ internal sealed partial class NativeSettingsPage
         string reason = DecisionText.Reason(last);
         string context = DecisionText.Recorded(last, instance.LastEvent != null) + "  ·  " + instance.Id;
         if (last.Target.Child != "") context += "  ·  " + FieldText.Id(last.Target);
-        return new(last, title, reason, context, instance.Pawn);
+        return new(last, title, reason, context, instance.Pawn, last != instance.Latest ? instance.Latest : null);
     }
 
     private SettingsCommand? Recent(Rect area, SettingsSnapshot state, IUsSettingsQueries queries)
@@ -99,6 +101,7 @@ internal sealed partial class NativeSettingsPage
                 {
                     expanded = open ? null : item;
                     inspecting = null;
+                    showLastState = false;
                 }
                 var at = item.Decision.Target;
                 if (at.DefName != "" && Widgets.ButtonText(new Rect(row.xMax - 121f, y, 113f, 32f), T("US.Native.FindPacks")))
@@ -113,17 +116,35 @@ internal sealed partial class NativeSettingsPage
             }
             list.Take(5f);
             if (!ReferenceEquals(item, expanded)) continue;
-            list.Label(DecisionText.Detail(item.Decision), Muted);
-            if (item.Decision.Action != "" && item.Decision.Target.DefName != "")
+            var decision = item.Decision;
+            if (item.LatestState is { } latest)
             {
-                bool showing = inspecting == item.Decision;
-                if (Option(list.Take(34f), T(showing ? "US.Trace.Hide" : "US.Trace.Tuning")))
-                    inspecting = showing ? null : item.Decision;
-                list.Take(6f);
-                if (inspecting == item.Decision)
+                var tabs = list.Take(34f);
+                float half = (tabs.width - 6f) / 2f;
+                if (Option(new Rect(0f, tabs.y, half, tabs.height), DecisionText.Recorded(item.Decision, true), !showLastState))
                 {
-                    list.Label(DecisionText.Address(item.Decision), Gold);
-                    list.Label(DecisionText.Tuning(item.Decision, state, queries));
+                    inspecting = null;
+                    showLastState = false;
+                }
+                if (Option(new Rect(half + 6f, tabs.y, half, tabs.height), DecisionText.Recorded(latest, false), showLastState))
+                {
+                    inspecting = null;
+                    showLastState = true;
+                }
+                list.Take(6f);
+                if (showLastState) decision = latest;
+            }
+            list.Label(DecisionText.Detail(decision), Muted);
+            if (decision.Action != "" && decision.Target.DefName != "")
+            {
+                bool showing = inspecting == decision;
+                if (Option(list.Take(34f), T(showing ? "US.Trace.Hide" : "US.Trace.Tuning")))
+                    inspecting = showing ? null : decision;
+                list.Take(6f);
+                if (inspecting == decision)
+                {
+                    list.Label(DecisionText.Address(decision), Gold);
+                    list.Label(DecisionText.Tuning(decision, state, queries));
                 }
             }
             if (item.Pawn is { } pawn && VoiceChoices(list, state, pawn) is { } edit)
@@ -139,7 +160,7 @@ internal sealed partial class NativeSettingsPage
     {
         var options = SessionChoices.For(state, pawn).ToArray();
         if (options.Length == 0) return null;
-        list.Label(SessionChoices.Title(pawn), Gold);
+        list.Label(T("US.Session.Title") + " · " + SessionChoices.Scope(pawn), Gold);
         list.Label(SessionChoices.Current(state, pawn), Muted);
         if (!state.Readable) return null;
         foreach (var option in options)

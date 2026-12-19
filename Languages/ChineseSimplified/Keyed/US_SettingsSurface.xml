@@ -159,7 +159,7 @@
   <US.Session.Priority>先看个人，再看同名者，最后用普通分配。</US.Session.Priority>
   <US.Session.NoPacks>不用声音包</US.Session.NoPacks>
   <US.Session.Final>仍可按播放模式使用回退音。</US.Session.Final>
-  <US.Session.Ordinary>沿用普通分配</US.Session.Ordinary>
+  <US.Session.Ordinary>未设置本局分配</US.Session.Ordinary>
   <US.Session.Applied>已更新本局分配，读档后清除。</US.Session.Applied>
   <US.Session.Refresh>请刷新列表，核对角色和声音包。</US.Session.Refresh>
   <US.Trace.Tuning>查看当前动作设置</US.Trace.Tuning>
