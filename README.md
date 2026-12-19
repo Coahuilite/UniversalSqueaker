@@ -64,7 +64,7 @@ Click away or press Enter to save a valid number. Esc cancels the current entry.
 
 If US couldn't write the file, resolve the problem and **Retry**. Discarding this window's unsaved changes won't undo a completed write.
 
-To update the official Mod, quit the game and move its old directory out of Mods. Install the complete new directory under the same folder name so US can locate its settings. Keep Config and saves. This candidate uses `Mod_<folder>_UniversalSqueakerMod.xml` and leaves the old `Mod_<folder>_SqueakerMod.xml` untouched. If your settings are in that old file, reapply them in game. Update embedded copies through their host mods.
+To update the official Mod, quit the game and move its old directory out of Mods. Install the complete new directory under the same folder name so US can locate its settings. Keep Config and saves. This candidate uses `Mod_<folder>_UniversalSqueakerMod.xml` and leaves the old `Mod_<folder>_SqueakerMod.xml` untouched. If your settings are in that old file, reapply them in game. For 0.8, use the same US framework build across the official Mod and all embedded hosts. Update embedded copies through their host mods.
 
 ## How it works
 

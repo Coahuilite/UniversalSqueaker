@@ -233,6 +233,8 @@
 
 [Worker Voices](examples/Worker/) 演示宿主如何随自己的内容带上框架。目录里只有模组元数据和声明，还需要[宿主源码](examples/EmbeddedHost.cs)编译出的程序集和[完整的嵌入包](mod-structure-reference-zh.md)。如果只想换声音，使用上面的 XML 即可。
 
+**与其他宿主或官方模组同装时**，各方使用同一次构建的五个框架 DLL，保留各自的清单。0.8 首发不保证旧开发版调用程序集可用。更新时请成套替换框架，按当前 API 重新编译宿主。
+
 ### 组装 Worker
 
 1. 以 [About](examples/Worker/About/About.xml) 和[声音声明](examples/Worker/Defs/WorkerVoice.xml) 为起点。示例的 `packageId` 是 `example.worker`，依赖 Harmony，无需声明官方 US 依赖。

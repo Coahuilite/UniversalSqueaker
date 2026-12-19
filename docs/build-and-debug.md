@@ -99,7 +99,7 @@ The project compiles [notification](examples/DeclaredNotification.cs), [override
 
 `WorkerArrival` uses a Harmony postfix on `Pawn.SpawnSetup`. During play it attempts `example.worker/ColonyReady` once per `Game` instance, for the first newly spawned `Human` free colonist with `Awake() == true` and `Downed == false`. It skips `respawningAfterLoad` and calls where the original method did not run. A weak reference tracks the attempt without adding a saved `GameComponent`.
 
-Compilation checks these source callers only. Discovery, binary compatibility with previous releases, binding, audible output and persisted preferences need separate evidence.
+Compilation checks these source callers only. Discovery, binding, audible output and persisted preferences need separate evidence. [First-release acceptance](openspec/changes/us08-embedded-framework/p0.md#交付边界) excludes older caller binaries and mixed framework builds.
 
 ## Select the checks affected by a local change
 
@@ -153,7 +153,7 @@ Inspect `dist/verify/<run>/summary.json`, `gate-NN.log` and, on failure, `verifi
 
 ## Focused game verification
 
-Use the [short client plan](openspec/changes/us08-embedded-framework/p0.md#快测计划) to select evidence for the affected path. Reuse an existing observation when it still answers the question. Keep the exact delivered files and the caller DLL identifiable. When a client is needed, use the isolated graphical client and retain both configuration snapshots. Link receipts, audio and restart readback to the same input. Compile the current sample against the packaged API and run an unchanged older caller DLL separately when checking binary compatibility.
+Use the [short client plan](openspec/changes/us08-embedded-framework/p0.md#快测计划) to select evidence for the affected path. Reuse an existing observation when it still answers the question. Keep the exact delivered files and the caller DLL identifiable. When a client is needed, use the isolated graphical client and retain both configuration snapshots. Link receipts, audio and restart readback to the same input. Compile the current sample against the packaged API. Use the same framework build in the official Mod and all embedded hosts.
 
 Only install and run candidates with authorization. Record the candidate, game build, loaded modules, language and UI scale without paths or raw logs. Enable Harmony before either host. Restart after replacing assemblies or admitting a new table-only race. Keep any external voice content fixed while comparing these expected behaviors.
 

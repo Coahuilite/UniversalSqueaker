@@ -4,7 +4,7 @@
 
 - **Review owner:** US development lead, native service and author entry points.
 - **Reviewed at:** 2026-12-20T04:05:11.7446978+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `cf0b739` and the [D5 phase clarification](docs/openspec/changes/us08-embedded-framework/p0.md#作者能依赖哪些含义). Checked condition construction and inherited fields against the maintainer's decision. [Open work](TODO.md#08x-embedded-framework) includes independent D7 review and implementing D6 B. No new client run, stable specification adoption or publication.
+- **Reviewed through:** `cf0b739` and the [D5 phase clarification](docs/openspec/changes/us08-embedded-framework/p0.md#作者能依赖哪些含义). Checked condition construction and inherited fields against the maintainer's decision. No new client run, stable specification adoption or publication.
 
 **Trace a setting to its consumer before reopening inheritance.** At `cf0b739` I treated the eating phase as a possible family-wide setting even though [the action condition](Source/UniversalSqueaker/Core/Responses/RuntimeView.cs#L48) consumes it locally and [inherited values](Source/UniversalSqueaker/Core/Configuration/BehaviorSources.cs#L241) omit it. Check both paths before proposing an exception. **Seen:** 2026-12-20.
 

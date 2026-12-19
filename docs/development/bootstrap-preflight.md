@@ -19,7 +19,7 @@ US 0.8.x 研发候选的定位与预检在 **Hosting** 内部。目标只有 Rim
 
 RimWorld 1.7.5028 rev893 的 `LoadedModManager.LoadModContent` 按启用顺序逐包调用 `ModAssemblyHandler.ReloadAll`。它在默认加载上下文中执行 `Assembly.LoadFrom`，检查类型，最后才由 `CreateModClasses` 构造各个 Mod。加载异常可中断该包余下 DLL 的发现。若先装入旧 Hosting，执行的也是旧引导逻辑。新引导无法追溯修复这两个问题。
 
-在隔离的实际宿主里验证旧调用者时，保留原来的 `Example.Worker.dll`、About 和声明，记录 DLL 摘要。若只有旧 SDK，可用[已有作者工程](../build-and-debug.md#compile-against-the-dll-the-author-receives)对旧交付编译一次，注明来源。换成新框架后不要重编调用者。分别单装、与官方端交换顺序、移除官方端重启。核对调用者摘要不变、每次启动只有一次绑定、一次落地通知只有一次响应，以及管理和私有偏好的恢复。第二个宿主应有自己的包和调用程序集身份，重复放置同一个 Worker 无法证明两位调用者各自获权。当前实测范围见[宿主记录](specification/kernel-evolution.md#嵌入宿主与通知)。
+按 [D7 首发边界](../openspec/changes/us08-embedded-framework/p0.md#交付边界)，用[本次交付的 DLL 编译宿主](../build-and-debug.md#compile-against-the-dll-the-author-receives)。核对单装、与官方端交换顺序、移除官方端重启时的绑定次数、通知派发、管理权和私有偏好。核对多个嵌入宿主时，各自要有独立的包和调用程序集身份，重复放置同一个 Worker 无法证明两位调用者各自获权。[旧调用者与混装记录](specification/kernel-evolution.md#哪些组合能工作)不作为首发验收条件。
 
 ## 离线与运行是两个入口
 
