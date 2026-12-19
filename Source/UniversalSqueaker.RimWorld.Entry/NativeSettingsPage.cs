@@ -21,6 +21,7 @@ internal sealed partial class NativeSettingsPage
     private enum Page { Packs, Playback, Recent }
     private readonly Assignments assignments = new();
     private readonly QuickSearchWidget search = new() { maxSearchTextLength = 160 };
+    private readonly QuickSearchWidget recentSearch = new() { maxSearchTextLength = 160 };
     private readonly ScrollList roster = new();
     private readonly Dictionary<(Page, SettingsTarget?, Layer), ScrollList> viewports = new();
     private ScrollList Details
@@ -54,6 +55,11 @@ internal sealed partial class NativeSettingsPage
 
     internal bool Back()
     {
+        if (page == Page.Recent)
+        {
+            if (recentSearch.CurrentlyFocused()) { recentSearch.Unfocus(); return true; }
+            if (recentSearch.filter.Active) { ClearRecentSearch(); return true; }
+        }
         if (target != null || page != Page.Packs) { Navigate(Page.Packs); return true; }
         if (search.CurrentlyFocused()) { search.Unfocus(); return true; }
         if (!search.filter.Active) return false;
@@ -66,6 +72,7 @@ internal sealed partial class NativeSettingsPage
     {
         if (!owner.ResolveDraft()) return;
         search.Unfocus();
+        recentSearch.Unfocus();
         page = next;
         target = selection;
         layer = Layer.Target;
@@ -131,6 +138,17 @@ internal sealed partial class NativeSettingsPage
         }
         using var heading = new TextBlock(GameFont.Medium, TextAnchor.MiddleLeft);
         Widgets.Label(rect, T("US.SettingsCategory"));
+    }
+
+    private static void SearchBox(QuickSearchWidget widget, Rect field, string hintKey)
+    {
+        widget.OnGUI(field);
+        if (!widget.filter.Active && !widget.CurrentlyFocused())
+        {
+            using var hint = new TextBlock(TextAnchor.MiddleLeft, Muted);
+            Widgets.LabelEllipses(new Rect(field.x + 34f, field.y, field.width - 42f, field.height), T(hintKey));
+        }
+        TooltipHandler.TipRegion(field, T(hintKey));
     }
 
     private static bool Option(Rect rect, string label, bool active = false)

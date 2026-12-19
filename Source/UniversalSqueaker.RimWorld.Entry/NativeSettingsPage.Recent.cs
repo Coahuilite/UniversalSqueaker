@@ -33,36 +33,57 @@ internal sealed partial class NativeSettingsPage
         return new(last, title, reason, context, instance.Pawn, last != instance.Latest ? instance.Latest : null);
     }
 
+    private void ClearRecentSearch()
+    {
+        recentSearch.Reset();
+        ResetRecent();
+    }
+
+    private void ResetRecent()
+    {
+        observations = null;
+        expanded = null;
+        inspecting = null;
+        showLastState = false;
+        Details.Reset();
+    }
+
     private SettingsCommand? Recent(Rect area, SettingsSnapshot state, IUsSettingsQueries queries)
     {
-        if (Option(new Rect(area.width - 118f, area.y, 118f, 34f), T("US.UI.Refresh")))
-        {
-            observations = null;
-            expanded = null;
-            inspecting = null;
-            Details.Reset();
-        }
+        string previousQuery = recentSearch.filter.Text;
+        float searchWidth = Math.Min(320f, area.width * .43f);
+        var field = new Rect(area.width - 130f - searchWidth, area.y + 2f, searchWidth, 30f);
+        SearchBox(recentSearch, field, "US.Native.RecentSearch");
+        string query = recentSearch.filter.Text;
+        if (Option(new Rect(area.width - 118f, area.y, 118f, 34f), T("US.UI.Refresh")) || query != previousQuery)
+            ResetRecent();
         if (observations == null)
         {
-            var snapshot = queries.Instances("");
+            var snapshot = queries.Instances(query);
             limited = snapshot.Truncated;
             names = snapshot.Names;
             observations = snapshot.Items.Select(Describe).ToArray();
             if (expanded?.Pawn is { } previous)
                 expanded = observations.FirstOrDefault(o => o.Pawn?.Session == previous.Session);
         }
-        string title = T("US.Native.Recent") + (limited ? " · " + T("US.Panel.Limited") : "");
-        CenterLabel(new Rect(0f, area.y, area.width - 130f, 34f), title, Gold);
+        bool empty = observations.Length == 0 && names.Count == 0;
+        bool filtered = !string.IsNullOrWhiteSpace(query);
+        recentSearch.noResultsMatched = filtered && empty;
+        using (new TextBlock(TextAnchor.MiddleLeft, Gold))
+            Widgets.LabelEllipses(new Rect(0f, area.y, field.x - 12f, 34f), T("US.Native.Recent"));
         area.yMin += 42f;
         Note(ref area, DecisionText.Current(state), state.Output.Status.Off || state.Output.Status.Muted
             || state.PublicationPending || !state.Readable ? Gold : Color.white);
-        if (observations.Length == 0 && names.Count == 0)
+        if (empty)
         {
-            Empty(area, T("US.Native.NoEventsTitle"), T("US.Native.NoEvents"), microphone);
+            if (!filtered) Empty(area, T("US.Native.NoEventsTitle"), T("US.Native.NoEvents"), microphone);
+            else if (Empty(area, T("US.Panel.NoRecords"), T("US.Native.RecentSearch"), TexButton.Search, T("US.UI.Clear")))
+                ClearRecentSearch();
             return null;
         }
 
         using var list = Details.Begin(area);
+        if (limited) list.Label(T("US.Panel.Limited") + " · " + T("US.Native.RecentSearch"), Gold);
         list.Label(T("US.Native.Checks"), Muted);
         if (names.Count > 0)
         {

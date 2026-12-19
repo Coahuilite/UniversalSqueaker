@@ -154,9 +154,11 @@ internal sealed partial class SettingsModel
         items.Add(new("diagnostics", T("US.Diagnostics.Logging.Label"), FieldText.Value(o.Logging),
             Options: state.Readable ? Presets(o.Logging, SettingsLogging.Disabled, SettingsLogging.Auto,
                 SettingsLogging.Enabled, value => { if (value != o.Logging) Send(new SetLogging(value)); }) : null));
-        bool empty = data.Items.Count == 0 && data.Names.Count == 0 && data.Status == "" && string.IsNullOrWhiteSpace(Query);
-        items.Add(new("refresh", T(empty ? "US.Native.NoEventsTitle" : "US.Panel.Instances"),
-            empty ? T("US.Native.NoEvents") : data.Status, T("US.UI.Refresh"), () => receipt = ""));
+        bool empty = data.Items.Count == 0 && data.Names.Count == 0 && data.Status == "";
+        bool noMatch = empty && !string.IsNullOrWhiteSpace(Query);
+        items.Add(new("refresh", T(noMatch ? "US.Panel.NoRecords" : empty ? "US.Native.NoEventsTitle" : "US.Panel.Instances"),
+            noMatch || data.Truncated ? T("US.Native.RecentSearch") : empty ? T("US.Native.NoEvents") : data.Status,
+            T("US.UI.Refresh"), () => receipt = ""));
         int index = 0;
         foreach (var name in data.Names)
             items.Add(WithRecord(new("name:" + index++, T("US.Session.Names"), Id(name.Target),

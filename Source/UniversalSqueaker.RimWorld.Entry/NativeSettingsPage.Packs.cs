@@ -20,13 +20,7 @@ internal sealed partial class NativeSettingsPage
         var f = assignments.Current;
         float x = area.width - 408f;
         var field = new Rect(0f, area.y + 2f, x - 16f, 30f);
-        search.OnGUI(field);
-        if (!search.filter.Active && !search.CurrentlyFocused())
-        {
-            using var hint = new TextBlock(TextAnchor.MiddleLeft, Muted);
-            Widgets.LabelEllipses(new Rect(field.x + 34f, field.y, field.width - 42f, field.height), T("US.Native.SearchHint"));
-        }
-        TooltipHandler.TipRegion(field, T("US.Native.SearchHint"));
+        SearchBox(search, field, "US.Native.SearchHint");
         f = f with { Query = search.filter.Text };
         if (Option(new Rect(x, area.y + 1f, 100f, 32f), T("US.B.ByObject"), !f.ByPack))
             f = f with { ByPack = false };

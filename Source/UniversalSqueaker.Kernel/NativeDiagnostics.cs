@@ -17,6 +17,7 @@ public abstract partial class NativeResponseAdapter
     private long suppressed;
     private double until;
     private A.SettingsDecision? lastEvent;
+    internal string InstanceId => owner.Subject;
     internal long EvaluationOrder { get; private set; }
     internal bool HasActiveSlot => owner.ActiveAction.Length != 0;
     internal bool WantsDetails => SqueakLog.ShouldEmitDev && (attempts < 64 || UsInteractionObservation.RealtimeSeconds >= until);
@@ -86,7 +87,7 @@ public abstract partial class NativeResponseAdapter
             WorldObject w => w.def.LabelCap.ToString(),
             _ => NativeLabel
         };
-        return new(owner.Subject, label, requestedAction.Length != 0 && lastEvent != null
+        return new(InstanceId, label, requestedAction.Length != 0 && lastEvent != null
             ? lastEvent : DescribeDecision(), lastEvent, DescribePawn());
     }
 }
@@ -100,16 +101,32 @@ public static partial class SqueakerRuntime
         const int limit = 100;
         var rows = new List<A.SettingsInstance>();
         if (!GameRuntime.IsOwnerThread || resetting || !InCurrentGame) return new(rows.AsReadOnly(), false);
-        foreach (var session in sessions.Values.Where(s => s.HasEvaluation).OrderByDescending(s => s.EvaluationOrder))
+        query = query?.Trim() ?? "";
+        var observed = sessions.Values.Where(s => s.HasEvaluation);
+        // The full displayed ID still finds an older Pawn/1 among many newer Pawn/1… rows.
+        var ordered = query.Length == 0 ? observed.OrderByDescending(s => s.EvaluationOrder)
+            : observed.OrderByDescending(s => s.InstanceId.Equals(query, StringComparison.OrdinalIgnoreCase))
+                .ThenByDescending(s => s.EvaluationOrder);
+        foreach (var session in ordered)
         {
             var row = session.Describe();
-            if (!string.IsNullOrWhiteSpace(query) &&
-                !string.Join(" ", row.Label, row.Id, row.Latest, row.LastEvent)
-                    .Contains(query.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
+            if (query.Length != 0 && !Matches(row)) continue;
             if (rows.Count == limit) return Result(true);
             rows.Add(row);
         }
         return Result(false);
+
+        // Use the values themselves. A record's generated text includes member names
+        // such as DefName, which used to make a search for "Name" match every row.
+        bool Has(string? value) => value?.Contains(query, StringComparison.OrdinalIgnoreCase) == true;
+        bool Matches(A.SettingsInstance row) => Has(row.Label) || Has(row.Id) || Has(row.Pawn?.Name)
+            || Has(row.Pawn?.Individual?.Key) || Has(row.Pawn?.ByName?.Key)
+            || Recorded(row.Latest) || row.LastEvent is { } previous && previous != row.Latest && Recorded(previous);
+        bool Recorded(A.SettingsDecision d) => Has(d.Action) || Has(d.Target.DefName) || Has(d.Target.Child)
+            || Has(d.SourceDomain) || Has(d.Tier) || Has(d.Pack) || Has(d.Entry) || Has(d.Sound)
+            || Has(d.Assignment?.Key) || Has(d.Reason) || Has(d.Result) || Has(d.ReceiptReason)
+            || Has(d.IntervalSource) || Has(d.VolumeSource) || Has(d.Tick.ToString())
+            || Has(d.Ticks?.ToString()) || Has(d.Seconds?.ToString());
 
         A.SettingsInstances Result(bool truncated) => new(rows.AsReadOnly(), truncated)
         {
