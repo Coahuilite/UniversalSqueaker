@@ -172,6 +172,8 @@
   <US.Trace.Child>These settings apply to all pawns of this race and xenotype. Child actions can inherit shared fields.</US.Trace.Child>
   <US.Trace.Objects>These settings apply to every instance of this definition. Child actions can inherit shared fields.</US.Trace.Objects>
   <US.Trace.Snapshot>Saved snapshot</US.Trace.Snapshot>
+  <US.Trace.UnsetModulation>Unset, off by default</US.Trace.UnsetModulation>
+  <US.Trace.UnsetRestriction>No added requirement</US.Trace.UnsetRestriction>
   <US.Panel.Remaining>Cooldown left at decision</US.Panel.Remaining>
   <US.Panel.Reason.Cooldown>The cooldown blocked this response.</US.Panel.Reason.Cooldown>
   <US.Panel.Reason.NoAudio>No playable sound. Check assignments, pack contents and fallback settings.</US.Panel.Reason.NoAudio>

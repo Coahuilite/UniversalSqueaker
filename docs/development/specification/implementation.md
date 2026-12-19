@@ -160,6 +160,8 @@ Icespar 页用 `mode="blur"` 接收切焦或确认键提交的原文。先核对
 
 未被覆盖的间隔和说话开关也能沿[声明时实际继承的字段](../../../Source/UniversalSqueaker/Core/Responses/ResponseDecision.cs)查到来源。例如[受伤选中动作](../../examples/IdentitySelect.xml)未绑定行为来源且没有玩家覆盖时，秒间隔来自 `us.core/Select`。子动作明写值就停止查找该项默认值，哪怕与父项相等。间隔不跨不兼容的时钟。作者来源和玩家覆盖仍按各自可继承的字段合并。
 
+年龄和心情开关既可写成属性，也可用 `response` 指定。输入和快照保留原写法。[实际合并](../../../Source/UniversalSqueaker/Core/Configuration/BehaviorSources.cs)把 `us.core/Age` 和 `us.core/Mood` 分别写入 `ageEnabled` 和 `moodEnabled`，来源跟随最后写入该字段的层。没有设置时，[调制](../../../Source/UniversalSqueaker/Core/Responses/ResponseModulation.cs)默认不启用这两项，[选中附加条件](../../../Source/UniversalSqueaker/Core/Responses/SelectConditions.cs)也不追加未指定的要求。动作自身声明的条件仍然有效。
+
 回查就地展开，显示角色种族、异种或其他定义的适用范围。若上次选中之后还有状态判定，两个界面都可在「最近事件」和「最近状态」之间切换。回查跟随当前展开的判定。原有搜索、游戏选择、编辑目标和待保存内容保持原样，不抽签、不试播、不写设置。调音仍走原有动作编辑器。
 
 ### 拆分版诊断接入检查

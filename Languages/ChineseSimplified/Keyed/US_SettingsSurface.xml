@@ -172,6 +172,8 @@
   <US.Trace.Child>适用于该种族和异种下的所有角色。子动作可继承通用参数。</US.Trace.Child>
   <US.Trace.Objects>适用于这个定义的所有实例。子动作可继承通用参数。</US.Trace.Objects>
   <US.Trace.Snapshot>已保存的快照</US.Trace.Snapshot>
+  <US.Trace.UnsetModulation>未设置，默认不启用</US.Trace.UnsetModulation>
+  <US.Trace.UnsetRestriction>未设置额外要求</US.Trace.UnsetRestriction>
   <US.Panel.Remaining>本次判定后剩余冷却</US.Panel.Remaining>
   <US.Panel.Reason.Cooldown>冷却尚未结束，本次没有再次发声。</US.Panel.Reason.Cooldown>
   <US.Panel.Reason.NoAudio>没有找到可用声音。请检查分配、声音包内容和回退设置。</US.Panel.Reason.NoAudio>

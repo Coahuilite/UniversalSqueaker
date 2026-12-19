@@ -59,6 +59,7 @@ public sealed class BehaviorDomain : IEquatable<BehaviorDomain>
 /// <summary>Sparse parameter contribution. Null is absence; false and zero are present values.</summary>
 public sealed class BehaviorValues
 {
+    private const string AgeResponse = "us.core/Age", MoodResponse = "us.core/Mood";
     // Rejection evidence only, never an executable old-format contribution or a serialized new field.
     internal string UnsupportedTiming = "";
     public bool? Enabled;
@@ -114,11 +115,11 @@ public sealed class BehaviorValues
         }
         foreach (var response in value.ResponseEnabled)
         {
-            if (response.Key == "us.core/Age")
+            if (response.Key == AgeResponse)
             {
                 AgeEnabled = response.Value;
             }
-            else if (response.Key == "us.core/Mood")
+            else if (response.Key == MoodResponse)
             {
                 MoodEnabled = response.Value;
             }
@@ -148,13 +149,18 @@ public sealed class BehaviorValues
         && (!Pitch.HasValue || Finite(Pitch.Value) && Pitch.Value > 0 && Pitch.Value <= float.MaxValue)
         && ResponseParameters.All(x => Exact(x.Key) && Finite(x.Value))
         && ResponseEnabled.Keys.All(Exact) && Participation.Keys.All(Exact)
-        && (!AgeEnabled.HasValue || !ResponseEnabled.ContainsKey("us.core/Age"))
-        && (!MoodEnabled.HasValue || !ResponseEnabled.ContainsKey("us.core/Mood"));
+        && (!AgeEnabled.HasValue || !ResponseEnabled.ContainsKey(AgeResponse))
+        && (!MoodEnabled.HasValue || !ResponseEnabled.ContainsKey(MoodResponse));
     public bool ApplicableTo(string family) => family == "Pawn" || !Phase.HasValue && !NutritionScope.HasValue && !DrugScope.HasValue
         && !SelectRequirePlayerControlled.HasValue && !SelectRequireAwake.HasValue && !SelectRequireNotDowned.HasValue
         && !AgeEnabled.HasValue && !MoodEnabled.HasValue && !TalkingEnabled.HasValue && !Scope.HasValue
-        && !ResponseEnabled.ContainsKey("us.core/Age") && !ResponseEnabled.ContainsKey("us.core/Mood");
-    public IEnumerable<string> PresentKeys()
+        && !ResponseEnabled.ContainsKey(AgeResponse) && !ResponseEnabled.ContainsKey(MoodResponse);
+
+    // Keep the author's spelling on an input row. Attribution follows the field
+    // actually written by Overlay, including a later layer using the other spelling.
+    public IEnumerable<string> PresentKeys() => Keys(applied: false);
+    internal IEnumerable<string> AppliedKeys() => Keys(applied: true);
+    private IEnumerable<string> Keys(bool applied)
     {
         if (Enabled.HasValue) yield return "enabled";
         if (Scope.HasValue) yield return "scope";
@@ -171,7 +177,13 @@ public sealed class BehaviorValues
         if (SelectRequirePlayerControlled.HasValue) yield return "selectRequirePlayerControlled";
         if (SelectRequireAwake.HasValue) yield return "selectRequireAwake";
         if (SelectRequireNotDowned.HasValue) yield return "selectRequireNotDowned";
-        foreach (string key in ResponseEnabled.Keys) yield return "response:" + key;
+        foreach (string key in ResponseEnabled.Keys)
+            yield return key switch
+            {
+                AgeResponse when applied => "ageEnabled",
+                MoodResponse when applied => "moodEnabled",
+                _ => "response:" + key
+            };
         foreach (string key in ResponseParameters.Keys) yield return "parameter:" + key;
         foreach (string key in Participation.Keys) yield return "participation:" + key;
     }
@@ -400,7 +412,7 @@ public sealed class BehaviorSourceState
                 if (own && !RequirementsAvailable(binding.SourceId, contribution)) paused = true;
                 var values = own ? contribution.Values : directory.Inherited(action, key, contribution.Values);
                 result.Overlay(values);
-                foreach (string field in values.PresentKeys())
+                foreach (string field in values.AppliedKeys())
                 {
                     // An ancestor's requirements accompany only fields still read from it.
                     if (!own && contribution.RequiredFacts.Length != 0)
@@ -421,7 +433,7 @@ public sealed class BehaviorSourceState
                 throw new ArgumentException("InvalidPlayerBehaviorContribution");
             }
             result.Overlay(player);
-            foreach (string key in player.PresentKeys())
+            foreach (string key in player.AppliedKeys())
             {
                 inheritedRequirements?.Remove(key);
                 if (origins != null) origins[key] = "player:" + playerIndex;

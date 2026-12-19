@@ -187,7 +187,7 @@ public sealed class BehaviorConfiguration
                     for (int i = 0; i < layers.Length; i++)
                     {
                         var values = Values(layers[i]); (result ??= new BehaviorValues()).Overlay(values);
-                        foreach (string key in values.PresentKeys()) origins[key] = "player:" + i;
+                        foreach (string key in values.AppliedKeys()) origins[key] = "player:" + i;
                     }
                 foreach (string key in origins.Keys.ToArray())
                     if (origins[key].StartsWith("player:", StringComparison.Ordinal))

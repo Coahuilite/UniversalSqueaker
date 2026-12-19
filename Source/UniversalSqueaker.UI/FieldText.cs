@@ -135,6 +135,11 @@ internal static class FieldText
     // between the steps of the compact volume control.
     internal static string TraceReading(ActionField field) => field switch
     {
+        ActionField<bool> { Effective: null, Key: SettingsField.AgeEnabled or SettingsField.MoodEnabled }
+            => "US.Trace.UnsetModulation".Translate(),
+        ActionField<bool> { Effective: null, Key: SettingsField.SelectRequireAwake
+            or SettingsField.SelectRequirePlayerControlled or SettingsField.SelectRequireNotDowned }
+            => "US.Trace.UnsetRestriction".Translate(),
         ActionField<bool> f => Reading(f),
         ActionField<long> f => Reading(f),
         ActionField<double> { Key: SettingsField.Volume, Effective: double level } when level > 0 => Value(level) + "×",
