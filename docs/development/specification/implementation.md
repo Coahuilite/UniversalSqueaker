@@ -141,6 +141,15 @@ Icespar 页用 `mode="blur"` 接收切焦或确认键提交的原文。先核对
 
 [历史详情](../../../Source/UniversalSqueaker.Kernel/NativeDiagnostics.cs)保留请求对象，从实际播放请求读取供音域、层、包键、条目键和声音。具体异种可以用种族层的常规音，最终表可以没有包键。间隔和音量来源取自该次动作结算使用的有效配置。没有请求时不补猜声音，浏览不会重选、抽样或修改冷却。
 
+### 本局角色配音
+
+`6e14d1c` 保留 [P1 和首发范围](../../openspec/changes/us08-embedded-framework/authoring-review.md#首发边界)。后续开发版从角色的最近记录展开[本局分配](../../../Source/UniversalSqueaker.UI/SessionChoices.cs)，仅供已观察到的 Pawn 使用。按当前有效种族和异种选择一个已有的种族包或该异种包，范围内所有动作共用。两套界面都在角色行标出当前选择，历史详情仍显示当时的分配和实际供音。
+
+- [当前称呼](../../../Source/UniversalSqueaker.Kernel/SessionVoices.cs)取有效的 `Pawn.Name.ToStringShort`，按序数精确匹配。目标 1.7 程序集中 `NameTriple` 读取 `Nick`，`NameSingle` 读取其名字。无称呼时只给本人选择。名字变化后，旧规则仍适用于其他同名者，可以单独移除。
+- 个人选择按 Pawn 对象弱引用持有。同一对象离图重返仍有效，重召、复制或编号复用不会继承。换人、改名或分配发生变化后，旧的编辑请求须刷新。退局随 [Game 寿命](../../../Source/UniversalSqueaker.Kernel/NativeSessionEnd.cs)释放。本局操作不进保存队列、存档或宿主偏好。
+- 个人选择优先于同名选择，未选择才沿用普通分配。明确不用包时没有包供音，键不可用时保留该选择。两者都按原模式处理缺声。原版模式和关闭模式仍然不取包音。
+- 每次机会只捕获一次选择。[响应和复核](../../../Source/UniversalSqueaker/Core/Responses/ResponseSession.cs)把同一筛选条件交给原选择器。玩家修改时标记相关持续音待复核，改名在后续机会或正常复核时读取。复核只检查原来源，不补播。动作资格、音量来源和冷却仍归原有路径。
+
 ### 拆分版诊断接入检查
 
 **两个设置界面已有共用的判定摘要。完整追踪还缺单实例录制和读取通路。** 按 [0.7 诊断分工](../../openspec/changes/us06-unified-subject-and-embedded/design.md#同一次响应两个诊断问题)核对了 RW 1.7 拆分版基线 `a8b038a` 和设置候选 `ac0a09e` 的源码。既有[选中与派发记录](kernel-evolution.md)不覆盖新追踪。[下一阶段任务](../../../TODO.md#player-troubleshooting-and-instance-tracing)另列。

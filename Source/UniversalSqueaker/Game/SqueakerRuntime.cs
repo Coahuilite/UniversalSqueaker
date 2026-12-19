@@ -647,6 +647,9 @@ public sealed class PawnResponseAdapter : NativeResponseAdapter
             if (SqueakerRuntime.ImplementationAvailable(key)) frame.AvailableFacts.Add(key);
         frame.Age = SqueakLifeStageResolver.Resolve(pawn);
         frame.SoundGate = SqueakKernelAdapter.GateFor(pawn, pawn.MapHeld, null);
+#if US_SPLIT_KERNEL
+        CaptureSessionVoice(pawn, accepted, frame, captureEvidence);
+#endif
         return frame;
     }
 }

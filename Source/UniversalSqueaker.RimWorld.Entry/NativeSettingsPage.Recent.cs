@@ -8,8 +8,9 @@ namespace UniversalSqueaker;
 
 internal sealed partial class NativeSettingsPage
 {
-    private sealed record Observation(SettingsDecision Decision, string Heading, string Reason, string Context);
+    private sealed record Observation(SettingsDecision Decision, string Heading, string Reason, string Context, SettingsPawn? Pawn);
     private Observation[]? observations;
+    private System.Collections.Generic.IReadOnlyList<NamedVoice> names = Array.Empty<NamedVoice>();
     private Observation? expanded;
     private bool limited;
 
@@ -26,10 +27,10 @@ internal sealed partial class NativeSettingsPage
         string reason = DecisionText.Reason(last);
         string context = DecisionText.Recorded(last, instance.LastEvent != null) + "  ·  " + instance.Id;
         if (last.Target.Child != "") context += "  ·  " + FieldText.Id(last.Target);
-        return new(last, title, reason, context);
+        return new(last, title, reason, context, instance.Pawn);
     }
 
-    private void Recent(Rect area, SettingsSnapshot state, IUsSettingsQueries queries)
+    private SettingsCommand? Recent(Rect area, SettingsSnapshot state, IUsSettingsQueries queries)
     {
         if (Option(new Rect(area.width - 118f, area.y, 118f, 34f), T("US.UI.Refresh")))
         {
@@ -41,21 +42,40 @@ internal sealed partial class NativeSettingsPage
         {
             var snapshot = queries.Instances("");
             limited = snapshot.Truncated;
+            names = snapshot.Names;
             observations = snapshot.Items.Select(Describe).ToArray();
+            if (expanded?.Pawn is { } previous)
+                expanded = observations.FirstOrDefault(o => o.Pawn?.Session == previous.Session);
         }
         string title = T("US.Native.Recent") + (limited ? " · " + T("US.Panel.Limited") : "");
         CenterLabel(new Rect(0f, area.y, area.width - 130f, 34f), title, Gold);
         area.yMin += 42f;
         Note(ref area, DecisionText.Current(state), state.Output.Status.Off || state.Output.Status.Muted
             || state.PublicationPending || !state.Readable ? Gold : Color.white);
-        if (observations.Length == 0)
+        if (observations.Length == 0 && names.Count == 0)
         {
             Empty(area, T("US.Native.NoEventsTitle"), T("US.Native.NoEvents"), microphone);
-            return;
+            return null;
         }
 
         using var list = Details.Begin(area);
         list.Label(T("US.Native.Checks"), Muted);
+        if (names.Count > 0)
+        {
+            list.Section(T("US.Session.Names"));
+            foreach (var choice in names)
+            {
+                string label = choice.Name + " · " + FieldText.Id(choice.Target) + "\n" + SessionChoices.Describe(state, choice.Voice);
+                var line = list.Take(Math.Max(42f, Text.CalcHeight(label, list.Width - 130f) + 6f));
+                if (!list.Visible(line)) continue;
+                CenterLabel(new Rect(0f, line.y, list.Width - 130f, line.height), label);
+                if (state.Readable && Option(new Rect(line.xMax - 118f, line.center.y - 16f, 110f, 32f), T("US.Panel.Remove")))
+                {
+                    observations = null;
+                    return new ClearNamedVoice(choice);
+                }
+            }
+        }
         list.Take(6f);
         foreach (var item in observations)
         {
@@ -83,11 +103,41 @@ internal sealed partial class NativeSettingsPage
                     Navigate(Page.Packs);
                     search.filter.Text = at.DefName;
                     Filter(new Assignments.Filter(search.filter.Text));
-                    return;
+                    return null;
                 }
             }
             list.Take(5f);
-            if (ReferenceEquals(item, expanded)) list.Label(DecisionText.Detail(item.Decision), Muted);
+            if (!ReferenceEquals(item, expanded)) continue;
+            list.Label(DecisionText.Detail(item.Decision), Muted);
+            if (item.Pawn is { } pawn && VoiceChoices(list, state, pawn) is { } edit)
+            {
+                observations = null;
+                return edit;
+            }
         }
+        return null;
+    }
+
+    private static SettingsCommand? VoiceChoices(ScrollList list, SettingsSnapshot state, SettingsPawn pawn)
+    {
+        var options = SessionChoices.For(state, pawn).ToArray();
+        if (options.Length == 0) return null;
+        list.Label(SessionChoices.Title(pawn), Gold);
+        list.Label(SessionChoices.Current(state, pawn), Muted);
+        if (!state.Readable) return null;
+        foreach (var option in options)
+        {
+            float width = list.Width - (pawn.Name == "" ? 142f : 276f);
+            string title = option.Label + "\n" + option.Detail;
+            var row = list.Take(Math.Max(44f, Text.CalcHeight(title, width) + 10f));
+            if (!list.Visible(row)) continue;
+            CenterLabel(new Rect(0f, row.y, width, row.height), title);
+            if (Option(new Rect(width + 8f, row.center.y - 16f, 128f, 32f), T("US.Session.Individual"), pawn.Individual == option.Voice))
+                return new SetSessionVoice(pawn, false, option.Voice);
+            if (pawn.Name != "" && Option(new Rect(width + 142f, row.center.y - 16f, 128f, 32f),
+                    T("US.Session.ByName"), pawn.ByName == option.Voice))
+                return new SetSessionVoice(pawn, true, option.Voice);
+        }
+        return null;
     }
 }

@@ -73,7 +73,8 @@ public abstract partial class NativeResponseAdapter
             lastRequest?.Audio.SourceDomain.ToString() ?? "", lastRequest?.Audio.SourceTier?.ToString() ?? "",
             lastRequest?.Audio.PackKey ?? "", lastRequest?.Audio.EntryKey ?? "",
             lastRequest?.Audio.AudioId ?? "", Source(observedInteraction.HasValue
-                ? "interactionIntervalSeconds" : "simulationIntervalTicks"), Source("volume"), seconds, ticks);
+                ? "interactionIntervalSeconds" : "simulationIntervalTicks"), Source("volume"), seconds, ticks,
+            observedVoice, observedByName);
     }
 
     internal A.SettingsInstance Describe()
@@ -86,7 +87,7 @@ public abstract partial class NativeResponseAdapter
             _ => NativeLabel
         };
         return new(owner.Subject, label, requestedAction.Length != 0 && lastEvent != null
-            ? lastEvent : DescribeDecision(), lastEvent);
+            ? lastEvent : DescribeDecision(), lastEvent, DescribePawn());
     }
 }
 
@@ -105,10 +106,15 @@ public static partial class SqueakerRuntime
             if (!string.IsNullOrWhiteSpace(query) &&
                 !string.Join(" ", row.Label, row.Id, row.Latest, row.LastEvent)
                     .Contains(query.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
-            if (rows.Count == limit) return new(rows.AsReadOnly(), true);
+            if (rows.Count == limit) return Result(true);
             rows.Add(row);
         }
-        return new(rows.AsReadOnly(), false);
+        return Result(false);
+
+        A.SettingsInstances Result(bool truncated) => new(rows.AsReadOnly(), truncated)
+        {
+            Names = active?.Voices?.Names(query) ?? Array.Empty<A.NamedVoice>()
+        };
     }
 }
 

@@ -37,6 +37,9 @@ public sealed class ResponseFrame
     public ISet<string> AvailableFacts = new HashSet<string>(StringComparer.Ordinal);
     public AgeBucket Age = AgeBucket.Adult;
     public ISoundGate SoundGate = null!;
+    // A subject-specific selection, captured once for this opportunity. Null keeps the
+    // published domain choices. An empty selection still permits the normal final table.
+    internal Func<AudioDomain, string, bool>? PackSelection { get; set; }
 }
 
 /// <summary>The same fixed/default/options explanation is used by response, sustained review and readers.</summary>

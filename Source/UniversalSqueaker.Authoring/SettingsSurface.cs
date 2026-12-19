@@ -66,7 +66,7 @@ namespace UniversalSqueaker
     }
 
     // A command receipt describes only this operation. Read back current state after editing.
-    internal enum SettingsOutcome { Rejected, Unchanged, Queued, Committed, CommittedPending }
+    internal enum SettingsOutcome { Rejected, Unchanged, Queued, Committed, CommittedPending, SessionOnly }
     internal sealed record SettingsResult(SettingsOutcome Outcome, string Detail = "");
     internal enum SettingsClose { Save, Retry, Discard }
     internal sealed record SettingsCloseResult(bool Closed, bool PublicationPending = false,
@@ -114,9 +114,25 @@ namespace UniversalSqueaker
     // Browsing never selects a game object or redirects recording.
     internal sealed record SettingsDecision(SettingsTarget Target, long Tick, string Action, string Reason,
         string Result, string ReceiptReason, string SourceDomain, string Tier, string Pack, string Entry, string Sound, string IntervalSource,
-        string VolumeSource, double? Seconds, long? Ticks);
+        string VolumeSource, double? Seconds, long? Ticks, SessionVoice? Assignment, bool ByName);
     internal sealed record SettingsInstance(string Id, string Label, SettingsDecision Latest,
-        SettingsDecision? LastEvent);
+        SettingsDecision? LastEvent, SettingsPawn? Pawn);
     internal sealed record SettingsInstances(IReadOnlyList<SettingsInstance> Items, bool Truncated,
-        string Status = "");
+        string Status = "")
+    {
+        internal IReadOnlyList<NamedVoice> Names { get; init; } = System.Array.Empty<NamedVoice>();
+    }
+
+    // A null choice inherits. An empty key explicitly excludes packs. The source can be
+    // the current race or its exact child. No native reference leaves the game thread.
+    internal sealed record SessionVoice(SettingsTarget Source, string Key)
+    {
+        internal static bool Supports(SettingsTarget target, SettingsTarget source) =>
+            target.Kind == SettingsKind.Pawn && (source == target || source == (target with { Child = "" }));
+    }
+    internal sealed record NamedVoice(SettingsTarget Target, string Name, SessionVoice Voice);
+    internal sealed record SettingsPawn(int Slot, System.Guid Session, SettingsTarget Target, string Name,
+        SessionVoice? Individual, SessionVoice? ByName);
+    internal sealed record SetSessionVoice(SettingsPawn Pawn, bool ByName, SessionVoice? Voice) : SettingsCommand;
+    internal sealed record ClearNamedVoice(NamedVoice Choice) : SettingsCommand;
 }

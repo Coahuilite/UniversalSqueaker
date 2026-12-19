@@ -218,6 +218,7 @@
             { "name": "SwitchOff", "type": "Boolean" },
             { "name": "HasMode", "type": "Boolean" },
             { "name": "RetryEdit", "type": "Boolean" },
+            { "name": "RecordInfo", "type": "Boolean" },
             { "name": "Rate", "type": "Number", "slider": { "continuous": [0.1, 3], "hideReadout": true, "capturedDrag": true, "previewText": "primary" } },
             { "name": "PlaybackMode", "type": "Number", "slider": { "choices": ["Fallback", "Remix", "Vanilla", "Disabled"] } },
             { "name": "Glyph", "type": "Image" },

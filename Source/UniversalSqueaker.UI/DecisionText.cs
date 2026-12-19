@@ -52,6 +52,9 @@ internal static class DecisionText
         if (codes.Length != 0) lines.Add(codes);
         if (d.Seconds is > 0 || d.Ticks is > 0)
             lines.Add(T("US.Panel.Remaining") + "   " + (d.Seconds.HasValue ? $"{d.Seconds:0.###} s" : $"{d.Ticks} ticks"));
+        if (d.Assignment is { } choice)
+            lines.Add(T("US.Session.Recorded") + " · " + T(d.ByName ? "US.Session.ByName" : "US.Session.Individual")
+                + " · " + (choice.Key == "" ? T("US.Session.NoPacks") : choice.Key));
         if (d.Sound.Length != 0)
         {
             lines.Add("");

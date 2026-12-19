@@ -37,6 +37,12 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 
 **Can't find a race?** Search by name, Def or source, or turn on **Include packless** under **Filters** (directly above the native list). Use **+ Variants** to see a race's xenotypes. With Biotech, **Human** and **Baseliner** share a heading but remain a race and a xenotype. Browsing doesn't assign a pack.
 
+### Try a different voice for one pawn
+
+In the development build, select the pawn in game. Open **Why no sound?**, refresh and expand that pawn's record. Choose an available pack under **This pawn** or **Same name**. The latter matches the exact current short name within the displayed race and, where shown, xenotype. A personal choice takes priority.
+
+**Inherit** removes that choice. **No packs** still allows fallback sounds. If a pawn changes names, you can remove the old rule under **Names in this game**. These choices last until you reload or leave the game. They leave ordinary assignments, tuning and playback mode intact.
+
 ### Nothing playing?
 
 - **Muted** means US volume is zero. Raise it at the top of the native window or in the Icespar sidebar. Click the percentage to enter a value like `12.5`. New adjustments use tenths of a percent. An older value shown as `<0.1%` is still above zero.

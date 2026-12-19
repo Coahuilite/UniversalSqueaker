@@ -139,7 +139,8 @@ public sealed class ResponseSession
             Activity = view.Configuration.Activity, StateWaitFactor = selectedPolicy.StateWaitFactor * frame.StateWaitFactor,
             TargetSpeedFactor = frame.TargetSpeedFactor, AudioCatalog = view.Audio,
             AudioContext = new Kernel.SelectionContext(domain.Identity, "", frame.Age, true, view.Configuration.AllowEggs),
-            SoundGate = frame.SoundGate, SourceMode = view.Configuration.SourceMode, SelectedPacks = view.Configuration.IsPackSelected
+            SoundGate = frame.SoundGate, SourceMode = view.Configuration.SourceMode,
+            SelectedPacks = frame.PackSelection ?? view.Configuration.IsPackSelected
         }, random, output);
     }
 
@@ -181,7 +182,7 @@ public sealed class ResponseSession
         }
         return view.Audio.Authorizes(active,
             new Kernel.SelectionContext(frame.Domain.Identity, active.Action, frame.Age, true, view.Configuration.AllowEggs, true),
-            view.Configuration.SourceMode, frame.SoundGate, view.Configuration.IsPackSelected);
+            view.Configuration.SourceMode, frame.SoundGate, frame.PackSelection ?? view.Configuration.IsPackSelected);
     }
 
     public PlaybackReceipt StartPrepared(PlaybackRequest request, bool sustainedMaterial, Func<SustainedStart> start)
