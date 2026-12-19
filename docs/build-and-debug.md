@@ -103,15 +103,16 @@ Compilation checks these source callers only. Discovery, binding, audible output
 
 ## Select the checks affected by a local change
 
-For the current 0.8 candidate, see the [P0 decision record](openspec/changes/us08-embedded-framework/p0.md) and [observed coverage](development/specification/kernel-evolution.md#p0-实机对照). Gate 17 expects an unmapped action to block later candidates. Several native doubles require the old provider index and its Harmony hooks. Those checks stop early on the new paths. Record the exit status and the assertions that did not run. Keep the existing checks, corpus and inputs intact.
+Use the [P0 decisions](openspec/changes/us08-embedded-framework/p0.md) to interpret the [offline comparison](development/specification/kernel-evolution.md#d6-离线对照与交付). Check the actual action, supplying tier, entry and receipt together. Gate 17 covers independently eligible actions and audio tiers. Gates 18 and 19 resolve final native objects, including after XML conflicts. Child actions declare their own conditions. The [A4 failures](development/specification/kernel-evolution.md#离线结果和未覆盖范围) apply to that earlier revision.
 
 Start at the [Kernel/Core caller map](development/specification/implementation.md#kernel-与-core).
-For an XML example, start with **32**. Add **17** for declaration or decision changes, **1** for the selector, **33** for identity and **34** for game wiring. These five tools compile production `Core/**/*.cs` directly. Only 33 and 34 use platform doubles.
+For an XML example, start with **32**. Add **17** for declaration or decision changes, **1** for the selector, **30** for competing actions in Fallback, **33** for identity and **34** for game wiring. These tools compile production `Core/**/*.cs` directly. Gates 30, 33 and 34 use platform doubles.
 
 | Gate in [verify-local](../scripts/verify-local.mjs) | Use it for | Where the evidence stops |
 | --- | --- | --- |
 | [1 · KernelTests](../tools/UniversalSqueakerKernelTests/Program.cs) · net472 | Selector behavior, byte-for-byte replay of the frozen routing corpus and determinism. Leave the corpus untouched. | Historical input keys do not define today's official action set. No game or session integration. |
 | [17 · OneShotTests](../tools/UniversalSqueakerOneShotTests/Program.cs) · net472 | Action eligibility, clock deadlines, author declarations, audio selection and output receipts. | An independent domain in the selector does not demonstrate native admission. |
+| [30 · AudioBindingTests](../tools/UniversalSqueakerAudioBindingTests/WorkCoreTests.cs) · net472 | `--work-core` includes the moving worker. With audio for Move only in the final table and Work only in an assigned pack, Fallback dispatches Work once. | Uses a supplied table and platform doubles. VF1 file publication, actual sound and other modes on that same pawn need separate evidence. |
 | [32 · RefactorCoreTests](../tools/UniversalSqueakerRefactorCoreTests/Program.cs) · net8.0 | Neutral decisions, synchronous re-entry, four receipts, domain changes, save owner and author examples. | The output is supplied by the caller. A neutral decision does not establish a native host. |
 | [33 · DomainAdapterTests](../tools/UniversalSqueakerDomainAdapterTests/Program.cs) · net8.0 | Actual `GameRuntimeView.ResolveContext` with supplied canonical identities, DLC state and exact Race/Xenotype inputs. | The fixture supplies the snapshot; it does not collect loaded Defs. |
 | [34 · AudioBindingTests](../tools/UniversalSqueakerAudioBindingTests/RefactorThroughTests.cs) · net472 | `--refactor-through`: ordinary Select, Eat and Attack, declared notifications, retained owner and sustained authorization after a config change. Check the mode banner. | Harmony runs against doubles. This path does not include the despawn patch, a VF1 disk-to-selector transaction or real audio. |
@@ -119,6 +120,7 @@ For an XML example, start with **32**. Add **17** for declaration or decision ch
 ```powershell
 dotnet run --project tools/UniversalSqueakerKernelTests -c Release
 dotnet run --project tools/UniversalSqueakerOneShotTests -c Release
+dotnet run --project tools/UniversalSqueakerAudioBindingTests -c Release -- --work-core
 dotnet run --project tools/UniversalSqueakerRefactorCoreTests -c Release
 dotnet run --project tools/UniversalSqueakerDomainAdapterTests -c Release
 dotnet run --project tools/UniversalSqueakerAudioBindingTests -c Release -- --refactor-through

@@ -4,6 +4,31 @@
 
 按源码修订核对运行结果。这里只声明实际执行的范围。[设计与恢复选择](../../openspec/changes/us08-embedded-framework/decisions.md)和[开放验收](../../../TODO.md#08x-embedded-framework)另列。
 
+### D6 离线对照与交付
+
+**2026-12-20，RimWorld 1.7 / net10.0，发布 HOLD。** [回退决议](../../openspec/changes/us08-embedded-framework/p0.md#回退与动作竞争)由 `ca95353` 实现，`81f5b8d` 同步既有检查。以下构建和完整离线验证使用干净的 `81f5b8d`。没有用这批文件运行游戏。
+
+**同一机会的对照。** [Gate 30 的播种者](../../../tools/UniversalSqueakerAudioBindingTests/WorkCoreTests.cs)同时满足 `Move` 和 `Work`。`Move` 优先级较高，只有最终表能供音。`Work` 只有玩家包能供音。用同一份检查分别编译两份生产源码。
+
+| 生产源码 | Fallback 实际动作 | 实际供音 | 结果 |
+| --- | --- | --- | --- |
+| A4 `22d51a6` | `us.core/Move` | `BuiltInFallback` | 在动作和来源断言失败 |
+| `81f5b8d` | `us.core/Work` | `RacePack` | 只派发一次，条目为 `fixture.work/US_CoreWork/Work`，移动未占冷却 |
+
+两次都经过实际采集、会话、选择器和请求路径。游戏环境与音频输出由替身提供，表从 `PublishFallbackAudio` 输入。新结果中的 `Move:NoBoundAudio(AssignedPacks)` 只解释玩家包缺声。拆分版由[官方端读取 VF1](../../../Source/UniversalSqueaker.RimWorld.Entry/OfficialProfiles.cs)，再经 [RootAudioHost.Publish](../../../Source/UniversalSqueaker.Kernel/RootAudioHost.cs) 把根音源交给同一选择器。本次仅核对了这段发布路径的源码，未对同一角色逐一切换模式或试听。
+
+**离线检查。** `node scripts/verify-local.mjs --no-restore` 的 27 组全部通过，无跳过。Gate 1 冻结语料逐字节相同，重复回放一致。[A4 提前结束的组](#离线结果和未覆盖范围)均执行到末尾。未增加场景或更改冻结输入。
+
+- D3 按最终原生对象核对覆盖、改名、删除和继承，拒绝旧前缀与不可播资源。精确年龄的拒绝输入换成现有坏音池。Gate 19 保留不完整的原始 XML 批次，要求幸存对象可绑定，且没有虚假的观察失败或拒绝事件。旧观察器已退役，不再产生那条异常。
+- D5 由子动作自己声明选中、工作、进食、结果等条件。内置工作使用 `Worker`，自定义状态动作从本次机会取得 `Subject`，两者均核对实际主体。缺少选中补丁时，独立工作路径仍派发。
+- D6 在 Gate 17 中保留 `Work` 缺声诊断。独立成立的 `Call` 用自己的声音派发一次，没有额外抽签，也不占 `Work` 的冷却。既有单动作检查覆盖精确目标的包内备用音与最终表。Gate 34 换种族后先报告无映射，原会话和未到期的冷却保持不变。
+
+**交付文件。** [原版窗口构建和外部作者编译](../../build-and-debug.md#compile-against-the-dll-the-author-receives)通过。官方与嵌入包的五个框架 DLL 逐个散列相同，清单分别为 `OfficialStandalone` 和 `EmbeddedCarrier`。VF1 数据只在官方包中。Worker 引用了嵌入包里的 Authoring 和 Hosting。以下为 SHA-256 前 16 位。
+
+| 官方 ZIP | 嵌入 ZIP | Example.Worker.dll | Core | Kernel |
+| --- | --- | --- | --- | --- |
+| `D67B616E57D6379C` | `439766559989F9CF` | `486058C839724287` | `22024FCF7E422B7F` | `F889749BEB235CE8` |
+
 ### P0 实机对照
 
 **2026-12-20，RimWorld 1.7.5028 rev893，发布 HOLD。** [P0 决议和快测范围](../../openspec/changes/us08-embedded-framework/p0.md)对应源码 `22d51a6`。下文 A4 是在 `2e059a1` 的工作树上提交前打出的开发包。按实际文件核对，不能用父提交的版本串还原候选。早期的 A2、A3 只支持明确标出的观察。
@@ -45,14 +70,14 @@
 
 #### 离线结果和未覆盖范围
 
-`verify-local` 在 A4 上 **12 组通过，15 组失败**。通过 1–5、10、12、25、32、33、35、36，含冻结路由语料、域身份、四类回执和替身中的提交后发布修复。下表按首个失败归类。保留原判据，提前结束后未执行的断言没有结论。
+`verify-local` 在 A4 上 **12 组通过，15 组失败**。通过 1–5、10、12、25、32、33、35、36，含冻结路由语料、域身份、四类回执和替身中的提交后发布修复。下表只记录 `22d51a6` 的首败，后续断言当时未执行。新结果见 [D6 离线对照与交付](#d6-离线对照与交付)。
 
-| 组别 | 首个失败与当前决定 |
+| 组别 | A4 的首个失败 |
 | --- | --- |
-| [17](../../../tools/UniversalSqueakerOneShotTests/Program.cs#L198) | T10 同时给出 Work 和 Call。旧检查要求 Work 缺声后整次静默。A4 允许自己条件成立的 Call 用自己的声音响应。未涉及最终表与玩家包竞争。 |
-| [18、20、21、24、26–31、34](../../../tools/UniversalSqueakerAudioBindingTests/Program.cs#L259) | 共用的 `CompleteBinding()` 要求拒绝曾被同名覆盖的声音。A4 按最终原生对象和可播放性解析，后续各业务路径未执行。 |
-| [19](../../../tools/UniversalSqueakerAudioBindingTests/Program.cs#L309) | 旧检查要求来源观察不完整时，即使另一项被删除也拒绝绑定。A4 已取消这项来源观察。 |
-| [22、23](../../../tools/UniversalSqueakerAudioBindingTests/DaSelectMissingTargetTests.cs#L61) | 缺少一端时隔离选中观察器的前置检查已通过。首败断言比较 `fixture.readiness/ReadinessAudio`，A4 返回 `ReadinessAudio`。这条比较无法判定补丁是否安装。后续独立 Work 路径未执行。 |
+| [17](../../../tools/UniversalSqueakerOneShotTests/Program.cs) | T10 同时给出 Work 和 Call。旧检查要求 Work 缺声后整次静默。A4 允许自己条件成立的 Call 用自己的声音响应。未涉及最终表与玩家包竞争。 |
+| [18、20、21、24、26–31、34](../../../tools/UniversalSqueakerAudioBindingTests/Program.cs) | 共用的 `CompleteBinding()` 要求拒绝曾被同名覆盖的声音。A4 按最终原生对象和可播放性解析，后续各业务路径未执行。 |
+| [19](../../../tools/UniversalSqueakerAudioBindingTests/Program.cs) | 旧检查要求来源观察不完整时，即使另一项被删除也拒绝绑定。A4 已取消这项来源观察。 |
+| [22、23](../../../tools/UniversalSqueakerAudioBindingTests/DaSelectMissingTargetTests.cs) | 缺少一端时隔离选中观察器的前置检查已通过。首败断言比较 `fixture.readiness/ReadinessAudio`，A4 返回 `ReadinessAudio`。这条比较无法判定补丁是否安装。后续独立 Work 路径未执行。 |
 
 **开销的观察边界。** `18aa5ed` 与中间构建 A3 使用相同存档、五名角色、一倍速和相同操作。约 31 秒内分别为 59.05 和 59.95 tick/s。中段各 20 个样本的进程分配均值约为 1.078 和 1.006 MB/s，GC 暂停累计 2.861 和 3.583 ms。数据含游戏及其他模组，不能归因于 US，也不代表 A4 性能。
 

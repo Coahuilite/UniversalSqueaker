@@ -22,7 +22,7 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 
 `UniversalSqueaker.Framework` is for mod authors to include in a host. As a player, install the host mod as supplied. Both routes require Harmony.
 
-**Why might a Ratkin respond without an assigned pack?** The official Mod includes the [Ratkin fallback table](docs/mod-structure-reference-zh.md#官方管理端与声音来源) and sound definitions that reuse RimWorld audio. The table applies only when the game loads `Ratkin` as a valid pawn race. In **Fallback** mode, US checks whether an assigned pack can supply any eligible action, including through a matching backup. It uses the race’s final table only if none can. For example, a pack’s work sound takes priority over a table’s movement sound while a pawn walks to a job. The embedded framework alone has no such table.
+**Why might a Ratkin respond without an assigned pack?** The official Mod includes the [Ratkin fallback table](docs/mod-structure-reference-zh.md#官方管理端与声音来源) and sound definitions that reuse RimWorld audio. The table applies only when the game loads `Ratkin` as a valid pawn race. In **Fallback** mode, US checks whether an assigned pack can supply any eligible action, including through a matching backup. It uses the race’s final table only if none can. When a pawn qualifies for both movement and work, a pack’s work sound takes priority over the table’s movement sound. The embedded framework alone has no such table.
 
 ### Assign a voice pack
 
