@@ -3,8 +3,10 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US development lead, native service and author entry points.
-- **Reviewed at:** 2026-12-20T03:59:10.3302904+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `22d51a6` to `7796169` and the [D6 decision update](docs/openspec/changes/us08-embedded-framework/p0.md#回退与动作竞争). Reconciled the stopped checks with their assertions and the A4 mining record with the actual custom declaration. Reviewed D5 inheritance and D7 caller boundaries against source and existing observations. [Open work](TODO.md#08x-embedded-framework) includes implementing B. No new client run, stable specification adoption or publication.
+- **Reviewed at:** 2026-12-20T04:05:11.7446978+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `cf0b739` and the [D5 phase clarification](docs/openspec/changes/us08-embedded-framework/p0.md#作者能依赖哪些含义). Checked condition construction and inherited fields against the maintainer's decision. [Open work](TODO.md#08x-embedded-framework) includes independent D7 review and implementing D6 B. No new client run, stable specification adoption or publication.
+
+**Trace a setting to its consumer before reopening inheritance.** At `cf0b739` I treated the eating phase as a possible family-wide setting even though [the action condition](Source/UniversalSqueaker/Core/Responses/RuntimeView.cs#L48) consumes it locally and [inherited values](Source/UniversalSqueaker/Core/Configuration/BehaviorSources.cs#L241) omit it. Check both paths before proposing an exception. **Seen:** 2026-12-20.
 
 **Read the failing expression before classifying a stopped check.** The [A4 report](docs/development/specification/kernel-evolution.md#离线结果和未覆盖范围) in `7796169` inferred missing patches from a message in checks 22 and 23. The expression compared a prefixed sound key. Separate what the comparison proves from earlier checks and the paths that never ran. **Seen:** 2026-12-20.
 
