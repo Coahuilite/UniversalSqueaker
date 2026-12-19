@@ -23,9 +23,9 @@ internal static partial class Program
         var audioInputs = new AudioInputBuilder(catalog);
         var root = new ActionDeclaration { Key = "vendor/IndependentSelect", Condition = leaf, Priority = 40 };
         var child = new ActionDeclaration { Key = "vendor/InjuredSelect", BaseAction = root.Key,
-            Condition = new Condition("ref", "us.core/Responsive"), Priority = 50 };
+            Condition = new Condition("all", "", leaf, new Condition("ref", "us.core/Responsive")), Priority = 50 };
         var grand = new ActionDeclaration { Key = "vendor/Grandchild", BaseAction = child.Key,
-            Condition = new Condition("ref", "us.core/PlayerControlled"), Priority = 60 };
+            Condition = new Condition("all", "", child.Condition, new Condition("ref", "us.core/PlayerControlled")), Priority = 60 };
         Check(catalog.AddActions(new[] { grand, child, root }) == 3, "DA independent root and out-of-order multilevel graph resolve together");
         root.Condition = new Condition("ref", "absent");
         facts = new FactSnapshot(new Dictionary<string, Truth> { ["us.core/SelectEvent"] = Truth.True,

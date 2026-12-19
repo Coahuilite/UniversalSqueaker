@@ -122,7 +122,8 @@ internal static partial class Program
         DefDatabase<UsActionDef>.AllDefsListForReading.Add(new UsActionDef { declaration = new ActionDeclaration {
             Key = after, Priority = -100, Condition = new Condition("all", "", new Condition("ref", EatPolicy.Result)) } });
         DefDatabase<UsActionDef>.AllDefsListForReading.Add(new UsActionDef { declaration = new ActionDeclaration {
-            Key = child, BaseAction = after, Priority = -90, Condition = new Condition("ref", "us.core/HasCurrentInjury") } });
+            Key = child, BaseAction = after, Priority = -90, Condition = new Condition("all", "",
+                new Condition("ref", EatPolicy.Result), new Condition("ref", "us.core/HasCurrentInjury")) } });
         foreach (string action in new[] { after, child })
         {
             pack.declaration.Entries.Add(new VoiceEntry { Key = action.Split('/')[1], Action = action, Sound = "Ratkin1" });
@@ -164,7 +165,7 @@ internal static partial class Program
         active.Food.Ingested(active.Pawn, 1);
         Check(ReferenceEquals(owner, RuntimeSession(active.Pawn)) && owner.LastOutcome.Action == child
             && owner.LastOutcome.Receipt?.Result == PlaybackResult.Dispatched && owner.State.NextStateTick == stateDue,
-            "DB inherited Result consumer is routed by compiled fixed condition, not only a direct ref or root name");
+            "DB child consumes the explicit Result in its own compound condition");
         Find.TickManager.TicksGame = (int)stateDue;
         SqueakerRuntime.TryTick(active.Pawn);
         Check(owner.LastOutcome.Action == eat && owner.State.ConfirmedTick == stateDue,

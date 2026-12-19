@@ -76,7 +76,7 @@ internal static partial class Program
         Check(request != null && request.Action == "us.core/Equip" && request.Subject == SqueakerNotifications.SubjectKey(actor)
             && request.SubjectRole == "EquipmentWearer" && request.Domain == race.defName
             && request.Audio.SourceDomain == AudioDomains.RaceOnly(race.defName)
-            && request.Audio.EntryKey == "fixture.equip/US_Equip_Menu/Equip" && request.Audio.AudioId == "actual.provider/Ratkin1"
+            && request.Audio.EntryKey == "fixture.equip/US_Equip_Menu/Equip" && request.Audio.AudioId == "Ratkin1"
             && owner.LastOutcome.Receipt?.Result == PlaybackResult.Dispatched && SoundStarter.Played.Count == starts + 1,
             "actual menu policy dispatches the player's exact Core Equip entry/audio/domain through the production owner");
         Check(owner.DiagnosticText.Contains("Pawn_EquipmentTracker.Notify_EquipmentAdded:Returned,wearer=" + actor.ThingID + ",item=" + item.ThingID),

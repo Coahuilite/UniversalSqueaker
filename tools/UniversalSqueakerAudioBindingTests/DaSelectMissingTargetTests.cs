@@ -58,8 +58,9 @@ internal static partial class Program
         var sound = (SoundDef)DirectXmlLoader.DefFromNode(node, asset)!;
         DefDatabase<SoundDef>.AllDefsListForReading.Add(sound);
         UsAudioBindings.Publish();
-        Check(UsAudioBindings.KeyForName(sound.defName) == "fixture.readiness/ReadinessAudio",
-            "unrelated production binding patches still run after the missing Select pair is skipped");
+        Check(UsAudioBindings.KeyForName(sound.defName) == "ReadinessAudio"
+            && ReferenceEquals(UsAudioBindings.Resolve("ReadinessAudio"), sound),
+            "unrelated native binding still works after the missing Select pair is skipped");
 
         var pawn = new Pawn { ThingID = "ReadinessPawn", def = new ThingDef { defName = "ReadinessRace", race = new object() },
             IsPlayerControlled = true, CurJob = new Verse.AI.Job { def = new JobDef { defName = "Research" }, playerForced = true } };
@@ -70,7 +71,8 @@ internal static partial class Program
         DefDatabase<ThingDef>.AllDefsListForReading.Add(pawn.def);
         const string child = "fixture/InjuredSelect", root = "fixture/IndependentSelect";
         DefDatabase<UsActionDef>.AllDefsListForReading.Add(new UsActionDef { declaration = new ActionDeclaration {
-            Key = child, BaseAction = "us.core/Select", Priority = 40, Condition = new Condition("ref", "us.core/HasCurrentInjury") } });
+            Key = child, BaseAction = "us.core/Select", Priority = 40, Condition = new Condition("all", "",
+                new Condition("ref", UsSelectObservation.FactKey), new Condition("ref", "us.core/HasCurrentInjury")) } });
         DefDatabase<UsActionDef>.AllDefsListForReading.Add(new UsActionDef { declaration = new ActionDeclaration {
             Key = root, Priority = 50, Condition = new Condition("ref", UsSelectObservation.FactKey) } });
         var pack = new UsVoicePackDef { defName = "ReadinessPack", modContentPack = owner };

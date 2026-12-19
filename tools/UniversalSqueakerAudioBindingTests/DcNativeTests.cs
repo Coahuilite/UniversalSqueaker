@@ -61,7 +61,8 @@ internal static partial class Program
         }
         const string commandWork = "vendor/CommandWork";
         DefDatabase<UsActionDef>.AllDefsListForReading.Add(new UsActionDef { declaration = new ActionDeclaration {
-            Key = commandWork, BaseAction = "us.core/Work", Priority = 100, Condition = new Condition("ref", "us.core/HasCurrentInjury") } });
+            Key = commandWork, BaseAction = "us.core/Work", Priority = 100, Condition = new Condition("all", "",
+                new Condition("ref", "us.core/WorkState"), new Condition("ref", "us.core/HasCurrentInjury")) } });
         DefDatabase<UsVoicePackDef>.AllDefsListForReading[0].declaration.Entries.Add(new VoiceEntry { Key = "CommandWork", Action = commandWork, Sound = "Ratkin1" });
         DcProjectAudio();
         UsInstanceOutput.Initialize(new Harmony("us.s2.controlled.adapter.fixture"));
@@ -80,7 +81,7 @@ internal static partial class Program
             Check(request != null && request.Action == action && request.Subject == SqueakerNotifications.SubjectKey(p) && request.SubjectRole == role
                 && request.Domain == p.def.defName && request.Audio.SourceDomain.Race.DefName == p.def.defName
                 && request.Audio.EntryKey.EndsWith("/" + action, StringComparison.Ordinal)
-                && request.Audio.AudioId == "actual.provider/Ratkin1"
+                && request.Audio.AudioId == "Ratkin1"
                 && RuntimeSession(p).LastOutcome.Receipt?.Result == PlaybackResult.Dispatched,
                 "DC actual request " + action + " subject/role/full key/entry/audio/supplying domain " + role);
         }
@@ -253,10 +254,12 @@ internal static partial class Program
             "DC automatic Work process remains true but explicit child command scope refuses without fallback");
         researchJob.playerForced = true; Find.TickManager.TicksGame += 100; commanded.Comp.CompTick();
         var childRequest = commanded.Comp.LastCandidateRequest;
-        Check(childRequest?.Action == commandWork && childRequest.SubjectRole == "Worker" && childRequest.Audio.Volume == .3
+        Check(childRequest?.Action == commandWork && childRequest.SubjectRole == "Subject"
+            && childRequest.Subject == SqueakerNotifications.SubjectKey(commanded) && childRequest.Audio.Volume == .3
+            && childRequest.Audio.AudioId == "Ratkin1"
             && childRequest.Audio.EntryKey.EndsWith("/CommandWork", StringComparison.Ordinal)
             && RuntimeSession(commanded).State.ActionDeadline(commandWork) == Find.TickManager.TicksGame + 9,
-            "DC child keeps actual command/Worker role, independent full config/entry/deadline and direct AudioId reuse");
+            "DC child keeps the commanded state subject, independent full config/entry/deadline and direct AudioId reuse");
 
         var victim = Pawn(otherRace);
         Check(SqueakerMod.Settings.TryReplaceBehaviorOverride("Pawn", "", otherRace.defName, "", "us.core/Wounded",
@@ -271,10 +274,11 @@ internal static partial class Program
 
         var sustainSound = DefDatabase<SoundDef>.AllDefsListForReading.First(x => x.defName == "Ratkin1");
         const string maintainedMove = "fixture.dc/MaintainedMove", maintainedWound = "fixture.dc/MaintainedWound";
-        foreach (var pair in new[] { (Id: maintainedMove, Base: CoreActions.Move), (Id: maintainedWound, Base: CoreActions.Wounded) })
+        foreach (var pair in new[] { (Id: maintainedMove, Base: CoreActions.Move, Fact: "us.core/MoveState"),
+            (Id: maintainedWound, Base: CoreActions.Wounded, Fact: "us.core/WoundedEvent") })
         {
             DefDatabase<UsActionDef>.AllDefsListForReading.Add(new UsActionDef { declaration = new ActionDeclaration {
-                Key = pair.Id, BaseAction = pair.Base, Priority = 100, Sustained = true, Condition = new Condition("all") } });
+                Key = pair.Id, BaseAction = pair.Base, Priority = 100, Sustained = true, Condition = new Condition("ref", pair.Fact) } });
             DefDatabase<UsVoicePackDef>.AllDefsListForReading[0].declaration.Entries.Add(new VoiceEntry { Key = pair.Id, Action = pair.Id, Sound = "Ratkin1" });
         }
         // A fresh definition revision explicitly declares sustained shape. Retired Comp plan flags cannot choose it.

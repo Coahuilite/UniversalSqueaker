@@ -220,8 +220,11 @@ internal static partial class Program
                     break;
             }
             var outcome = new ResponseDecision().Run(state, new StatePolicy(40, 20), input, driver, driver);
-            Check(outcome.Action == "us.core/Work", scenario + ": lower independent True action remains selected");
-            Check(outcome.Diagnostics.Count == 1
+            bool missingAudio = scenario == "NoAudio";
+            Check(outcome.Action == "us.core/Work" && (!missingAudio || outcome.Reason == "NoBoundAudio" && outcome.Receipt == null),
+                scenario + ": lower independent True action is identified even when it has no sound");
+            Check(outcome.Diagnostics.Count == (missingAudio ? 2 : 1)
+                && (!missingAudio || outcome.Diagnostics[1].Key == "us.core/Work" && outcome.Diagnostics[1].Reason == "NoBoundAudio")
                 && outcome.Diagnostics[0].Key == "example/HighPriority"
                 && outcome.Diagnostics[0].Provider.Contains("FactProvider")
                 && outcome.Diagnostics[0].Reason.Contains("capture failure"),

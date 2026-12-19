@@ -210,7 +210,7 @@ internal static partial class Program
         assets[duplicate] = new LoadableXmlAsset { mod = foreign };
         var failedDuplicate = Add(document, "FailedDuplicate", "Fail='true'");
         assets[failedDuplicate] = new LoadableXmlAsset { mod = foreign };
-        // These declarations exist BEFORE the real production pre-patch observer runs.
+        // The final native objects may differ from this original XML batch.
         var dormant = Add(document, "Ratkin2", "MayRequire='unloaded.biotech.fixture'");
         assets[dormant] = new LoadableXmlAsset { mod = foreign };
         var inherited = Add(document, "temporary", "ParentName='FixtureAbstract'");
@@ -239,6 +239,7 @@ internal static partial class Program
         Add(document, "AmbiguousReplace");
 
         int loader = 0;
+        SoundDef? replacement = null;
         foreach (XmlNode node in document.DocumentElement.ChildNodes)
         {
             if (ReferenceEquals(node, dormant))
@@ -251,38 +252,45 @@ internal static partial class Program
                 : DirectXmlToObjectNew.DefFromNodeNew(node, asset);
             if (result is SoundDef sound)
             {
+                if (ReferenceEquals(node, duplicate)) replacement = sound;
                 DefDatabase<SoundDef>.AllDefsListForReading.RemoveAll(item => item.defName == sound.defName);
                 DefDatabase<SoundDef>.AllDefsListForReading.Add(sound);
             }
         }
         UsAudioBindings.Publish();
-        Check(UsAudioBindings.KeyForName("Ratkin0") == null, "final duplicate remains rejected after DefDatabase overwrite");
+        static bool BindsFinal(string name) => UsAudioBindings.KeyForName(name) == name
+            && UsAudioBindings.Resolve(name) is { } sound
+            && ReferenceEquals(sound, DefDatabase<SoundDef>.GetNamedSilentFail(name));
+
+        Check(BindsFinal("Ratkin0") && ReferenceEquals(UsAudioBindings.Resolve("Ratkin0"), replacement),
+            "the native overwrite winner is the only bound Ratkin0");
         for (int i = 1; i < 15; i++)
         {
-            string key = "actual.provider/Ratkin" + i;
+            string key = "Ratkin" + i;
             Check(UsAudioBindings.KeyForName("Ratkin" + i) == key, "unrelated Ratkin resource survives " + i);
             Check(ReferenceEquals(UsAudioBindings.Resolve(key), DefDatabase<SoundDef>.GetNamedSilentFail("Ratkin" + i)),
                 "consumer receives same final object " + i);
         }
-        Check(UsAudioBindings.Resolve("actual.provider/Ratkin1")!.FixtureValue == "after-field-patch", "field patch uses final content");
-        Check(UsAudioBindings.KeyForName("Ratkin2") == "actual.provider/Ratkin2",
-            "pre-observed inactive same-name original does not reject the unique verified final node");
-        Check(UsAudioBindings.KeyForName("InheritedName") == "actual.provider/InheritedName",
-            "same-node matching asset proves owner when final defName is supplied by native inheritance");
-        Check(UsAudioBindings.Resolve("actual.provider/InheritedName")!.FixtureValue == "inherited-final",
+        Check(UsAudioBindings.Resolve("Ratkin1")!.FixtureValue == "after-field-patch", "field patch uses final content");
+        Check(BindsFinal("Ratkin2"), "an inactive same-name declaration cannot displace the final object");
+        Check(BindsFinal("InheritedName"), "native inheritance supplies the final name and object");
+        Check(UsAudioBindings.Resolve("InheritedName")!.FixtureValue == "inherited-final",
             "native inherited final content is the consumed object");
-        Check(UsAudioBindings.KeyForName("AmbiguousReplace") == null,
-            "missing-asset root replacement still rejects multiple original sources");
-        Check(UsAudioBindings.KeyForName("AfterRename") == "actual.provider/AfterRename", "same-node final-name patch preserves proven owner");
-        Check(UsAudioBindings.Resolve("actual.provider/BeforeRename") == null, "old resource name not resurrected after rename");
-        Check(UsAudioBindings.Resolve("actual.provider/RootReplace")!.FixtureValue == "after-root-patch", "unique whole-root replacement uses final object/content");
+        Check(BindsFinal("AmbiguousReplace"), "replacement binds the final object despite ambiguous original sources");
+        Check(BindsFinal("AfterRename"), "same-node rename binds the final name");
+        Check(UsAudioBindings.KeyForName("BeforeRename") == null && UsAudioBindings.Resolve("BeforeRename") == null,
+            "old resource name not resurrected after rename");
+        Check(BindsFinal("RootReplace") && UsAudioBindings.Resolve("RootReplace")!.FixtureValue == "after-root-patch",
+            "unique whole-root replacement uses final object/content");
         Check(UsAudioBindings.KeyForName("Deleted") == null, "deleted root never revived");
-        Check(UsAudioBindings.KeyForName("PatchedNew") == null, "patch-created unknown source not guessed");
+        Check(BindsFinal("PatchedNew"), "patch-created playable final object is usable");
         Check(UsAudioBindings.KeyForName("Unsafe") == null, "unsafe native pool isolated");
-        Check(UsAudioBindings.KeyForName("Conflicting") == null, "contradictory asset source isolated");
-        Check(UsAudioBindings.KeyForName("FailedDuplicate") == null, "failed constructor still counts as final duplicate declaration");
-        Check(UsAudioBindings.Resolve("Ratkin1") == null, "consumer cannot fall back to bare defName");
-        Check(UsAudioBindings.Resolve("author.referrer/Ratkin1") == null, "entry author cannot claim resource ownership");
+        Check(BindsFinal("Conflicting"), "a changed XML asset cannot override the final native object");
+        Check(BindsFinal("FailedDuplicate"), "a failed constructor cannot displace the successful native object");
+        Check(UsAudioBindings.KeyForName("actual.provider/Ratkin1") == null && UsAudioBindings.Resolve("actual.provider/Ratkin1") == null,
+            "the original provider prefix is not an alias for a bound defName");
+        Check(UsAudioBindings.KeyForName("author.referrer/Ratkin1") == null && UsAudioBindings.Resolve("author.referrer/Ratkin1") == null,
+            "entry author cannot claim resource ownership");
     }
 
     private static void PartialObservation()
@@ -306,17 +314,13 @@ internal static partial class Program
         var sound = (SoundDef)DirectXmlLoader.DefFromNode(known, assets[known])!;
         DefDatabase<SoundDef>.AllDefsListForReading.Add(sound);
         UsAudioBindings.Publish();
-        Check(UsAudioBindings.KeyForName("HiddenConflict") == null, "incomplete original batch cannot invent unique owner after later duplicate deletion");
+        Check(UsAudioBindings.KeyForName("HiddenConflict") == "HiddenConflict"
+            && ReferenceEquals(UsAudioBindings.Resolve("HiddenConflict"), sound),
+            "the surviving native object binds independently of the incomplete original batch");
         var failures = EventRecords("audio.observation.failed");
-        Check(failures.Length == 1 && IsDailyV3(failures[0]) && LogField(failures[0], "source") == "original"
-            && LogField(failures[0], "ex_type") == "System.InvalidOperationException"
-            && LogField(failures[0], "ex_site") == "Verse.GenTypes.GetTypeInAnyAssembly"
-            && LogField(failures[0], "ex_msg") == "controlled original-observation failure",
-            "original observation exception context preserved");
+        Check(failures.Length == 0, "binding final objects emits no original XML observation failure");
         var rejections = EventRecords("audio.binding.rejected");
-        Check(rejections.Any(line => IsDailyV3(line) && LogField(line, "sound") == "HiddenConflict"
-            && LogField(line, "reason") == "IncompleteSourceObservation"),
-            "dependent binding reports incomplete source observation");
+        Check(rejections.Length == 0, "the deleted duplicate causes no spurious binding rejection");
         foreach (string line in failures.Concat(rejections)) Console.WriteLine(line);
     }
     // Read the actual sink records using the adopted fmt=3 wire contract. Decode fields

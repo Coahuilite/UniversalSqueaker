@@ -19,7 +19,7 @@ const activeNames = new Map([
   [12, 'UI logic and localization'],
   [17, 'S1 OneShot and author declarations'],
   [18, 'S2 native bindings and pool adapters'],
-  [19, 'S2 partial observation fails closed'],
+  [19, 'S2 final sound binding after partial XML observation'],
   [20, 'D-A actual Select production chain'],
   [21, 'D-C Select settings and accepted feedback'],
   [22, 'D-A Select missing internal target'],

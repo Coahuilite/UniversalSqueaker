@@ -30,7 +30,7 @@ internal static partial class Program
             pack.declaration.Entries.Add(new VoiceEntry { Key = key, Action = key, Sound = "Ratkin1" });
         const string sustained = "external.worker/Moving";
         DefDatabase<UsActionDef>.AllDefsListForReading.Add(new UsActionDef { declaration = new ActionDeclaration {
-            Key = sustained, BaseAction = CoreActions.Move, Priority = 100, Sustained = true, Condition = new Condition("all") } });
+            Key = sustained, BaseAction = CoreActions.Move, Priority = 100, Sustained = true, Condition = new Condition("ref", "us.core/MoveState") } });
         pack.declaration.Entries.Add(new VoiceEntry { Key = "moving", Action = sustained, Sound = "Ratkin2" });
         DefDatabase<UsVoicePackDef>.AllDefsListForReading.Add(pack);
         SqueakerRuntime.Initialize();
@@ -86,7 +86,7 @@ internal static partial class Program
         var request = pawn.Comp.LastCandidateRequest;
         Check(ReferenceEquals(owner, RuntimeSession(pawn)) && request?.Action == custom.ActionId && request.Subject == SqueakerNotifications.SubjectKey(pawn)
             && request.Audio.EntryKey == "fixture.through/US_Through/" + custom.ActionId
-            && request.Audio.AudioId == "actual.provider/Ratkin1" && owner.LastOutcome.Receipt?.Result == PlaybackResult.Dispatched
+            && request.Audio.AudioId == "Ratkin1" && owner.LastOutcome.Receipt?.Result == PlaybackResult.Dispatched
             && owner.State.NextStateTick == wait && owner.State.SharedDeadline == Find.TickManager.TicksGame,
             "C# notification after Dev selection retains original owner/wait and exact identity/receipt, settling with new H0");
         long deadline = owner.State.ActionDeadline(custom.ActionId);
@@ -125,13 +125,15 @@ internal static partial class Program
         pawn.ThingID = "ChangedRace_" + pawn.thingIDNumber;
         Find.TickManager.TicksGame++;
         SqueakerNotifications.TryProcess(pawn, custom);
-        Check(ReferenceEquals(owner, RuntimeSession(pawn)) && owner.LastOutcome.Reason == "HardDeadline"
-            && owner.State.ActionDeadline(custom.ActionId) == deadline && SoundStarter.Played.Count == before + 4,
-            "actual adapter uses stable numeric subject identity across changed race/display ThingID, retaining the same owner/deadline");
+        Check(ReferenceEquals(owner, RuntimeSession(pawn)) && owner.LastOutcome.Action == custom.ActionId
+            && owner.LastOutcome.Reason == "NoBoundAudio" && owner.LastOutcome.Receipt == null
+            && Find.TickManager.TicksGame < deadline && owner.State.ActionDeadline(custom.ActionId) == deadline
+            && SoundStarter.Played.Count == before + 4,
+            "changed race has no mapping and preserves the numeric subject's owner and unexpired deadline");
         pawn.def = race;
         pawn.CurJob = null;
         pawn.pather!.Moving = true;
-        UsAudioBindings.Resolve("actual.provider/Ratkin2")!.sustain = true;
+        UsAudioBindings.Resolve("Ratkin2")!.sustain = true;
         Find.TickManager.TicksGame = (int)owner.State.NextStateTick;
         pawn.Comp.CompTick();
         var native = SoundStarter.Spawned.Last();

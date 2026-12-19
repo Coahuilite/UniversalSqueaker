@@ -41,7 +41,8 @@ internal static partial class Program
         var pawn = new Pawn { ThingID = "DB_Recipient", def = race, jobs = new Pawn_JobTracker() };
         pawn.Comp = new CompSqueaker { Pawn = pawn };
         DefDatabase<UsActionDef>.AllDefsListForReading.Add(new UsActionDef { declaration = new ActionDeclaration {
-            Key = injured, BaseAction = "us.core/Eat", Priority = 50, Condition = new Condition("ref", "us.core/HasCurrentInjury") } });
+            Key = injured, BaseAction = "us.core/Eat", Priority = 50, Condition = new Condition("all", "",
+                new Condition("ref", EatPolicy.Process), new Condition("ref", "us.core/HasCurrentInjury")) } });
         DefDatabase<UsActionDef>.AllDefsListForReading.Add(new UsActionDef { declaration = new ActionDeclaration {
             Key = precise, BaseAction = "us.core/Eat", Priority = 51, Condition = new Condition("all", "", new Condition("ref", EatPolicy.Execution), new Condition("ref", "us.core/HasCurrentInjury")) } });
         DefDatabase<UsActionDef>.AllDefsListForReading.Add(new UsActionDef { declaration = new ActionDeclaration {
@@ -49,7 +50,7 @@ internal static partial class Program
         var pack = new UsVoicePackDef { defName = "US_DB_Minimal", modContentPack = new ModContentPack { PackageId = "fixture.db" } };
         pack.declaration.Subject = race.defName;
         const string maintainedEat = "fixture.db/MaintainedEat";
-        DeclareMaintainedChild(pack, maintainedEat, CoreActions.Eat);
+        DeclareMaintainedChild(pack, maintainedEat, CoreActions.Eat, EatPolicy.Process);
         foreach (string key in new[] { "us.core/Eat", injured, after, precise })
             pack.declaration.Entries.Add(new VoiceEntry { Key = key.Split('/')[1], Action = key, Sound = "Ratkin1" });
         DefDatabase<UsVoicePackDef>.AllDefsListForReading.Add(pack);

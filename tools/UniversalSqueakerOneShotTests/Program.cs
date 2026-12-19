@@ -193,9 +193,14 @@ internal static partial class Program
         var policy = new StatePolicy(40, 20);
         var missing = Input();
         missing.AudioCatalog = new AudioCatalog(new[] { new AudioCandidate("b", "pack/Wounded", "us.core/Wounded", "Ratkin", 1), new AudioCandidate("c", "pack/Call", "us.core/Call", "Ratkin", 1) });
-        var none = new Driver();
-        var noSound = engine.Run(new DecisionState(1000), policy, missing, none, none);
-        Check(noSound.Reason == "NoBoundAudio" && none.Calls == 0, "T10 no cross-action fallback");
+        var driver = new Driver();
+        var state = new DecisionState(1000);
+        var chosen = engine.Run(state, policy, missing, driver, driver);
+        Check(chosen.Diagnostics.Any(d => d.Key == "us.core/Work" && d.Reason == "NoBoundAudio")
+            && state.ActionDeadline("us.core/Work") == long.MinValue
+            && chosen.Action == "us.core/Call" && state.ConfirmedAction == chosen.Action
+            && driver.Calls == 1 && driver.Rolls == 0 && driver.LastRequest?.Audio.AudioId == "pack/Call",
+            "T10 silent Work cannot borrow audio or displace independently eligible Call");
         var p2 = Input();
         p2.Domain = "Kiiro";
         var isolated = new Driver();

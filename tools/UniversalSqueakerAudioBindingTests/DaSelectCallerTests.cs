@@ -25,7 +25,8 @@ internal static partial class Program
         var kiiro = new ThingDef { defName = "Kiiro", race = new object() };
         DefDatabase<ThingDef>.AllDefsListForReading.Add(kiiro);
         var action = new UsActionDef { declaration = new ActionDeclaration { Key = childId, BaseAction = "us.core/Select",
-            Priority = 40, Condition = new Condition("ref", "us.core/HasCurrentInjury") } };
+            Priority = 40, Condition = new Condition("all", "", new Condition("ref", UsSelectObservation.FactKey),
+                new Condition("ref", "us.core/HasCurrentInjury")) } };
         DefDatabase<UsActionDef>.AllDefsListForReading.Add(action);
         UsVoicePackDef Pack(string name, string race, string sound) {
             var pack = new UsVoicePackDef { defName = name, modContentPack = new ModContentPack { PackageId = "fixture.da" } };
@@ -146,10 +147,14 @@ internal static partial class Program
         pawn.health = new FixtureHealth(); pawn.health.hediffSet!.hediffs.Add(new Hediff_Injury { Severity = 1 });
         ratkin.declaration.Entries.RemoveAll(x => x.Action == childId);
         SqueakerRuntime.Initialize(); PublishSelectedPacks();
+        int beforeOrdinary = SoundStarter.Played.Count;
         Find.TickManager.TicksGame += 200; selector.Select(proxy);
         session = RuntimeSession(pawn);
-        Check(session.LastOutcome.Action == childId && session.LastOutcome.Reason == "NoBoundAudio",
-            "DA actual missing child audio cannot fall back to parent mapping even when parent shares the AudioId");
+        Check(session.LastOutcome.Diagnostics.Any(d => d.Key == childId && d.Reason == "NoBoundAudio")
+            && session.LastOutcome.Action == CoreActions.Select && session.LastOutcome.Receipt?.Result == PlaybackResult.Dispatched
+            && SoundStarter.Played.Count == beforeOrdinary + 1 && pawn.Comp.LastCandidateRequest?.Tick == Find.TickManager.TicksGame
+            && pawn.Comp.LastCandidateRequest.Audio.EntryKey == "fixture.da/US_DaRatkin/ordinary",
+            "DA missing child audio cannot borrow the parent mapping, ordinary Select responds as itself");
         Console.WriteLine("DA SELECT TRACE " + session.DiagnosticText);
     }
 }

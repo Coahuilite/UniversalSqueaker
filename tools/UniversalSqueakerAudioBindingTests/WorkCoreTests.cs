@@ -28,11 +28,12 @@ internal static partial class Program
         var pack = new UsVoicePackDef { defName = "US_CoreWork", modContentPack = new ModContentPack { PackageId = "fixture.work" } };
         pack.declaration.Subject = race.defName;
         const string maintainedWork = "fixture.work/MaintainedWork";
-        DeclareMaintainedChild(pack, maintainedWork, CoreActions.Work);
+        DeclareMaintainedChild(pack, maintainedWork, CoreActions.Work, "us.core/WorkState");
         pack.declaration.Entries.Add(new VoiceEntry { Key = "Work", Action = "us.core/Work", Sound = "Ratkin1" });
         const string child = "vendor/FieldCare";
         DefDatabase<UsActionDef>.AllDefsListForReading.Add(new UsActionDef { declaration = new ActionDeclaration {
-            Key = child, BaseAction = "us.core/Work", Priority = 100, Condition = new Condition("ref", "us.core/HasCurrentInjury") } });
+            Key = child, BaseAction = "us.core/Work", Priority = 100, Condition = new Condition("all", "",
+                new Condition("ref", "us.core/WorkState"), new Condition("ref", "us.core/HasCurrentInjury")) } });
         pack.declaration.Entries.Add(new VoiceEntry { Key = "Care", Action = child, Sound = "Ratkin1" });
         DefDatabase<UsVoicePackDef>.AllDefsListForReading.Add(pack);
         DcProjectAudio(); UsInstanceOutput.Initialize(new Harmony("us.s2.controlled.adapter.fixture"));
@@ -54,10 +55,12 @@ internal static partial class Program
         void Request(Pawn p, string action = "us.core/Work", string entry = "Work")
         {
             var q = p.Comp.LastCandidateRequest;
-            Check(q?.Action == action && q.Subject == SqueakerNotifications.SubjectKey(p) && q.SubjectRole == "Worker" && q.Domain == race.defName
+            string role = action == child ? "Subject" : "Worker";
+            Check(q?.Action == action && q.Tick == Find.TickManager.TicksGame
+                && q.Subject == SqueakerNotifications.SubjectKey(p) && q.SubjectRole == role && q.Domain == race.defName
                 && q.Audio.SourceDomain == AudioDomains.RaceOnly(race.defName) && q.Audio.EntryKey == "fixture.work/US_CoreWork/" + entry
-                && q.Audio.AudioId == "actual.provider/Ratkin1" && RuntimeSession(p).LastOutcome.Receipt?.Result == PlaybackResult.Dispatched,
-                "production request " + p.CurJob!.def!.defName + " exact full key/Worker/entry/AudioId/supplying domain");
+                && q.Audio.AudioId == "Ratkin1" && RuntimeSession(p).LastOutcome.Receipt?.Result == PlaybackResult.Dispatched,
+                "production request " + p.CurJob!.def!.defName + " exact full key/" + role + "/entry/AudioId/supplying domain");
         }
         var sow = cases.Single(x => x[0] == "Sow");
         void CareAndTail()
@@ -148,17 +151,32 @@ internal static partial class Program
             var p = Actor(sow); p.CurJob!.def = new JobDef { defName = job }; p.CurJob.workGiverDef = new WorkGiverDef { defName = "Train" }; Current(p);
             Check(Fact(p) == Truth.Unknown, job + " is not inferred from an unrelated job/WorkGiver/name fragment");
         }
+        // Move still has no pack entry. Only the final table can supply it during preparation.
+        SqueakerRuntime.PublishFallbackAudio(new BuiltInFallbackTable(new[] { new FallbackProfile(new RaceKey(race.defName), 1,
+            new Dictionary<string, string> { [CoreActions.Move] = "Ratkin2" }) }));
         var overlap = Actor(sow); Current(overlap); overlap.pather!.Moving = true;
         Check(Fact(overlap) == Truth.True && UsPawnFacts.Capture(overlap, null)["us.core/MoveState"] == Truth.True, "preparation movement is genuinely Work plus Move");
         Find.TickManager.TicksGame += 100; starts = SoundStarter.Played.Count; overlap.Comp.CompTick();
-        Check(RuntimeSession(overlap).LastOutcome.Action == "us.core/Move" && SoundStarter.Played.Count == starts,
-            "unchanged Dev Move-before-Work selects Move; missing Move audio cannot fall through to Work");
+        var moving = RuntimeSession(overlap);
+        Check(moving.LastOutcome.Action == CoreActions.Work && SoundStarter.Played.Count == starts + 1
+            && moving.LastOutcome.Diagnostics.Any(d => d.Key == CoreActions.Move && d.Provider == "AssignedPacks" && d.Reason == "NoBoundAudio")
+            && moving.DiagnosticText.Contains("us.core/Move:NoBoundAudio(AssignedPacks)")
+            && moving.State.ActionDeadline(CoreActions.Move) == long.MinValue
+            && overlap.Comp.LastCandidateRequest?.Audio.SourceTier == ChainTier.RacePack
+            && overlap.Comp.LastCandidateRequest.Audio.EntryKey == "fixture.work/US_CoreWork/Work"
+            && overlap.Comp.LastCandidateRequest.Audio.AudioId == "Ratkin1",
+            "Fallback chooses assigned Work once ahead of higher-priority final-only Move, got "
+                + moving.LastOutcome.Action + "/" + overlap.Comp.LastCandidateRequest?.Audio.SourceTier);
         overlap.pather.Moving = false; Find.TickManager.TicksGame += 100; overlap.Comp.CompTick(); Request(overlap);
+        SqueakerRuntime.RefreshAudio();
         var visit = Actor(cases.Single(x => x[0] == "VisitSickPawn")); Current(visit); visit.CurJob!.def!.joyKind = JoyKindDefOf.Social;
         Check(Fact(visit) == Truth.True && UsPawnFacts.Capture(visit, null)["us.core/SocialState"] == Truth.True,
             "actual Core VisitSickPawn joyKind Social overlaps Work without altering either fact");
         Find.TickManager.TicksGame += 100; visit.Comp.CompTick();
-        Check(RuntimeSession(visit).LastOutcome.Action == "us.core/Social", "unchanged Dev Social-before-Work arbitration is visible, not hidden by raising Work priority");
+        Check(RuntimeSession(visit).LastOutcome.Action == CoreActions.Work
+            && RuntimeSession(visit).LastOutcome.Diagnostics.Any(d => d.Key == CoreActions.Social && d.Reason == "NoBoundAudio")
+            && visit.Comp.LastCandidateRequest?.Audio.EntryKey == "fixture.work/US_CoreWork/Work",
+            "silent higher-priority Social leaves the independent Work mapping eligible");
 
         var doctor = Actor(cases.Single(x => x[0] == "TendPatient")); Current(doctor);
         var patient = new Pawn { ThingID = "PatientOtherDomain", def = new ThingDef { defName = "OtherRace", race = new object() } };

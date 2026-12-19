@@ -18,12 +18,13 @@ internal static partial class Program
         public string Key => MaintenanceFact;
         public Truth Capture(string subject) => MaintainedSubjects.Contains(subject) ? Truth.True : Truth.False;
     }
-    private static void DeclareMaintainedChild(UsVoicePackDef pack, string id, string parent, int priority = 100)
+    private static void DeclareMaintainedChild(UsVoicePackDef pack, string id, string parent, string fact, int priority = 100)
     {
         if (!DefDatabase<UsProviderDef>.AllDefsListForReading.Any(x => x.providerClass == typeof(MaintainedSubjectProvider)))
             DefDatabase<UsProviderDef>.AllDefsListForReading.Add(new UsProviderDef { providerClass = typeof(MaintainedSubjectProvider) });
         DefDatabase<UsActionDef>.AllDefsListForReading.Add(new UsActionDef { declaration = new ActionDeclaration {
-            Key = id, BaseAction = parent, Priority = priority, Interval = 120, Sustained = true, Condition = new Condition("ref", MaintenanceFact) } });
+            Key = id, BaseAction = parent, Priority = priority, Interval = 120, Sustained = true,
+            Condition = new Condition("all", "", new Condition("ref", fact), new Condition("ref", MaintenanceFact)) } });
         pack.declaration.Entries.Add(new VoiceEntry { Key = id, Action = id, Sound = "Ratkin1" });
     }
     private static void MaintainSubject(Pawn pawn, bool enabled)

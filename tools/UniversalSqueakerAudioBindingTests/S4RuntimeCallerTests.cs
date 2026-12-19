@@ -49,12 +49,13 @@ internal static partial class Program
         foreach (string key in BuiltInPawnContracts.CandidateOrder)
             pack.declaration.Entries.Add(new VoiceEntry { Key = key, Action = key, Sound = "Ratkin1", Volume = 2, Pitch = 2 });
         pack.declaration.Entries.Add(new VoiceEntry { Key = "notification", Action = declared.ActionId, Sound = "Ratkin1" });
-        DeclareMaintainedChild(pack, MaintainedCall, CoreActions.Call, 100);
-        DeclareMaintainedChild(pack, MaintainedWound, CoreActions.Wounded, 200);
+        DeclareMaintainedChild(pack, MaintainedCall, CoreActions.Call, "us.core/CallState", 100);
+        DeclareMaintainedChild(pack, MaintainedWound, CoreActions.Wounded, "us.core/WoundedEvent", 200);
         DefDatabase<UsVoicePackDef>.AllDefsListForReading.Add(pack);
         DefDatabase<UsProviderDef>.AllDefsListForReading.Add(new UsProviderDef { providerClass = typeof(RuntimeContractProvider) });
         DefDatabase<UsActionDef>.AllDefsListForReading.Add(new UsActionDef { declaration = new ActionDeclaration {
-            Key = "vendor/Working", BaseAction = CoreActions.Work, Condition = new Condition("ref", "fixture/Allowed") } });
+            Key = "vendor/Working", BaseAction = CoreActions.Work, Condition = new Condition("all", "",
+                new Condition("ref", "us.core/WorkState"), new Condition("ref", "fixture/Allowed")) } });
         pack.declaration.Entries.Add(new VoiceEntry { Key = "registered", Action = "vendor/Working", Sound = "Ratkin1" });
         var behaviorDomain = new BehaviorDomain("Pawn", "", pawn.def.defName);
         var behaviorDef = new UsBehaviorSourceDef { defName = "Source", modContentPack = pack.modContentPack };
@@ -113,7 +114,7 @@ internal static partial class Program
         Check(session.LastOutcome.Receipt == null, "registered author call cannot bypass its false added condition");
         RuntimeContractFact.Ready = true; Find.TickManager.TicksGame = 1460;
         SqueakerNotifications.TryProcess(pawn, "vendor/Working");
-        Check(session.LastOutcome.Receipt == null, "registered author call retains inherited false Work even after its extra fact becomes true");
+        Check(session.LastOutcome.Receipt == null, "registered author call requires Work even after its extra fact becomes true");
         S5ActualRuntimeSustained(pawn, comp, session);
         starts = SoundStarter.Played.Count;
         ProjectSelection(directory, new Dictionary<AudioDomain, HashSet<string>>());
