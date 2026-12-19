@@ -1,6 +1,6 @@
 # US 0.8 · 同一套声音框架，可选的官方管理端
 
-> 旧配置兼容目标已撤回。官方默认声音、资源引用、动作继承和对象分配的最新取舍见[创作与分配设计复核](authoring-review.md)。其中的提案仍待审阅。
+> 0.8 的[首发边界](authoring-review.md#首发边界)已冻结。旧配置兼容目标已撤回。下文保留候选的机制和实现背景，当前缺口见[验收清单](../../../../TODO.md#08x-embedded-framework)。
 
 **0.8.x 研发决议，起点为 0.7.x 的 `5da8c3f`。** 本文描述目标架构。[实现决策与回退](decisions.md)说明候选取舍。[现有实现](../../../development/specification/implementation.md)、[原生证据](../../../development/specification/kernel-evolution.md)和[待办](../../../../TODO.md)分开记录。首个接入目标是 RimWorld 1.7.5028 rev893 / net10.0。尚未发行嵌入包，也未将本决议归档为[稳定规格](../../../specification.md)。
 
