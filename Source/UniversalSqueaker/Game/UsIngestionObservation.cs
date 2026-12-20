@@ -139,13 +139,21 @@ internal static class UsIngestionObservation
     internal static void Capture(Pawn recipient, IDictionary<string, Truth> facts)
     {
         var state = ForCurrentGame();
-        var active = state?.Processes.Values.Where(x => x.Recipient == recipient && x.Active).ToArray() ?? Array.Empty<Process>();
+        Process? process = null;
+        bool ambiguous = false;
+        if (state != null)
+        {
+            foreach (var candidate in state.Processes.Values)
+            {
+                if (candidate.Recipient != recipient || !candidate.Active) continue;
+                if (process != null) { ambiguous = true; break; }
+                process = candidate;
+            }
+        }
         var ownDriver = recipient.jobs?.curDriver;
         // A normal self Ingest can be positively classified without a phase hook; feed never uses the feeder's identity.
         bool self = recipient.CurJob?.def == JobDefOf.Ingest && ownDriver != null && state?.Ended.TryGetValue(ownDriver, out _) != true;
-        facts[EatPolicy.Process] = active.Length > 0 || self ? Truth.True : ProcessReady ? Truth.False : Truth.Unknown;
-        bool ambiguous = active.Length > 1;
-        var process = active.Length == 1 ? active[0] : null;
+        facts[EatPolicy.Process] = process != null || self ? Truth.True : ProcessReady ? Truth.False : Truth.Unknown;
         facts[EatPolicy.Execution] = !ExecutionReady || ambiguous ? Truth.Unknown
             : process?.Execution != null && ReferenceEquals(Current!.Invoke(process.Driver, null), process.Execution) ? Truth.True : Truth.False;
         Thing? item = ambiguous ? null : process?.Item ?? (self ? recipient.CurJob?.targetA.Thing : null);

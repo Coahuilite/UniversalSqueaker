@@ -558,6 +558,7 @@ public abstract partial class NativeResponseAdapter : IResponseOutput, IResponse
 public sealed class PawnResponseAdapter : NativeResponseAdapter
 {
     private readonly Pawn pawn;
+    private ISet<string>? implementedFacts;
     internal PawnResponseAdapter(Pawn pawn, DefinitionCatalog catalog, UsResponsePolicy candidate, ResponseSession owner)
         : base(pawn, pawn.thingIDNumber, catalog, candidate, owner) => this.pawn = pawn;
 
@@ -599,7 +600,7 @@ public sealed class PawnResponseAdapter : NativeResponseAdapter
     {
         var snapshot = GameRuntime.Current;
         var context = snapshot.ResolveContext(pawn, accepted);
-        var values = UsPawnFacts.Capture(pawn, eventKey, out var diagnostics);
+        var values = UsPawnFacts.Capture(pawn, eventKey, out var diagnostics, catalog.FactKeys.Count());
         if (declaredNotification) values[eventFact] = Truth.True;
         var ingestion = result == null ? null : new IngestionResultFact(SqueakerRuntime.SubjectKey(result.Ingester), result.ItemId, result.ItemDef, result.Nutrition);
         values[EatPolicy.Result] = UsIngestionObservation.Ingested == null ? Truth.Unknown : ingestion == null ? Truth.False : Truth.True;
@@ -641,10 +642,17 @@ public sealed class PawnResponseAdapter : NativeResponseAdapter
             TalkingChance = accepted.TalkingScaling && vocal.TalkingChance < SqueakVocalCapability.TalkingCertainThreshold ? vocal.TalkingChance : 1,
             StateWaitFactor = nativeRhythm ? CompSqueaker.StateRhythmFactor() : 1,
             TargetSpeedFactor = nativeRhythm ? Find.TickManager.TickRateMultiplier : 1,
-            Facts = catalog.Capture(owner.Subject, values, diagnostics, ingestion), NumericFacts = numbers
+            Facts = catalog.CaptureOwned(owner.Subject, values, diagnostics, ingestion), NumericFacts = numbers
         };
-        foreach (string key in catalog.FactKeys)
-            if (SqueakerRuntime.ImplementationAvailable(key)) frame.AvailableFacts.Add(key);
+        // This adapter is bound to one catalog. Only registration and static native
+        // hook targets determine implementation. Provider results above remain per call.
+        if (implementedFacts != null) frame.AvailableFacts = implementedFacts;
+        else
+        {
+            foreach (string key in catalog.FactKeys)
+                if (SqueakerRuntime.ImplementationAvailable(key)) frame.AvailableFacts.Add(key);
+            if (catalog.IsPublished) implementedFacts = frame.AvailableFacts;
+        }
         frame.Age = SqueakLifeStageResolver.Resolve(pawn);
         frame.SoundGate = SqueakKernelAdapter.GateFor(pawn, pawn.MapHeld, null);
 #if US_SPLIT_KERNEL

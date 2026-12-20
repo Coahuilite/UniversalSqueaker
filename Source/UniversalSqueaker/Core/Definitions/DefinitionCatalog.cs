@@ -415,6 +415,7 @@ internal readonly struct AuthoringIssue
 public sealed class DefinitionCatalog
 {
     private bool published;
+    internal bool IsPublished => published;
     private BehaviorSourceDirectory? sourceDirectory;
     private ActionPlan[]? stateCandidates;
     private Dictionary<string, ActionPlan[]>? eventCandidates;
@@ -659,8 +660,13 @@ public sealed class DefinitionCatalog
     public FactSnapshot Capture(string subject, IDictionary<string, Truth> builtIns, IEnumerable<FactDiagnostic>? builtInDiagnostics)
         => Capture(subject, builtIns, builtInDiagnostics, null);
     public FactSnapshot Capture(string subject, IDictionary<string, Truth> builtIns, IEnumerable<FactDiagnostic>? builtInDiagnostics, IngestionResultFact? ingestion)
+        => CaptureOwned(subject, new Dictionary<string, Truth>(builtIns, StringComparer.Ordinal), builtInDiagnostics, ingestion);
+
+    // The native adapter hands off a fresh private sample. Public callers still get
+    // an independent snapshot before the first provider can call back.
+    internal FactSnapshot CaptureOwned(string subject, Dictionary<string, Truth> snapshot,
+        IEnumerable<FactDiagnostic>? builtInDiagnostics, IngestionResultFact? ingestion)
     {
-        var snapshot = new Dictionary<string, Truth>(builtIns, StringComparer.Ordinal);
         var diagnostics = new List<FactDiagnostic>(builtInDiagnostics ?? Array.Empty<FactDiagnostic>());
         foreach (var entry in facts)
         {

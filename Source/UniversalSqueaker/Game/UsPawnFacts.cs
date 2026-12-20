@@ -18,16 +18,17 @@ internal static class UsPawnFacts
 
     internal static FactSnapshot CaptureSnapshot(DefinitionCatalog catalog, Pawn pawn, string? eventKey)
     {
-        var facts = Capture(pawn, eventKey, out var diagnostics);
-        return catalog.Capture(SqueakerRuntime.SubjectKey(pawn), facts, diagnostics);
+        var facts = Capture(pawn, eventKey, out var diagnostics, catalog.FactKeys.Count());
+        return catalog.CaptureOwned(SqueakerRuntime.SubjectKey(pawn), facts, diagnostics, null);
     }
 
     internal static Dictionary<string, Truth> Capture(Pawn pawn, string? eventKey)
         => Capture(pawn, eventKey, out _);
 
-    internal static Dictionary<string, Truth> Capture(Pawn pawn, string? eventKey, out IReadOnlyList<FactDiagnostic> diagnostics)
+    internal static Dictionary<string, Truth> Capture(Pawn pawn, string? eventKey, out IReadOnlyList<FactDiagnostic> diagnostics,
+        int factCount = 0)
     {
-        var result = new Dictionary<string, Truth>(builtIns.Length, StringComparer.Ordinal);
+        var result = new Dictionary<string, Truth>(Math.Max(factCount, builtIns.Length), StringComparer.Ordinal);
         foreach (var entry in builtIns)
             result[entry.Fact] = UsPawnEventObservation.Available(entry.Fact) && entry.IsEvent
                 ? Yes(entry.Action == eventKey) : Truth.Unknown;
