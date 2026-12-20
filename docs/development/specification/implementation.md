@@ -91,7 +91,9 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 [原版页](../../../Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.cs)和 [Icespar 页](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.cs)都从分配开始，共用[列表投影](../../../Source/UniversalSqueaker.UI/Assignments.cs)，各自维护搜索、分组和滚动位置。已分配和未分配互斥。分配状态筛选固定当时的配对，勾选仍读最新值。清空搜索词保留其他条件。“声音包缺失”和“对象未加载”分别统计当前类型和搜索词命中的已存配对。两者可切换，选择其中一个会解除“未分配”。
 
-[设置会话](../../../Source/UniversalSqueaker.Kernel/SettingsSession.cs)分开提供两张表。声音包、保留的选择、已有回退表和实际子域的父种族构成 `Domains`，用来核对操作资格。`PawnDefinitions` 来自游戏启动时[采集的定义](../../../Source/UniversalSqueaker/Catalog/VerseDefinitionCollector.cs)，列出已加载的类人种族和启用 Biotech 时的异种。它不增加可编辑目标，不挂组件。原版人类按 `ThingDefOf.Human` 的对象身份识别，即便 HAR 替换了定义类型也不变。异种按自己的定义和来源展示；没有配对时不补一个人类父域。
+[设置会话](../../../Source/UniversalSqueaker.Kernel/SettingsSession.cs)分开提供两张表。声音包、保留的选择、已有回退表、保留的异种调音和实际子域的父种族构成 `Domains`，用来核对操作资格。`PawnDefinitions` 来自游戏启动时[采集的定义](../../../Source/UniversalSqueaker/Catalog/VerseDefinitionCollector.cs)，列出已加载的类人种族和启用 Biotech 时的异种。它不增加可编辑目标，不挂组件。原版人类按 `ThingDefOf.Human` 的对象身份识别，即便 HAR 替换了定义类型也不变。异种按自己的定义和来源展示；没有配对时不补一个人类父域。
+
+**移除最后一个异种包后。** 种族包发声时仍可采用异种的开关与来源。启用 Biotech 后，从[同一份调音配置](../../../Source/UniversalSqueaker/Core/Configuration/BehaviorConfiguration.cs)取得已有的种族和异种配对。种族仍有包声明或最终表、异种有唯一加载定义时，原层的动作入口仍在。运行时按 `HasDomain` 识别已配置的目标。显式选择继承，或撤销全部字段后仍保留有效记录，都会保留这个编辑入口。这里不会创建分配、挂载组件或改变发声资格。
 
 [原版分配行](../../../Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Packs.cs)和 [Icespar 分配行](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Library.cs)按对象把包排在一起。搜中某个包时，同一对象的其他可用包和保留的分配留在原组，不计入命中数。按包则只列命中的配对。种族有多个包时，展开按钮接在该组最后一个包上，下一行就是子项。声波和连线表示配对关系，不代表试听或派发。
 
@@ -123,9 +125,11 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 总音量用 `WithoutReadout()` 收回右侧数字和占位。尺子和滑轨共用内容区原点，刻度按 `TrackInset` 和同一尺度的 `PositionOf` 定位。更换前置或调整栏宽时，依次对照 0%、50%、100% 的实心滑块和长刻度。总音量和频率通过 `WithCapturedDrag()` 和 `WithPreviewText()` 让滑块和原处读数一起预览。上下移出仍跟手，横向越界钳到端点。松手才提交；预览不改草稿和声音设置。四档播放模式不使用数值捕获。
 
-**原版动作入口。** 在[分配列表](../../../Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Packs.cs)搜索或显示无包对象。有可编辑的无包种族时，空列表也给出显示入口。[动作页](../../../Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Actions.cs)区分目标定义与同类默认值。动作开关、音量与适用范围分别继承；恢复开关不会顺带清除静音或其他覆盖。只有主动查看种族的回退静音时才查询 VF1，确认后用 `SetFallback` 把单个显式空值改回继承，不重置整表。精细参数、预设和完整回退表编辑留在可选适配器中。两种呈现都不决定准入、选音、写入或何时生效。
+**原版动作入口。** 在[分配列表](../../../Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Packs.cs)搜索或显示无包对象。有可编辑的无包种族时，空列表也给出显示入口。[动作页](../../../Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Actions.cs)区分目标定义与同类默认值。开关、音量和范围分别继承。支持多个可用范围时，未改过的动作也显示范围。单一范围只在需要恢复继承或解除禁用时展开。只有主动查看种族的回退静音时才查询 VF1，确认后用 `SetFallback` 把单个显式空值改回继承，不重置整表。精细参数、预设和完整回退表编辑留在可选适配器中。两种呈现都不决定准入、选音、写入或何时生效。
 
-**更换行为来源。** 只有具体目标有候选来源或原绑定时才显示。展开、取消或切换查看范围不会改变绑定。[确认页](../../../Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Playback.cs)列出目标、原来源和新来源，长文滚动，操作按钮保留在下方。确认后由 `SetSource` 走[原有提交路径](../../../Source/UniversalSqueaker.Kernel/SettingsSession.Behavior.cs)，一并保存当前普通设置。更换时替换快照，继承时清除该目标的绑定和快照，保留包分配和玩家覆盖。来源移除后，仍显示原标识并提示已保存的有效调音可能继续生效。
+**更换行为来源。** 只有具体目标有候选来源或原绑定时才显示。展开、取消或切换查看范围不会改变绑定。[确认页](../../../Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Playback.cs)列出目标、原来源和新来源，长文滚动，操作按钮保留在下方。确认后由 `SetSource` 走[原有提交路径](../../../Source/UniversalSqueaker.Kernel/SettingsSession.Behavior.cs)，一并保存当前普通设置。更换时替换快照，继承时清除该目标的绑定和快照，保留包分配和玩家覆盖。来源移除后，仍显示原标识并提示已保存的有效调音可能继续生效。[原版页脚](../../../Source/UniversalSqueaker.RimWorld.Entry/SettingsWindow.cs)按当前 `PublicationPending` 清除已恢复的待应用提示。VF1 有独立写入结果。
+
+**原版输出。** 两个全局开关沿用 `SetSwitch`，分别控制参与语言能力判定的回应和标有彩蛋的声音。总音量的可写输入框在接近两端时保留额外有效位，避免把旧的非零音量显示成零。只读标注仍用不等号，主动调整仍按百分比保留一位小数。
 
 [可选适配器](../../../Source/UniversalSqueaker.RimWorld.Entry/OptionalSettingsPage.cs)只在开窗时加载。US 对自带的 `UsUI` 适配器核对文件摘要、版本、模块标识和 Authoring 引用。对外部 Icespar 只核对来源和唯一性：活动的 `coahuilite.icespar` 必须持有当前进程中唯一的 Core 和 RimWorld 程序集。公开 API 由运行时绑定，US 不再用编译时的前置模块标识或精确版本号拒绝兼容更新。编译时两份引用仍取自同一套 SDK。
 
@@ -160,7 +164,7 @@ Icespar 页用 `mode="blur"` 接收切焦或确认键提交的原文。先核对
 
 ### 从判定回查当前动作
 
-这项回查仅在开发版提供。在最近判定里展开「查看当前动作设置」。[回查](../../../Source/UniversalSqueaker.Kernel/SettingsSession.Behavior.cs)使用记录中的对象类型、定义、异种和动作 ID。供音包可以来自较宽的种族层。只有调音的异种也能按[运行时使用的域](../../../Source/UniversalSqueaker/Game/GameRuntime.cs)读取，不增加可编辑目标。设置待采用、原对象或动作不可用时保留历史，不自动改查父级。
+这项回查仅在开发版提供。在最近判定里展开「查看当前动作设置」。[回查](../../../Source/UniversalSqueaker.Kernel/SettingsSession.Behavior.cs)使用记录中的对象类型、定义、异种和动作 ID。供音包可以来自较宽的种族层。只有调音的异种也能按[运行时使用的域](../../../Source/UniversalSqueaker/Game/GameRuntime.cs)读取，回查自身不增加可编辑目标。原有调音的恢复入口仍由分配列表提供。设置待采用、原对象或动作不可用时保留历史，不自动改查父级。
 
 [当前生效值](../../../Source/UniversalSqueaker.UI/DecisionText.cs)来自设置页与响应共用的[配置合并](../../../Source/UniversalSqueaker/Core/Configuration/BehaviorConfiguration.cs)。管理页在合并时按字段记录实际采用的作者或玩家动作，从该动作沿已验证的 `baseAction` 路径显示到当前动作。后续覆盖会替换先前的来源。相同数值、显式关闭和零倍率都保留实际来源。历史判定保留当时的证据，当前值不能证明过去使用了同一套设置。
 

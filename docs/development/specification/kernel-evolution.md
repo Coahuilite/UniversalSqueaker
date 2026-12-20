@@ -6,11 +6,15 @@
 
 ### 首发原版窗口
 
-**2026-12-20，RimWorld 1.7 / net10.0，发布 HOLD。** 从 `6e14d1c` 单独构建[首发范围](../../openspec/changes/us08-embedded-framework/authoring-review.md#首发边界)。最后的窗口改动在 `69a69a3`，以下两次构建均使用干净的 `572adad`。不含本局换包或当前调音回查。详见[原版操作路径](../../../TODO.md#p1-existing-player-and-author-paths)。
+**2026-12-20，RimWorld 1.7 / net10.0，发布 HOLD。** 从 `6e14d1c` 单独构建[首发范围](../../openspec/changes/us08-embedded-framework/authoring-review.md#首发边界)。以下两次构建均使用复审修复后的干净提交 `8dee350`。不含本局换包或当前调音回查。详见[原版操作路径](../../../TODO.md#p1-existing-player-and-author-paths)。
 
 - **检查。** 使用游戏引用执行 `node scripts/verify-local.mjs --pack-dev`，未传 Icespar。28 组通过，无跳过。Gate 1 冻结语料与重复回放一致。Gate 30 的指定回退表对照中，`Fallback` 仍由 `RacePack` 供音，只派发一次 `us.core/Work`。Gate 35 用 Scribe 替身核对来源与待存设置的提交、失败及发布修复。Gate 37 编译外部作者和宿主示例。
-- **交付。** 另用 [pack-dev](../../build-and-debug.md#build-the-official-mod-and-the-embedded-payload) 生成 ZIP，按交付的框架重编 Worker。以下取 SHA-256 前 16 位。官方 ZIP `AEBAAEF8CBE4E392`，嵌入 ZIP `A12C142D0F03B19E`。两次构建的官方、嵌入目录逐个比对，Authoring `FECFE458396D8564`、Hosting `2BE6C364506D9604`、RimWorld `9B98FE0B67E51749`、Core `91869869ED520A10`、Kernel `7C84EEB971EFE221` 均相同。管理 DLL `B6C83FB414FF9379` 只在官方包。示例 Worker `C286CBC24F9B8DCA` 单独编译。
-- **窗口。** 官方 ZIP 有 18 个文件，嵌入 ZIP 有 6 个。均无 `UsUI/`、侧栏布局、样式或验证声明。中英文 `US_SettingsSurface.xml` 各含 239 个不同的键，键名相同。[入口提示](implementation.md#设置从哪打开由谁保存)、无包对象、动作与来源确认、[历史查看](implementation.md#当前状态与历史判定)按源码核对。Gate 12 不渲染游戏窗口。没有开客户端，真实输入、布局、听感、重启后的生效情况和性能仍待验。
+- **交付。** 另用 [pack-dev](../../build-and-debug.md#build-the-official-mod-and-the-embedded-payload) 生成 ZIP，按交付的框架重编 Worker。以下取 SHA-256 前 16 位。官方 ZIP `847F0589FDDC4C60`，嵌入 ZIP `810AD01D8048E552`。两次构建的官方、嵌入目录逐个比对，Authoring `8F194DA0ED269EC0`、Hosting `4A2A8CD6B995F070`、RimWorld `241652AC320A2D7B`、Core `5F80EC1D053E37DB`、Kernel `5B8D99E399A0EB33` 均相同。管理 DLL `A2B22AECB4A2664A` 只在官方包。示例 Worker `EA63A235374155FE` 单独编译。
+- **窗口。** 官方 ZIP 有 18 个文件，嵌入 ZIP 有 6 个。均无 `UsUI/`、侧栏布局、样式或验证声明。中英文 `US_SettingsSurface.xml` 各含 239 个键，`UniversalSqueaker.xml` 各含 965 个键，同一文件两种语言的键名一致且无重复。[入口提示](implementation.md#设置从哪打开由谁保存)、无包对象、动作与来源确认、[历史查看](implementation.md#当前状态与历史判定)按源码核对。Gate 12 不渲染游戏窗口。没有开客户端，真实输入、布局、听感、重启后的生效情况和性能仍待验。
+
+**独立复审。** 在 `572adad` 和开发线 `72b06b9` 上，移除最后一条异种缺包分配会隐藏仍生效的异种调音，继承的指令范围也可能无法修改。`8dee350` 恢复原层的动作入口和范围选择，补上彩蛋与语言能力开关，修正混音确认、极小音量读数和普通设置发布恢复后的提示。独立复审者再次核对了代码差异与直接调用方。实机和玩家验收继续保留。
+
+**开发线。** `f1d84d4` 合入上述修复，另含本局换包和当前调音回查。在干净提交上先通过 PowerShell 入口用 Icespar `8fc86ca1` 编译开发版，再用 Node 入口构建原版，后者的 28 组检查全部通过。只有可选开发版的管理 DLL 带 `US.TrustedUiMvid` 标识，官方目录多出适配器、布局、样式与验证声明。同一修订的官方目录从 7 个 DLL 减到 6 个，未压缩总量减少 656,740 字节（约 641.3 KiB），不计外部 Icespar 本体。开发线的原版包也有 `release-candidate-native` 标签，交付时须核对修订。未执行侧栏布局验证或游戏内切换。
 
 ### P1 到 P3 的离线核对
 

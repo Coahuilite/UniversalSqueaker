@@ -39,18 +39,20 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 
 ### Nothing playing?
 
-- **Muted** means US volume is zero. Use **+** or the slider at the top, or enter a percentage such as `12.5`. New adjustments use tenths of a percent. An older value shown as `<0.1%` is still above zero.
+- **Muted** means US volume is zero. Use **+** or the slider at the top, or enter a percentage such as `12.5`. New adjustments use tenths of a percent. The input shows extra digits for saved values near zero or full volume. Viewing them leaves them unchanged.
 - **Off** means the playback mode is **Disabled**. In **Output**, choose **Fallback** to prefer assigned packs. Assigning a pack keeps your current mode. If you see **Off · Muted**, change both settings.
 - Open **Why no sound?** Check current output, then refresh the records for this game. Search by name, full instance ID or action ID. Expand **Details** to see the tick, action, sound source and request result. When a later state is available, switch between **Last event** and **Last state**. Old records remain after you turn US off. A dispatch only means playback was requested at that time.
-- Click **Find packs** and open **Actions** on the matching row. Check the switch and scope. For **0× · Muted**, choose **1×** to restore the original volume. **Inherit** removes just that override. The inherited volume may also be zero.
+- Click **Find packs** and open **Actions** on the matching row. Check the switch. For actions such as Work, Attack and Equip, choose **Any** or **Command**. Command requires an active order for a player-controlled pawn. For **0× · Muted**, choose **1×** to set the action volume multiplier to 1. **Inherit** removes just that override. The inherited volume may also be zero.
+- Removing a missing xenotype pack assignment leaves the xenotype’s tuning in place. If the race still has a pack or fallback table and the xenotype is loaded, search for the xenotype in **By target**. Check both names, open **Actions** and choose **Inherit** for the affected setting under **This target**.
 - To restore a silenced fallback, open **Actions → Muted fallbacks** on the race row. Confirming saves the fallback table immediately, separately from other settings.
 
 ### Fine-tune a response
 
 - In **Output**, drag the response frequency slider or enter a positive multiplier such as `1.375`. Use **Fade start** and **Maximum distance** to set the range for spatial sounds.
+- **Output** also lets you scale response chance by Talking ability and enable **Easter egg sounds**. If an action has only Easter eggs for the current age group, disabling them can silence that action.
 - In **Voice packs**, open **Actions** beside your target. **This target** applies to all instances of that definition. **Type defaults** applies to the entire category. **Inherit** removes one override at the selected level. **Back** returns to your list.
 - If a mod offers tuning, choose **Change** beside **Behaviour source for this target**. Check the target and source before confirming. Changing the source replaces its snapshot. Inheriting clears the binding and snapshot. Confirmation saves all current settings immediately, including pending edits. Pack choices and player overrides stay in place.
-- The first 0.8 package leaves out preset import, full fallback table editing and numeric controls for per-action pitch and intervals.
+- The first 0.8 package leaves out preset import, full fallback table editing and numeric controls for per-action volume, pitch and intervals.
 
 Click away or press Enter to save a valid number. Esc cancels the current entry. **If US rejects a value or recovers an interrupted edit**, check the field and click **Apply**, or cancel just that edit. Until you decide, Esc, switching pages and closing the window leave the field open.
 
