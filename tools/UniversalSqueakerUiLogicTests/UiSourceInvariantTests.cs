@@ -6,7 +6,7 @@ using System.Xml;
 
 namespace UniversalSqueaker.UiLogicTests;
 
-// The current windows and their layout share both Keyed tables. Schema2 belonged to the retired FL renderer.
+// The current windows and their layout share both Keyed tables.
 internal static class UiSourceInvariantTests
 {
     public static void RunAll() => VerifyLocalizationContract(RepoRoot());

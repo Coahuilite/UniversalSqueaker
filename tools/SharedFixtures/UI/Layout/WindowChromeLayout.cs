@@ -26,7 +26,7 @@ public static class WindowChromeLayout
     public static float SettingsWindowHeight(float screenWidth, float screenHeight)
         => Math.Max(1, Math.Min(Math.Max(SettingsHeightFloor, Math.Min(820, screenHeight - 128)), screenHeight - 64));
 
-    /// <summary>Call with the actual FL content rectangle BEFORE the common page header is allocated.</summary>
+    /// <summary>Call with the actual content rectangle BEFORE the common page header is allocated.</summary>
     public static bool UsesWideLayout(float contentWidth, float contentHeight)
         => contentWidth - 24 >= 780 && contentHeight - 24 >= 440;
 

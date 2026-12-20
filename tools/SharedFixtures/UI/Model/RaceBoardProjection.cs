@@ -255,7 +255,7 @@ public static class RaceBoardProjection
     /// <item>ANY supply: keep the race condition (the context survives), clear the conditions that
     /// would MASK the target, select the precise domain - the race domain when race packs exist, else
     /// the first xeno domain (xeno-only arrives at its real target, not at an empty race domain) -
-    /// expand every supplying card, and scroll to the primary header row through the FL-materialized
+    /// expand every supplying card, and scroll to the primary header row through the materialized
     /// identity <c>pack-card-row#&lt;packKey&gt;</c> (the grammar the Repeat composes and the engine's
     /// scroll-target resolution matches - no manual offsets, no copied scroll policy, no new API).</item>
     /// <item>NO supply: the race condition stays (a narrowed result naming this row's own race is a
@@ -360,7 +360,7 @@ public readonly struct UsRaceNavigationIntent
     public readonly string DomainScope;
     public readonly string DomainTarget;
     public readonly IReadOnlyList<string> ExpandCardKeys;
-    /// <summary>FL-materialized row identity ("pack-card-row#key"), the static section id
+    /// <summary>Materialized row identity ("pack-card-row#key"), the static section id
     /// ("packs-fallback"), or "" (arm nothing - the caller clears any old pending request).</summary>
     public readonly string ScrollDestination;
 }

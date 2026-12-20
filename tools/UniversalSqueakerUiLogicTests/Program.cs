@@ -139,14 +139,6 @@ internal static class Program
             "535 body stacks: a dropdown would fall below label(80) + field(96)");
     }
 
-    // TestWindowChromeLayout is DELETED with the rule it pinned (TODO:15, closed 2026-09-20). It asserted
-    // US's own close-affordance formula - a 16px padding over a hardcoded VerseFerriteTextMetrics.Instance -
-    // which was the second definition of a rule the shell already derives as
-    // max(110, MeasureWidth(CloseText, CloseFont) + 2 x CloseButtonPadding) through its own Metrics seam.
-    // The consumer override is gone, so a US lane for it would now assert FL's arithmetic against a copy of
-    // itself; the shell's own harness owns that rule, and this repository asserting a second copy of it is
-    // exactly the seam defect the deletion closes.
-
     /// <summary>
     /// Existing opening-size scenarios migrated to WO-US06-FILTER-COMPACT-20261027 r3:
     /// W=min(1280,max(864,round(.8*Ws)),Ws-64); H=min(max(640,min(820,Hs-128)),Hs-64).

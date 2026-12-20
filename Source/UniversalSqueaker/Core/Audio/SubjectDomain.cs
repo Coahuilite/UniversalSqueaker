@@ -209,7 +209,7 @@ public readonly struct SubjectDomain : IEquatable<SubjectDomain>
     /// 不同分量值 → 不同规范键：'/'、'%'、':'、控制字符、非 ASCII、孤立代理项全部转义且互不同码
     /// （孤立代理项按三字节序列，真实 U+FFFD 按自身三字节，不再碰撞；补充平面按四字节）。
     /// "H/T"（无子域）、"H/T/"（空串子域，仅旧 raw xeno 桥接可达）、"H/"（HostProfile）三形态可区分。
-    /// 这是内核规范身份；FL 安全 UI 行键编码器属 UI 席位（CE-13），非本值职责。</summary>
+    /// 这是内核规范身份。界面行键由显示层编码。</summary>
     public string CanonicalKey
     {
         get

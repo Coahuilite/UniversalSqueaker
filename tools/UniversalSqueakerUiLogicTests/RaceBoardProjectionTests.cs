@@ -69,7 +69,7 @@ internal static class RaceBoardProjectionTests
         Assert(intent.DomainScope == "Xenotype" && intent.DomainTarget == "archoteifer_high",
             "the intent selects the REAL xeno domain, not an empty race domain");
         Assert(intent.ScrollDestination == "pack-card-row#us.a",
-            "the destination is the FL-materialized row identity, got " + intent.ScrollDestination);
+            "the destination is the materialized row identity, got " + intent.ScrollDestination);
     }
 
     private static void EmptyFallbackTableIsNeverReady()

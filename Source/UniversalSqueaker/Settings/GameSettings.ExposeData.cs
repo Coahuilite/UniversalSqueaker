@@ -4,7 +4,7 @@ using Verse;
 
 namespace UniversalSqueaker;
 
-/// <summary>New-line settings format only. The new Mod handle owns a different physical file.</summary>
+/// <summary>Settings v1. Keep the Scribe defaults stable for omitted values and the field names in sync with UsConfigFormat.</summary>
 public partial class GameSettings
 {
     private int configurationFormat = UsConfigFormat.Supported;
