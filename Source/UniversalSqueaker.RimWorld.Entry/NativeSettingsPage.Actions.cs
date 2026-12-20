@@ -131,8 +131,10 @@ internal sealed partial class NativeSettingsPage
         {
             bool active = behavior.SourceId == id;
             if (!Button(label, T(active ? "US.Native.CurrentSource" : "US.Panel.Choose"), active)) return;
-            confirmation = new(title, FieldText.Id(selected) + " → " + label + "\n\n" + T("US.Native.ConfirmSource"),
-                T("US.Panel.Confirm"), new SetSource(selected, id));
+            string targetLabel = T("US.Panel.Kind." + selected.Kind) + " · " + FieldText.Id(selected);
+            string transition = (behavior.SourceId ?? inherit) + " → " + label;
+            confirmation = new(title, targetLabel + "\n" + transition + "\n\n" + T("US.Native.ConfirmSource"),
+                T(id == null ? "US.B.FieldInherit" : "US.Panel.Change"), new SetSource(selected, id));
         }
         Offer(null, inherit);
         foreach (var source in behavior.Sources) Offer(source.Key, source.Label);
