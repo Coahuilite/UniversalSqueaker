@@ -119,11 +119,12 @@ const options = ['project-root', 'output-root', 'rimworld17-dir', 'harmony17-art
 
 export async function packDev(root, f) {
   for (const key of Object.keys(f)) {
-    if (!options.includes(key) && key !== 'zip') throw new Error('Unsupported pack-dev option: --' + key);
+    if (!options.includes(key) && key !== 'zip' && key !== 'steam') throw new Error('Unsupported pack-dev option: --' + key);
   }
+  const steam = f.steam;
   if (!f['rimworld17-dir']) throw new Error('Specify --rimworld17-dir for RimWorld 1.7 / net10.0.');
   const sdk = f['icespar-root'] && assertPlainPath(path.resolve(root, f['icespar-root']));
-  const out = assertPlainPath(assertDistChildPath(root, path.resolve(root, f['output-root'] || 'dist/dev')));
+  const out = assertPlainPath(assertDistChildPath(root, path.resolve(root, f['output-root'] || (steam ? 'dist/delivery' : 'dist/dev'))));
   if (statOrMissing(out)) throw new Error('Choose a fresh output root inside dist/. Existing deliveries are never replaced.');
   const props = xml(assertPlainPath(path.join(root, 'Directory.Build.props')));
   const version = value(props, 'PropertyGroup', 'UsVersion');
@@ -145,6 +146,7 @@ export async function packDev(root, f) {
   }
   const commit = git(root, ['rev-parse', '--short', 'HEAD']) +
     (git(root, ['status', '--porcelain', '--untracked-files=normal']) ? '-dirty' : '');
+  if (steam && (sdk || commit.endsWith('-dirty'))) throw new Error('Steam requires a clean native build.');
   const stage = path.join(out, 'UniversalSqueaker');
   const payload = path.join(out, 'UniversalSqueaker.Framework');
   fs.mkdirSync(path.dirname(out), { recursive: true });
@@ -257,10 +259,22 @@ export async function packDev(root, f) {
     ...requiredRange,
     '</UsKernelRequirement>', '',
   ].join('\n'), { flag: 'wx' });
-  fs.writeFileSync(path.join(stage, 'version.txt'), [
-    'UniversalSqueaker ' + version, sdk ? 'build=development-icespar' : 'build=development-native', 'commit=' + commit,
+  const label = channel => [
+    'UniversalSqueaker ' + version, 'build=' + channel, 'commit=' + commit,
     'source https://github.com/' + config.repository, '',
-  ].join('\n'), { flag: 'wx' });
+  ].join('\n');
+  if (steam) {
+    if (git(root, ['rev-parse', '--short', 'HEAD']) !== commit ||
+        git(root, ['status', '--porcelain', '--untracked-files=normal'])) {
+      throw new Error('Source changed during the Steam build.');
+    }
+    const steamMod = path.join(out, 'steam', 'UniversalSqueaker');
+    fs.cpSync(stage, steamMod, { recursive: true, force: false, errorOnExist: true });
+    fs.writeFileSync(path.join(steamMod, 'version.txt'), label('steam'), { flag: 'wx' });
+    console.log('[pack-steam] Staged player Mod' + (hosted ? '' : ' -> ' + steamMod));
+  }
+  fs.writeFileSync(path.join(stage, 'version.txt'),
+    label(steam ? 'github' : sdk ? 'development-icespar' : 'development-native'), { flag: 'wx' });
   const timestamp = f.zip && git(root, ['log', '-1', '--format=%aI']);
   const delivery = deliveryDir => {
     const name = path.basename(deliveryDir);
@@ -274,7 +288,7 @@ export async function packDev(root, f) {
 }
 
 cli(import.meta.url, async (argv) => {
-  const f = args(argv, options, ['zip']);
+  const f = args(argv, options, ['zip', 'steam']);
   const result = await packDev(path.resolve(repoRoot, f['project-root'] || '.'), f);
   for (const item of [result, result.framework]) {
     console.log('[pack-dev] staged ' + item.stagedFiles.length + ' files' + (item.zip ? ' and ZIP' : '') +

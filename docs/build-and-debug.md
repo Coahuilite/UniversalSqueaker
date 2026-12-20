@@ -19,6 +19,12 @@ The [PowerShell 7 entry](../scripts/pack-dev.ps1) accepts `-OutputRoot $out -Rim
 - **Embedded payload.** Merge `UniversalSqueaker.Framework/1.7/` into the host’s `1.7/`. The framework has no Mod entry. Use the [Worker](voice-packs-zh.md#组装-worker) to see where to attach. Keep each package’s own manifest. The official client's separate requirement lets it use an embedded service.
 - **Both.** Compare the three shared DLLs by hash. Authoring includes the native discovery shells. Hosting validates the elected Kernel before loading it. Kernel includes the independently compiled domain sources. The official entry and VF1 content stay out of the framework. The packer compiles Core independently to enforce its BCL boundary. Never install the contents of `dist/build/` directly.
 
+## Stage Steam and the matching ZIPs
+
+Run `pwsh -File scripts/build-steam.ps1 -RimWorld17Dir $rw17 -OutputRoot dist/delivery` on a clean checkout. The Node equivalent is `node scripts/pack-dev.mjs --steam --zip --rimworld17-dir $rw17 --output-root dist/delivery`. Choose a fresh output directory each time.
+
+Use only `steam/UniversalSqueaker/` for the local Workshop copy. The two ZIPs at the output root share its Release DLLs. The player labels distinguish `steam` and `github`. Keep any existing Workshop ID in a separate local upload copy. Staging does not log in, publish, or remove development features from the selected revision.
+
 ## Include the optional Icespar window
 
 The native package has no sidebar or SDK dependency. For development, set `$icespar` to the compatible Icespar Mod directory containing the paired 1.7 Release assemblies.

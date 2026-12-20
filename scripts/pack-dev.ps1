@@ -4,6 +4,7 @@
 param(
     [string]$ProjectRoot = (Split-Path -Parent $PSScriptRoot),
     [switch]$Zip,
+    [switch]$Steam,
     [string]$OutputRoot,
     [string]$RimWorld17Dir,
     [string]$Harmony17ArtifactPath,
@@ -24,6 +25,7 @@ if ($RimWorld17Dir) { $nodeArgs += '--rimworld17-dir=' + $RimWorld17Dir }
 if ($Harmony17ArtifactPath) { $nodeArgs += '--harmony17-artifact-path=' + $Harmony17ArtifactPath }
 if ($IcesparRoot) { $nodeArgs += '--icespar-root=' + $IcesparRoot }
 if ($Zip) { $nodeArgs += '--zip' }
+if ($Steam) { $nodeArgs += '--steam' }
 $PSNativeCommandUseErrorActionPreference = $false
 & $node.Source @nodeArgs
 exit $LASTEXITCODE
