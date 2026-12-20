@@ -35,6 +35,8 @@
   <US.Native.MutedNote>These actions have an explicitly silent final fallback. Restore inheritance to remove just one mute. If there is no sound to inherit, assign a pack that covers the action.</US.Native.MutedNote>
   <US.Native.UnmuteConfirm>Remove this mute and inherit the fallback sound? This saves the race’s fallback table immediately. Discarding window changes will not undo this save.</US.Native.UnmuteConfirm>
   <US.Native.Recent>Recent decisions in this game</US.Native.Recent>
+  <US.Native.RecentSearch>Search by name, instance ID or action ID</US.Native.RecentSearch>
+  <US.Panel.NoRecords>No matching records</US.Panel.NoRecords>
   <US.Native.FindPacks>Find packs</US.Native.FindPacks>
   <US.Native.Hide>Hide details</US.Native.Hide>
   <US.Native.Checks>Check the action, volume and sounds in packs or fallback tables. Dispatched means US requested playback at the time. The game's selection click is separate.</US.Native.Checks>

@@ -35,6 +35,8 @@
   <US.Native.MutedNote>这些动作的最终回退音被设为无声。恢复继承只移除单项静音；如果上层没配音，仍需分配有对应声音的包。</US.Native.MutedNote>
   <US.Native.UnmuteConfirm>移除这一项的静音，改用上层回退音？这会立即保存到该种族的回退表。放弃窗口修改不会撤销这次保存。</US.Native.UnmuteConfirm>
   <US.Native.Recent>本局最近的判定</US.Native.Recent>
+  <US.Native.RecentSearch>搜索称呼、实例编号或动作 ID</US.Native.RecentSearch>
+  <US.Panel.NoRecords>没有匹配的记录</US.Panel.NoRecords>
   <US.Native.FindPacks>查找声音包</US.Native.FindPacks>
   <US.Native.Hide>收起详情</US.Native.Hide>
   <US.Native.Checks>请检查动作是否开启、音量是否为零，以及声音包或回退表有没有对应声音。「已派发」只表示当时请求了播放，游戏选中音另计。</US.Native.Checks>
