@@ -14,6 +14,8 @@ For a quick compile, build the Kernel and its project references. The [Core proj
 dotnet build Source/UniversalSqueaker.Kernel -c Release -p:UsRimWorldTarget=RimWorld17 "-p:RimWorld17Dir=$rw17"
 ```
 
+**0.8 ships the native window only.** Use the [first-release revision](../TODO.md#08x-embedded-framework) and omit `--icespar-root` / `-IcesparRoot`. Check `build=release-candidate-native` and the source commit in `version.txt`. The build label identifies the window variant. Check the revision separately because later development also builds the native window. The candidate has no `UsUI/`, `Layouts/US_Settings.xml`, `Defs/US_SettingsStyles.xml` or `Icespar.Validation.json`. Enabling Icespar for another mod does not switch this build to the sidebar.
+
 For a loadable candidate, use [pack-dev](../scripts/pack-dev.mjs). It builds Release, inspects the DLLs and writes the identities required by [Hosting](development/bootstrap-preflight.md). Direct project builds omit that pairing. Choose a new path inside `dist/` for each attempt (default `dist/dev`). The output option isolates the delivery only. Builds share `dist/build/` and project intermediates, so serialize them in a checkout. If `NUGET_PACKAGES` is set, the packer also passes that directory as `RestoreSources`.
 
 ```powershell
@@ -38,9 +40,9 @@ The embedded archive has five shared assemblies and its manifest. Verify the off
 
 ## Include the optional Icespar window
 
-The optional adapter consumes the official page interface. The packer first builds the entry for that reference, then the adapter, then stamps the final entry with the adapter hash and module ID. Neither the core service nor an embedded host references the entry.
+**Development only.** The optional adapter consumes the official page interface. The packer first builds the entry for that reference, then the adapter, then stamps the final entry with the adapter hash and module ID. Neither the core service nor an embedded host references the entry.
 
-The default package has the native settings window. Its `version.txt` reports `build=release-candidate-degraded`. The optional build reports `build=release-candidate-icespar`. To include both windows, point `$icespar` to the Icespar **Mod directory** in one compatible SDK. The packer checks `1.7/Assemblies/Icespar.Core.dll` and `Icespar.RimWorld.dll` for Release, net10.0 and matching product and assembly versions. Use the validator from that SDK. The adapter uses `mode="blur"`, `WithCapturedDrag`, `WithPreviewText`, `LiveMove` and `ExecuteTracked`.
+The optional build reports `build=development-icespar`. To include both windows, point `$icespar` to the Icespar **Mod directory** in one compatible SDK. The packer checks `1.7/Assemblies/Icespar.Core.dll` and `Icespar.RimWorld.dll` for Release, net10.0 and matching product and assembly versions. Use the validator from that SDK. The adapter uses `mode="blur"`, `WithCapturedDrag`, `WithPreviewText`, `LiveMove` and `ExecuteTracked`.
 
 ```powershell
 $out = "dist/us08-ui-$([guid]::NewGuid())"
@@ -49,7 +51,7 @@ node scripts/pack-dev.mjs --output-root $out --rimworld17-dir $rw17 --icespar-ro
 
 The wrapper takes `-IcesparRoot $icespar`. Only the official Mod gains `UsUI/UniversalSqueaker.UI.Icespar.dll`, [the layout](../Layouts/US_Settings.xml), [styles](../Defs/US_SettingsStyles.xml) and [validation declaration](../Icespar.Validation.json). Keep the adapter outside `Assemblies/`. The management entry records the adapter digest and module ID. The player can enable one compatible `coahuilite.icespar` before US or leave it out to use the native UI. The loader checks ownership of the provider DLLs and leaves their API binding to the CLR.
 
-For a UI change, follow the selected SDK’s validation guide. For SDKs that include `Validate-Mod.ps1` beside the Icespar Mod directory, work from a writable copy. Set `$manifest` to the ordered load manifest for Harmony, the game’s `Data/Core`, the selected Icespar Mod, other active dependencies and US. Pass the staged Mod root.
+When working on the sidebar, follow the selected SDK’s validation guide. For SDKs that include `Validate-Mod.ps1` beside the Icespar Mod directory, work from a writable copy. Set `$manifest` to the ordered load manifest for Harmony, the game’s `Data/Core`, the selected Icespar Mod, other active dependencies and US. Pass the staged Mod root.
 
 ```powershell
 & (Join-Path (Split-Path $icespar) 'Validate-Mod.ps1') -GameRoot $rw17 -ModRoot "$out/UniversalSqueaker" -LoadOrder $manifest
@@ -67,22 +69,24 @@ To verify a compatible upgrade, keep the packaged US, load order and settings fi
 restart, open the sidebar, edit a value and read it back through the other launcher. Recompiling US first
 would hide a dependency on the original SDK build. Check the native window separately when a required API is missing.
 
-### Read the pack list in game
+## Read the pack list in game
 
-When a game check is authorized, open settings through a player entry on the packaged pair.
+When a game check is authorized, open the native window from a player entry in the packaged 0.8 candidate.
 Check the widest output label, a long translated pack name and a missing assignment whose
-only label is a technical key. Inspect both assignment states and both list orders. Narrow the
-window with the mixer open, then expand details. Names, identifiers, status and actions must
+only label is a technical key. Inspect both assignment states and both list orders. Open Actions
+and return to the filtered list. Names, identifiers, status and actions must
 remain distinct at normal text size. Check that the full key is reachable even if the summary
 is short. A long unbroken key can overlap the status when an ordinary name still fits.
 
-For sidebar changes, compare the thumb with the first, middle and last marks. Check the widest
-percentage at normal size, then reopen the editor to see the saved precision.
-
 Assign and unassign a pack, reopen and verify the same target, then follow a real selection
-through its receipt. Check the native window separately without the provider.
+through its receipt. Check an editable race without a pack and the current behaviour source
+before and after a confirmed change. Revisit both recent events and later state decisions.
 
-Before rolling US back to a writer that lacks `moveWholeWindow`, turn off **Show the window while dragging** and save. Its default is omitted. Older writers may reject unfamiliar fields.
+For a separate sidebar review, narrow the window with the mixer open, expand details and compare
+the thumb with the first, middle and last marks. Check the widest percentage at normal size,
+then reopen the editor to see the saved precision. Before rolling a sidebar build back to a writer
+that lacks `moveWholeWindow`, turn off **Show the window while dragging** and save. Its default
+is omitted. Older writers may reject unfamiliar fields.
 
 ## Compile against the DLL the author receives
 

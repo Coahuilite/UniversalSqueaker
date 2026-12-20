@@ -1,4 +1,5 @@
 # PowerShell 7 entry point for the native Mod and embeddable framework.
+# Omit -IcesparRoot for the 0.8 candidate. It opts into the development sidebar.
 [CmdletBinding(PositionalBinding = $false)]
 param(
     [string]$ProjectRoot = (Split-Path -Parent $PSScriptRoot),

@@ -243,7 +243,7 @@ export async function packDev(root, f) {
       kernelManifest(dir === stage, epoch, release, core, kernel), { flag: 'wx' });
   }
   fs.writeFileSync(path.join(stage, 'version.txt'), [
-    'UniversalSqueaker ' + version, sdk ? 'build=release-candidate-icespar' : 'build=release-candidate-degraded', 'commit=' + commit,
+    'UniversalSqueaker ' + version, sdk ? 'build=development-icespar' : 'build=release-candidate-native', 'commit=' + commit,
     'source https://github.com/' + config.repository, '',
   ].join('\n'), { flag: 'wx' });
   const timestamp = f.zip && git(root, ['log', '-1', '--format=%aI']);
