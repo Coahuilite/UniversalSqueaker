@@ -129,6 +129,9 @@ internal static class UsInstanceOutput
 
     private static UsOutputContribution? FromInfo(SoundInfo info)
     {
+        // Only a live request can bind a token. DefinedParameters creates an iterator
+        // even for unrelated native sounds with no parameters.
+        if (requests.Count == 0) return null;
         foreach (var parameter in info.DefinedParameters)
         {
             if (parameter.Key == RequestParameter && requests.TryGetValue((int)parameter.Value, out var owner))
@@ -139,6 +142,11 @@ internal static class UsInstanceOutput
         return null;
     }
 
+    // Keep the capturing factory off the per-sample lookup path. GetValue preserves
+    // the first binding when the constructor and its initial sample both see the token.
+    private static void Remember<T>(ConditionalWeakTable<T, UsOutputContribution> table, T instance,
+        UsOutputContribution owner) where T : class => table.GetValue(instance, _ => owner);
+
     internal static void CaptureSustainer(Sustainer sustainer, SoundInfo info)
     {
         if (IsClosedOwned(sustainer))
@@ -148,7 +156,7 @@ internal static class UsInstanceOutput
         var owner = FromInfo(info);
         if (owner != null)
         {
-            sustainers.GetValue(sustainer, _ => owner);
+            Remember(sustainers, sustainer, owner);
         }
     }
 
@@ -165,7 +173,7 @@ internal static class UsInstanceOutput
         owner = FromInfo(sustainer.info);
         if (owner != null)
         {
-            sustainers.GetValue(sustainer, _ => owner);
+            Remember(sustainers, sustainer, owner);
         }
         return owner;
     }
@@ -203,10 +211,11 @@ internal static class UsInstanceOutput
         {
             owner = OwnerOf(sustained.subSustainer.parent);
         }
-        owner ??= FromInfo(sample.Info); // Includes constructor-time first samples before parent constructor postfix.
+        // A later grain can still inherit from its parent after ReleaseRequest.
+        if (owner == null && requests.Count != 0) owner = FromInfo(sample.Info);
         if (owner != null)
         {
-            samples.GetValue(sample, _ => owner);
+            Remember(samples, sample, owner);
         }
         return owner;
     }
