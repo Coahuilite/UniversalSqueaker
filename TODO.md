@@ -15,7 +15,7 @@ The [versioned development pair](docs/development/specification/kernel-evolution
 - [x] **[D6 moving worker](docs/development/specification/kernel-evolution.md#首发有声实机对照).** At tick 307 the same mining Ratkin dispatched Work once from the assigned pack in Fallback. Vanilla and Remix each dispatched Move once from the official table. Disabled produced no US dispatch during the walk.
 - [ ] **Other [D6 guarantees](docs/openspec/changes/us08-embedded-framework/p0.md#回退与动作竞争).** Reconcile exact-target pack backups, continued authorization of the original source and operation without official content against their own evidence. The mining comparison covers none of these.
 - [ ] **Lifetime.** Check [cancelled departures and late callbacks](docs/development/specification/open-issues.md#退回主菜单时结束本局) with an affected caller. Preserve earlier menu, held item, view, WorldObject, reused ID and sustained playback results. Keep the Core-only return error separate.
-- [ ] **Performance claims.** Measure the actual `ChooseAction` path on the candidate, including missed packs, final tables and overlapping actions, before making claims about cost. Process timings do not establish Kernel or long-session behavior.
+- [ ] **Performance claims.** The [64-colonist comparison](docs/development/specification/kernel-evolution.md#64-人聚落的状态重试与分配) measures allocations and game CPU. Isolate `ChooseAction` cost for pack misses, final tables and overlapping actions before attributing a speedup to the selector. Process timings do not establish Kernel or long-session behavior.
 
 ### P1 existing player and author paths
 
