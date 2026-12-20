@@ -8,7 +8,8 @@ import { args, assertPlainPath, cli, command, config, dotnet, files, git, hosted
 import { sha256File, toPosixRel } from './engine/runtime.mjs';
 
 const authoring = 'UniversalSqueaker.Authoring';
-const nativeShell = 'UniversalSqueaker.RimWorld';
+export const gameVersion = '1.7';
+const target = 'RimWorld17';
 const framework = '.NETCoreApp,Version=v10.0';
 
 const kernelComposition = 'UniversalSqueaker.KernelComposition';
@@ -48,10 +49,9 @@ function requireAttach(shape) {
     }
   };
   expect(0); // default calling convention, not generic or instance
-  if (compressed() !== 3) throw new Error('Attach arity differs.');
+  if (compressed() !== 2) throw new Error('Attach arity differs.');
   reference('UniversalSqueaker', 'INativeKernel', [authoring]);
   const bcl = ['System.Runtime'];
-  reference('System.Reflection', 'Assembly', bcl);
   reference('System.Reflection', 'Assembly', bcl);
   expect(0x15); // GENERICINST: Action<int, string>
   reference('System', 'Action`2', bcl);
@@ -93,22 +93,24 @@ function readShape(file, simple, version, allowed, required, stamps) {
   return { hash: sha256File(file), mvid: identity.mvid, refs: identity.references };
 }
 
-function kernelManifest(official, epoch, release, core, kernel) {
+const requiredRange = [
+  '  <acceptedMin>0.8.0</acceptedMin>',
+  '  <acceptedMaxExclusive>1.0.0</acceptedMaxExclusive>',
+];
+
+function kernelManifest(official, epoch, release, kernel) {
   return [
     '<UsKernelManifest>',
     ...(official ? ['  <packageId>' + config.packageId + '</packageId>'] : []),
     '  <providerKind>' + (official ? 'OfficialStandalone' : 'EmbeddedCarrier') + '</providerKind>',
     '  <locatorProtocol>1</locatorProtocol>',
-    '  <rimWorldVersion>1.7</rimWorldVersion>',
+    '  <rimWorldVersion>' + gameVersion + '</rimWorldVersion>',
     '  <targetFramework>net10.0</targetFramework>',
     '  <apiEpoch>' + epoch + '</apiEpoch>',
     '  <kernelVersion>' + release + '</kernelVersion>',
-    '  <coreFile>UniversalSqueaker.Core.dll</coreFile>',
     '  <kernelFile>UniversalSqueaker.Kernel.dll</kernelFile>',
-    '  <coreSha256>' + core.hash + '</coreSha256>',
     '  <kernelSha256>' + kernel.hash + '</kernelSha256>',
-    '  <acceptedMin>0.8.0</acceptedMin>',
-    '  <acceptedMaxExclusive>1.0.0</acceptedMaxExclusive>',
+    ...(official ? [] : requiredRange),
     '</UsKernelManifest>', '',
   ].join('\n');
 }
@@ -130,19 +132,17 @@ export async function packDev(root, f) {
   const about = xml(assertPlainPath(path.join(root, 'About/About.xml')));
   if (epoch !== '0.8' || value(props, 'PropertyGroup', 'UsAuthoringAssembly') !== authoring || !/^\d+\.\d+\.\d+$/.test(version)
       || about.name !== 'ModMetaData' || value(about, 'modVersion') !== version || value(about, 'packageId') !== config.packageId
-      || select(about, 'supportedVersions').length !== 1 || value(about, 'supportedVersions', 'li') !== '1.7') {
+      || select(about, 'supportedVersions').length !== 1 || value(about, 'supportedVersions', 'li') !== gameVersion) {
     throw new Error('Expected matching product metadata, Authoring 0.8 and only RimWorld 1.7.');
   }
   checkLicense(root);
-  const styles = 'Defs/US_SettingsStyles.xml';
-  const content = git(root, ['ls-files', '-z', '--', 'Defs', 'Languages', 'Patches', 'Textures']).split('\0')
-    .filter(relative => relative && !relative.endsWith('/.gitkeep') && relative !== styles);
+  const content = git(root, ['ls-files', '-z', '--', gameVersion, 'Common']).split('\0').filter(Boolean);
   for (const relative of content) {
-    if (!/^(?:(?:Defs|Languages|Patches)\/.+\.xml|Textures\/.+\.png)$/.test(relative)) {
-      throw new Error('Unexpected package content: ' + relative);
-    }
+    const valid = relative.startsWith(gameVersion + '/')
+      ? /^(Defs|Patches)\/.+\.xml$/.test(relative.slice(gameVersion.length + 1))
+      : /^Common\/(?:Languages\/.+\.xml|Textures\/.+\.png)$/.test(relative);
+    if (!valid) throw new Error('Unexpected package content: ' + relative);
   }
-  if (sdk) content.push(styles, 'Layouts/US_Settings.xml', 'Icespar.Validation.json');
   const commit = git(root, ['rev-parse', '--short', 'HEAD']) +
     (git(root, ['status', '--porcelain', '--untracked-files=normal']) ? '-dirty' : '');
   const stage = path.join(out, 'UniversalSqueaker');
@@ -155,11 +155,18 @@ export async function packDev(root, f) {
   };
   for (const relative of ['LICENSE', 'About/About.xml', ...content]) copy(path.join(root, relative), path.join(stage, relative));
 
+  if (sdk) {
+    const adapter = path.join(root, 'Source', 'UniversalSqueaker.UI.Icespar');
+    for (const relative of ['Defs/US_SettingsStyles.xml', 'Layouts/US_Settings.xml', 'Icespar.Validation.json']) {
+      copy(path.join(adapter, relative), path.join(stage, gameVersion, relative));
+    }
+  }
+
   const log = hosted ? () => {} : console.log;
   const build = (project, properties) => command(root, dotnet, [
     'build', path.join(root, 'Source', project), '-c', 'Release', '--disable-build-servers', ...properties,
   ], { log });
-  const properties = ['-p:UsRimWorldTarget=RimWorld17', '-p:RimWorld17Dir=' + path.resolve(root, f['rimworld17-dir'])];
+  const properties = ['-p:UsRimWorldTarget=' + target, '-p:RimWorld17Dir=' + path.resolve(root, f['rimworld17-dir'])];
   if (f['harmony17-artifact-path']) properties.push('-p:Harmony17ArtifactPath=' + path.resolve(root, f['harmony17-artifact-path']));
   if (process.env.NUGET_PACKAGES) properties.push('-p:RestoreSources=' + process.env.NUGET_PACKAGES);
   const bcl = ['System.Runtime', 'System.Collections', 'System.Linq', 'System.Xml.ReaderWriter', 'System.Memory', 'System.Security.Cryptography',
@@ -168,10 +175,10 @@ export async function packDev(root, f) {
   const native = ['Assembly-CSharp', 'UnityStubs', 'RimWorld', 'Waylith'];
   const game = [...bcl, ...native];
   const checked = [];
-  const shared = new Set([authoring, nativeShell, 'UniversalSqueaker.Hosting', 'UniversalSqueaker.Core', 'UniversalSqueaker.Kernel']);
+  const shared = new Set([authoring, 'UniversalSqueaker.Hosting', 'UniversalSqueaker.Kernel']);
   const stageImage = (slot, simple, folder, allowed, { required = [], version = release, stamps = {} } = {}) => {
-    const source = path.join(root, 'dist/build', slot, 'Release/RimWorld17', simple + '.dll');
-    const relative = path.join(folder, simple + '.dll');
+    const source = path.join(root, 'dist/build', slot, 'Release', target, simple + '.dll');
+    const relative = path.join(gameVersion, folder, simple + '.dll');
     const file = path.join(stage, relative);
     copy(source, file);
     const image = readShape(file, simple, version, [...allowed, ...required], required, stamps);
@@ -185,15 +192,14 @@ export async function packDev(root, f) {
     return image;
   };
 
-  // Compile the framework once. Only Hosting knows the exact set elected together.
+  // Keep the domain independently compilable against the BCL. Ship its code only in Kernel.
+  await build('UniversalSqueaker.Core', properties);
   await build('UniversalSqueaker.Kernel', properties);
-  const core = stageImage('core', 'UniversalSqueaker.Core', 'UsKernel', bcl);
   const author = stageImage('authoring', authoring, 'Assemblies', game, { version: epoch + '.0.0' });
-  const shell = stageImage('rimworld', nativeShell, 'Assemblies', game, { required: [authoring] });
   const kernel = stageImage('kernel', 'UniversalSqueaker.Kernel', 'UsKernel', game,
-    { required: [authoring, nativeShell, 'UniversalSqueaker.Core', '0Harmony'] });
+    { required: [authoring, '0Harmony'] });
   const trust = { TrustedRelease: release };
-  for (const [key, image] of Object.entries({ Core: core, Kernel: kernel, Authoring: author, RimWorld: shell })) {
+  for (const [key, image] of Object.entries({ Kernel: kernel, Authoring: author })) {
     trust['Trusted' + key] = image.hash;
     trust['Trusted' + key + 'Mvid'] = image.mvid;
   }
@@ -208,7 +214,7 @@ export async function packDev(root, f) {
   const uiTrust = {};
   if (sdk) {
     const provider = (simple) => {
-      const file = assertPlainPath(path.join(sdk, '1.7/Assemblies', simple + '.dll'));
+      const file = assertPlainPath(path.join(sdk, gameVersion, 'Assemblies', simple + '.dll'));
       const id = readFileIdentity(file);
       if (id.simpleName !== simple || id.framework !== framework || id.configuration !== 'Release') {
         throw new Error('Expected an Icespar 1.7 Release reference: ' + simple);
@@ -239,11 +245,19 @@ export async function packDev(root, f) {
     if (sha256File(item.file) !== item.hash) throw new Error('Delivered image differs from the checked PE: ' + item.file);
   }
   for (const dir of [stage, payload]) {
-    fs.writeFileSync(path.join(dir, 'UsKernel/UsKernelManifest.xml'),
-      kernelManifest(dir === stage, epoch, release, core, kernel), { flag: 'wx' });
+    fs.writeFileSync(path.join(dir, gameVersion, 'UsKernel/UsKernelManifest.xml'),
+      kernelManifest(dir === stage, epoch, release, kernel), { flag: 'wx' });
   }
+  // The manager can use an embedded carrier without offering its own Kernel.
+  fs.writeFileSync(path.join(stage, gameVersion, 'UsKernel/UsKernelRequirement.xml'), [
+    '<UsKernelRequirement>',
+    '  <packageId>' + config.packageId + '</packageId>',
+    '  <apiEpoch>' + epoch + '</apiEpoch>',
+    ...requiredRange,
+    '</UsKernelRequirement>', '',
+  ].join('\n'), { flag: 'wx' });
   fs.writeFileSync(path.join(stage, 'version.txt'), [
-    'UniversalSqueaker ' + version, sdk ? 'build=development-icespar' : 'build=release-candidate-native', 'commit=' + commit,
+    'UniversalSqueaker ' + version, sdk ? 'build=development-icespar' : 'build=development-native', 'commit=' + commit,
     'source https://github.com/' + config.repository, '',
   ].join('\n'), { flag: 'wx' });
   const timestamp = f.zip && git(root, ['log', '-1', '--format=%aI']);

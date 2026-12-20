@@ -228,7 +228,7 @@ internal sealed class UsSelectionResult
             lines.Add("candidate=" + Candidate.PackageId + " " + Candidate.ExactKeyGroup + " assurance=" + Candidate.Assurance
                 + " origin=" + Candidate.EvidenceOrigin + " standalone=" + Candidate.StandaloneAssemblyPresent
                 + " clients=" + CandidateCompatibleClientCount.ToString() + "/" + TotalRequirementCount.ToString()
-                + " core=" + ShortDigest(Candidate.DigestCoreOrDeclared) + " kernel=" + ShortDigest(Candidate.DigestKernelOrDeclared));
+                + " kernel=" + ShortDigest(Candidate.DigestKernelOrDeclared));
         }
         for (var i = 0; i < RankedCandidates.Count; i++) lines.Add("rank " + RankedCandidates[i].ToString());
         for (var i = 0; i < ExcludedOffers.Count; i++) lines.Add("excluded " + ExcludedOffers[i].ToString());
@@ -307,7 +307,7 @@ internal static class UsKernelSelector
             if (byId != 0) return byId;
             var byKey = string.Compare(a.ExactKeyGroup, b.ExactKeyGroup, StringComparison.Ordinal);
             if (byKey != 0) return byKey;
-            var byDigest = string.Compare(a.DigestPair, b.DigestPair, StringComparison.Ordinal);
+            var byDigest = string.Compare(a.DigestKernelOrDeclared, b.DigestKernelOrDeclared, StringComparison.Ordinal);
             if (byDigest != 0) return byDigest;
             // Tie-breaks down to the fields the fold rule compares, so the folding sequence itself never
             // depends on List.Sort stability or on the caller's enumeration order.
@@ -345,7 +345,7 @@ internal static class UsKernelSelector
                 && existing.ProviderKind == offer.ProviderKind
                 && existing.LocatorProtocol == offer.LocatorProtocol;
             var sameLevel = existing.Assurance == offer.Assurance;
-            var sameDigest = string.Equals(existing.DigestPair, offer.DigestPair, StringComparison.Ordinal);
+            var sameDigest = string.Equals(existing.DigestKernelOrDeclared, offer.DigestKernelOrDeclared, StringComparison.Ordinal);
 
             if (sameAuthorityIdentityProtocol && sameLevel && sameDigest)
             {
@@ -357,9 +357,9 @@ internal static class UsKernelSelector
             }
 
             // Only the evidence level differs, and the digest evidence does not contradict itself (at
-            // most one side has a complete pair to contradict with). Keep the genuinely stronger
+            // most one side has a digest to contradict with). Keep the genuinely stronger
             // evidence, decided by the level itself.
-            var digestsDoNotContradict = sameDigest || !(existing.HasCompleteDigestPair && offer.HasCompleteDigestPair);
+            var digestsDoNotContradict = sameDigest || !(existing.HasDigest && offer.HasDigest);
             if (sameAuthorityIdentityProtocol && !sameLevel && digestsDoNotContradict)
             {
                 var strongerFirst = UsKernelOffer.EvidenceRank(existing.Assurance) >= UsKernelOffer.EvidenceRank(offer.Assurance);
@@ -448,7 +448,7 @@ internal static class UsKernelSelector
             var distinctDigests = new List<string>();
             for (var i = 0; i < members.Count; i++)
             {
-                if (!distinctDigests.Contains(members[i].DigestPair)) distinctDigests.Add(members[i].DigestPair);
+                if (!distinctDigests.Contains(members[i].DigestKernelOrDeclared)) distinctDigests.Add(members[i].DigestKernelOrDeclared);
             }
             if (distinctDigests.Count <= 1)
             {

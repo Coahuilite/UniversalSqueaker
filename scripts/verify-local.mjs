@@ -3,11 +3,11 @@ import path from 'node:path';
 import { createExclusiveLogDirectory } from './engine/dist-stage.mjs';
 import { formatEvidenceFooter, VerifyRunner } from './engine/verify-runner.mjs';
 import { checkLicense } from './verify-license.mjs';
-import { packDev } from './pack-dev.mjs';
+import { gameVersion, packDev } from './pack-dev.mjs';
 import { appendOutput, args, assertPlainPath, cli, command, dotnet, git, hosted,
   repoRoot, scriptsDir, value, xml } from './us-script-support.mjs';
 
-const historicalGate16 = 'scripts/verify-historical-inputs.ps1; not a current compiler/runtime input';
+const historicalGate16 = 'archived at 5377bc7:scripts/verify-historical-inputs.ps1; not a current compiler/runtime input';
 const tempGates = new Set([2, 3, 35]);
 const activeNames = new Map([
   [1, 'Kernel tests and frozen corpus replay'],
@@ -223,7 +223,7 @@ async function verify(f) {
       phase = 'pack';
       const inputs = Object.fromEntries(nativeInputs.filter(key => f[key]).map(key => [key, f[key]]));
       const delivery = await packDev(root, inputs);
-      authorDll = path.join(delivery.framework.deliveryDir, 'Assemblies/UniversalSqueaker.Authoring.dll');
+      authorDll = path.join(delivery.framework.deliveryDir, gameVersion, 'Assemblies/UniversalSqueaker.Authoring.dll');
       phase = 'gates';
       await gate(37, 'Compile external authors against the staged Authoring assembly for RimWorld 1.7.',
         run => run(dotnet, ['build', rootFile('tools/UniversalSqueakerExternalAuthorTests'), '-c', 'Release',

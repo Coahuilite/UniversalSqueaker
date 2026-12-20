@@ -90,13 +90,14 @@ internal sealed class HostAuthority
         foreach (string id in refused.OrderBy(x => x, StringComparer.Ordinal))
             UsLocatorEntry.Report(1, "IncompatibleClient:" + id);
 
-        // Management depends on the verified entry and its owner, never a settings file name.
-        if (!Hosts.TryGetValue(UsBootstrapLayer.OfficialStandalonePackageId, out var manager)
-            || !packages.Any(p => p.Offer is { IsVerifiedOfficialStandalone: true, Assurance: UsOfferAssurance.StaticPreflightPassed }))
-            return;
+        // A compatible official client may manage a kernel supplied by another package.
+        // Verify the actual loaded entry and its owner independently of all carrier offers.
+        if (!Hosts.TryGetValue(UsBootstrapLayer.OfficialStandalonePackageId, out var manager)) return;
         var entry = active.SingleOrDefault(a => a.GetName().Name == "UniversalSqueaker");
         if (entry == null || entry.GetName().Version?.ToString() != OfficialPair.Release
             || Owner(entry) != UsBootstrapLayer.OfficialStandalonePackageId
+            || !manager.assemblies.loadedAssemblies.Contains(entry)
+            || !entry.GetReferencedAssemblies().Any(a => a.Name == "UniversalSqueaker.Hosting")
             || entry.GetType("UniversalSqueaker.UniversalSqueakerMod")?.IsSubclassOf(typeof(Mod)) != true) return;
         Manager = manager;
     }

@@ -63,7 +63,7 @@ internal static class OptionalSettingsPage
         if (loaded == null)
         {
             // Inspect and load from the same open file. No UI types enter RimWorld discovery.
-            string path = Path.Combine(root, "UsUI", Adapter + ".dll");
+            string path = Path.Combine(root, OfficialPair.Target.GameVersionFolder, "UsUI", Adapter + ".dll");
             using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             if (Convert.ToHexStringLower(SHA256.HashData(file)) != Stamp("US.TrustedUi"))
                 throw new BadImageFormatException("SettingsAdapterMismatch");

@@ -13,11 +13,10 @@
   </PropertyGroup>
   <Import Project="../UsNativeReferences.props" />
   <ItemGroup>
-    <ProjectReference Include="../UniversalSqueaker.Core/UniversalSqueaker.Core.csproj" />
     <ProjectReference Include="../UniversalSqueaker.Authoring/UniversalSqueaker.Authoring.csproj" Aliases="author" />
-    <ProjectReference Include="../UniversalSqueaker.RimWorld/UniversalSqueaker.RimWorld.csproj" Aliases="shell" />
+    <!-- The elected image includes the same Core tree compiled independently by the BCL-only project. -->
     <Compile Include="../UniversalSqueaker/**/*.cs"
-             Exclude="../UniversalSqueaker/Core/**;../UniversalSqueaker/Fallback/**;../UniversalSqueaker/obj/**;../UniversalSqueaker/bin/**;
+             Exclude="../UniversalSqueaker/Fallback/**;../UniversalSqueaker/obj/**;../UniversalSqueaker/bin/**;
                       ../UniversalSqueaker/Patches/Patch_SettingsEntries.cs;../UniversalSqueaker/Patches/Patch_RedirectModSettingsWindow.cs;
                       ../UniversalSqueaker/Game/UsBehaviorPresetDef.cs;../UniversalSqueaker/Runtime/CompProperties_Squeaker.cs;
                       ../UniversalSqueaker/Runtime/UniversalSqueakerFallbackProfileDef.cs" />

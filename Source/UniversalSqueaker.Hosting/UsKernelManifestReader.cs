@@ -53,9 +53,7 @@ internal sealed class UsKernelManifestDeclaration
     public string TargetFramework { get { return Text("targetFramework"); } }
     public string ApiEpoch { get { return Text("apiEpoch"); } }
     public string KernelVersion { get { return Text("kernelVersion"); } }
-    public string CoreFile { get { return Text("coreFile"); } }
     public string KernelFile { get { return Text("kernelFile"); } }
-    public string CoreSha256 { get { return Text("coreSha256"); } }
     public string KernelSha256 { get { return Text("kernelSha256"); } }
     public string AcceptedMin { get { return Text("acceptedMin"); } }
     public string AcceptedMaxExclusive { get { return Text("acceptedMaxExclusive"); } }
@@ -99,7 +97,7 @@ internal static class UsKernelManifestReader
     private static readonly string[] KnownElements =
     {
         "packageId", "providerKind", "locatorProtocol", "rimWorldVersion", "targetFramework",
-        "apiEpoch", "kernelVersion", "coreFile", "kernelFile", "coreSha256", "kernelSha256",
+        "apiEpoch", "kernelVersion", "kernelFile", "kernelSha256",
         "acceptedMin", "acceptedMaxExclusive"
     };
 

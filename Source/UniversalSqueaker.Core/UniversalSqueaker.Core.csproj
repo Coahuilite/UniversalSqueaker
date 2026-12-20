@@ -10,6 +10,5 @@
     <UsPureBclArtifactSlot>core</UsPureBclArtifactSlot>
   </PropertyGroup>
   <Import Project="PureBclArtifact.props" />
-  <ItemGroup><InternalsVisibleTo Include="UniversalSqueaker.Kernel" /></ItemGroup>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>

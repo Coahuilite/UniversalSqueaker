@@ -36,12 +36,8 @@
     <InternalsVisibleTo Include="UniversalSqueaker" />
     <AssemblyMetadata Include="US.ApiEpoch" Value="$(UsApiEpoch)" />
     <AssemblyMetadata Include="US.TrustedRelease" Value="$(UsTrustedRelease)" />
-    <AssemblyMetadata Include="US.TrustedCore" Value="$(UsTrustedCore)" />
     <AssemblyMetadata Include="US.TrustedKernel" Value="$(UsTrustedKernel)" />
-    <AssemblyMetadata Include="US.TrustedCoreMvid" Value="$(UsTrustedCoreMvid)" />
     <AssemblyMetadata Include="US.TrustedKernelMvid" Value="$(UsTrustedKernelMvid)" />
-    <AssemblyMetadata Include="US.TrustedRimWorldMvid" Value="$(UsTrustedRimWorldMvid)" />
-    <AssemblyMetadata Include="US.TrustedRimWorld" Value="$(UsTrustedRimWorld)" />
     <AssemblyMetadata Include="US.TrustedAuthoringMvid" Value="$(UsTrustedAuthoringMvid)" />
     <AssemblyMetadata Include="US.TrustedAuthoring" Value="$(UsTrustedAuthoring)" />
   </ItemGroup>

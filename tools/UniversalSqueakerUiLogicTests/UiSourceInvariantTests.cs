@@ -29,8 +29,8 @@ internal static class UiSourceInvariantTests
     }
     private static void VerifyLocalizationContract(string root)
     {
-        Dictionary<string, string> english = ReadKeyedTable(Path.Combine(root, "Languages", "English", "Keyed"));
-        Dictionary<string, string> chinese = ReadKeyedTable(Path.Combine(root, "Languages", "ChineseSimplified", "Keyed"));
+        Dictionary<string, string> english = ReadKeyedTable(Path.Combine(root, "Common", "Languages", "English", "Keyed"));
+        Dictionary<string, string> chinese = ReadKeyedTable(Path.Combine(root, "Common", "Languages", "ChineseSimplified", "Keyed"));
 
         Assert(english.Count >= 100 && chinese.Count >= 100,
             "both Keyed tables must be populated (english=" + english.Count + ", chinese=" + chinese.Count + ")");
@@ -136,7 +136,7 @@ internal static class UiSourceInvariantTests
 
     private static IEnumerable<string> ManifestPaths(string root)
     {
-        yield return Path.Combine(root, "Layouts", "US_Settings.xml");
+        yield return Path.Combine(root, "Source", "UniversalSqueaker.UI.Icespar", "Layouts", "US_Settings.xml");
     }
 
     private static bool SamePlaceholders(string english, string chinese)

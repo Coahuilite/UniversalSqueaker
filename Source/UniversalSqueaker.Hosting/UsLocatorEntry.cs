@@ -18,19 +18,16 @@ internal static class OfficialPair
         .SingleOrDefault(x => x.Key == name)?.Value ?? "";
     internal static readonly string Release = Stamp("US.TrustedRelease");
     internal static readonly UsApiEpoch Epoch = UsApiEpoch.TryParse(Stamp("US.ApiEpoch"), out var epoch) ? epoch : default;
-    internal static readonly string Core = Stamp("US.TrustedCore");
     internal static readonly string Kernel = Stamp("US.TrustedKernel");
-    internal static readonly string CoreMvid = Stamp("US.TrustedCoreMvid");
     internal static readonly string KernelMvid = Stamp("US.TrustedKernelMvid");
     internal static readonly string AuthoringMvid = Stamp("US.TrustedAuthoringMvid");
     internal static UsRuntimeTarget Target => UsRuntimeTarget.RimWorld17;
 
-    internal static bool Accepts(UsKernelOffer offer, string coreFile, string kernelFile) =>
-        Core.Length == 64 && Kernel.Length == 64 && offer.Target.Equals(Target)
+    internal static bool Accepts(UsKernelOffer offer, string kernelFile) =>
+        Kernel.Length == 64 && offer.Target.Equals(Target)
         && offer.ApiEpoch.Equals(Epoch) && offer.KernelVersion.ToString() == Release
         && offer.LocatorProtocol == 1
-        && coreFile == "UniversalSqueaker.Core.dll" && kernelFile == "UniversalSqueaker.Kernel.dll"
-        && offer.ReadCoreSha256 == Core && offer.ReadKernelSha256 == Kernel;
+        && kernelFile == "UniversalSqueaker.Kernel.dll" && offer.ReadKernelSha256 == Kernel;
 
     internal static Assembly VerifyDiscovery(Assembly[] active, ModContentPack[] mods,
         IReadOnlyList<UsPackageProbeResult> packages)
@@ -38,7 +35,6 @@ internal static class OfficialPair
         var hashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var hosting = Verify("Hosting");
         var authoring = Verify("Authoring");
-        var shell = Verify("RimWorld");
 
         // LoadFrom may return an earlier image. Check the effective files that Verse offered
         // to the loader, including copies from carriers whose private payload lost the election.
@@ -46,8 +42,8 @@ internal static class OfficialPair
         {
             var mod = mods[i];
             var loaded = mod.assemblies.loadedAssemblies;
-            if (packages[i].ManifestPrioritySlot < 0 && !loaded.Contains(hosting)
-                && !loaded.Contains(authoring) && !loaded.Contains(shell)) continue;
+            if (packages[i].ManifestPrioritySlot < 0 && !packages[i].Requirement.HasValue
+                && !loaded.Contains(hosting) && !loaded.Contains(authoring)) continue;
             foreach (var item in ModContentPack.GetAllFilesForModPreserveOrder(mod, "Assemblies/",
                          ext => ext.Equals(".dll", StringComparison.OrdinalIgnoreCase)))
             {
@@ -149,7 +145,7 @@ internal static class UsLocatorEntry
             throw new InvalidOperationException("NoValidCarrier:" + selection.Status);
         var active = AppDomain.CurrentDomain.GetAssemblies();
         if (active.Any(a => a.GetName().Name is "UniversalSqueaker.Core" or "UniversalSqueaker.Kernel"
-                or "UniversalSqueaker.Bootstrap" or "UniversalSqueaker.Standalone"))
+                or "UniversalSqueaker.RimWorld" or "UniversalSqueaker.Bootstrap" or "UniversalSqueaker.Standalone"))
             throw new InvalidOperationException("BindFailedConflict");
         var authoring = OfficialPair.VerifyDiscovery(active, mods, discovery.Packages);
         var authority = new HostAuthority(selection, discovery.Packages, mods, active);
@@ -157,14 +153,12 @@ internal static class UsLocatorEntry
         if (active.SingleOrDefault(a => a.GetName().Name == "0Harmony")?.GetType("HarmonyLib.Harmony") == null)
             throw new InvalidOperationException("HarmonyUnavailable");
 
-        Assembly core = Load(offer.CoreImage!);
         Assembly kernel = Load(offer.KernelImage!);
-        if (core.ManifestModule.ModuleVersionId.ToString() != OfficialPair.CoreMvid
-            || kernel.ManifestModule.ModuleVersionId.ToString() != OfficialPair.KernelMvid)
+        if (kernel.ManifestModule.ModuleVersionId.ToString() != OfficialPair.KernelMvid)
             throw new InvalidOperationException("BindFailedIdentity");
         var composition = kernel.GetType("UniversalSqueaker.KernelComposition", true)!;
         var method = composition.GetMethod("Attach", InternalStatic, null,
-            new[] { typeof(Assembly), typeof(Assembly), typeof(Action<int, string>) }, null);
+            new[] { typeof(Assembly), typeof(Action<int, string>) }, null);
         if (method == null || method.ReturnType != authoring.GetType("UniversalSqueaker.INativeKernel", true))
             throw new InvalidOperationException("AttachSignatureMismatch");
 
@@ -182,7 +176,7 @@ internal static class UsLocatorEntry
             packages.SetValue(null, (Func<string, bool>)authority.AcceptsPackage);
             callers.SetValue(null, (Func<Assembly, bool>)authority.AcceptsCaller);
             configure(authority.Hosts, authority.Owner, authority.OwnsSettings, authority.DeclineManagement, authority.Stop);
-            object? service = method.Invoke(null, new object[] { core, authoring, (Action<int, string>)SqueakLogSink.Emit });
+            object? service = method.Invoke(null, new object[] { authoring, (Action<int, string>)SqueakLogSink.Emit });
             if (service == null || !ReferenceEquals(service.GetType().Assembly, kernel))
                 throw new InvalidOperationException("AttachServiceIdentityMismatch");
         }

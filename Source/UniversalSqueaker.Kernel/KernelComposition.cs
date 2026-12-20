@@ -156,11 +156,10 @@ internal sealed partial class KernelComposition : A.INativeKernel
 
     // Exactly one entry verified by the trusted preflight. K cannot infer configuration identity
     // from its own assembly location.
-    internal static A.INativeKernel Attach(Assembly core, Assembly contracts, Action<int, string> emit)
+    internal static A.INativeKernel Attach(Assembly contracts, Action<int, string> emit)
     {
         if (Instance != null) throw new InvalidOperationException("US Kernel already attached");
-        if (!ReferenceEquals(core, typeof(CoreActions).Assembly)
-            || !ReferenceEquals(contracts, typeof(A.INativeKernel).Assembly))
+        if (!ReferenceEquals(contracts, typeof(A.INativeKernel).Assembly))
             throw new InvalidOperationException("US binding identity mismatch");
         A.DiscoveryRuntime.LogEmit = emit;
         KernelComposition instance;

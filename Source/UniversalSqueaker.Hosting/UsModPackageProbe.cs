@@ -27,8 +27,8 @@ internal enum UsPackageCarrierClassification
     MixedLegacyAndSplitIncompatible = 3,
     /// <summary>The official standalone layout, with a manifest and payload evidence.</summary>
     StandaloneCarrierPresent = 4,
-    /// <summary>§3.2 step 2: <c>UniversalSqueaker.dll</c> is there but <c>UsKernel/</c> is
-    /// missing or its payload could not be confirmed. Only the offer is lost.</summary>
+    /// <summary>An official carrier whose manifest or payload cannot be confirmed.
+    /// Only the offer is lost. A management entry alone is not a carrier.</summary>
     StandaloneCarrierDamaged = 5,
     /// <summary>An embedded drop-in carrier with manifest and payload evidence.</summary>
     EmbeddedCarrierPresent = 6,
@@ -61,7 +61,7 @@ internal enum UsProbeNoteCode
     /// §3.2 step 4's official-hash rule is keyed on who shipped the package.</summary>
     IdentityMismatch = 15,
     /// <summary>The offer stands on its declaration alone: the payload was absent, incomplete, or the
-    /// manifest declared no digest pair to compare. Recorded instead of being upgraded to health.</summary>
+    /// manifest declared no digest to compare. Recorded instead of being upgraded to health.</summary>
     DeclaredIdentityOnly = 16,
     /// <summary>No active locator has published a supported protocol set, so the declared
     /// <c>locatorProtocol</c> was recorded and NOT validated (§2.1 is a later slice).</summary>
@@ -259,11 +259,11 @@ internal static class UsModPackageProbe
 
         if (declaration == null)
         {
-            if (hasStandalone)
+            if (hasStandalone && notes.Exists(n => n.Code is UsProbeNoteCode.ManifestMalformed or UsProbeNoteCode.ManifestUnreadable))
             {
-                notes.Add(new UsProbeNote(UsProbeNoteCode.ManifestAbsent, "Standalone carrier without a readable UsKernel manifest."));
                 return new UsPackageProbeResult(packageId, UsPackageCarrierClassification.StandaloneCarrierDamaged, null, requirement, notes, -1);
             }
+            // The manager can declare its requirement separately and ship no kernel.
             return new UsPackageProbeResult(packageId, UsPackageCarrierClassification.NoUsCarrier, null, requirement, notes, -1);
         }
 
@@ -289,21 +289,18 @@ internal static class UsModPackageProbe
                 : UsPackageCarrierClassification.EmbeddedCarrierDamaged, null, requirement, notes, manifestSlot);
         }
 
-        var coreName = declaration.CoreFile;
         var kernelName = declaration.KernelFile;
-        if (!UsKernelManifestReader.IsConfinedFileName(coreName) || !UsKernelManifestReader.IsConfinedFileName(kernelName))
+        if (!UsKernelManifestReader.IsConfinedFileName(kernelName))
         {
             notes.Add(new UsProbeNote(UsProbeNoteCode.PayloadNameNotConfined,
-                "Declared payload names must be single confined file names; the manifest was not followed further."));
+                "A single confined kernel file name is required."));
             return new UsPackageProbeResult(packageId,
                 hasStandalone ? UsPackageCarrierClassification.StandaloneCarrierDamaged : UsPackageCarrierClassification.EmbeddedCarrierDamaged,
                 null, requirement, notes, manifestSlot);
         }
 
-        string? verifiedCore, verifiedKernel;
-        byte[] coreImage = Array.Empty<byte>(), kernelImage = Array.Empty<byte>();
-        bool payloadOk = ReadPayloadDigests(manifestDirectory!, coreName!, kernelName!, options, notes,
-            out verifiedCore, out verifiedKernel, out coreImage, out kernelImage);
+        bool payloadOk = ReadDigest(Path.Combine(manifestDirectory!, kernelName), options, notes,
+            out var verifiedKernel, out var kernelImage);
 
         // Only exact protocol membership qualifies for binding.
         int declaredProtocol;
@@ -326,9 +323,7 @@ internal static class UsModPackageProbe
         UsKernelOffer? offer = null;
         UsOfferExclusionCode exclusion;
         string detail;
-        // The only route to BytesVerified: this assembly's own bounded read (verifiedCore/verifiedKernel)
-        // plus the layout fact it observed (hasStandalone). A caller outside this assembly cannot reach
-        // this method, so nobody can hand in two digest pairs and self-certify.
+        // Only this assembly's bounded read can establish BytesVerified.
         var built = UsKernelOffer.TryCreateFromDisk(
             packageId,
             declaration.ProviderKind.Length > 0 ? declaration.ProviderKind : null,
@@ -337,9 +332,7 @@ internal static class UsModPackageProbe
             declaration.TargetFramework,
             declaration.RimWorldVersion,
             declaration.LocatorProtocol,
-            declaration.CoreSha256,
             declaration.KernelSha256,
-            verifiedCore ?? string.Empty,
             verifiedKernel ?? string.Empty,
             hasStandalone,
             out offer,
@@ -363,7 +356,7 @@ internal static class UsModPackageProbe
                 requirement, notes, manifestSlot);
         }
 
-        if (authenticate && !offer.Authenticate(coreName!, kernelName!, coreImage, kernelImage))
+        if (authenticate && !offer.Authenticate(kernelName, kernelImage))
         {
             notes.Add(new UsProbeNote(UsProbeNoteCode.OfferRejected,
                 "OfficialPairRejected:" + options.Target.FrameworkName + ":" + offer.KernelVersion));
@@ -382,14 +375,14 @@ internal static class UsModPackageProbe
         if (offer.Assurance == UsOfferAssurance.DeclaredOnly)
         {
             notes.Add(new UsProbeNote(payloadOk ? UsProbeNoteCode.DeclaredIdentityOnly : UsProbeNoteCode.PayloadAbsent,
-                "Declared identity only: " + (detail.Length > 0 ? detail : "no complete declared digest pair.")));
+                "Declared identity only: " + (detail.Length > 0 ? detail : "no declared digest.")));
         }
         else
         {
             notes.Add(new UsProbeNote(UsProbeNoteCode.PayloadDigestComputed,
                 authenticate
-                    ? "Both exact payload images matched the trusted official preflight catalogue; nothing was loaded."
-                    : "Both payload digests matched the declaration; nothing was parsed as PE and nothing was loaded."));
+                    ? "The kernel image matched the trusted official preflight catalogue; nothing was loaded."
+                    : "The kernel digest matched the declaration; nothing was parsed as PE and nothing was loaded."));
         }
 
         var classification = hasStandalone
@@ -682,26 +675,6 @@ internal static class UsModPackageProbe
                 }
             }
         }
-    }
-
-    private static bool ReadPayloadDigests(
-        string kernelDirectory,
-        string coreFileName,
-        string kernelFileName,
-        UsProbeOptions options,
-        List<UsProbeNote> notes,
-        out string? coreSha256,
-        out string? kernelSha256, out byte[] coreImage, out byte[] kernelImage)
-    {
-        coreSha256 = null;
-        kernelSha256 = null;
-        coreImage = Array.Empty<byte>(); kernelImage = Array.Empty<byte>();
-        string? core, kernel;
-        if (!ReadDigest(Path.Combine(kernelDirectory, coreFileName), options, notes, out core, out coreImage)) return false;
-        if (!ReadDigest(Path.Combine(kernelDirectory, kernelFileName), options, notes, out kernel, out kernelImage)) return false;
-        coreSha256 = core;
-        kernelSha256 = kernel;
-        return true;
     }
 
     private static bool ReadDigest(string path, UsProbeOptions options, List<UsProbeNote> notes, out string? digest, out byte[] bytes)

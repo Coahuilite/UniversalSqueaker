@@ -19,24 +19,21 @@ internal enum UsKernelProviderKind
 /// <summary>HOW MUCH evidence backs an offer. "The manifest says so" and "this assembly read the bytes
 /// and matched them" are different facts, and a missing file is not a healthy carrier. The layer NEVER
 /// infers a higher level from a lower one, and <see cref="BytesVerified"/> can only be minted by
-/// <c>UsModPackageProbe</c> inside this assembly from an actual bounded disk read of BOTH payloads -
-/// there is no public factory that accepts a caller-supplied digest pair and returns a verified offer
-/// (that was the A002 finding: a public TryCreate with two digest arguments let any caller
-/// self-certify, which is exactly what §3.2 step 3 forbids).</summary>
+/// <c>UsModPackageProbe</c> inside this assembly from a bounded disk read of the kernel image.</summary>
 internal enum UsOfferAssurance
 {
-    /// <summary>A claim only: the package states a kernel identity (and may even state digests), but
+    /// <summary>A claim only: the package states a kernel identity (and may even state a digest), but
     /// this assembly did not confirm the payload bytes. A fact about a declaration, never a candidate
     /// that may bind, and never admitted by production.</summary>
     DeclaredOnly = 1,
-    /// <summary>Both payload files were read ONCE, bounded, by this assembly, SHA-256 computed over
-    /// those in-memory bytes, and equal to the declared digests. Hash evidence only: nothing was parsed
+    /// <summary>The SHA-256 of the bounded in-memory kernel image matches the declared digest.
+    /// Hash evidence only: nothing was parsed
     /// as PE, so this level can only ever be RANKED IN A READ-ONLY PREVIEW
     /// (<see cref="UsOfferAdmission.DigestVerifiedPreview"/>), never elected for binding.</summary>
     BytesVerified = 2,
     /// <summary>Reserved for the static PE/metadata half of §3.2 step 3 (PE machine, TargetFramework
     /// attribute, AssemblyDef identity, the strict AssemblyRef whitelist, and the exact <c>Attach</c>
-    /// MethodDef signature). The internal binding entry authenticates the exact complete images
+    /// MethodDef signature). The internal binding entry authenticates the exact kernel image
     /// against the official release catalogue produced by these checks. External observations
     /// cannot mint this evidence.</summary>
     StaticPreflightPassed = 3,
@@ -54,7 +51,7 @@ internal enum UsOfferExclusionCode
     /// <summary>A manifest exists but cannot produce an identity (bad field, unknown epoch, malformed
     /// interval). Recorded as a defect, never silently treated as no carrier.</summary>
     ManifestDefective = 3,
-    /// <summary>Declared digests did not match the bytes this assembly read: a tamper/rotation signal,
+    /// <summary>The declared digest did not match the bytes this assembly read: a tamper/rotation signal,
     /// and strictly not healthy.</summary>
     DigestMismatch = 6,
     /// <summary>The manifest's <c>targetFramework</c> and <c>rimWorldVersion</c> contradict each other
@@ -66,7 +63,7 @@ internal enum UsOfferExclusionCode
     /// (<see cref="UsOfferAdmission.StaticPreflightOnly"/>) a mere declaration or disk digest
     /// match never suffices.</summary>
     DeclaredOnlyNotAdmitted = 9,
-    /// <summary>§3.2 step 4: more than one distinct verified digest pair inside one exact key group and
+    /// <summary>§3.2 step 4: more than one distinct verified digest inside one exact key group and
     /// no official offer in that group, so the WHOLE group is rejected without ordering ("绝不依赖加载
     /// 顺序").</summary>
     ConflictingBuildHashes = 10,
@@ -129,7 +126,7 @@ internal sealed class UsKernelOffer
         /// <summary>Declared through the public surface: a claim, never verification.</summary>
         Declared = 0,
         /// <summary>Produced by <c>UsModPackageProbe</c> in this assembly from an actual bounded read
-        /// of both payload files.</summary>
+        /// of the kernel file.</summary>
         DiskRead = 1,
     }
 
@@ -143,9 +140,7 @@ internal sealed class UsKernelOffer
         UsOfferAssurance assurance,
         UsEvidenceOrigin origin,
         bool standaloneAssemblyPresent,
-        string declaredCoreSha256,
         string declaredKernelSha256,
-        string readCoreSha256,
         string readKernelSha256)
     {
         PackageId = packageId;
@@ -157,9 +152,7 @@ internal sealed class UsKernelOffer
         Assurance = assurance;
         EvidenceOrigin = origin;
         StandaloneAssemblyPresent = standaloneAssemblyPresent;
-        DeclaredCoreSha256 = declaredCoreSha256;
         DeclaredKernelSha256 = declaredKernelSha256;
-        ReadCoreSha256 = readCoreSha256;
         ReadKernelSha256 = readKernelSha256;
     }
 
@@ -176,16 +169,15 @@ internal sealed class UsKernelOffer
     public int LocatorProtocol { get; }
 
     public UsOfferAssurance Assurance { get; private set; }
-    internal byte[]? CoreImage { get; private set; }
     internal byte[]? KernelImage { get; private set; }
 
     // Identity is established by the fixed trusted image, never the package's declarations.
-    // The retained arrays are exactly those read and hashed by UsModPackageProbe.
-    internal bool Authenticate(string coreName, string kernelName, byte[] coreImage, byte[] kernelImage)
+    // Keep the exact image read and hashed by UsModPackageProbe.
+    internal bool Authenticate(string kernelName, byte[] kernelImage)
     {
         if (Assurance != UsOfferAssurance.BytesVerified
-            || !OfficialPair.Accepts(this, coreName, kernelName)) return false;
-        CoreImage = coreImage; KernelImage = kernelImage;
+            || !OfficialPair.Accepts(this, kernelName)) return false;
+        KernelImage = kernelImage;
         Assurance = UsOfferAssurance.StaticPreflightPassed;
         return true;
     }
@@ -199,13 +191,11 @@ internal sealed class UsKernelOffer
     public bool StandaloneAssemblyPresent { get; }
 
     /// <summary>As written by the manifest (or as declared by a caller), lowercase hex or empty.</summary>
-    public string DeclaredCoreSha256 { get; }
     public string DeclaredKernelSha256 { get; }
 
     /// <summary>Computed by this assembly from the single bounded read, empty unless a read happened.
-    /// A declared digest is never copied into these fields, so no caller can launder a claim into
+    /// A declared digest is never copied into this field, so no caller can launder a claim into
     /// evidence.</summary>
-    public string ReadCoreSha256 { get; }
     public string ReadKernelSha256 { get; }
 
     /// <summary>§3.2 step 5, ordering key 3. All four halves must hold: the official packageId, the
@@ -231,38 +221,14 @@ internal sealed class UsKernelOffer
         get { return Target.FrameworkName + "|" + ApiEpoch.ToString() + "|" + KernelVersion.ToString(); }
     }
 
-    /// <summary>The digest pair this offer can stand behind: what this assembly read when it read
-    /// something, otherwise what was declared. Empty parts stay empty - they are "no evidence", never
-    /// a zero that could compare equal to another zero.</summary>
-    public string DigestPair
-    {
-        get
-        {
-            if (ReadCoreSha256.Length == 64 && ReadKernelSha256.Length == 64) return ReadCoreSha256 + "/" + ReadKernelSha256;
-            return DeclaredCoreSha256 + "/" + DeclaredKernelSha256;
-        }
-    }
-
-    /// <summary>Same preference as <see cref="DigestPair"/>, per half, for reporting. Read evidence is
-    /// shown when it exists so a report never displays a mere claim as if it were a measurement.</summary>
-    public string DigestCoreOrDeclared
-    {
-        get { return ReadCoreSha256.Length == 64 ? ReadCoreSha256 : DeclaredCoreSha256; }
-    }
-
+    /// <summary>Prefer the measured digest over the manifest claim for grouping and reporting.</summary>
     public string DigestKernelOrDeclared
     {
         get { return ReadKernelSha256.Length == 64 ? ReadKernelSha256 : DeclaredKernelSha256; }
     }
 
-    /// <summary>Whether this offer stands behind a full 64+64 hex digest pair at all. The fold rule
-    /// needs it: "no complete pair" is absence of evidence, which is NOT the same thing as a
-    /// contradicting pair, and only a real contradiction between two complete pairs is undecidable
-    /// without an ordering the design forbids.</summary>
-    public bool HasCompleteDigestPair
-    {
-        get { return DigestCoreOrDeclared.Length == 64 && DigestKernelOrDeclared.Length == 64; }
-    }
+    /// <summary>A missing digest is not evidence of a conflict between otherwise equal claims.</summary>
+    public bool HasDigest => DigestKernelOrDeclared.Length == 64;
 
     /// <summary>Evidence strength order used ONLY to decide which of two otherwise-agreeing claims for
     /// one packageId is the real one. A higher rank never means "admitted": admission is
@@ -273,7 +239,7 @@ internal sealed class UsKernelOffer
     }
 
     /// <summary>The only public constructor: an external declaration (an author tool, a host's own
-    /// claim) that is ALWAYS <see cref="UsOfferAssurance.DeclaredOnly"/>. It takes no digest pair, so
+    /// claim) that is ALWAYS <see cref="UsOfferAssurance.DeclaredOnly"/>. It takes no digest, so
     /// it cannot assert verification, and production admission
     /// (<see cref="UsOfferAdmission.StaticPreflightOnly"/>) never ranks it.</summary>
     public static bool TryCreateDeclared(
@@ -301,13 +267,13 @@ internal sealed class UsKernelOffer
         }
         offer = new UsKernelOffer(CanonicalOf(packageId), kind, epoch, version, target, protocol,
             UsOfferAssurance.DeclaredOnly, UsEvidenceOrigin.Declared, false,
-            string.Empty, string.Empty, string.Empty, string.Empty);
+            string.Empty, string.Empty);
         return true;
     }
 
     /// <summary>The only path to <see cref="UsOfferAssurance.BytesVerified"/>: internal, so it is
     /// reachable exclusively from <c>UsModPackageProbe</c> inside this assembly, and it requires the
-    /// digests this assembly computed plus the standalone-layout fact it observed. On success a
+    /// digest this assembly computed plus the standalone-layout fact it observed. On success a
     /// non-empty <paramref name="detail"/> is a NOTE (see
     /// <see cref="UsOfferExclusionCode.OfficialStandaloneLayoutAbsent"/>), not a failure.</summary>
     internal static bool TryCreateFromDisk(
@@ -318,9 +284,7 @@ internal sealed class UsKernelOffer
         string? targetFramework,
         string? rimWorldVersion,
         string? locatorProtocol,
-        string? declaredCoreSha256,
         string? declaredKernelSha256,
-        string readCoreSha256,
         string readKernelSha256,
         bool standaloneAssemblyPresent,
         out UsKernelOffer? offer,
@@ -350,47 +314,35 @@ internal sealed class UsKernelOffer
                 + UsBootstrapLayer.StandaloneAssemblyFileName + "; ranked as an embedded carrier.";
         }
 
-        var declaredCore = UsBootstrapLayer.NormalizeSha256(declaredCoreSha256);
         var declaredKernel = UsBootstrapLayer.NormalizeSha256(declaredKernelSha256);
-        var readCore = UsBootstrapLayer.NormalizeSha256(readCoreSha256);
         var readKernel = UsBootstrapLayer.NormalizeSha256(readKernelSha256);
 
         var assurance = UsOfferAssurance.DeclaredOnly;
-        if (readCore.Length == 64 && readKernel.Length == 64)
+        if (readKernel.Length == 64)
         {
-            if (declaredCore.Length != 64 || declaredKernel.Length != 64)
+            if (declaredKernel.Length != 64)
             {
-                // The bytes were read but there is no declared pair to cross-check them against, so
-                // "verified" is unavailable by definition. The offer stays a claim, and the digests this
-                // assembly did compute are kept on it so a report can show the gap instead of hiding it.
-                if (note.Length == 0)
-                {
-                    detail = "Payload digests were computed but the manifest declared no pair to "
-                        + "cross-check; kept as a claim, not verification.";
-                }
+                detail = "The manifest did not declare a usable kernel digest.";
             }
-            else if (string.Equals(declaredCore, readCore, StringComparison.Ordinal)
-                && string.Equals(declaredKernel, readKernel, StringComparison.Ordinal))
+            else if (string.Equals(declaredKernel, readKernel, StringComparison.Ordinal))
             {
                 assurance = UsOfferAssurance.BytesVerified;
             }
             else
             {
                 exclusion = UsOfferExclusionCode.DigestMismatch;
-                detail = "Declared digests do not match the bytes this assembly read.";
+                detail = "The declared digest does not match the kernel bytes this assembly read.";
                 return false;
             }
         }
         else if (note.Length == 0 && detail.Length == 0)
         {
-            detail = readCore.Length == 0 && readKernel.Length == 0
-                ? "Payload bytes were not read completely, so no digest pair exists."
-                : "Only part of the payload digest pair could be computed.";
+            detail = "Kernel bytes were not read completely, so no digest exists.";
         }
 
         offer = new UsKernelOffer(CanonicalOf(packageId), kind, epoch, version, target, protocol,
             assurance, UsEvidenceOrigin.DiskRead, standaloneAssemblyPresent,
-            declaredCore, declaredKernel, readCore, readKernel);
+            declaredKernel, readKernel);
         exclusion = UsOfferExclusionCode.None;
         if (note.Length > 0) detail = detail.Length == 0 ? note : note + " " + detail;
         return true;
