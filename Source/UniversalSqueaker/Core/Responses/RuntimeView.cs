@@ -33,8 +33,17 @@ public sealed class ResponseFrame
     public double StateWaitFactor = 1;
     public double TargetSpeedFactor = 1;
     public FactSnapshot Facts = FactSnapshot.Empty;
-    public IReadOnlyDictionary<string, double> NumericFacts = new Dictionary<string, double>();
-    public ISet<string> AvailableFacts = new HashSet<string>(StringComparer.Ordinal);
+    public IReadOnlyDictionary<string, double> NumericFacts;
+    public ISet<string> AvailableFacts;
+
+    public ResponseFrame() : this(new Dictionary<string, double>(), null) { }
+
+    internal ResponseFrame(IReadOnlyDictionary<string, double> numbers, ISet<string>? available)
+    {
+        NumericFacts = numbers;
+        AvailableFacts = available ?? new HashSet<string>(StringComparer.Ordinal);
+    }
+
     public AgeBucket Age = AgeBucket.Adult;
     public ISoundGate SoundGate = null!;
     // A subject-specific selection, captured once for this opportunity. Null keeps the

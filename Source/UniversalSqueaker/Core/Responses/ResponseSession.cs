@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace UniversalSqueaker.Responses;
 
@@ -84,7 +83,13 @@ public sealed class ResponseSession
         // Decision reserves AttemptTick before output. Re-entry observes this same State immediately.
         LastOutcome = decision.Run(State, policy, input, random, output);
         observedTick = input.Tick;
-        checksShared = input.Actions.FirstOrDefault(x => x.Key == LastOutcome.Action)?.CheckShared ?? false;
+        checksShared = false;
+        foreach (var action in input.Actions)
+        {
+            if (action.Key != LastOutcome.Action) continue;
+            checksShared = action.CheckShared;
+            break;
+        }
         return LastOutcome;
     }
 

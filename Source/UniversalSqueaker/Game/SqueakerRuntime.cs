@@ -643,7 +643,7 @@ public sealed class PawnResponseAdapter : NativeResponseAdapter
         if (pawn.needs?.mood != null) numbers["mood.level"] = pawn.needs.mood.CurLevelPercentage;
         var vocal = CompSqueaker.For(pawn)!.ControlledOneShotVocal();
         bool nativeRhythm = candidate.UsesNativeRhythm && eventKey == null;
-        var frame = new ResponseFrame
+        var frame = new ResponseFrame(numbers, implementedFacts)
         {
             Subject = owner.Subject, Domain = new BehaviorDomain("Pawn", "", pawn.def.defName, context.Xenotype?.defName ?? ""),
             Tick = Find.TickManager.TicksGame, StateOpportunity = eventKey == null, ActionFilter = registeredAction,
@@ -656,10 +656,11 @@ public sealed class PawnResponseAdapter : NativeResponseAdapter
             TalkingChance = accepted.TalkingScaling && vocal.TalkingChance < SqueakVocalCapability.TalkingCertainThreshold ? vocal.TalkingChance : 1,
             StateWaitFactor = nativeRhythm ? CompSqueaker.StateRhythmFactor() : 1,
             TargetSpeedFactor = nativeRhythm ? Find.TickManager.TickRateMultiplier : 1,
-            Facts = catalog.CaptureOwned(owner.Subject, values, diagnostics, ingestion), NumericFacts = numbers
+            Facts = catalog.CaptureOwned(owner.Subject, values, diagnostics, ingestion)
         };
         // This adapter is bound to one catalog. Only registration and static native
         // hook targets determine implementation. Provider results above remain per call.
+        // A provider above may have initialized the set by re-entering this adapter.
         if (implementedFacts != null) frame.AvailableFacts = implementedFacts;
         else
         {

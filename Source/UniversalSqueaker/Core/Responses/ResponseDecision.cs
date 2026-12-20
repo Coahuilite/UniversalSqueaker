@@ -169,9 +169,9 @@ public sealed class Condition
         }
 
         bool unknown = false;
-        foreach (var child in Children)
+        for (int i = 0; i < Children.Count; i++)
         {
-            var result = child.Evaluate(facts);
+            var result = Children[i].Evaluate(facts);
             if (Operation == "all" && result == Truth.False)
             {
                 return Truth.False;
@@ -917,9 +917,11 @@ public sealed class ResponseDecision
 
             if (result == Truth.Unknown)
             {
-                foreach (string key in action.RequiredFacts)
+                var required = action.RequiredFacts;
+                for (int i = 0; i < required.Count; i++)
                 {
-                    if (input.Facts.Read(key) == Truth.Unknown && !failures.Any(x => x.Key == key))
+                    string key = required[i];
+                    if (input.Facts.Read(key) == Truth.Unknown && !AlreadyReported(key))
                     {
                         failures.Add(input.Facts.ExplainUnknown(key));
                     }
@@ -946,6 +948,13 @@ public sealed class ResponseDecision
         }
         reason = sourceRejection ?? reason;
         return null;
+
+        bool AlreadyReported(string key)
+        {
+            foreach (var diagnostic in failures)
+                if (diagnostic.Key == key) return true;
+            return false;
+        }
     }
 
     private sealed class BoundAudioGate : Kernel.ISoundGate
