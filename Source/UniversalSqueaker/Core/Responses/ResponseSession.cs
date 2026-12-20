@@ -19,6 +19,20 @@ public sealed class ResponseSession
     private readonly Dictionary<string, EffectiveBehavior> effectiveActions = new(StringComparer.Ordinal);
     private readonly System.Collections.ObjectModel.ReadOnlyDictionary<string, EffectiveBehavior> effectiveView;
     public IReadOnlyDictionary<string, EffectiveBehavior> EffectiveActions => effectiveView;
+    // A single entry accompanies effectiveActions. The declaration array belongs to one
+    // published catalog, including its source directory. Never retain the frame or its facts.
+    private sealed class StateFold(BehaviorConfiguration configuration, UsResponsePolicy policy,
+        BehaviorDomain domain, ActionPlan[] declarations, HashSet<string> available, ActionPlan[] plans)
+    {
+        private readonly HashSet<string> capabilities = new(available, StringComparer.Ordinal);
+        internal readonly ActionPlan[] Plans = plans;
+
+        internal bool Matches(BehaviorConfiguration current, UsResponsePolicy selected, BehaviorDomain target,
+            ActionPlan[] candidates, HashSet<string> implemented)
+            => ReferenceEquals(configuration, current) && ReferenceEquals(policy, selected)
+                && ReferenceEquals(declarations, candidates) && domain.Equals(target) && capabilities.SetEquals(implemented);
+    }
+    private StateFold? stateFold;
     private long observedTick;
     private bool checksShared;
     public SessionObservation Observe() => new(LastOutcome.Action ?? "", LastOutcome.Reason ?? "", LastOutcome.Receipt,
@@ -96,13 +110,25 @@ public sealed class ResponseSession
                 selectedPolicy.StateWaitFactor * frame.StateWaitFactor, frame.TargetSpeedFactor))
             return new DecisionOutcome("", "NoTrueAction");
 
+        // Custom sets may have arbitrary Contains behavior. Only compare detached,
+        // ordinal capabilities for the unfiltered state pass. Events replace the live view.
+        var available = frame.AvailableFacts as HashSet<string>;
+        bool reusable = frame.StateOpportunity && view.Definitions.IsPublishedStateSet(candidates)
+            && available?.GetType() == typeof(HashSet<string>) && ReferenceEquals(available.Comparer, StringComparer.Ordinal);
+        var previous = reusable && stateFold != null && stateFold.Matches(view.Configuration, selectedPolicy,
+            domain, candidates, available!) ? stateFold.Plans : null;
+        if (previous == null)
+        {
+            stateFold = null;
+            effectiveActions.Clear();
+        }
         var plans = new ActionPlan[candidates.Length];
-        effectiveActions.Clear();
         for (int i = 0; i < candidates.Length; i++)
         {
             var action = candidates[i];
-            var effective = view.Configuration.ResolveAction(domain, action, selectedPolicy, view.Definitions.BehaviorSources, frame.AvailableFacts.Contains);
-            effectiveActions.Add(action.Key, effective);
+            var effective = previous != null ? effectiveActions[action.Key]
+                : view.Configuration.ResolveAction(domain, action, selectedPolicy, view.Definitions.BehaviorSources, frame.AvailableFacts.Contains);
+            if (previous == null) effectiveActions.Add(action.Key, effective);
             var behavior = effective.Captured;
             string invalid = BehaviorContract.InvalidParameters(action, behavior);
             string? block = null, source = null;
@@ -117,9 +143,14 @@ public sealed class ResponseSession
                     else source = "ActionOrScopeRejected";
                 }
             }
-            plans[i] = new ActionPlan(action, behavior, selectedPolicy, frame.StateOpportunity, block, source);
+            // Command scope and Equip qualification are sampled again even on a retry.
+            var prior = previous?[i];
+            plans[i] = prior != null && prior.BlockReason == block && prior.SourceRejection == source
+                ? prior : new ActionPlan(action, behavior, selectedPolicy, frame.StateOpportunity, block, source);
         }
 
+        if (reusable && previous == null)
+            stateFold = new StateFold(view.Configuration, selectedPolicy, domain, candidates, available!, (ActionPlan[])plans.Clone());
         // Fold in declaration order. Only sort this opportunity's detached, unique-key plans.
         if (plans.Length > 1) Array.Sort(plans, (a, b) => a.Priority != b.Priority
             ? b.Priority.CompareTo(a.Priority) : StringComparer.Ordinal.Compare(a.Key, b.Key));

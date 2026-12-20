@@ -487,6 +487,7 @@ public sealed class DefinitionCatalog
 
     public ActionPlan[] Actions => actions.Values.ToArray();
     internal ActionPlan? FindAction(string key) => actions.TryGetValue(key, out var action) ? action : null;
+    internal bool IsPublishedStateSet(ActionPlan[] candidates) => ReferenceEquals(candidates, stateCandidates);
 
     // Borrowed in declaration order. Only index declared facts, never an incoming event or filter.
     internal ActionPlan[] Candidates(bool stateOpportunity, string eventFact, string? actionFilter = null)
