@@ -117,7 +117,7 @@
 - **找不到包**：检查模组加载顺序、`subject` 拼写、`defName` 和条目键。只有简写组能写 `<Select>`；完整条目要写 `<action>us.core/Select</action>`。
 - **包在，声音却不可用**：核对 `defName`、依赖和录音能否加载。角色用 `MapOnly`，子声音的 `onCamera` 均为 `false`。一次性动作不能使用持续音，持续动作可用单发素材。若有引用失败且全包都没有绑定到声音，查 `PackAudioUnavailable`。
 - **响的是别的声音**：核对异种、同一目标分配的其他包和[播放模式](#可选的最终回退表)。游戏自己的选中反馈不等于 US 已派发声音。
-- **动作成立却无声**：再看玩家开关、音量和冷却。使用 Icespar 界面时，在**设置 → 诊断**中查该实例的**最近事件**，核对原因、实际请求的声音和当时的剩余冷却。详见[选中资格](openspec/specs/official-actions/spec.md)和[声音选择](openspec/specs/audio-selection/spec.md)。
+- **动作成立却无声**时，先看播放模式、总音量和动作开关。在原版窗口的**为什么没响？**里刷新并搜索该实例，展开**查看详情**。核对事件或状态的游戏刻、原因、请求的声音和当时剩余的冷却。详见[选中资格](openspec/specs/official-actions/spec.md)和[声音选择](openspec/specs/audio-selection/spec.md)。
 
 ### 可选的最终回退表
 
@@ -127,7 +127,7 @@
 
 **只有官方管理端提供 VF1 最终回退表。** 官方模组在根目录 `Defs/` 提供[鼠族动作表](../Defs/VF1_Ratkin_FallbackProfile.xml)和[配套声音定义](../Defs/VF1_Ratkin_Voices.xml)。只有加载了有效的 `Ratkin` 种族才采用这张表。它把十五个动作映射到使用原版音频片段的声音，不附带录音，也不替玩家分配普通声音包。嵌入框架不含 VF1 的类型、配置、默认内容或编辑器，不要把这两份 XML 复制进宿主。
 
-仅靠新表为一个原先没有声明的种族启用响应时，完整重启游戏以安装组件。已接入种族的表可在带 Icespar 侧栏的官方管理端单独编辑保存。编辑器的声音列表只提供 Core 中可用的单发地图音。普通声音包即使引用原版录音，仍按普通包参与选音，Vanilla 模式不会选到它。取消最后一个包时会保留该目标的空选择，官方默认音仍按模式生效。持续音会复核原来的包、条目和声音。取消原包后，即便另一个包引用相同录音，也不能让这段持续音继续播放。
+仅靠新表为一个原先没有声明的种族启用响应时，完整重启游戏以安装组件。0.8 原版窗口可在种族的**动作 → 单独静音的回退音**中逐项恢复继承，确认后单独保存。首发不含建表、删表和改配声音的编辑器。普通声音包即使引用原版录音，仍按普通包参与选音，Vanilla 模式不会选到它。取消最后一个包时会保留该目标的空选择，官方默认音仍按模式生效。持续音会复核原来的包、条目和声音。取消原包后，即便另一个包引用相同录音，也不能让这段持续音继续播放。
 
 ## 在已有动作上做变化
 
@@ -185,12 +185,18 @@
 | 选中受伤角色时换一种回应 | 看[受伤选中示例](examples/IdentitySelect.xml)的 `UsActionDef`。示例两条映射用的是同一声音；要听出区别，改 `injured` 的 `sound`。 |
 | 单独调整选中资格 | [选中资格示例](examples/SelectQualifications.xml)演示怎样明确要求角色清醒等条件。官方选中动作的三项默认资格不会自动复制给子动作。 |
 | 新增独立动作，或细分进食过程 | [进食扩展](examples/EatExtensions.xml)。示例明确写出进食过程和受伤条件，并为子动作单独要求发声器官。 |
-| 提供一套可选的行为默认值 | [行为来源](examples/BehaviorSource.xml)要单独选定。[玩家模板](examples/PlayerTemplate.xml)要手动导入，导入不会绑定行为来源。 |
+| 提供一套可选的行为默认值 | 在目标的**动作**页选定[行为来源](examples/BehaviorSource.xml)。[玩家模板](examples/PlayerTemplate.xml)属于另一种导入方式，0.8 首发没有导入入口。 |
 | 按年龄或心情调音，或使用持续音 | [调制和持续音示例](examples/Responses.xml) · [调制与输出规则](openspec/specs/audio-output/spec.md) |
 
 **需要核对字段时**，看[声明解析与简写展开](../Source/UniversalSqueaker/Core/Definitions/DefinitionCatalog.cs)、[条目校验与缺失隔离](../Source/UniversalSqueaker/Core/Definitions/AudioInputBuilder.cs)和[游戏资源绑定](../Source/UniversalSqueaker/Runtime/UsAudioBindings.cs)。
 
 **玩家设置优先。** 包的 `participation` 定义调制参与方式；同包的 `actionParticipation` 可以按动作改写，条目里的 `participation` 再细化到变体。行为来源可以给出行为默认值，但不能替玩家决定条目的调制参与方式。行为来源和玩家设置都可逐项覆盖启用、音量、音调、说话开关及适用的间隔。先处理作者设置，再处理玩家设置。每一方先从通用到具体（如种族再到异种），同一目标内再从父动作到子动作。比如玩家关闭父动作，作者开启子动作也不会让它响。玩家在同一目标单独开启子动作则可覆盖父项。明确填的 `0` 和 `false` 都算设置。见[0.8 的继承规则](openspec/changes/us08-embedded-framework/p0.md#作者能依赖哪些含义)。
+
+### 用甲的录音和乙的调音
+
+先分配甲的声音包。如果乙为同一目标提供了[行为来源](examples/BehaviorSource.xml)，在[原版设置窗口](../README.zh-CN.md#想再调细一点)打开目标的**动作 → 仅此对象 → 此目标的行为来源 → 更换**，选择乙的条目。只有可编辑且有候选或保留绑定的目标才显示这一行。确认前核对目标和来源。确认会立即保存当前设置，包括待保存的修改。声音包分配和玩家覆盖保持原样。
+
+移除乙后，仍可使用[快照](../Source/UniversalSqueaker/Core/Configuration/BehaviorSources.cs)中的有效调音。更换来源会替换快照。选择**继承／不指定来源**会清除该目标的绑定和快照。快照没有录音，移除甲后能否出声仍取决于其他可用声音和播放模式。
 
 ## 让工作者在完工时回应
 

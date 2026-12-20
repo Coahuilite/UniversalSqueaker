@@ -30,7 +30,7 @@ UniversalSqueaker.Framework/             # 供作者合入宿主
 | `Assemblies/UniversalSqueaker.dll` | 官方管理入口、菜单、共享设置、原版窗口，以及 VF1 最终回退表的类型、配置读写和编辑逻辑。 |
 | [Defs/VF1_Ratkin_FallbackProfile.xml](../Defs/VF1_Ratkin_FallbackProfile.xml)、[Defs/VF1_Ratkin_Voices.xml](../Defs/VF1_Ratkin_Voices.xml) | 沿用 0.7 的鼠族动作映射和配套 `SoundDef`。声音定义只引用游戏本体的音频片段或目录（grain），不复制录音。 |
 | `Languages/`、`Textures/` | 官方界面文案和美术资源。 |
-| `UsUI/UniversalSqueaker.UI.Icespar.dll`、`Layouts/US_Settings.xml`、`Defs/US_SettingsStyles.xml`、`Icespar.Validation.json` | 提供 `--icespar-root` 构建时才带的适配器、布局、样式和验证信息。玩家另装兼容的 Icespar 才能使用侧栏。 |
+| `UsUI/UniversalSqueaker.UI.Icespar.dll`、`Layouts/US_Settings.xml`、`Defs/US_SettingsStyles.xml`、`Icespar.Validation.json` | **仅开发版。** 显式提供 `--icespar-root` 才打包。0.8 首发没有这些文件，启用 Icespar 也只打开原版窗口。 |
 
 **嵌入包不含官方 VF1 类型、配置、默认数据或编辑实现。** 两个包都不附带普通声音包或录音，也不自动分配声音包。游戏程序集、Harmony、Icespar 库、FerriteLib、`docs/`、Workshop 标识、调试符号和源码均不进入安装包。
 
@@ -49,7 +49,7 @@ UniversalSqueaker.Framework/             # 供作者合入宿主
 | 游戏发现的框架 Def 和 Comp | [RimWorld 工程](../Source/UniversalSqueaker.RimWorld/UniversalSqueaker.RimWorld.csproj) |
 | 决策、音频、实例会话与回执结算 | [Core 源码](../Source/UniversalSqueaker/Core/)及[独立工程](../Source/UniversalSqueaker.Core/) |
 | 实例、配置、原生输出和本局结束 | [Kernel 工程](../Source/UniversalSqueaker.Kernel/UniversalSqueaker.Kernel.csproj)、[游戏适配](../Source/UniversalSqueaker/Game/)、[结束路径](../Source/UniversalSqueaker.Kernel/NativeSessionEnd.cs) |
-| 官方管理和呈现 | [入口与原版窗口](../Source/UniversalSqueaker.RimWorld.Entry/)、[共享 UI](../Source/UniversalSqueaker.UI/)、[可选 Icespar 页面](../Source/UniversalSqueaker.UI.Icespar/) |
+| 官方管理和呈现 | [入口与原版窗口](../Source/UniversalSqueaker.RimWorld.Entry/)、[共享 UI](../Source/UniversalSqueaker.UI/)、[开发用 Icespar 页面](../Source/UniversalSqueaker.UI.Icespar/) |
 | 打包、检查与发布流程 | [构建指南](build-and-debug.md)、[本地检查](../scripts/verify-local.mjs)、[发布流程](release-runbook-zh.md) |
 
 当前生产路径已移除 1.6、旧单体和 FerriteLib 依赖。保留的[历史输入检查](../scripts/verify-historical-inputs.ps1)用于离线回查。原生运行与验收范围见[待办](../TODO.md)。

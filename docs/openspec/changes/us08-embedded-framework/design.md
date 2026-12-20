@@ -35,7 +35,7 @@ US 是基于路由、数据驱动、原生可嵌入的音频响应框架。一�
 | Authoring | 让作者以 XML 配音、声明行为，以 C# 通知真实事件或提供事实与规则 | 普通声音包无需引用 DLL、注册宿主或理解内部事务。公开的是机制、输入和结果语义。 |
 | Hosting | 宿主需求、接入、资格与管理范围；内部 Bootstrap 负责发现、校验、选举、装配 | 提供文件、使用服务、贡献内容和管理配置分别授权。唤起选举不等于赢得选举。 |
 | RimWorld | 游戏入口、原生类型发现、事件与主体适配、时钟、资源、存储和音频输出 | 只有第一方入口和菜单属于管理端。平台给事实、执行请求，不代替 Core 选音。 |
-| UI | 窗口、导航、草稿与呈现，原版和 Icespar 共用应用服务 | [玩家优先，渐进披露](../../../../AGENTS.md#player-first-settings-and-progressive-disclosure)。从对象进入调音、回退编辑和追踪，返回时不丢选择。 |
+| UI | 窗口、导航、草稿与呈现。首发只交付原版窗口，开发用 Icespar 适配器复用同一应用服务。 | [玩家优先，渐进披露](../../../../AGENTS.md#player-first-settings-and-progressive-disclosure)。从对象进入动作和来源设置，返回时保留原列表。 |
 
 对外区分创作与承载，对内由职责所在组件定义严格契约。例如播放回执由 Core 定义，设置命令与提交结果归 Application，窗口草稿交接归 UI。不要把它们重新聚合成公共 Contracts。产品发行号不决定作者是否需要重编；公开签名、类型身份或结果语义破坏时，才讨论破坏性代际。
 
@@ -51,7 +51,7 @@ US 是基于路由、数据驱动、原生可嵌入的音频响应框架。一�
 | 选举胜出后 · 框架 | `UsKernel/UniversalSqueaker.Core.dll` | 纯领域核心。 |
 | 选举胜出后 · 框架 | `UsKernel/UniversalSqueaker.Kernel.dll` | 应用层与运行时，以及随胜者安装的原生事件补丁和输出适配实现。不让游戏先扫描多套实现。 |
 | 游戏发现 · 仅官方管理端 | `Assemblies/UniversalSqueaker.dll` | `RimWorld/Entry` 中的 `UniversalSqueakerMod : Verse.Mod`、主菜单与 Options 入口、模组设置、共享及原版 UI。 |
-| 按需加载 · 仅官方管理端 | `UsUI/UniversalSqueaker.UI.Icespar.dll` | Icespar 呈现适配器。前置兼容且可用时优先使用，否则走原版；不捆绑库、不设启用开关、不锁外部构建身份。 |
+| 按需加载 · 仅官方开发版 | `UsUI/UniversalSqueaker.UI.Icespar.dll` | 显式提供 `--icespar-root` 才带适配器及配套资源。可用时优先使用，前置不满足或挂载失败时回到原版。首发不带适配器，始终打开原版。 |
 
 嵌入载体中不出现官方 Mod 类型、最终表定义及文件、管理补丁、窗口、样式、图标或布局。框架不能静态引用管理端或 Icespar。仅在构造函数里判断包名已经太晚：游戏会发现可实例化的 Mod。多个载体同时出现时，先核实作者及原生发现类型的实际身份；后续选举修复不了已分裂的类型。
 

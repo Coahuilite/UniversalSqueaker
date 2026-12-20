@@ -81,6 +81,8 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 ### 设置从哪打开，由谁保存
 
+**0.8 首发只交付原版窗口。** [打包器](../../../scripts/pack-dev.mjs)只为显式选择 Icespar 的开发构建写入适配器标识。主菜单和选项的[入口提示](../../../Source/UniversalSqueaker.RimWorld.Entry/UniversalSqueakerMod.cs)仅在标识存在且前置启用时显示 Shift 和 Ctrl 操作。首发包即使同装 Icespar 也用原版。下文侧栏、预设导入、精细字段与完整回退表编辑只描述保留的开发实现。
+
 **设计与交接先看[玩家优先与渐进式披露](../../../AGENTS.md#player-first-settings-and-progressive-disclosure)。** 例如，玩家给某个种族分配声音包、选择回退模式，不必进入回退表编辑器。主动打开调音时要能认出对象和生效范围；回到分配列表时，原来的查找位置应当还在。交接时分开说明玩家路径、创作入口和实际验证范围。下文记录现有实现，不规定下一版的窗口数量。
 
 [官方原生入口](../../../Source/UniversalSqueaker.RimWorld.Entry/SettingsWindowOwner.cs)只持有一个窗口会话。主菜单、选项和模组设置都走同一个入口。[未分配判定](../../../Source/UniversalSqueaker/Runtime/SqueakAudioPoolNotificationService.cs)查有声音可用、尚未选择或仅有失效引用的对象。主动清空留下空行，避免重新提醒。配置不可写、总音量为零或当前模式不用包时不提醒。入口只改提示，不开会话、不代选；成功关闭设置后本次进程不再提醒。
@@ -121,13 +123,15 @@ Verse 的 `PlayOneShot`／`TrySpawnSustainer` 负责选片、防重复、混音�
 
 总音量用 `WithoutReadout()` 收回右侧数字和占位。尺子和滑轨共用内容区原点，刻度按 `TrackInset` 和同一尺度的 `PositionOf` 定位。更换前置或调整栏宽时，依次对照 0%、50%、100% 的实心滑块和长刻度。总音量和频率通过 `WithCapturedDrag()` 和 `WithPreviewText()` 让滑块和原处读数一起预览。上下移出仍跟手，横向越界钳到端点。松手才提交；预览不改草稿和声音设置。四档播放模式不使用数值捕获。
 
-原版页用同一组查询和命令调整输出、入口和常用动作。动作开关、音量与适用范围分别继承；恢复开关不会顺带清除静音或其他覆盖。只有主动查看种族的回退静音时才查询 VF1，确认后用 `SetFallback` 把单个显式空值改回继承，不重置整表。精细参数、预设和完整回退表编辑留在可选适配器中。两种呈现都不决定准入、选音、写入或何时生效。
+**原版动作入口。** 在[分配列表](../../../Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Packs.cs)搜索或显示无包对象。有可编辑的无包种族时，空列表也给出显示入口。[动作页](../../../Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Actions.cs)区分目标定义与同类默认值。动作开关、音量与适用范围分别继承；恢复开关不会顺带清除静音或其他覆盖。只有主动查看种族的回退静音时才查询 VF1，确认后用 `SetFallback` 把单个显式空值改回继承，不重置整表。精细参数、预设和完整回退表编辑留在可选适配器中。两种呈现都不决定准入、选音、写入或何时生效。
+
+**更换行为来源。** 只有具体目标有候选来源或原绑定时才显示。展开、取消或切换查看范围不会改变绑定。[确认页](../../../Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Playback.cs)列出目标、原来源和新来源，长文滚动，操作按钮保留在下方。确认后由 `SetSource` 走[原有提交路径](../../../Source/UniversalSqueaker.Kernel/SettingsSession.Behavior.cs)，一并保存当前普通设置。更换时替换快照，继承时清除该目标的绑定和快照，保留包分配和玩家覆盖。来源移除后，仍显示原标识并提示已保存的有效调音可能继续生效。
 
 [可选适配器](../../../Source/UniversalSqueaker.RimWorld.Entry/OptionalSettingsPage.cs)只在开窗时加载。US 对自带的 `UsUI` 适配器核对文件摘要、版本、模块标识和 Authoring 引用。对外部 Icespar 只核对来源和唯一性：活动的 `coahuilite.icespar` 必须持有当前进程中唯一的 Core 和 RimWorld 程序集。公开 API 由运行时绑定，US 不再用编译时的前置模块标识或精确版本号拒绝兼容更新。编译时两份引用仍取自同一套 SDK。
 
 **怎样判断前置能力不足？** 先用公开合同判断能否组合出所需交互。自定义包装能实现的功能不算自由度受限。若必须重做整套窗口管理，再单列重复实现的代价。模态设置阻止点击穿透到选项是游戏边界，不是 US 要绕过的限制。
 
-未启用前置或按住 Shift 时直接使用原版页。前置来源冲突、缺少所需 API 或宿主不可用时，[窗口所有者](../../../Source/UniversalSqueaker.RimWorld.Entry/SettingsWindowOwner.cs)记录固定原因，在原版页提示检查 Icespar。挂载失败或 US 捕获页面故障时也由原版页接续同一会话，不重放命令。
+在带适配器的开发版中，未启用前置或按住 Shift 时直接使用原版页。前置来源冲突、缺少所需 API 或宿主不可用时，[窗口所有者](../../../Source/UniversalSqueaker.RimWorld.Entry/SettingsWindowOwner.cs)记录固定原因，在原版页提示检查 Icespar。挂载失败或 US 捕获页面故障时也由原版页接续同一会话，不重放命令。
 
 [开窗参数](../../../Source/UniversalSqueaker.UI.Icespar/SettingsPage.cs)按包名和 `settings` 窗口键启用 `Persist`。标题栏、移动、缩放和位置恢复归 Icespar。底栏左端的“重置窗口”和按住 Ctrl 开窗都通过同一 `ResetBounds` 复位，不修改声音设置。按住 Shift 仍走原版入口。
 
@@ -139,6 +143,8 @@ Icespar 页用 `mode="blur"` 接收切焦或确认键提交的原文。先核对
 
 [原生页](../../../Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Recent.cs)和 [Icespar 页](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Output.cs)共用[判定文案](../../../Source/UniversalSqueaker.UI/DecisionText.cs)。先看当前设置是否待应用、只读、已关闭或总音量为零，再看事件或状态发生时的游戏刻。暂停时多次点击可以在同一刻。最近一次派发只说明当时请求了播放。无可分配包时，支持的种族仍可用官方回退表。搜索无结果单独提示。
 
+原版页独立保存记录查询和分配筛选。按名称、定义、完整实例编号或动作标识查找，先按条件筛选，再显示至多 100 个实例。展开详情可在最近事件和后续状态之间切换。主动查找声音包才跳回分配列表，使用对象的定义名，不实际分配。
+
 [历史详情](../../../Source/UniversalSqueaker.Kernel/NativeDiagnostics.cs)保留请求对象，从实际播放请求读取供音域、层、包键、条目键和声音。具体异种可以用种族层的常规音，最终表可以没有包键。间隔和音量来源取自该次动作结算使用的有效配置。没有请求时不补猜声音，浏览不会重选、抽样或修改冷却。
 
 ### 拆分版诊断接入检查
@@ -149,7 +155,7 @@ Icespar 页用 `mode="blur"` 接收切焦或确认键提交的原文。先核对
 
 - **现在的配置。** [设置查询](../../../Source/UniversalSqueaker.Authoring/SettingsSurface.cs)的 `Read()` 给出输出、分配和发布状态，[Behavior(target)](../../../Source/UniversalSqueaker.Kernel/SettingsSession.Behavior.cs)解释动作与字段来源。它们按配置域查询，不需要这个实例先响一次。配置待发布、包存在、包里有可绑定声音，都不能证明刚才的动作实际用了它。
 - **最近的结果。** [Tick](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) 调用原会话的 `Respond`，返回后由 [RecordOutcome](../../../Source/UniversalSqueaker.Kernel/NativeDiagnostics.cs) 在日志判断前保留最近事件。`Instances(query)` 只列本局已有评估的会话，按最近评估排序，最多返回 100 个匹配实例。用 `LastEvent` 区别于可能已被状态检查更新的 `Latest`。剩余冷却是判定后的值，声音字段是当次请求，不是混音结果。
-- **谁在读。** [原版页](../../../Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Recent.cs)优先显示最近事件，能展开详情、按定义名找包。异种记录保留种族和异种标识，搜索用种族定义名，以便同时找到两级的包；不替玩家选择。[Icespar 页](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Output.cs)可分别打开事件和后续状态。两页共用[原因与详情](../../../Source/UniversalSqueaker.UI/DecisionText.cs)。浏览不选中对象、不创建响应会话、不抽音、不占用机会。
+- **谁在读。** [原版页](../../../Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Recent.cs)优先显示最近事件，能切换到后续状态、展开详情、按定义名找包。异种记录保留种族和异种标识，搜索用种族定义名，以便同时找到两级的包；不替玩家选择。[Icespar 页](../../../Source/UniversalSqueaker.UI.Icespar/SettingsModel.Output.cs)可分别打开事件和后续状态。两页共用[原因与详情](../../../Source/UniversalSqueaker.UI/DecisionText.cs)。浏览不选中对象、不创建响应会话、不抽音、不占用机会。
 
 #### 下一阶段需要补什么
 
