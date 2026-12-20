@@ -38,6 +38,16 @@
 
 **证据边界。** 游戏画面为 1280 × 800，使用英文界面。RWH 在隔离桌面上通过游戏线程输入。音频设备为 `null`，`NativeCallReturned` 只证明原生调用返回。两次启动都报 Harmony 装载冲突。实际使用的是 RWH 先载入的 `2.4.2.0`，Mod 提供的 `3.0.0.0` 未生效。第二次另有 Biotech 知识项补全警告。两次均正常退出，退出时有持久内存分配未释放的警告，来源未定。目标 Harmony 版本下的表现、物理输入、听感和性能仍待验。剩余项目见[验收清单](../../../TODO.md#p1-existing-player-and-author-paths)。
 
+### 首发关键路径离线复核
+
+**`8dee350`，未启动游戏。** 继续以[上列首发 ZIP](#首发原版窗口)为准。用 RimWorld 1.7.5041 rev1065 的四个游戏引用和独立 Harmony Mod 的 `0Harmony.dll`（程序集版本 `3.0.0.0`）走 [pack-dev](../../build-and-debug.md#build-the-official-mod-and-the-embedded-payload)。官方包与嵌入包构建通过，同一次构建内五个共享 DLL 逐一相同。外部作者和 Worker 示例分别引用原交付框架和此次框架，均编译通过。只能排除这些调用点的编译错误，未验证 Harmony 3 的运行时补丁。
+
+**同一提交也会产生不同批次。** 两次 `version.txt` 的修订和原版标签相同，Kernel 的 SHA-256 前 16 位分别为 `5B8D99E399A0EB33` 和 `4FC556D27AC1A36B`。交付时按[同批五个 DLL](../../openspec/changes/us08-embedded-framework/p0.md#交付边界)核对，不能仅凭版本串拼装。对照构建未替换首发包。
+
+**Ratkin 默认音。** 候选的[回退表](../../../Defs/VF1_Ratkin_FallbackProfile.xml)和[声音定义](../../../Defs/VF1_Ratkin_Voices.xml)与[曾实听 Select 的版本](#官方默认与玩家选择)文件摘要相同。15 个动作映射到 7 个声音定义。两个游戏版本（1.7.5028、1.7.5041）的资源目录中都能找到 11 个单独片段，引用的文件夹也都有音频。按[启动顺序](../../../Source/UniversalSqueaker/Game/GameBootstrap.cs)，原生音频解析完成后，[官方端](../../../Source/UniversalSqueaker.RimWorld.Entry/OfficialProfiles.cs)读取已加载种族的默认表和玩家覆盖，再[绑定声音、发布最终表](../../../Source/UniversalSqueaker.Kernel/RootAudioHost.cs)。表内种族即使没有声音包也会进入[挂载名单](../../../Source/UniversalSqueaker/Catalog/VoicePackCompAttach.cs)。资源存在不能证明原生音池可播。
+
+**D6 的区分条件。** 官方表的 Move 和 Work 都指向 `US_Voice_Chatter`。只听见叫声分不出哪个动作胜出。[Gate 30](#d6-离线对照与交付)已覆盖选择顺序。尚需用能给 Work 供音、不给 Move 供音的已分配包，核对同一移动工作机会的动作、层、条目和回执。[示例声明](../../examples/AudioOnly.xml)引用外部 SoundDef，单独安装无法提供录音。
+
 ### P1 到 P3 的离线核对
 
 **2026-12-20，RimWorld 1.7 / net10.0，发布 HOLD。** `6e14d1c` 是确定只交付原版窗口前的 P1 对照。当前交付文件见[首发原版窗口](#首发原版窗口)。开发版 `6751631` 包含[本局角色配音](implementation.md#本局角色配音)和[从判定回查当前动作](implementation.md#从判定回查当前动作)。两批交付物不能混装。这批离线核对未运行游戏，早期 A4 的实机观察仍只适用于原候选。
