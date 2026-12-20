@@ -109,6 +109,8 @@ internal sealed partial class NativeSettingsPage
             if (moved != rate) edit = new SetActivity((double)(decimal)moved);
         }
         list.Label(T("US.Native.FrequencyNote"), Muted);
+        Toggle(list.Take(36f), SettingsSwitch.Talking, "US.Tuning.ScaleTalking", output.Talking);
+        Toggle(list.Take(36f), SettingsSwitch.EasterEggs, "US.Tuning.EasterEggs", output.EasterEggs);
 
         if (state.Readable)
         {
@@ -143,13 +145,13 @@ internal sealed partial class NativeSettingsPage
         list.Section(T("US.Panel.Entries"));
         float half = (list.Width - 12f) / 2f;
         var shortcuts = list.Take(36f);
-        void Shortcut(float x, SettingsSwitch key, string label, bool current)
+        void Toggle(Rect rect, SettingsSwitch key, string label, bool current)
         {
-            bool value = Check(new Rect(x, shortcuts.y, half, shortcuts.height), T(label), current, state.Readable);
+            bool value = Check(rect, T(label), current, state.Readable);
             if (value != current) edit = new SetSwitch(key, value);
         }
-        Shortcut(0f, SettingsSwitch.MainMenu, "US.UI.MainMenuEntry", output.MainMenu);
-        Shortcut(half + 12f, SettingsSwitch.Options, "US.UI.OptionsEntry", output.Options);
+        Toggle(new Rect(0f, shortcuts.y, half, shortcuts.height), SettingsSwitch.MainMenu, "US.UI.MainMenuEntry", output.MainMenu);
+        Toggle(new Rect(half + 12f, shortcuts.y, half, shortcuts.height), SettingsSwitch.Options, "US.UI.OptionsEntry", output.Options);
         list.Label(T("US.Panel.EntryNote"), Muted);
 
         if (state.Readable)

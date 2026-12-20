@@ -216,7 +216,7 @@
   <US.Tuning.EasterEggs.On>开启：彩蛋加入音效池</US.Tuning.EasterEggs.On>
   <US.Tuning.EasterEggs.Off>关闭：仅普通语音条目</US.Tuning.EasterEggs.Off>
   <US.Tuning.ScaleCooldown>高倍速时保持叫声节奏稳定</US.Tuning.ScaleCooldown>
-  <US.Tuning.ScaleTalking>按语言能力（Talking）调整普通叫声尝试</US.Tuning.ScaleTalking>
+  <US.Tuning.ScaleTalking>按语言能力调整回应概率</US.Tuning.ScaleTalking>
   <US.Tuning.ScalePopulation>可听区域内已接入 US 的 Pawn 较多时减少周期叫声</US.Tuning.ScalePopulation>
   <US.Tuning.CameraIndicator>显示镜头指示器</US.Tuning.CameraIndicator>
   <US.Tuning.GlobalVolume>全局音量：{0}</US.Tuning.GlobalVolume>
@@ -230,11 +230,11 @@
   <US.Tuning.Mode.Disabled>禁用</US.Tuning.Mode.Disabled>
   <!-- SA1.3：等权混合双确认（SR 参考文案正本转录；确认流程为 US 自有）。对话框关闭按钮即取消，共用 Cancel 键。 -->
   <US.Common.Cancel>取消</US.Common.Cancel>
-  <US.Remix.Confirm.Title>启用等权混合？</US.Remix.Confirm.Title>
-  <US.Remix.Confirm1.Body>等权混合可能让相邻动作使用不同声音来源。当前可播放的异种、种族和原版层权重相同，不会优先使用某个语音包。</US.Remix.Confirm1.Body>
-  <US.Remix.Confirm.Continue>继续确认风险</US.Remix.Confirm.Continue>
-  <US.Remix.Confirm2.Body>启用后，播放可能在已安装语音包和原版声音之间明显切换。此操作只改变来源策略，不会清除已保存选择。</US.Remix.Confirm2.Body>
-  <US.Remix.Confirm.Enable>启用等权混合</US.Remix.Confirm.Enable>
+  <US.Remix.Confirm.Title>启用混音？</US.Remix.Confirm.Title>
+  <US.Remix.Confirm1.Body>混音会在当前可播放的各层之间等概率选择，包括包内备用音和最终回退表。</US.Remix.Confirm1.Body>
+  <US.Remix.Confirm.Continue>继续确认</US.Remix.Confirm.Continue>
+  <US.Remix.Confirm2.Body>相邻回应可能在已分配的声音包和最终回退表之间切换。只有当前可播放的层参与混音。已保存的分配保持不变。</US.Remix.Confirm2.Body>
+  <US.Remix.Confirm.Enable>启用混音</US.Remix.Confirm.Enable>
   <US.Remix.Notice.Prerequisite>该确认窗口当前无法打开。</US.Remix.Notice.Prerequisite>
   <US.Remix.Notice.Unavailable>确认页加载失败；模式未改变。</US.Remix.Notice.Unavailable>
   <US.Packs.Filter.All>全部</US.Packs.Filter.All>
@@ -490,8 +490,8 @@
   <US.Reset.Row>恢复此行默认</US.Reset.Row>
   <US.Reset.DistanceDefaults>恢复听取距离默认</US.Reset.DistanceDefaults>
   <US.Reset.Confirm>确认恢复</US.Reset.Confirm>
-  <US.Reset.Area.Distance.Confirm>这将把听取距离区域恢复为默认值:输出音量、距离预设与距离范围。动作/心情调音、包选择与 fallback 表保持不变。</US.Reset.Area.Distance.Confirm>
-  <US.Reset.Area.Basics.Confirm>恢复活跃度、说话缩放、彩蛋、相机指示器，以及 Pawn 服务对象级 Select 资格与 Eat 参数。保留 Race/Xenotype 覆盖、作者来源选择和其他设置。</US.Reset.Area.Basics.Confirm>
+  <US.Reset.Area.Distance.Confirm>将总音量、距离预设和听取范围恢复为默认值？动作调音、声音包分配和回退表保持不变。</US.Reset.Area.Distance.Confirm>
+  <US.Reset.Area.Basics.Confirm>恢复回应频率、语言能力缩放、彩蛋音效和相机指示器的默认值，并重置角色通用的选中条件和进食参数？种族和异种的单独设置、行为来源和声音包分配保持不变。</US.Reset.Area.Basics.Confirm>
   <US.Reset.Area.Timing.Confirm>这将把触发时机区域恢复为默认值:最小间隔与全局冷却乘数。其它区域与 fallback 表保持不变。</US.Reset.Area.Timing.Confirm>
   <US.Reset.Area.Diagnostics.Confirm>这将把诊断区域恢复为默认值:开发者日志模式与本地化调试动作菜单。每窗口的布局诊断开关不是设置,不受影响。</US.Reset.Area.Diagnostics.Confirm>
   <US.Reset.Area.Action.Confirm>移除下方所示层域的每一条玩家动作覆盖，包括 response 参数、参与开关和行预设锚点。数值重新继承已采用作者来源与服务默认值。保留其他层域、作者来源选择和最终回退表。</US.Reset.Area.Action.Confirm>

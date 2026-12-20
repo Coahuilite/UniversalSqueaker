@@ -94,7 +94,9 @@ internal sealed partial class NativeSettingsPage
                     change = new SetAction<double>(at, action.Id, volume.Key, 1d);
             }
             var scope = action.Fields.OfType<ActionField<BehaviorScope>>().FirstOrDefault(f => f.Key == SettingsField.Scope);
-            if (scope != null && (scope.Own.HasValue || scope.Effective == BehaviorScope.Disabled))
+            // A command-only inherited scope can explain silence before the first edit.
+            if (scope != null && (scope.Own.HasValue || scope.Effective == BehaviorScope.Disabled
+                || scope.Choices?.Count(choice => choice != BehaviorScope.Disabled) > 1))
             {
                 row = Field(list, FieldText.Label(scope.Key), scope);
                 if (Option(Choice(row, 0), T("US.B.FieldInherit"), scope.Own == null))
