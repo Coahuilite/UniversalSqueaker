@@ -23,11 +23,12 @@ The [D6 B comparison](docs/development/specification/kernel-evolution.md#d6-离�
 
 ### P1 existing player and author paths
 
-The [two settings views](docs/development/specification/implementation.md#当前状态与历史判定) now separate current output from recorded ticks. The empty list explains official fallback sounds. Requests retain the actual supplying domain and entry alongside pack, tier and tuning sources. The [Worker example](docs/examples/EmbeddedHost.cs) shows unsaved changes, publication delay and the last failure independently. Gates 12, 17, 32 and 36 passed. The split views and Worker compiled with RW 1.7 and the optional adapter built against Icespar `8fc86ca1`. Gate 12 does not render these views.
+The first 0.8 delivery uses the [native settings window](docs/development/specification/implementation.md#设置从哪打开由谁保存) only. Build [P1 `572adad`](docs/development/specification/kernel-evolution.md#首发原版窗口) without the optional SDK. Match the revision and both packages. The adapter and automatic fallback remain available for separate development builds. Full VF1 editing, preset import and detailed per-action numeric editing stay outside native delivery.
 
-- [ ] **Empty pack list and silence.** Check the native and Icespar views with no assignable pack, a filtered list, a past dispatch while disabled, zero volume and both controls off. Confirm pending publication and the Worker’s last failed save alongside a new request.
-- [ ] **Author and player readback.** Follow the recorded action, supplying domain, pack or final table, entry and field sources to the heard result. Check the ordinary XML pack, host notification and the current player journeys in the same client batch. Keep placeholder audio in the [offline examples](docs/voice-packs-zh.md) separate from the playable packs.
-- [ ] **Presentation and cost.** Confirm the Icespar build paired for delivery, OS-level editing and gameplay timings. Reserve unassisted discovery, comfort, voice suitability and repetition fatigue for a person. Preserve the older pending player checks below at their stated scope.
+- [ ] **Open, assign and return.** From the main menu, Options and Mod Settings check the entry hints and the native page, including with Icespar active for another mod. Try an empty list with fallback only, a search miss, a packless race and a missing assignment. Change one assignment, open Actions and return to the same search, filters and position.
+- [ ] **Tune and save.** Check mode, volume, frequency, distance, action scope, inheritance and restoring one muted fallback. Verify the target, cancellation and confirmation of a source change with pending edits. Check snapshot replacement and clearing, retained packs and overrides, rejected drafts, retry and restart readback.
+- [ ] **Explain silence.** Compare disabled, muted and both with a past dispatch. Find an older record by full ID or name, switch between event and later state, then locate packs. Match the recorded action, supplying domain, pack or final table, entry and field sources to heard audio. Check the ordinary XML pack, host notification and [Worker](docs/examples/EmbeddedHost.cs) failure, pending save and publication status in the same batch. Keep [offline placeholders](docs/voice-packs-zh.md) separate from playable packs.
+- [ ] **Presentation and cost.** Check actual window sizes, long identifiers, physical input and gameplay timings. Reserve unassisted discovery, comfort, voice suitability and repetition fatigue for a person. Preserve older pending player checks below at their stated scope.
 
 ### Release acceptance
 
@@ -36,10 +37,11 @@ The [two settings views](docs/development/specification/implementation.md#当前
 
 ### Development beyond the frozen release
 
-Keep `6e14d1c` as the P1 checkpoint. The [development packages and offline results](docs/development/specification/kernel-evolution.md#p1-到-p3-的离线核对) at `6751631` cover the build with both features below. The launch scope stays frozen. Batch the client work and pair each official package with its own framework. Verify the Icespar layout with the matching SDK before claiming presentation acceptance.
+The [older comparison](docs/development/specification/kernel-evolution.md#p1-到-p3-的离线核对) covers `6e14d1c` before the native-only decision and `6751631` with both features below. Keep the P1 build separate. Pair each official package with its own framework and batch client work.
 
 - [ ] **[P2 session voices](docs/development/specification/implementation.md#本局角色配音).** Check the actual choice, receipt and sustained source after a rename, a personal override, inheritance, explicit exclusion, a mode switch, slot reuse and reload. Watch namesakes with different xenotypes. Confirm ordinary assignments and saved settings stay intact. Existing offline checks do not operate these controls.
-- [ ] **[P3 action lookup](docs/development/specification/implementation.md#从判定回查当前动作).** In both views, find an older instance by name or full ID beyond the first 100 results. Switch from an event to a later state. Compare recorded and current sources, inherited defaults, snapshots and player overrides. Check race audio with distinct child tuning, including age or mood set by attribute and by `response` on different layers. Check pending publication, long IDs, return position, filters and unchanged selections.
+- [ ] **[P3 action lookup](docs/development/specification/implementation.md#从判定回查当前动作).** In the native view, find an older instance by name or full ID beyond the first 100 results. Switch from an event to a later state. Compare recorded and current sources, inherited defaults, snapshots and player overrides. Check race audio with distinct child tuning, including age or mood set by attribute and by `response` on different layers. Check pending publication, long IDs, return position, filters and unchanged selections.
+- [ ] **Optional sidebar.** If resuming adapter delivery, validate the layout with the corresponding SDK, then check switching, recovery, drafts and the development features in that build. These checks apply only to the optional package.
 
 ### After 0.8
 

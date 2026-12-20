@@ -10,6 +10,7 @@ internal sealed partial class NativeSettingsPage
 {
     private enum Layer { Target, Defaults, MutedFallbacks }
     private Layer layer;
+    private bool choosingSource;
 
     private SettingsCommand? Actions(Rect area, SettingsSnapshot state, IUsSettingsQueries queries, SettingsTarget selected)
     {
@@ -40,6 +41,7 @@ internal sealed partial class NativeSettingsPage
         {
             if (!Option(new Rect(index * segment, area.y, segment, 32f), label, layer == choice)) return;
             layer = choice;
+            choosingSource = false;
         }
         Choose(0, Layer.Target, T("US.Panel.ThisTarget"));
         Choose(1, Layer.Defaults, T("US.Panel.ClassDefaults") + " · " + T("US.Panel.Kind." + selected.Kind));
@@ -56,7 +58,13 @@ internal sealed partial class NativeSettingsPage
         SettingsCommand? change = null;
         using var list = Details.Begin(area);
         list.Label(T(defaults ? "US.Native.DefaultsNote" : "US.Native.ActionsNote"), Muted);
-        if (behavior.Status.Length != 0) list.Label(behavior.Status);
+        if (!defaults && behavior.CanChangeSource) Sources(list, selected, behavior);
+        if (behavior.Status.Length != 0) list.Label(behavior.Status switch
+        {
+            "MissingBehaviorSource" => T("US.Native.MissingSource"),
+            "UnreadableBehaviorConfig" => T("US.UI.SourceUnavailable"),
+            _ => behavior.Status
+        }, Gold);
         foreach (var action in behavior.Actions)
         {
             var enabled = action.Fields.OfType<ActionField<bool>>().FirstOrDefault(f => f.Key == SettingsField.Enabled);
@@ -99,6 +107,37 @@ internal sealed partial class NativeSettingsPage
             }
         }
         return change;
+    }
+
+    // Only an explicit choice changes a binding. The kernel validates this target
+    // and persists the candidate before adopting it, including when clearing it.
+    private void Sources(ScrollList list, SettingsTarget selected, SettingsBehavior behavior)
+    {
+        string inherit = T("US.UI.SourceInherit");
+        string title = T("US.UI.SourceStatus");
+        bool Button(string label, string caption, bool active = false)
+        {
+            float width = list.Width - 142f;
+            var row = list.Take(Math.Max(42f, Text.CalcHeight(label, width) + 8f));
+            if (!list.Visible(row)) return false;
+            CenterLabel(new Rect(0f, row.y, width, row.height), label);
+            return Option(new Rect(row.xMax - 132f, row.center.y - 16f, 124f, 32f), caption, active);
+        }
+        if (Button(title + " · " + (behavior.SourceId ?? inherit), T(choosingSource ? "US.Panel.Less" : "US.Panel.Change")))
+            choosingSource = !choosingSource;
+        if (!choosingSource) return;
+
+        void Offer(string? id, string label)
+        {
+            bool active = behavior.SourceId == id;
+            if (!Button(label, T(active ? "US.Native.CurrentSource" : "US.Panel.Choose"), active)) return;
+            string targetLabel = T("US.Panel.Kind." + selected.Kind) + " · " + FieldText.Id(selected);
+            string transition = (behavior.SourceId ?? inherit) + " → " + label;
+            confirmation = new(title, targetLabel + "\n" + transition + "\n\n" + T("US.Native.ConfirmSource"),
+                T(id == null ? "US.B.FieldInherit" : "US.Panel.Change"), new SetSource(selected, id));
+        }
+        Offer(null, inherit);
+        foreach (var source in behavior.Sources) Offer(source.Key, source.Label);
     }
 
     // A fallback mute is not an action switch. Only an explicit request opens the table;

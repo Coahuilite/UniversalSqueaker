@@ -10,7 +10,10 @@ internal sealed partial class NativeSettingsPage
     private static readonly SettingsMode[] modes =
         { SettingsMode.Fallback, SettingsMode.Remix, SettingsMode.Vanilla, SettingsMode.Disabled };
     private bool editingEnd;
-    private sealed record Confirmation(string Title, string Text, string Accept, SettingsCommand Command, bool Review = false);
+    private sealed record Confirmation(string Title, string Text, string Accept, SettingsCommand Command, bool Review = false)
+    {
+        internal readonly ScrollList Message = new();
+    }
     private Confirmation? confirmation;
 
     // Only the three global controls use native inline entry. Advanced edits
@@ -176,17 +179,26 @@ internal sealed partial class NativeSettingsPage
         float width = Math.Min(570f, area.width - 48f);
         float titleHeight;
         using (new TextBlock(GameFont.Medium)) titleHeight = Text.CalcHeight(prompt.Title, width);
-        float height = titleHeight + Text.CalcHeight(prompt.Text, width) + 76f;
+        // Long pack keys and source IDs must not push the choice below the window.
+        const float controls = 24f + 38f;
+        float available = Math.Max(1f, area.height - 48f - controls);
+        float message = Math.Min(available, titleHeight + 14f + Text.CalcHeight(prompt.Text, width));
+        float height = message + controls;
         float x = area.center.x - width / 2f;
         float y = Math.Max(area.y + 24f, area.center.y - height / 2f);
         Widgets.DrawMenuSection(new Rect(x - 24f, y - 24f, width + 48f, height + 48f));
-        using (new TextBlock(GameFont.Medium, TextAnchor.MiddleLeft, Gold))
-            Widgets.Label(new Rect(x, y, width, titleHeight), prompt.Title);
-        Widgets.Label(new Rect(x, y + titleHeight + 14f, width, height - titleHeight - 76f), prompt.Text);
+        using (var list = prompt.Message.Begin(new Rect(x, y, width, message)))
+        {
+            using (new TextBlock(GameFont.Medium, TextAnchor.MiddleLeft, Gold))
+                Widgets.Label(list.Take(Text.CalcHeight(prompt.Title, list.Width)), prompt.Title);
+            list.Take(14f);
+            Widgets.Label(list.Take(Text.CalcHeight(prompt.Text, list.Width)), prompt.Text);
+        }
         var buttons = new Rect(x, y + height - 38f, width, 38f);
-        var cancel = new Rect(x, buttons.y, 140f, buttons.height);
-        var accept = new Rect(buttons.xMax - 220f, buttons.y, 220f, buttons.height);
-        bool removing = prompt.Command is RemoveMissingPack or ForgetUnloadedAssignment or ResetSettings;
+        var cancel = new Rect(x, buttons.y, Math.Min(140f, width * .38f), buttons.height);
+        float acceptWidth = Math.Min(220f, width - cancel.width - 12f);
+        var accept = new Rect(buttons.xMax - acceptWidth, buttons.y, acceptWidth, buttons.height);
+        bool removing = prompt.Command is RemoveMissingPack or ForgetUnloadedAssignment or ResetSettings or SetSource;
         if (removing ? Widgets.ButtonText(cancel, T("US.Common.Cancel")) : Option(cancel, T("US.Common.Cancel")))
             confirmation = null;
         else if (writable && (removing ? Option(accept, prompt.Accept) : Widgets.ButtonText(accept, prompt.Accept)))

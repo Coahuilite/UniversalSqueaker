@@ -6,7 +6,7 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 
 ## Status
 
-**0.8.x development candidate for RimWorld 1.7 only (`net10.0`).** This guide follows the working source. See the [framework design](docs/openspec/changes/us08-embedded-framework/design.md) and [open checks](TODO.md) for the intended behavior and remaining native verification. The candidate is unpublished.
+**0.8.x development candidate for RimWorld 1.7 only (`net10.0`).** The first 0.8 package uses the native settings window only. Installing Icespar separately does not add a sidebar. See the [framework design](docs/openspec/changes/us08-embedded-framework/design.md) and [open checks](TODO.md) for the intended behavior and remaining native verification. The candidate is unpublished.
 
 **US includes no recordings or assignable voice packs.** The official Mod can still play built-in sounds for supported races. For recorded voices, enable a compatible content mod and assign its pack.
 
@@ -35,43 +35,36 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 
 **Uninstalled a race?** Choose **Target not loaded**. Check the saved target and pack keys. Keep the assignment for a reinstall, or use **Remove…** and confirm just that pair. Other assignments and tuning stay in place.
 
-**Can't find a race?** Search by name, Def or source, or turn on **Include packless** under **Filters** (directly above the native list). Use **+ Variants** to see a race's xenotypes. With Biotech, **Human** and **Baseliner** share a heading but remain a race and a xenotype. Browsing doesn't assign a pack.
-
-### Try a different voice for one pawn
-
-In the development build, select the pawn in game. Open **Why no sound?**, refresh and search by short name or instance ID. For pawns with the same name, use the full ID (for example `Pawn/123`) and expand the matching record. Choose an available pack under **This pawn** or **Same name**. The latter matches the exact current short name within the displayed race and, where shown, xenotype. A personal choice takes priority.
-
-**Inherit** removes that choice. **No packs** still allows fallback sounds. If a pawn changes names, you can remove the old rule under **Names in this game**. These choices last until you reload or leave the game. They leave ordinary assignments, tuning and playback mode intact.
+**Can't find a race?** In **By target**, search by name, Def or source, or turn on **Include packless** above the list. This also exposes **Actions** for supported races with fallback sounds and no pack. Use **+ Variants** to see the race’s xenotypes. With Biotech, **Human** and **Baseliner** share a heading but remain a race and a xenotype. Browsing never assigns a pack.
 
 ### Nothing playing?
 
-- **Muted** means US volume is zero. Raise it at the top of the native window or in the Icespar sidebar. Click the percentage to enter a value like `12.5`. New adjustments use tenths of a percent. An older value shown as `<0.1%` is still above zero.
-- **Off** means the output mode is **Disabled**. In **Sound** (**Output** in the native window), choose **Fallback** to prefer assigned packs. Check response frequency there, too. Assigning a pack doesn't switch modes. If you see **Off · Muted**, change both settings.
-- **0× · Muted** beside an action means its volume multiplier is zero. Set a positive value. **Inherit** restores the parent value, which can also be zero. The action switch is separate.
-- **Check the last response.** Open **Why no sound?** to see the current output state. Expand a record for its game tick, sound source and playback request. A past dispatch can remain visible while US is off.
-- **Check current tuning.** Under a recorded action, expand **Current action settings** to see the effective values, sources and who shares them. A xenotype can use a race pack with its own tuning. This view leaves your editing target and game selection alone.
-- **Restore one field.** Choose **Inherit** to clear just one override. To restore a silenced fallback in the native window, open **Actions → Muted fallbacks** on the race row. Confirming saves the fallback table immediately, separately from other settings.
+- **Muted** means US volume is zero. Use **+** or the slider at the top, or enter a percentage such as `12.5`. New adjustments use tenths of a percent. An older value shown as `<0.1%` is still above zero.
+- **Off** means the playback mode is **Disabled**. In **Output**, choose **Fallback** to prefer assigned packs. Assigning a pack keeps your current mode. If you see **Off · Muted**, change both settings.
+- Open **Why no sound?** Check current output, then refresh the records for this game. Search by name, full instance ID or action ID. Expand **Details** to see the tick, action, sound source and request result. When a later state is available, switch between **Last event** and **Last state**. Old records remain after you turn US off. A dispatch only means playback was requested at that time.
+- Click **Find packs** and open **Actions** on the matching row. Check the switch and scope. For **0× · Muted**, choose **1×** to restore the original volume. **Inherit** removes just that override. The inherited volume may also be zero.
+- To restore a silenced fallback, open **Actions → Muted fallbacks** on the race row. Confirming saves the fallback table immediately, separately from other settings.
 
 ### Fine-tune a response
 
-**Icespar is optional.** The sidebar and the tools below require an official build with the `UsUI` adapter and one compatible copy of Icespar (`coahuilite.icespar`) loaded before US. Both views share your settings. To update Icespar separately, replace its entire folder with a compatible version and restart the game.
-
-- Open **Info** for the source and author or **Show IDs** for the exact target and pack. Use **Filters** to narrow the list by type or assignment.
-- For example, after assigning a pack to Steel, click **Tuning** on that row to adjust the selection response for all steel. **Inherit** follows the parent setting. **Off** or **On** overrides only the switch. Click a number to enter an exact value or clear it to inherit.
-- To compare another target, open **Info** on its row. The mixer stays on Steel, even if you regroup or filter the list. Click **Tune this** to switch targets.
-- For other actions, open **All actions and advanced settings** and choose **Edit** beside an action. Targets without quick controls open the action list directly. Pawn conditions such as drafting and eating don't apply to items.
-- In **Sound**, drag the response frequency slider or click the value to enter a positive multiplier such as `1.375`. **Fade start** and **Maximum distance** set the range over which spatial sounds fade.
-- Use **Creator tools** to edit fallback tables or import action presets. The fallback picker lists eligible base-game one-shot map sounds. Fallback tables save separately.
-- **Settings → Diagnostics** shows the last event for a name or instance ID, separately from any later state check. A selection click is distinct from a US voice dispatch.
-- **Reset window** at the bottom left restores only window size and position. If the window is out of reach, hold **Ctrl** while opening US. To drag the whole window instead of an outline, turn on **Settings → Window & menus → Show the window while dragging** and reopen US.
-
-Without Icespar, US opens the native window. If US reports a problem opening the sidebar, you can keep editing there. Check that your Icespar supports saving on focus loss, dragging beyond the slider, moving the whole window and reporting window command results. Some early `0.3.0` builds lack these features. To use the native window just this time, close US and **hold Shift while opening it**.
+- In **Output**, drag the response frequency slider or enter a positive multiplier such as `1.375`. Use **Fade start** and **Maximum distance** to set the range for spatial sounds.
+- In **Voice packs**, open **Actions** beside your target. **This target** applies to all instances of that definition. **Type defaults** applies to the entire category. **Inherit** removes one override at the selected level. **Back** returns to your list.
+- If a mod offers tuning, choose **Change** beside **Behaviour source for this target**. Check the target and source before confirming. Changing the source replaces its snapshot. Inheriting clears the binding and snapshot. Confirmation saves all current settings immediately, including pending edits. Pack choices and player overrides stay in place.
+- The first 0.8 package leaves out preset import, full fallback table editing and numeric controls for per-action pitch and intervals.
 
 Click away or press Enter to save a valid number. Esc cancels the current entry. **If US rejects a value or recovers an interrupted edit**, check the field and click **Apply**, or cancel just that edit. Until you decide, Esc, switching pages and closing the window leave the field open.
 
 If US couldn't write the file, resolve the problem and **Retry**. Discarding this window's unsaved changes won't undo a completed write.
 
 To update the official Mod, quit the game and move its old directory out of Mods. Install the complete new directory under the same folder name so US can locate its settings. Keep Config and saves. This candidate uses `Mod_<folder>_UniversalSqueakerMod.xml` and leaves the old `Mod_<folder>_SqueakerMod.xml` untouched. If your settings are in that old file, reapply them in game. For 0.8, use the same US framework build across the official Mod and all embedded hosts. Update embedded copies through their host mods.
+
+### Development only · Session voices and current tuning
+
+These controls are outside the first 0.8 package. To try a different voice, select the pawn in game. Open **Why no sound?**, refresh and search by short name or instance ID. For pawns with the same name, use the full ID (for example `Pawn/123`) and expand the matching record. Choose an available pack under **This pawn** or **Same name**. The latter matches the exact current short name within the displayed race and, where shown, xenotype. A personal choice takes priority.
+
+**Inherit** removes that choice. **No packs** still allows fallback sounds. If a pawn changes names, you can remove the old rule under **Names in this game**. These choices last until you reload or leave the game. They leave ordinary assignments, tuning and playback mode intact.
+
+**Check current tuning.** Under a recorded action, expand **Current action settings** to see the effective values, sources and who shares them. A xenotype can use a race pack with its own tuning. This view leaves your editing target and game selection alone.
 
 ## How it works
 
@@ -82,7 +75,7 @@ To update the official Mod, quit the game and move its old directory out of Mods
 | What triggers a response? | Map and world selectors report actual selections. Specialized adapters supply available facts. A mod that knows about a new event can report it. |
 | Where does the sound originate? | Map objects use their position or their holder's. A world selection uses camera feedback, never a borrowed colony map cell. |
 
-[Core](Source/UniversalSqueaker/Core/) decides eligibility, cooldowns, selection and modulation. [Kernel](Source/UniversalSqueaker.Kernel/) provides the game audio adapter and returns the playback receipt to the same session for settlement. The [native](Source/UniversalSqueaker.RimWorld.Entry/) and [Icespar](Source/UniversalSqueaker.UI.Icespar/) views share one settings session.
+[Core](Source/UniversalSqueaker/Core/) decides eligibility, cooldowns, selection and modulation. [Kernel](Source/UniversalSqueaker.Kernel/) provides the game audio adapter and returns the playback receipt to the same session for settlement. The [native window](Source/UniversalSqueaker.RimWorld.Entry/) uses the official settings session. The [Icespar adapter](Source/UniversalSqueaker.UI.Icespar/) and [switching mechanism](Source/UniversalSqueaker.RimWorld.Entry/OptionalSettingsPage.cs) remain available for separate development builds.
 
 ## For voice-pack authors
 

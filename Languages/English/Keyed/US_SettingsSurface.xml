@@ -5,6 +5,7 @@
   <US.Panel.IcesparUnavailable>Using native settings. Check that only one compatible copy of Icespar is enabled.</US.Panel.IcesparUnavailable>
   <US.Panel.EntryAssign>US Voices\nPacks to assign</US.Panel.EntryAssign>
   <US.Panel.EntryHint>Some targets have no assigned pack. Open US Voices to choose one.</US.Panel.EntryHint>
+  <US.Native.EntryHint>Assign voice packs, adjust playback or see why a response was silent.</US.Native.EntryHint>
   <US.Panel.Shift>Hold Shift while opening to use the native window.</US.Panel.Shift>
   <US.Native.Why>Why no sound?</US.Native.Why>
   <US.Native.Packs>Voice packs</US.Native.Packs>
@@ -22,8 +23,12 @@
   <US.Native.FrequencyNote>1× is normal. Higher values encourage more responses without changing conditions or cooldowns.</US.Native.FrequencyNote>
   <US.Native.HasSounds>Has sounds</US.Native.HasSounds>
   <US.Native.NoPacks>Supported races can still use official fallback sounds. For more voices, enable a pack in Mods.</US.Native.NoPacks>
+  <US.Native.PacklessActions>Include packless targets, then choose Actions next to a race to turn responses on or off.</US.Native.PacklessActions>
   <US.Native.Muted>US volume is zero. Click + or drag the slider to the right to unmute.</US.Native.Muted>
   <US.Native.ActionsNote>Changes apply to all instances of this target. Inherit removes only the selected override.</US.Native.ActionsNote>
+  <US.Native.CurrentSource>Current</US.Native.CurrentSource>
+  <US.Native.MissingSource>The selected behaviour source is missing. Valid saved tuning can still apply.</US.Native.MissingSource>
+  <US.Native.ConfirmSource>Changing the source replaces this target’s saved snapshot. Inherit clears the binding and snapshot. Pack choices and player overrides stay in place. Confirming saves the current settings immediately, including any pending edits.</US.Native.ConfirmSource>
   <US.Native.DefaultsNote>These defaults apply to the whole type. Individual target overrides still take priority.</US.Native.DefaultsNote>
   <US.Native.MutedFallbacks>Muted fallbacks</US.Native.MutedFallbacks>
   <US.Native.NoMutedFallbacks>You have not muted any individual fallback sounds for this race.</US.Native.NoMutedFallbacks>

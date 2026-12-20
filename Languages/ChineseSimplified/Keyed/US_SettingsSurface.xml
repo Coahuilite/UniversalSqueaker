@@ -5,6 +5,7 @@
   <US.Panel.IcesparUnavailable>已切回原版设置。请确认只启用了一份兼容的 Icespar。</US.Panel.IcesparUnavailable>
   <US.Panel.EntryAssign>US 语音 · 待分配</US.Panel.EntryAssign>
   <US.Panel.EntryHint>有对象还没分配声音包。打开 US 语音，选择要使用的包。</US.Panel.EntryHint>
+  <US.Native.EntryHint>分配声音包、调整播放设置，或查看最近没响的原因。</US.Native.EntryHint>
   <US.Panel.Shift>按住 Shift 再打开，可直接使用原版界面。</US.Panel.Shift>
   <US.Native.Why>为什么没响？</US.Native.Why>
   <US.Native.Packs>声音包分配</US.Native.Packs>
@@ -22,8 +23,12 @@
   <US.Native.FrequencyNote>1× 为正常频率。调高后更容易触发回应，动作条件和冷却时间不变。</US.Native.FrequencyNote>
   <US.Native.HasSounds>有可用声音</US.Native.HasSounds>
   <US.Native.NoPacks>支持的种族仍可播放官方回退音。想换声音，可在模组列表启用声音包。</US.Native.NoPacks>
+  <US.Native.PacklessActions>显示无包对象后，点种族旁的「动作」可调整回应开关。</US.Native.PacklessActions>
   <US.Native.Muted>US 音量为零。点击上方的「+」或向右拖动滑块即可解除总静音。</US.Native.Muted>
   <US.Native.ActionsNote>所有符合该定义的对象都用这套设置。选「继承」只撤掉这一项的覆盖。</US.Native.ActionsNote>
+  <US.Native.CurrentSource>当前选择</US.Native.CurrentSource>
+  <US.Native.MissingSource>当前行为来源未加载。此前保存的有效调音仍可生效。</US.Native.MissingSource>
+  <US.Native.ConfirmSource>更改这个对象的行为来源将替换原有快照。选择继承将清除该绑定和快照。声音包分配和玩家覆盖保留。确认后立即保存当前设置，包括待保存的修改。</US.Native.ConfirmSource>
   <US.Native.DefaultsNote>正在调整这类对象的通用设置。单独设置过的对象仍按自己的设置回应。</US.Native.DefaultsNote>
   <US.Native.MutedFallbacks>单独静音的回退音</US.Native.MutedFallbacks>
   <US.Native.NoMutedFallbacks>这个种族没有被你单独静音的回退音。</US.Native.NoMutedFallbacks>

@@ -66,8 +66,14 @@ public sealed class UniversalSqueakerMod : Mod
         return status == "" ? label : label + (mainMenu ? " · " : "\n") + status;
     }
 
-    internal static string EntryHint => (SuggestAssignment ? "US.Panel.EntryHint".Translate().ToString() + "\n" : "")
-        + "US.Panel.Shift".Translate().ToString()
-        + (ModsConfig.IsActive("coahuilite.icespar") ? "\n" + "US.Ice.ResetGesture".Translate() : "");
+    internal static string EntryHint
+    {
+        get
+        {
+            string hint = (SuggestAssignment ? "US.Panel.EntryHint" : "US.Native.EntryHint").Translate();
+            if (!OptionalSettingsPage.ShowShortcuts) return hint;
+            return hint + "\n" + "US.Panel.Shift".Translate() + "\n" + "US.Ice.ResetGesture".Translate();
+        }
+    }
     internal static bool SettingsOpen => Instance?.windows.IsOpen == true;
 }

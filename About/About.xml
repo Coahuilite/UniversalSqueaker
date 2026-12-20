@@ -17,7 +17,7 @@
     <li>brrainz.harmony</li>
     <li>coahuilite.icespar</li>
   </loadAfter>
-  <description>为角色、物品、建筑和世界对象分配声音包。需要 Harmony，录音由单独的声音包提供。启用声音包后，打开「US 语音」，搜对象或包名，勾选「分配」。安装不会自动分配。原版界面可调音量、回应频率和动作开关，也能查看最近没响的原因。可选的 Icespar UI 提供更细的调音、预设和回退表编辑。
+  <description>为角色、物品、建筑和世界对象分配声音包。需要 Harmony。启用声音包后，打开「US 语音」，搜对象或包名，点击「分配」。安装不会自动分配。0.8 使用原版窗口，可调音量、回应频率、听取距离和动作开关，也能查看最近没响的原因。支持的种族还可使用官方回退音。
 
-Assign voices to pawns, items, buildings and world objects. Requires Harmony. Recordings come from separate voice packs. After enabling a pack, open US Voices, search for a target or pack and tick Assign. Installation alone does not assign it. The native window lets you change volume, frequency and action switches, or check why a response was silent. Optional Icespar UI adds detailed tuning, presets and fallback editing.</description>
+Assign voices to pawns, items, buildings and world objects. Requires Harmony. Enable a voice pack, open US Voices, search for a target or pack and click Assign. Installing a pack never assigns it. The native window in 0.8 lets you change volume, response frequency, hearing distance and action switches, or check why a response was silent. Supported races can also use official fallback sounds.</description>
 </ModMetaData>

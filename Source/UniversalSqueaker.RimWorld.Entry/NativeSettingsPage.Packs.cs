@@ -81,10 +81,16 @@ internal sealed partial class NativeSettingsPage
             bool filtered = f.Searching || f.Narrowed;
             string title = T(filtered ? "US.Panel.NoMatches" : "US.Native.NoPack");
             string help = filtered ? "" : T("US.Native.NoPacks");
-            if (Empty(area, title, help, filtered ? TexButton.Search : microphone, filtered || f.ByPack ? T("US.Panel.ClearFilters") : null))
+            // A race admitted by a final table can have editable actions even
+            // when there is no pack. Reuse the directory and its edit checks.
+            bool browse = !filtered && state.Domains.Any(d => d.Editable && d.Packs.Count == 0);
+            string? action = browse ? T("US.Panel.ShowPackless")
+                : filtered || f.ByPack ? T("US.Panel.ClearFilters") : null;
+            if (browse) help += "\n" + T("US.Native.PacklessActions");
+            if (Empty(area, title, help, filtered ? TexButton.Search : microphone, action))
             {
                 search.Reset();
-                Filter(new Assignments.Filter(""));
+                Filter(new Assignments.Filter("", ShowPackless: browse ? true : null));
             }
             return null;
         }
