@@ -20,7 +20,15 @@ internal static class OptionalSettingsPage
     }
 
     private const string Adapter = "UniversalSqueaker.UI.Icespar";
+    private const string Provider = "coahuilite.icespar";
+    private const string AdapterStamp = "US.TrustedUiMvid";
     private static Assembly? loaded;
+
+    // Menu tooltips must not load a page or inspect the file system. The packer
+    // stamps the entry only when it includes the matching optional adapter.
+    private static readonly bool bundled = typeof(OptionalSettingsPage).Assembly
+        .GetCustomAttributes<AssemblyMetadataAttribute>().Any(a => a.Key == AdapterStamp && Guid.TryParse(a.Value, out _));
+    internal static bool ShowShortcuts => bundled && ModsConfig.IsActive(Provider);
 
     // The carrier must already belong to the active mod. Do not search the disk for it,
     // resolve by simple name alone, or load it ourselves to make the full page available.
@@ -29,10 +37,10 @@ internal static class OptionalSettingsPage
         var shell = typeof(OptionalSettingsPage).Assembly;
         var stamps = shell.GetCustomAttributes<AssemblyMetadataAttribute>();
         string Stamp(string key) => stamps.SingleOrDefault(a => a.Key == key)?.Value ?? "";
-        if (!Guid.TryParse(Stamp("US.TrustedUiMvid"), out var adapterId)) return null;
+        if (!Guid.TryParse(Stamp(AdapterStamp), out var adapterId)) return null;
 
         var providers = LoadedModManager.RunningMods.Where(m =>
-            string.Equals(m.PackageId, "coahuilite.icespar", StringComparison.OrdinalIgnoreCase)).ToArray();
+            string.Equals(m.PackageId, Provider, StringComparison.OrdinalIgnoreCase)).ToArray();
         if (providers.Length == 0) return null;
         var contracts = typeof(IUsRuntimeQueries).Assembly;
         var active = AppDomain.CurrentDomain.GetAssemblies();

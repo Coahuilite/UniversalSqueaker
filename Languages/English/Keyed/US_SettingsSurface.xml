@@ -5,6 +5,7 @@
   <US.Panel.IcesparUnavailable>Using native settings. Check that only one compatible copy of Icespar is enabled.</US.Panel.IcesparUnavailable>
   <US.Panel.EntryAssign>US Voices\nPacks to assign</US.Panel.EntryAssign>
   <US.Panel.EntryHint>Some targets have no assigned pack. Open US Voices to choose one.</US.Panel.EntryHint>
+  <US.Native.EntryHint>Assign voice packs, adjust playback or see why a response was silent.</US.Native.EntryHint>
   <US.Panel.Shift>Hold Shift while opening to use the native window.</US.Panel.Shift>
   <US.Native.Why>Why no sound?</US.Native.Why>
   <US.Native.Packs>Voice packs</US.Native.Packs>

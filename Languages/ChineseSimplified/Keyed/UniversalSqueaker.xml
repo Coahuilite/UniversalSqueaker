@@ -968,7 +968,7 @@
   <US.B.Help.RosterSearch>按名称或身份搜索当前对象／语音包列表，类别、来源和供给筛选仍共同生效。搜索不会选择对象、启用语音包或改变编辑域。</US.B.Help.RosterSearch>
   <US.B.Help.RosterTargets>浏览已加载的对象，包括没有语音包的对象。打开对象查看其配置供给；只有明确点击开关才修改该准确域。编辑仍受 Biotech 与合法 Race／Xenotype 身份约束。</US.B.Help.RosterTargets>
   <US.B.Help.RosterPacks>按包名浏览语音包。一到两个域的包可直接操作准确行，更多域则打开可搜索的目标列表。查看包不会选择编辑目标、批量启用内容或改变路由模式。</US.B.Help.RosterPacks>
-  <US.Basic.Mode>基础模式 — 完整设置与诊断需要兼容的 UiKit。</US.Basic.Mode>
+  <US.Basic.Mode>原版设置窗口</US.Basic.Mode>
   <US.Basic.Unavailable>声音服务不可用</US.Basic.Unavailable>
   <US.Basic.ReadOnly>配置只读，不会覆盖已有数据。</US.Basic.ReadOnly>
   <US.Basic.Volume>US 音量</US.Basic.Volume>

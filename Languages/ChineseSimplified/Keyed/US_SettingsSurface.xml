@@ -5,6 +5,7 @@
   <US.Panel.IcesparUnavailable>已切回原版设置。请确认只启用了一份兼容的 Icespar。</US.Panel.IcesparUnavailable>
   <US.Panel.EntryAssign>US 语音 · 待分配</US.Panel.EntryAssign>
   <US.Panel.EntryHint>有对象还没分配声音包。打开 US 语音，选择要使用的包。</US.Panel.EntryHint>
+  <US.Native.EntryHint>分配声音包、调整播放设置，或查看最近没响的原因。</US.Native.EntryHint>
   <US.Panel.Shift>按住 Shift 再打开，可直接使用原版界面。</US.Panel.Shift>
   <US.Native.Why>为什么没响？</US.Native.Why>
   <US.Native.Packs>声音包分配</US.Native.Packs>
