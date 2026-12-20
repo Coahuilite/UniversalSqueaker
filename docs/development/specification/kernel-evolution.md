@@ -36,7 +36,7 @@
 | 冷启动后恢复 Select，随后从菜单选普通空投开局 | 快速开局的历史里查不到 `ColonyReady`。第 586 刻的 Select 由 Worker 派发。复用该进程走普通空投，窗口和详细日志均见第 231 刻的 `example.worker/ColonyReady`。日志中该通知一条，条目为 `example.worker/WorkerVoice/arrival`，声音为 `Pawn_Boomrat_Call`。 |
 | 暂停在第 286 刻，切换模式再选人 | 同一角色在 Vanilla 下没有可播音，Remix 下由 Worker 派发。期间在 Disabled 下选择另一角色，历史和详细日志都未新增该次 Select。此处没有可用的最终回退音，不能据此判断多层权重或 [D6](#d6-离线对照与交付)。 |
 
-**证据边界。** 游戏画面为 1280 × 800，使用英文界面。RWH 在隔离桌面上通过游戏线程输入。音频设备为 `null`，`NativeCallReturned` 只证明原生调用返回。两次启动都报 Harmony 装载冲突。实际使用的是 RWH 先载入的 `2.4.2.0`，Mod 提供的 `3.0.0.0` 未生效。第二次另有 Biotech 知识项补全警告。两次均正常退出，退出时有持久内存分配未释放的警告，来源未定。目标 Harmony 版本下的表现、物理输入、听感和性能仍待验。剩余项目见[验收清单](../../../TODO.md#p1-existing-player-and-author-paths)。
+**证据边界。** 游戏画面为 1280 × 800，使用英文界面。RWH 在隔离桌面上通过游戏线程输入。音频设备为 `null`，`NativeCallReturned` 只证明原生调用返回。两次启动都报 Harmony 装载冲突。实际使用的是 RWH 先载入的 `2.4.2.0`，Mod 提供的 `3.0.0.0` 未生效。第二次另有 Biotech 知识项补全警告。两次均正常退出，退出时有持久内存分配未释放的警告，来源未定。[另一次有声运行](#首发有声实机对照)使用了目标 Harmony 版本，游戏构建与本次不同。剩余项目见[验收清单](../../../TODO.md#p1-existing-player-and-author-paths)。
 
 ### 首发关键路径离线复核
 
@@ -46,7 +46,34 @@
 
 **Ratkin 默认音。** 候选的[回退表](../../../Defs/VF1_Ratkin_FallbackProfile.xml)和[声音定义](../../../Defs/VF1_Ratkin_Voices.xml)与[曾实听 Select 的版本](#官方默认与玩家选择)文件摘要相同。15 个动作映射到 7 个声音定义。两个游戏版本（1.7.5028、1.7.5041）的资源目录中都能找到 11 个单独片段，引用的文件夹也都有音频。按[启动顺序](../../../Source/UniversalSqueaker/Game/GameBootstrap.cs)，原生音频解析完成后，[官方端](../../../Source/UniversalSqueaker.RimWorld.Entry/OfficialProfiles.cs)读取已加载种族的默认表和玩家覆盖，再[绑定声音、发布最终表](../../../Source/UniversalSqueaker.Kernel/RootAudioHost.cs)。表内种族即使没有声音包也会进入[挂载名单](../../../Source/UniversalSqueaker/Catalog/VoicePackCompAttach.cs)。资源存在不能证明原生音池可播。
 
-**D6 的区分条件。** 官方表的 Move 和 Work 都指向 `US_Voice_Chatter`。只听见叫声分不出哪个动作胜出。[Gate 30](#d6-离线对照与交付)已覆盖选择顺序。尚需用能给 Work 供音、不给 Move 供音的已分配包，核对同一移动工作机会的动作、层、条目和回执。[示例声明](../../examples/AudioOnly.xml)引用外部 SoundDef，单独安装无法提供录音。
+**D6 的区分条件。** 官方表的 Move 和 Work 都指向 `US_Voice_Chatter`。只听见叫声分不出哪个动作胜出。[Gate 30](#d6-离线对照与交付)已覆盖选择顺序。[有声实机对照](#首发有声实机对照)另用首发候选的 VF1 表核对动作、层、条目和回执。[示例声明](../../examples/AudioOnly.xml)引用外部 SoundDef，单独安装无法提供录音。
+
+### 首发有声实机对照
+
+**2026-12-20，首发候选 `8dee350`。** 使用[同一官方包](#首发原版窗口)，两次启动 RimWorld 1.7.5028 rev893，均加载 Harmony Mod 3.0.1.0 和 Harmony 3.0.0.0-rc.3。英文界面，1280 × 800。核对原版窗口、隔离配置、游戏判定及目标进程树的录音。每次启动重新绑定窗口与录音，输入按录音包时间对齐。未改游戏、候选或原存档。
+
+**选包与冷启动。** 在第 88 刻选中同一名清醒的成年 Ratkin。首次使用游戏的「上一名殖民者」快捷键，随后点角色栏。场景已安装两个声音包，起初均未分配。切换后，原版窗口保存的选择与重启前后的文件一致。
+
+| 操作 | 当前判定 | 进程录音 |
+| --- | --- | --- |
+| 未分配，默认 Fallback | `us.core/Select`，`BuiltInFallback`，`final/Ratkin/us.core/Select`，`US_Voice_Angry` | 匹配豚鼠 `Angry_07` |
+| 只分配普通 Ratkin 语音包 | `RacePack`，条目 `select`，`US_LocalRatkinVoice_Select` | 匹配 `select_02` |
+| 退出游戏，重新启动后首次点选 | 同一声音包和条目，新进程首次操作已派发 | 匹配 `select_03` |
+| 切到 Disabled，取消选择后重新点选 | 选择仍保存，人物卡重新出现，未新增 US 派发 | 只剩游戏点击声 |
+
+按声音定义允许的变速范围比对豚鼠原音的一阶差分，相关系数约 0.996。普通包两段与各自录音的波形相关系数约 0.988 和 0.996。关闭后的短音与既有关闭对照的点击声相关系数大于 0.999。只用这些数值辨认录音，未设验收阈值。[没有安装普通种族包](#官方默认与玩家选择)的实机证据来自 `18aa5ed`。此后种族挂载仍取声音包和最终表的并集。本轮验证的是已安装但未分配。
+
+**D6 同一采矿机会。** 复用已下达采矿命令的存档，不加载旧示例宿主。只分配[现有 XML 示例](../../examples/AudioOnly.xml)，由测试材料提供其引用的两个 SoundDef 和录音。该包能给 Work 供音，不能给 Move 供音。完整语音包已取消分配，玩家动作覆盖为空。每次从同一存档开始，选中同一名向矿点移动的角色，再按正常速度运行。三种有声模式均在第 307 刻记录 `Mine` 与 `JobDriver_Mine`，该角色这次状态机会各有一条 `Dispatched` 回执，原生调用均返回。
+
+| 模式 | 此次状态机会的动作与供音 |
+| --- | --- |
+| Fallback | 先查到 Move 在已分配包中缺音，随后派发 `us.core/Work`，由 `RacePack` 的 `US_Ratkin_WorkSlice/work-main` 提供 `US_RatkinExp_Work`。 |
+| Vanilla、Remix | 均派发 `us.core/Move`，由 `BuiltInFallback` 的 `final/Ratkin/us.core/Move` 提供 `US_Voice_Chatter`。Remix 经两步确认生效。 |
+| Disabled | 同一角色仍向矿点移动，该段没有 US 派发记录。 |
+
+官方表中 Move 和 Work 同用一个 SoundDef，附近其他角色也有回应。动作归属依据各角色的判定和回执，不能从混音单独推断。此处只核对[已定的竞争顺序](../../openspec/changes/us08-embedded-framework/p0.md#回退与动作竞争)，不估计抽取概率。
+
+**范围。** 两个客户端均从菜单正常退出，退出码为 0。存在测试模组依赖链接、按键冲突、翻译及退出时持久分配未释放等警告，归因未定。此轮没有验证 Worker 通知的实听、真实鼠标操作、另一游戏构建的有声输出或长期性能。测试包和录音不随官方包分发。
 
 ### P1 到 P3 的离线核对
 
