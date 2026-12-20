@@ -217,7 +217,7 @@
   <US.Tuning.EasterEggs.On>On (eggs join the pool)</US.Tuning.EasterEggs.On>
   <US.Tuning.EasterEggs.Off>Off (ordinary entries only)</US.Tuning.EasterEggs.Off>
   <US.Tuning.ScaleCooldown>Keep squeak timing steady at high game speed</US.Tuning.ScaleCooldown>
-  <US.Tuning.ScaleTalking>Adjust ordinary squeaks by the pawn's Talking ability</US.Tuning.ScaleTalking>
+  <US.Tuning.ScaleTalking>Adjust response chance by Talking ability</US.Tuning.ScaleTalking>
   <US.Tuning.ScalePopulation>Fewer periodic squeaks when many US-connected pawns are in earshot</US.Tuning.ScalePopulation>
   <US.Tuning.CameraIndicator>Show camera indicator</US.Tuning.CameraIndicator>
   <US.Tuning.GlobalVolume>Global volume: {0}</US.Tuning.GlobalVolume>
@@ -236,9 +236,9 @@
        flow itself is US's). The dialog window's close button answers Cancel, so it shares that key. -->
   <US.Common.Cancel>Cancel</US.Common.Cancel>
   <US.Remix.Confirm.Title>Enable equal-weight Remix?</US.Remix.Confirm.Title>
-  <US.Remix.Confirm1.Body>Remix can make the voice source change from one action to the next. It gives each currently playable Xenotype, Race, and Vanilla tier equal weight; it does not prioritize a preferred pack.</US.Remix.Confirm1.Body>
+  <US.Remix.Confirm1.Body>Remix gives each currently playable layer equal weight, including pack backups and the final fallback table.</US.Remix.Confirm1.Body>
   <US.Remix.Confirm.Continue>Review risk</US.Remix.Confirm.Continue>
-  <US.Remix.Confirm2.Body>Confirm equal-weight mixing. Playback may alternate noticeably between installed packs and Vanilla. This changes only the source policy; your selections remain saved.</US.Remix.Confirm2.Body>
+  <US.Remix.Confirm2.Body>Responses may alternate between assigned packs and the final fallback table. Only playable layers take part. Your assignments stay saved.</US.Remix.Confirm2.Body>
   <US.Remix.Confirm.Enable>Enable Remix</US.Remix.Confirm.Enable>
   <US.Remix.Notice.Prerequisite>This confirmation cannot open right now.</US.Remix.Notice.Prerequisite>
   <US.Remix.Notice.Unavailable>The confirmation page failed to load; the mode was not changed.</US.Remix.Notice.Unavailable>
@@ -496,8 +496,8 @@
   <US.Reset.Row>Restore row</US.Reset.Row>
   <US.Reset.DistanceDefaults>Restore distance defaults</US.Reset.DistanceDefaults>
   <US.Reset.Confirm>Restore</US.Reset.Confirm>
-  <US.Reset.Area.Distance.Confirm>This restores the distance area to defaults: output volume, distance preset and the distance range. Action/mood tuning, pack selection and fallback tables are kept.</US.Reset.Area.Distance.Confirm>
-  <US.Reset.Area.Basics.Confirm>Restore activity, talking scaling, eggs, camera indicator, and Pawn service-profile Select eligibility and Eat parameters. Race/Xenotype overrides, author-source choices and other settings are kept.</US.Reset.Area.Basics.Confirm>
+  <US.Reset.Area.Distance.Confirm>Restore total volume, distance preset and hearing range to their defaults? Action tuning, pack assignments and fallback tables stay in place.</US.Reset.Area.Distance.Confirm>
+  <US.Reset.Area.Basics.Confirm>Restore response frequency, Talking scaling, Easter egg sounds and the camera indicator to their defaults? This also resets selection conditions and eating options for pawns in general. Race and xenotype overrides, behaviour sources and pack assignments stay in place.</US.Reset.Area.Basics.Confirm>
   <US.Reset.Area.Timing.Confirm>This restores the trigger-timing area to defaults: the minimum interval and the global cooldown multiplier. Other areas and fallback tables are kept.</US.Reset.Area.Timing.Confirm>
   <US.Reset.Area.Diagnostics.Confirm>This restores the diagnostics area to defaults: the developer log mode and the localized debug-action menu. The per-window layout-diagnosis switches are not settings and are untouched.</US.Reset.Area.Diagnostics.Confirm>
   <US.Reset.Area.Action.Confirm>Remove EVERY player action override in the layer/domain shown below, including response parameters, participation and row preset anchors. Values inherit again from the adopted author source and service defaults. Other layers, domains, author-source choices and final-fallback tables are kept.</US.Reset.Area.Action.Confirm>

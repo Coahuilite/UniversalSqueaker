@@ -208,6 +208,20 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
         targets.UnionWith(selections.Where(x => x.Value.Count != 0).Select(x => x.Key));
         foreach (string race in RootAudioHost.Races)
             targets.Add(new(A.SettingsKind.Pawn, race));
+        // Removing the last child pack leaves its tuning in force for race audio.
+        // Keep that exact address reachable without promoting browse-only definitions.
+        if (ModsConfig.BiotechActive)
+        {
+            HashSet<string>? supported = null;
+            foreach (var domain in settings.CaptureBehaviorConfiguration().ConfiguredXenotypes)
+            {
+                var child = Target(domain);
+                if (targets.Contains(child) || !catalog.XenotypeByDefName.ContainsKey(child.Child)) continue;
+                supported ??= catalog.RaceDefNames.Concat(RootAudioHost.Races)
+                    .Concat(SqueakerRuntime.DeclaredRaces).ToHashSet(StringComparer.Ordinal);
+                if (supported.Contains(child.DefName)) targets.Add(child);
+            }
+        }
         foreach (var child in targets.Where(x => x.Child.Length != 0).ToArray()) targets.Add(child with { Child = "" });
 
         var rows = new List<A.SettingsDomain>(targets.Count);

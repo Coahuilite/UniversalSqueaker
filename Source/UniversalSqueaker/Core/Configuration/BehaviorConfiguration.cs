@@ -71,6 +71,9 @@ public sealed class BehaviorConfiguration
     private readonly BehaviorPlayerOverride[] players;
     private readonly ILookup<string, BehaviorPlayerOverride> playersByAction;
     private readonly HashSet<Kernel.AudioDomain> configuredDomains = new();
+    // Expose only existing tuning addresses. A pack selection alone is not a tuning record.
+    internal IEnumerable<Kernel.AudioDomain> ConfiguredXenotypes =>
+        configuredDomains.Where(domain => domain.Xenotype.HasValue);
     public bool HasDomain(Kernel.AudioDomain domain) => configuredDomains.Contains(domain)
         || selectedPacks != null && selectedPacks.TryGetValue(domain, out var keys) && keys.Count != 0;
     private readonly string failure = "";

@@ -133,7 +133,11 @@ internal static class FieldText
         _ => VolumeEntry(factor) + "%"
     };
 
-    internal static string VolumeEntry(float factor) => VolumeNumber((double)(decimal)factor * 100d);
+    // The editable field needs a number. Preserve sub-step values near both ends
+    // so a nonzero saved volume never looks muted and can still be changed to zero.
+    internal static string VolumeEntry(float factor) => factor is > 0f and < .001f or > .999f and < 1f
+        ? (factor * 100f).ToString("G7", CultureInfo.InvariantCulture)
+        : VolumeNumber((double)(decimal)factor * 100d);
 
     internal static string Value<T>(T value) where T : struct => value switch
     {

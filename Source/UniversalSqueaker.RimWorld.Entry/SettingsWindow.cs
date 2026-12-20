@@ -11,6 +11,7 @@ internal sealed class SettingsWindow : Window
     private SettingsClose intent;
     private bool released;
     private string? notice;
+    private bool awaitingPublication;
 
     internal SettingsWindow(SettingsWindowOwner owner, string? noticeKey)
     {
@@ -80,6 +81,11 @@ internal sealed class SettingsWindow : Window
         using var style = TextBlock.Default();
         var session = owner.Session;
         var state = session?.Read();
+        if (awaitingPublication && state is { PublicationPending: false })
+        {
+            awaitingPublication = false;
+            notice = null;
+        }
         page.Heading(new Rect(0f, 0f, inRect.width * .46f, 40f), state?.Output.Status ?? default);
         if (session == null || state == null)
         {
@@ -110,6 +116,9 @@ internal sealed class SettingsWindow : Window
             state = session.Read();
             if (edit is RemoveMissingPack removed && result.Outcome == SettingsOutcome.Queued)
                 page.Removed(removed, state);
+            // The snapshot tracks ordinary settings. VF1 has a separate commit and receipt.
+            awaitingPublication = result.Outcome == SettingsOutcome.CommittedPending
+                && edit is not (SetFallback or ChangeFallback);
             notice = result.Outcome switch
             {
                 SettingsOutcome.Rejected => "US.Panel.Rejected".Translate() + " " + result.Detail,
