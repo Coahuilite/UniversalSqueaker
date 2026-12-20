@@ -10,8 +10,10 @@
 - Keep Core free of native references, platform doubles and mutable process globals. Adapters supply facts and perform output. Return the receipt to the same subject session for settlement.
 - 宿主通过 `UsHost.Attach` 接入。服务不依赖官方 Mod、窗口或其设置文件。官方管理端健康并获权时宿主让出设置写入，保留各自偏好。不要把声明包、提供内核与取得管理权混为一谈。
 - Keep the service usable without the official Mod, window or settings file. Hosts attach through Hosting and yield settings control to an active official manager. Keep pack ownership, kernel selection and write authority separate.
-- 把 VF1 类型、配置、默认数据和编辑逻辑留在官方管理端。[0.7 的两份 XML](docs/mod-structure-reference-zh.md#官方管理端与声音来源) 只引用原版音频，仅在加载有效的 `Ratkin` 种族时采用该表。不要捆绑录音、Extras 或 Squeaky Ratkin 的类型、资源、品牌与程序集。
-- Keep VF1 types, settings, defaults and editing code out of the embedded framework. The [two 0.7 XML files](docs/mod-structure-reference-zh.md#官方管理端与声音来源) reference only base-game audio. Apply the table only to a valid, loaded `Ratkin` race. Do not bundle recordings, Extras or Squeaky Ratkin types, assets, branding or assemblies.
+- 开发按职责分层，发行按加载边界合并。Core 保持独立编译，随 Kernel 交付。原生 Def 和 Comp 随 Authoring 交付。新增 DLL 请说明独立加载、依赖、兼容或校验的理由。
+- Develop by responsibility and ship by loading boundary. Compile Core independently and ship it inside Kernel. Include native Def and Comp types in Authoring. Explain the separate loading, dependency, compatibility or verification need for each additional DLL.
+- 把 VF1 类型、配置、默认数据和编辑逻辑留在官方管理端。[两份官方 XML](docs/mod-structure-reference-zh.md#官方管理端与声音来源) 只引用原版音频，仅在加载有效的 `Ratkin` 种族时采用该表。不要捆绑录音、Extras 或 Squeaky Ratkin 的类型、资源、品牌与程序集。
+- Keep VF1 types, settings, defaults and editing code out of the embedded framework. The [two official XML files](docs/mod-structure-reference-zh.md#官方管理端与声音来源) reference only base-game audio. Apply the table only to a valid, loaded `Ratkin` race. Do not bundle recordings, Extras or Squeaky Ratkin types, assets, branding or assemblies.
 - [声音包](docs/voice-packs-zh.md#给人类角色加一声选中回应)自行提供 `SoundDef` 或声明资源依赖。资源引用不代替分配；包内 `fallbacks` 不改写官方最终表。中英文 Keyed 文案成对更新，界面沿用统一的设置范围和默认值。
 - [Voice packs](docs/voice-packs-zh.md#给人类角色加一声选中回应) provide their own sound definitions or declare dependencies. A sound reference never assigns a pack. Pack-local `fallbacks` do not edit the official final table. Pair English and ChineseSimplified Keyed entries. Both views use the same settings scope and defaults.
 - 保留以下标识和许可 / Preserve `coahuilite.universalsqueaker`, `UniversalSqueaker`, `US_`, `usdiag` and [MPL-2.0](LICENSE).
@@ -20,9 +22,9 @@
 
 ## 验证与提交 / Verification and delivery
 
-按[构建指南](docs/build-and-debug.md)选择受影响的检查。修改作者接口时，用交付包的 Authoring 和 Hosting 编译[外部调用方](tools/UniversalSqueakerExternalAuthorTests/UniversalSqueakerExternalAuthorTests.csproj)。改打包时分别检查官方模组和嵌入包的文件及清单。生产构建不依赖 FerriteLib。区分离线历史检查、当前编译与原生游戏观察。不要削弱期望或修改 golden 迁就实现。
+按[构建指南](docs/build-and-debug.md)选择受影响的检查。修改作者接口时，用交付包的 Authoring 和 Hosting 编译[外部调用方](tools/UniversalSqueakerExternalAuthorTests/UniversalSqueakerExternalAuthorTests.csproj)。改打包时分别检查官方模组和嵌入包的文件及清单。区分离线历史检查、当前编译与原生游戏观察。不要削弱期望或修改 golden 迁就实现。
 
-Use the [affected checks](docs/build-and-debug.md). Compile external callers against the delivered Authoring and Hosting assemblies. For packaging changes, review both outputs and their distinct manifests. Production has no FerriteLib dependency. Report historical offline checks, current builds and native observations separately.
+Use the [affected checks](docs/build-and-debug.md). Compile external callers against the delivered Authoring and Hosting assemblies. For packaging changes, review both outputs and their distinct manifests. Report historical offline checks, current builds and native observations separately.
 
 提交前审完整差异并执行[隐私检查](docs/push-privacy-gate.md)，使用 GitHub noreply 身份。推送前检查完整待推历史范围。远端配置、推送、PR、合并、标签、发布及分支或工作树清理均需维护者明确授权。
 

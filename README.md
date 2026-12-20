@@ -20,6 +20,8 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 | A mod that embeds US | Use the host mod’s controls for its own packs. The embedded framework adds no US window. |
 | Both together | Use **US Voices** when official management is active. The host keeps its own preferences and resumes them if you remove the official Mod and restart. |
 
+Replace the old US folder in full before starting the game. Keep `About/`, `Common/` and `1.7/` together. Mixing old root-level DLLs with this build can prevent startup.
+
 `UniversalSqueaker.Framework` is for mod authors to include in a host. As a player, install the host mod as supplied. Both routes require Harmony.
 
 **Why might a Ratkin respond without an assigned pack?** The official Mod includes the [Ratkin fallback table](docs/mod-structure-reference-zh.md#官方管理端与声音来源) and sound definitions that reuse RimWorld audio. The table applies only when the game loads `Ratkin` as a valid pawn race. In **Fallback** mode, US checks whether an assigned pack can supply any eligible action, including through a matching backup. It uses the race’s final table only if none can. When a pawn qualifies for both movement and work, a pack’s work sound takes priority over the table’s movement sound. The embedded framework alone has no such table.
@@ -58,7 +60,7 @@ Click away or press Enter to save a valid number. Esc cancels the current entry.
 
 If US couldn't write the file, resolve the problem and **Retry**. Discarding this window's unsaved changes won't undo a completed write.
 
-To update the official Mod, quit the game and move its old directory out of Mods. Install the complete new directory under the same folder name so US can locate its settings. Keep Config and saves. This candidate uses `Mod_<folder>_UniversalSqueakerMod.xml` and leaves the old `Mod_<folder>_SqueakerMod.xml` untouched. If your settings are in that old file, reapply them in game. For 0.8, use the same US framework build across the official Mod and all embedded hosts. Update embedded copies through their host mods.
+US uses RimWorld’s `Config/Mod_<folder>_UniversalSqueakerMod.xml`. Keep the installation folder name when updating. If the settings window is missing and the log reports `ConfigDocumentFieldUnrecognized`, quit the game and back up that file. Move it out of Config to start fresh, or restore it with a matching build. Leave saves and other mods’ settings alone. Compatibility starts with [0.8 settings format v1](docs/specification.md#玩家设置与升级).
 
 ### Development only · Session voices and current tuning
 
@@ -91,24 +93,24 @@ Start with the [XML sample pack](docs/examples/ResourcePack/). Its [About.xml](d
 - **Choose a sound.** Write the exact `SoundDef.defName` for a base-game sound, [your own recording](docs/examples/RecordedVoice/) or another mod’s sound. Remove old `core/`, `self/` and package prefixes. Declare required providers in your mod’s metadata. US looks up the game’s final definition when a pack or table references it, then checks where it can play. For a pawn, use an in-map `MapOnly` sound.
 - **Choose an action.** Use a built-in name such as `Select` or `<li action="example.worker/Finished">MySound</li>` under `sounds`. Actions without a usable sound yield to other candidates. If the winning action is muted, on cooldown or rejected, that opportunity ends.
 - **Add an event.** Declare it once and [report the actual subject](docs/examples/DeclaredNotification.cs) through `UniversalSqueaker.Authoring.dll`. A successful notification means the input was processed. See the [author guide](docs/voice-packs-zh.md) for action IDs, inheritance and timing.
-- **Embed US.** Follow the [Worker setup](docs/voice-packs-zh.md#把框架嵌入自己的模组) and [host code](docs/examples/EmbeddedHost.cs). Ship the complete framework payload and reference Hosting as well as Authoring. Worker can enable its own Human pack. Providing the pack gives Worker no authority to change Human action settings.
+- **Embed US.** Follow the [Worker setup](docs/voice-packs-zh.md#把框架嵌入自己的模组) and [host code](docs/examples/EmbeddedHost.cs). Merge the complete `1.7/` folder into your host and reference Hosting as well as Authoring. Worker can enable its own Human pack. Providing the pack gives Worker no authority to change Human action settings.
 
-[More examples](docs/examples/) · [Migrating earlier packs](docs/voice-packs-zh.md#从-06-换过来) · [Audio selection rules](docs/openspec/specs/audio-selection/spec.md) · [Fifteen official actions](docs/openspec/specs/official-actions/spec.md)
+[More examples](docs/examples/) · [Migrating earlier packs](docs/voice-packs-zh.md#迁移已有声音包) · [Audio selection rules](docs/openspec/changes/us08-embedded-framework/p0.md#回退与动作竞争) · [Fifteen official actions](docs/examples/OfficialFifteen.xml)
 
 ## For contributors
 
-Start with [contribution guidance](CONTRIBUTING.md), the [package layout](docs/mod-structure-reference-zh.md) and [build and verification guide](docs/build-and-debug.md). The current production build has no FerriteLib dependency. Offline historical checks still cover older configurations.
+Start with [contribution guidance](CONTRIBUTING.md), the [package layout](docs/mod-structure-reference-zh.md) and [build and verification guide](docs/build-and-debug.md). Use matching packages from one build.
 
 | Document | Purpose |
 | --- | --- |
-| [Specification index](docs/specification.md) and [capability specs](docs/openspec/specs/) | Check the version and scope of each guarantee. |
+| [Specification index](docs/specification.md) and [decisions](docs/openspec/changes/us08-embedded-framework/p0.md) | Check the version and scope of each guarantee. |
 | [Implementation map](docs/development/specification/implementation.md) and [open issues](docs/development/specification/open-issues.md) | Follow a caller and check remaining gaps. |
 | [Release process](docs/release-runbook-zh.md) and [privacy gate](docs/push-privacy-gate.md) | Prepare a delivery. |
-| [Documentation index](docs/README.md) | Find historical guides and evidence by version. |
+| [Documentation index](docs/README.md) | Find current guides and evidence by revision. |
 
 ## Identity
 
 - packageId: `coahuilite.universalsqueaker`
 - Namespace / Def prefix / diagnostic prefix: `UniversalSqueaker` / `US_` / `usdiag`
-- Derived from Squeaky Ratkin. US ships independently, without Icespar, FerriteLib or `0Harmony.dll`.
+- Derived from Squeaky Ratkin. US ships independently, without Icespar or `0Harmony.dll`.
 - License: [MPL-2.0](LICENSE)

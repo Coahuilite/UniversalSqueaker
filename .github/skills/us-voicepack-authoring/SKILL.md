@@ -1,22 +1,25 @@
 ---
 name: us-voicepack-authoring
 description: >-
-  制作、修改、迁移或诊断 Universal Squeaker 的 XML VoicePack 音频包；
-  涵盖 PackDef、SoundDef、种族与 Xenotype 路由、年龄变体、彩蛋和回退。
-  用于音频包内容制作与校验，不用于修改主模组触发实现。
+  制作、修改、迁移或排查 Universal Squeaker 0.8 的 XML 声音包。
+  涵盖 SoundDef、UsVoicePackDef、种族与异种、物品、世界对象、年龄变体、彩蛋、包内备用音和事件映射。
+  用于内容制作与核对，不用于改写主模组触发逻辑。
 ---
 
-# Universal Squeaker 语音包制作
+# Universal Squeaker 声音包制作
 
-0.7 先读[声音包指南](../../../docs/voice-packs-zh.md)和[拆分版变更](../../../docs/openspec/changes/us06-unified-subject-and-embedded/proposal.md)。维护 0.6 时看[原规格](../../../docs/specification.md)和 `488e14b` 的示例。只有明确面向已发布 0.5 包时才使用[旧指南](../../../docs/history/README.md)（`git show 29a06fc:docs/voicepack-authoring-0.5-zh.md`）。
+适用于 RimWorld 1.7。先按[作者指南](../../../docs/voice-packs-zh.md)核对目标、依赖和游戏实际加载目录。只读咨询不改文件。获得实现授权后，完成请求范围内的内容和静态检查，保留无关素材、配置和稳定身份。
 
-## 执行约定
+## 选入口
 
-根据请求执行制作、修改、迁移或诊断，不把只读咨询扩展为文件变更。实现已授权时，完成范围内的内容文件及静态检查。
+- **给已有动作配音。** 普通包只需 XML。依赖官方 US 时，参考[短鸣的元数据](../../../docs/examples/ResourcePack/About/About.xml)和[可直接使用的地图音示例](../../../docs/examples/ResourcePack/Defs/PocketChirps.xml)。已有依赖时沿用实际提供者。不要复制框架 DLL、添加组件补丁或擅自分配包。
+- **使用自己的录音。** [录音模板](../../../docs/examples/RecordedVoice/Defs/RecordedVoice.xml)同时声明地图音和包。录音放在有效加载目录的 `Sounds/ExampleStudio/Select/`。同步更换示例前缀、定义名、目录和引用。模板不含录音，不能把未提供的音频当作可用素材。
+- **给事件配音。** [引用完整动作 ID](../../../docs/voice-packs-zh.md#给别人已经声明的事件配音)。映射只提供声音。若缺少真实事件，指出需要由谁声明和上报，不虚构通知、事实、目标 Def 或音频。确需独立宿主时转到 [Worker 指南](../../../docs/voice-packs-zh.md#把框架嵌入自己的模组)。
 
-1. 确认目标 US 版本、实际对象 defName、依赖和可用音频；小型新包优先采用当前作者指南与AudioOnly完整示例结构。不要编造目标 Def、可播放素材或第三方依赖。
-2. 保持稳定身份。迁移时检查所有交叉引用与旧行为内容，不仅替换前缀；保留用户未要求更改的素材和配置。
-3. 0.7 的 UsVoicePackDef 用 `subject` 指向定义名，异种另加 `child`。只在跨库同名时用 `kind` 消歧，不写 `race`、`family`、`namespace`、`target`；行为贡献使用独立UsBehaviorSourceDef，模板使用玩家显式导入的UsBehaviorPresetDef。新C#通知先一次声明；未知字符串拒绝，不以comp patch或旧默认计划兜底。
-4. 使用完整 ActionId；区分查到定义和已有原生事件接入；先区分定义、来源、玩家覆盖、音频参与和系统权限。逐包正向事实、Unknown、已采用资格及明确原生缺口不能由标签猜测或制作偏好替代。
-5. 用 XML 解析器检查完整生成物，核对引用、完整条目身份重复、路径和预设域；同动作同年龄可有不同变体／彩蛋，不能只按(action,age)拒绝；不为普通包自动添加 comp patch，也不修改 US 主程序来迁就内容。
-6. 交付时说明实际改动、静态检查结果和实机未验证项。只要交付预设，就提供“在 Presets 选择域并 Import，随后比较可观察行为”的步骤；没有游戏证据时不要声称“能响”或所有模式通过。
+## 核对内容
+
+1. 用唯一的 `packageId` 与包 `defName`。在 `UsVoicePackDef.declaration` 用 `subject` 写实际定义名，异种另加 `child`。只在 ThingDef 和 WorldObjectDef 同名时用 `kind` 消歧。迁移时保留已有条目键、交叉引用和目标，不批量改行为来源与设置。
+2. 声音引用写最终加载的 `SoundDef.defName`，不加包名前缀。角色与地图物品用 `MapOnly` 且各子声音 `onCamera=false`。世界对象用 `WorldOnly` 且 `onCamera=true`，也可用纯镜头的 `Any`。
+3. `sounds` 可用内置动作简写 `<Select>`，自定义动作用 `<li action="完整动作ID">`。同一动作只写一组。完整 `entries` 写唯一 `key` 和完整 `action`。同动作、同年龄可以有多个变体或彩蛋。检查年龄筛选、彩蛋开关、权重和键冲突。
+4. [行为来源](../../../docs/voice-packs-zh.md#用甲的录音和乙的调音)由玩家选择。子动作自己声明条件和声音。`fallbacks` 随本包分配生效，官方最终表由管理端提供。首发原版窗口没有预设导入口。
+5. 对制作或修改后的完整文件用 XML 解析器核对语法，另核对目标、动作 ID、路径、依赖和实际资源。区分静态检查、游戏加载、玩家分配、真实派发和听感。未授权实机时说明未验部分，附[最短试听与排查步骤](../../../docs/voice-packs-zh.md#勾选后没听见)。

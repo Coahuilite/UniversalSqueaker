@@ -51,17 +51,14 @@ Current product contracts start at `docs/specification.md`; applicable adopted c
 
 ## Development-line boundary
 
-**US 0.8.x development:** start with the [framework decision](docs/openspec/changes/us08-embedded-framework/design.md) and [open work](TODO.md). The 0.8.x production target is RimWorld 1.7 / net10.0. The pre-migration source is the 0.7 split build. The official Mod adds management to the same embeddable service. Keep author mechanisms separate from private protocols; never require a management window, settings file or Mod instance to run the service. Read architecture as the target, not proof of an available SDK.
+**US 0.8.x development:** start with the [framework decision](docs/openspec/changes/us08-embedded-framework/design.md) and [open work](TODO.md). The 0.8.x production target is RimWorld 1.7 / net10.0. The official Mod adds management to the same embeddable service. Keep author mechanisms separate from private protocols; never require a management window, settings file or Mod instance to run the service. Read architecture as the target, not proof of an available SDK.
 
-**0.6.x maintenance only:** the adopted scope is FL API [0.9.0,0.10.0), with separate RW1.6/net472 and
-RW1.7/net10 compiler inputs and payload routes. Scope adoption is not proof that both targets are
-implemented or accepted: use the current status in [the build guide](docs/build-and-debug.md) and
-[the adopted integration change](docs/openspec/changes/us06-fl09-dual-target/proposal.md).
-The r5 branch preserves its exact RW1.6 candidate and native evidence; do not transfer those claims
-to RW1.7. Keep legacy FL 0.8 branches, payloads and existing caller contracts intact. Local consumers never rebuild or bundle FL. Development CI may build ordinary Release from an
-explicit immutable public FL0.9 source commit; formal releases retain their published-carrier pairing gates. Never substitute a1.6 assembly for a1.7/native payload or import another occupied tree's
-uncommitted work. Dependency selection, local engineering, native acceptance and publication remain
-separate authorities.
+## Development and delivery boundaries
+
+- **Develop by responsibility. Ship by loading boundary.** Keep the pure domain independently compilable and the native discovery shells separate in source. Compile the whole domain into the elected Kernel and the shells into Authoring. A source directory or a project alone does not justify a shipped DLL.
+- Keep separate binaries for a distinct discovery or loading phase, independently versioned public contracts, optional dependencies, or identity checks that require isolation. Preserve Hosting's independence from Kernel and the separate official Mod entry. A manager needs a compatible service and verified ownership. It need not win or offer the kernel.
+- Keep About at the mod root, shared assets under Common and game-specific content, discovery assemblies and private payloads together under the game version. Build the official and embedded packages together. Review the contents of both archives and compile the external caller against the delivered framework.
+- Treat [settings v1](docs/specification.md#玩家设置与升级) as the first compatibility baseline. Preserve the official Mod entry name and host settings identity. For a persisted change, check old defaults, selection and override semantics, file protection and readback. Keep release numbering independent of the file format.
 
 ## Project philosophy
 
@@ -85,22 +82,12 @@ Design around the task, not the subsystem. The same person can be a player one m
 - Storage or a view update is not runtime adoption. Close the actual publisher-to-consumer path; distinguish physical commitment from publication failure and identity facts from audio supply/browse projections. Ordinary pack selection remains configuration filtering, not audio reconstruction. See `docs/specification.md`.
 - Diagnostics never control business results. Isolate only the adopted observation/formatting/output boundary, not the surrounding business command. Do not convert valid callers to a new no-throw prerequisite or swallow real native/command failures.
 - Native `Verse.Log` calls belong only to the named `SqueakLogSink.Emit` member, reached through protected named event/forensic facade methods. No raw logger, debug exception or directory-wide exemption. Detail preparation stays behind the effective mode gate; memory records, receipts, feedback, publication repair and remaining cleanup do not depend on successful logging.
-- When the original entry is insufficient, extend it or propose an independent module/new cohesive core/responsibility migration using `docs/development/specification/changes.md`: state need, owner/lifetime, adjacent guarantees, the complete entry/consumer/failure/release slice, and adoption/exit. Original owners supply concrete constraints and alternatives; adopted capabilities follow normal maintenance. No new governance platform or CI gate is implied. For dirty-tree convergence, repeated hotspot fixes, or structural refactors, follow the four-step as-built spec recovery, drift classification, and Axiomatic Design check in [Spec recovery and axiomatic audit](docs/memory/spec-recovery-and-axiomatic-audit.md) (never weaken a specification to legitimize a bug).
+- When the original entry is insufficient, extend it or propose an independent module/new cohesive core/responsibility migration using `docs/development/specification/changes.md`: state need, owner/lifetime, adjacent guarantees, the complete entry/consumer/failure/release slice, and adoption/exit. Original owners supply concrete constraints and alternatives; adopted capabilities follow normal maintenance. No new governance platform or CI gate is implied. For dirty-tree convergence, repeated hotspot fixes, or structural refactors, trace the actual call, classify drift, check which decisions can vary independently and verify the repaired consumer. Preserve the adopted guarantees.
 
 ## UI, diagnostics and preview
 
-- On the split line, native settings work without Icespar. Use the [shared settings semantics](docs/development/specification/implementation.md#设置从哪打开由谁保存). FL page/window and preview requirements below apply to the historical monolith at `8509779`.
-- For FL, adopt the actual page/window contracts and US author XML, styles and typed bindings. Use layout,
-  spacing and typography for hierarchy; keep units and effective/inherited values clear, and use existing
-  on-demand help instead of adding labels everywhere. Do not shrink text to hide a layout problem.
-- Reuse the production page/binding/edit/lifetime path in offline providers with isolated sample state;
-  do not build a second hard-coded page or mutate real Config/Saves from preview. UI changes follow
-  [UI consumption](docs/openspec/specs/ui-consumption/spec.md) and
-  [same-source preview](docs/openspec/specs/developer-preview/spec.md).
-- Browsing Pawn B must neither replace recording target A nor change the vanilla selected Pawn. Preserve
-  those independent identities during navigation and filtering; closing/reopening follows each owner's
-  existing cleanup contract. The pawn-head screen marker is a US projection/control, not a new business
-  responsibility for FL or the UiKit inspector.
+- On the split line, native settings work without Icespar. Use the [shared settings semantics](docs/development/specification/implementation.md#设置从哪打开由谁保存). Keep optional assets with the adapter. Preserve one session and settings owner when switching.
+- Use the production bindings and isolated sample state in offline providers. Keep Config and Saves untouched. Preserve distinct browsing, recording and selected subjects.
 - Diagnostics remain bounded observers. Measure actual changed hot paths and separate US Kernel, host
   rendering and tool/RPC cost; do not call RPC round-trip time FPS or extrapolate a formatting cleanup
   into a general performance claim. Capability expansion needs evidence and its own authorized slice.
@@ -109,9 +96,7 @@ Design around the task, not the subsystem. The same person can be a player one m
 
 Use the existing Kernel/Core checks and affected adapter, settings, consumer or packaging entries from
 [build and verification guidance](docs/build-and-debug.md). No new unit tests/cases or equivalent renamed
-probes; no changed golden/thresholds merely to pass. Keep 1.6/1.7, FL profiles and native/headless evidence
-separate. Reuse applicable checks instead of repeating full matrices for a documentation or session change. A passing save or projection check does not establish that the runtime selector adopted the result.
-When consuming FerriteLib, use the clean, immutable Release/build artifact explicitly handed off for that target; never infer a DLL from a dirty or neighboring checkout. Match the compiler input to the runtime pair; US never ships its own FL DLL. Report offline Gate 13 under its fixed conditions (`CanIsolatePaint=false`, no native RW1.7 `_pendingScroll`); the enabled path, first bind and physical input require separate evidence on the matching 1.6 or 1.7 host.
+probes; no changed golden/thresholds merely to pass. Keep native and headless evidence separate. Reuse applicable checks instead of repeating full matrices for a documentation or session change. A passing save or projection check does not establish that the runtime selector adopted the result.
 
 When editing public Markdown or preparing it for publication, run the repository [privacy audit](docs/push-privacy-gate.md) on the bytes to be shared. Node is its sole implementation; the PowerShell entry only forwards legacy parameters and the installed hook requires Node. Use `--candidate-list` for untracked drafts, `--staged` for the index, and manual `--pre-push` for commits ahead of the configured upstream. The hook checks actual outgoing commits, including new branches without an upstream; it rejects shallow clones and new refs whose named remote's fetch and single push URL do not match the actual destination. Keep relative links inside the repository, replace local `file://` links and autolinks, remove private exchange frontmatter, and use valid UTF-8 or BOM-marked UTF-16.
 
@@ -119,7 +104,7 @@ Use pwsh 7 only, including child processes. Real game/Config/Saves, foreground i
 require their corresponding authorization, not just permission to edit the repository.
 
 Current verification and CI use the Node script entries; retain the PowerShell 7-only caller
-contracts, including the C# root anchor and independent historical Gate 16. Update the two entry
+contracts, including the C# root anchor. Historical Gate 16 is reproducible at `5377bc7`. Update the two entry
 surfaces together when changing acquisition or packaging. Keep raw logs, recovery trees and local
 identities out of artifacts and the hosted console; upload only the verified CI projection.
 
@@ -128,7 +113,7 @@ identities out of artifacts and the hosted console; upload only the verified CI 
 The responsible owner follows [MEMORY / Working protocol](MEMORY.md#working-protocol) for continuation, review and lesson maintenance. Its Local map preserves the assigned task, repository TODO and scoped evidence owners; it does not confer permission.
 
 - Keep `AGENTS.md`, `MEMORY.md`, `TODO.md` and an actually needed `LESSONS.md` in accurate English. Measured implementation facts remain at their responsible source; active reusable lessons use LESSONS, not a second task ledger.
-- Keep durable knowledge in topic cards, open work in TODO and history in Git. Root `HANDOFF.md` is locally ignored, sanitized and single-use: transfer still-used content and redirect its readers first, retire it only under explicit authorization, and do not append to it.
+- Keep durable knowledge in the current guides, open work in TODO and history in Git. Root `HANDOFF.md` is locally ignored, sanitized and single-use: transfer still-used content and redirect its readers first, retire it only under explicit authorization, and do not append to it.
 - Use the [release runbook](docs/release-runbook-zh.md) for current procedure. `docs/release_review/` is the intended home for a future formal release Claim Pack, not an existing reference.
 - This is a local fork of SR. Source SR state from its own repository, never infer it here.
 

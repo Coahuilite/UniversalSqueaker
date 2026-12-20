@@ -20,9 +20,11 @@ Universal Squeaker（US）让 RimWorld 里的角色、物品、建筑和世界�
 | 自带 US 框架的模组（宿主） | 在宿主提供的入口管理它自己的声音包。嵌入框架没有独立的 US 窗口。 |
 | 两者同装 | 设计上共用一个服务。官方管理端正常接管时，使用**US 语音**。宿主让出管理入口，保留本地偏好。移除官方模组并重启游戏后，宿主应沿用上次在本地保存的选择。 |
 
+升级时请先退出游戏，备份并整目录替换旧 US。保留 `About/`、`Common/` 和 `1.7/` 的同级结构。旧版根目录 DLL 混入后可能导致启动失败。
+
 `UniversalSqueaker.Framework` 供作者装入自己的模组。玩家直接安装带框架的宿主模组即可。两种方式都需要 Harmony。
 
-**没分配声音包，鼠族为什么也可能回应？** 官方模组沿用 [0.7 的鼠族回退表](docs/mod-structure-reference-zh.md#官方管理端与声音来源)和配套声音定义，借用游戏原版音效。只有实际加载了有效的 `Ratkin` 种族，这张表才生效。在**回退**模式下，所有满足条件的动作都用不上已分配包的常规音或包内备用音时，US 才查最终回退表。比如小人边走边工作，两项条件都成立时，玩家包的工作声优先于最终表的移动声。单独的嵌入框架不带这张表。
+**没分配声音包，鼠族为什么也可能回应？** 官方模组沿用 [鼠族回退表](docs/mod-structure-reference-zh.md#官方管理端与声音来源)和配套声音定义，借用游戏原版音效。只有实际加载了有效的 `Ratkin` 种族，这张表才生效。在**回退**模式下，所有满足条件的动作都用不上已分配包的常规音或包内备用音时，US 才查最终回退表。比如小人边走边工作，两项条件都成立时，玩家包的工作声优先于最终表的移动声。单独的嵌入框架不带这张表。
 
 ### 先分配声音包
 
@@ -58,7 +60,7 @@ Universal Squeaker（US）让 RimWorld 里的角色、物品、建筑和世界�
 
 若设置文件写入失败，解决问题后点**重试**。即使放弃本窗口尚未写入的修改，也不会撤销已保存的内容。
 
-更新官方模组时完全退出游戏，把旧 US 目录移出 Mods，再放入完整的新目录。保持原目录名，方便 US 找到原有设置。保留 Config 和存档。本版使用 `Mod_<folder>_UniversalSqueakerMod.xml`，不会迁移旧 `Mod_<folder>_SqueakerMod.xml` 中的设置。旧设置请在游戏内重新应用。官方管理端与所有宿主应使用同一批框架 DLL。嵌入框架随宿主模组一同更新。
+更新时保留安装目录名。若设置入口消失，日志出现 `ConfigDocumentFieldUnrecognized`，请退出游戏，备份并移出 `Config/Mod_<目录名>_UniversalSqueakerMod.xml`。重新启动可从默认设置开始，也可改回匹配的版本恢复原件。无需清空 Config 或删除存档。后续兼容从 [0.8 配置 v1](docs/specification.md#玩家设置与升级) 开始。
 
 ### 仅开发版提供本局换包和当前调音回查
 
@@ -83,20 +85,20 @@ Universal Squeaker（US）让 RimWorld 里的角色、物品、建筑和世界�
 
 ## 给语音包作者
 
-- **给已有动作配音**可用 [XML 简写](docs/voice-packs-zh.md#给人类角色加一声选中回应)，在声明中写 `<subject>Human</subject>` 和 `<sounds><Select>Pawn_Boomrat_Call</Select></sounds>`，不用带 DLL。多种声音的写法见 [XML 声音包示例](docs/examples/ResourcePack/)。进阶规则和自定义动作仍可用 `entries`。旧包见 [0.6 声明迁移](docs/voice-packs-zh.md#从-06-换过来)。
+- **给已有动作配音**可用 [XML 简写](docs/voice-packs-zh.md#给人类角色加一声选中回应)，在声明中写 `<subject>Human</subject>` 和 `<sounds><Select>Pawn_Boomrat_Call</Select></sounds>`，不用带 DLL。多种声音的写法见 [XML 声音包示例](docs/examples/ResourcePack/)。进阶规则和自定义动作仍可用 `entries`。旧包见 [迁移已有声音包](docs/voice-packs-zh.md#迁移已有声音包)。
 - **引用声音**时，直接写最终加载的 `SoundDef.defName`，例如 `Pawn_Boomrat_Call`。移除旧版 `core/`、`self/` 和模组标识前缀。依赖其他模组的声音时，在模组元数据里声明依赖。详见[声音引用](docs/voice-packs-zh.md#引用哪一个声音)。
 - **报告新事件**由知道实际对象的模组声明动作并[通知 US](docs/examples/DeclaredNotification.cs)。C# 调用方请引用 1.7 的 `UniversalSqueaker.Authoring.dll` 重新编译。
-- **独立运行**可参考 [Worker 宿主示例](docs/voice-packs-zh.md#把框架嵌入自己的模组)和[接入代码](docs/examples/EmbeddedHost.cs)。把 `UniversalSqueaker.Framework` 中的 `Assemblies/` 和 `UsKernel/` 合入游戏实际加载的宿主目录，编译时另引 Hosting。宿主保留自己的模组身份、设置入口和内容。
+- **独立运行**可参考 [Worker 宿主示例](docs/voice-packs-zh.md#把框架嵌入自己的模组)和[接入代码](docs/examples/EmbeddedHost.cs)。将 `UniversalSqueaker.Framework/1.7/` 整体合入宿主的 `1.7/`，编译时另引 Hosting。宿主保留自己的模组身份、设置入口和内容。
 
-详见[作者指南](docs/voice-packs-zh.md)、[示例](docs/examples/)、[音频选择](docs/openspec/specs/audio-selection/spec.md)和[十五个官方动作](docs/openspec/specs/official-actions/spec.md)。
+详见[作者指南](docs/voice-packs-zh.md)、[示例](docs/examples/)、[音频选择](docs/openspec/changes/us08-embedded-framework/p0.md#回退与动作竞争)和[十五个官方动作](docs/examples/OfficialFifteen.xml)。
 
 ## 给贡献者
 
-先读[贡献指南](CONTRIBUTING.md)、[包结构](docs/mod-structure-reference-zh.md)与[构建和检查](docs/build-and-debug.md)。当前生产构建不依赖 FerriteLib。离线历史检查仍保留旧配置的覆盖。
+先读[贡献指南](CONTRIBUTING.md)、[包结构](docs/mod-structure-reference-zh.md)与[构建和检查](docs/build-and-debug.md)。请搭配同一次构建的官方包和框架。
 
 | 文档 | 用途 |
 | --- | --- |
-| [规格索引](docs/specification.md)和[分能力正文](docs/openspec/specs/) | 核对各项保证适用的版本和范围。 |
+| [规格索引](docs/specification.md)和[现行决议](docs/openspec/changes/us08-embedded-framework/p0.md) | 核对各项保证适用的版本和范围。 |
 | [实现地图](docs/development/specification/implementation.md)和[开放项](docs/development/specification/open-issues.md) | 查实际调用路径和剩余缺口。 |
 | [发布流程](docs/release-runbook-zh.md)和[隐私门禁](docs/push-privacy-gate.md) | 准备交付。 |
 | [文档目录](docs/README.md) | 按版本找历史指南与证据。 |
@@ -105,5 +107,5 @@ Universal Squeaker（US）让 RimWorld 里的角色、物品、建筑和世界�
 
 - packageId：`coahuilite.universalsqueaker`
 - 命名空间 / Def 前缀 / 诊断前缀：`UniversalSqueaker` / `US_` / `usdiag`
-- 源自 Squeaky Ratkin。US 独立分发，不捆绑 Icespar、FerriteLib 或 `0Harmony.dll`。
+- 源自 Squeaky Ratkin。US 独立分发，不捆绑 Icespar 或 `0Harmony.dll`。
 - 许可：[MPL-2.0](LICENSE)

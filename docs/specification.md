@@ -1,70 +1,39 @@
-# Universal Squeaker 0.6.x 规格
+# Universal Squeaker 0.8 规格
 
-> 版本导航：[0.8.x 研发架构](openspec/changes/us08-embedded-framework/design.md) · [0.8 原生实现](development/specification/implementation.md)。本页的开发线与 FL 要求指 0.6.x 单体维护范围。
+适用 RimWorld 1.7 和 .NET 10。针对具体问题，先查下面的行为约定，再用[实现地图](development/specification/implementation.md)寻找负责代码。开发分支含首发范围以外的功能。实际验证覆盖见[证据](development/specification/kernel-evolution.md)与[待办](../TODO.md)。
 
-让准确主体在真实事实与合法机会成立时，从允许的声音供给选音，经局部调制和自有原生输出回应；保存、采用、派发和听见分别有自己的含义。
+## 谁能做什么
 
-**0.6.x 维护线适用。** 本入口及下列正文自2026-10-29在本地取代旧整编规格。适用US0.6.x／RW1.6（net472）及RW1.7（net10），按下列双目标范围分别构建与验证；API及Config面向首次公开基线。规格采用不是发布或运行验收；[实现偏差与证据](development/specification/open-issues.md)可直接查到。
-
-## 当前开发线与双目标（2026-11-14采用）
-
-该单体线 `0.6.x` 采用 FL API **[0.9.0,0.10.0)** 与 [UI-10](openspec/specs/ui-consumption/spec.md#requirement-ui-10-生产-f09-显式保留准备原生操作保持实时)。r5 独立候选保留其 RW1.6 原貌；当前线合入须保持已有0.6.x提交历史，不以仅1.6候选替换整条版本线。
-
-| 环节 | 现行要求 |
+| 问题 | 约定 |
 | --- | --- |
-| 本地编译 | RW1.6／net472 沿原准确 1.6 引用，RW1.7／net10.0 使用准确 1.7 原生引用；显式选择同目标的外置 FL 0.9。US 本地消费不重建、不捆绑 FL。 |
-| 开发线 CI | 按不可变的公开 FL 0.9 Git commit 检出，并从该源码的既有普通 Release 入口生成编译输入。不选移动分支、私人路径或外发游戏 DLL。 |
-| 封包 | LoadFolders 分别选择两个目标的真实 US 载荷，不用 1.6 DLL 代替 1.7。保留既有共享业务、内容和公开入口，平台差异留在适配及原构建入口。 |
-| 正式 Release | 仍沿既有已发布载体与精确配对门槛。缺任一目标的载体、引用或路由证据时，不宣告完整双目标可用。 |
+| 需要安装什么 | [官方包和嵌入包](openspec/changes/us08-embedded-framework/design.md#按加载条件装箱)共享一套框架。游戏发现公开类型与宿主引导，Hosting 在核验后只装载一份内核。各宿主使用同批构建。 |
+| 谁能管理和写设置 | [宿主权限](openspec/changes/us08-embedded-framework/p0.md#同一个宿主如何工作)区分内容贡献、接入、提供内核与统一管理。官方管理入口可以使用宿主的内核。未获管理权时，合格宿主只管自己的偏好。 |
+| 玩家能改什么 | [首发范围](openspec/changes/us08-embedded-framework/design.md#首发边界)规定原版窗口可用项。设置保存在 Config。取消、保存失败和提交后发布失败各有不同的恢复语义。框架不向存档写入永久业务数据。 |
+| 声音包能决定什么 | [作者约定](openspec/changes/us08-embedded-framework/p0.md#作者能依赖哪些含义)区分身份、行为、声音和调用权限。普通包可为已有动作配音。新动作需要定义与实际触发方。 |
+| 一个机会如何结算 | [回退和竞争](openspec/changes/us08-embedded-framework/p0.md#回退与动作竞争)约束四种模式。先判断能否供音，同一机会最多派发一次。通知获处理、生成请求、派发成功和实际听见分别取证。 |
+| 什么时候清理 | [生命周期](openspec/changes/us08-embedded-framework/design.md#结束本局不等于结束内核)以成功离图和实际结束游戏为界。取消、换图、重载与退局不能简单等同。 |
 
-**运行时使用外置 FL。** 现行 US 包不分发第二份 FL 公共运行库；普通直接类型引用、已经声明的游戏级依赖与其使用条件不因 FL 的内嵌提案而改变。检查实际匹配载体、封包及原生程序集绑定，不用本地构建或开发 CI 代签正式 Release。
+## 玩家设置与升级
 
-UI-10 的来源、编辑／输入、故障、首次实画及无opt-in回退保证在两目标均保留；实现／构建／原生覆盖／兼容与发布分别记账。1.6性能结果不是1.7实测；采用和普通push不授权tag／Release／部署。旧0.8固定载体和旧线保证保留。采用来源与实施门见[合流change](openspec/changes/us06-fl09-dual-target/proposal.md)。
+**从 0.8 的有效 v1 文件开始，后续版本要能恢复玩家选择。** 格式号独立于游戏版本、US 版本、作者 API 和提供内核的模组。兼容范围是 US 写出的设置及其含义。自定义声音、事件与行为贡献请走[作者入口](voice-packs-zh.md)，不要让另一个模组直接改写玩家文件。
 
-## 组合与唯一归属
+| 文件（游戏的 `Config/` 下） | 归属 |
+| --- | --- |
+| `Mod_<folder>_UniversalSqueakerMod.xml` | 官方管理端，沿用 RimWorld 1.7 的模组目录名和入口类名。 |
+| `Mod_<folder>_UniversalSqueaker.xml` | 每个未受统一管理的合格宿主自己的 US 偏好。使用专用标识，避开宿主自己的 ModSettings。 |
+| `UniversalSqueaker_Profile_<race>.xml` | 官方最终回退表的独立副本。按种族和来源版本处理，使用[独立存储](../Source/UniversalSqueaker/Fallback/SqueakFallbackProfileStore.cs)。 |
 
-```text
-原版／扩展事实 ──原生adapter──┐
-定义修订 ──────────定义输入 ─┤
-作者／玩家／系统 ──配置输入 ─┼─ 三引用读取 → 稳定主体响应owner
-声音条目／VF1 ─────音频输入 ─┘                  ↓
-                                      合同择一 → 选音 → 局部调制
-                                                    ↓
-                                  原生输出四结果 → 原owner结算
-UI／帮助／诊断 ← 有效配置解释、当次结果和真实实例证据
-```
+`<folder>` 指实际安装目录名。换用本地或 Workshop 目录时可能变化。退出游戏后再备份或恢复，确认新旧文件属于同一模组，保留目标原件。不要把宿主文件当官方设置导入，也不要通过改格式号转换旧文件。
 
-| 唯一规范正文 | 拥有的保证 | 先读者 |
-| --- | --- | --- |
-| [定义与作者](openspec/specs/core-contracts/spec.md) | 中立Core、身份、固定组合、声明与公共结果 | 扩展／合同作者 |
-| [机会与结算](openspec/specs/response-opportunities/spec.md) | 单主体owner、root、真实秒／模拟tick、W／R／保护 | 核心维护者 |
-| [十五官方动作](openspec/specs/official-actions/spec.md) | 正向动作含义、实际主体、Select／Eat可调参数 | 合同与包作者 |
-| [普通默认](openspec/specs/ordinary-policy/spec.md) | 启动、十五独立I／scope、H／W／A、总序与豁免 | 玩家／政策维护者 |
-| [音频选择](openspec/specs/audio-selection/spec.md) | AudioId、准确来源、四模式、年龄／彩蛋／权重 | 声音包作者 |
-| [调制与输出](openspec/specs/audio-output/spec.md) | 参数、参与、四结果、在播总控与Sustained槽 | 音频维护者 |
-| [行为配置](openspec/specs/behavior-configuration/spec.md) | 作者／玩家权限、来源／快照、格式、模板／Reset | 配置维护者 |
-| [配置提交→采用](openspec/specs/configuration-publication/spec.md) | 普通排队与persist-first、失败／关闭／发布 | 设置与公开API作者 |
-| [VF1→实际选音](openspec/specs/fallback-adoption/spec.md) | 独立文件成功后的真实消费者、准确反馈、准入重启 | VF1维护者 |
-| [原版事实与资源](openspec/specs/game-facts/spec.md) | 真实接缝、canonical域、依赖隔离与资源绑定 | 1.6适配维护者 |
-| [完整Core Work](openspec/specs/game-work/spec.md) | 20 WorkType／105 Giver／78 Job-driver精确范围 | Work适配维护者 |
-| [UI消费](openspec/specs/ui-consumption/spec.md) | 同窗／草稿、过滤、工具、帮助、布局与颜色默认；UI-10显式保留准备（双目标范围已采用，工程／原生分别验证） | UI消费者 |
-| [诊断与证据](openspec/specs/diagnostics/spec.md) | mode／级别／失败隔离、结果和运行证据层 | 日志／诊断维护者 |
-| [同源开发预览](openspec/specs/developer-preview/spec.md) | 隔离样例、完整窗口、热改／agent、工具与业务诊断分工 | UI／开发辅助维护者 |
+### v1 的兼容范围
 
-不按类数或审计行数拆spec，不要求新增运行时连接类。具体符号与当前生产者→入口→消费者在[实现映射](development/specification/implementation.md)，逐条来源、合并和后续替代在[覆盖表](development/specification/coverage.md)。两者不另定义行为。
+- 主文件沿用 `SettingsBlock/ModSettings`。其中唯一的 `responseConfigurationFormat` 为 `1`。[序列化入口](../Source/UniversalSqueaker/Settings/GameSettings.ExposeData.cs)决定可省略的默认值。新增选项应让旧文件在缺省时保有原行为。更新字段、枚举或默认值时，核对[格式读取](../Source/UniversalSqueaker/Settings/UsConfigFormat.cs)与[保存和撤销](development/specification/implementation.md#改了设置下一次读什么)。
+- 保留全局播放、距离、入口和显示偏好。`audioSelections` 保留目标与包键，区分未选择、明确清空和暂时缺包。`behaviorSources` 保留来源与快照。`playerResponses` 保留动作、作用域和显式覆盖，缺省、零和关闭各有含义。本局选择、诊断历史和草稿不跨局。
+- 文件缺失时从默认值开始。遇到不认识的顶层字段、缺失或不支持的格式号、无法读取或解析的 XML 时保留原件，拒绝覆盖。能解析的文件仍会按字段规则处理，例如无效的播放模式会变成关闭。官方无法安全读取时管理入口可能不可用。先退出游戏，备份该文件，再用匹配版本恢复，或将文件移出 Config 后重新设置。
+- 不导入 v1 之前的实验格式。未来如果无法按 v1 保留原意，需随新格式提供旧文件的读取或迁移路径，失败时保留原件。无需旧程序反读新格式，也不承诺 XML 排版或运行时类结构不变。
 
-## 为玩家、作者和贡献者阅读
+## 变更和追溯
 
-- 玩家：先读[README](../README.zh-CN.md)，有问题按普通默认→对应动作→UI消费查具体条件。无声不等于没有处理；必须有该动作可用音源。
-- 作者：0.6 写法见 `git show 488e14b:docs/us-kernel-0.6-authoring-zh.md`，示例见该提交的 `docs/examples/0.6/`。本分支另有[0.7 开发版指南](voice-packs-zh.md)。核对 0.6 时再读本页关联能力。独立根、多级继承和NonPawn中立模型合法；完整NonPawn原生宿主仍非本版交付。
-- 修改实现：读相应能力及直接连接，再看[事实／版本映射](development/specification/facts.md)、[开放项](development/specification/open-issues.md)和[证据ID](development/specification/evidence.md)，不要从bug倒改合同。
-- 新增模块／内聚新核心／责任迁移：沿[轻量变更方法](development/specification/changes.md)给实际需要、owner／寿命、最小完整切片和采用／退出；无新平台或消费者数量门槛。
-- 构建与发布：沿[构建](build-and-debug.md)、[发布流程](release-runbook-zh.md)与[隐私门禁](push-privacy-gate.md)；[固定FL0.8消费者](fl08-consumer-migration-zh.md)保旧线身份，不作为本分支0.9接线方法。0.9的guard／精确引用迁移与同代off切线见[采用后任务](openspec/changes/rw16-fl09-display-snapshot/tasks.md)及[消费设计](openspec/changes/rw16-fl09-display-snapshot/design.md)。按r3运行相关既有检查和普通构建；真实游戏归原运行owner，不授权发布。
+按[变更方法](development/specification/changes.md)核对受影响的调用方、相邻保证和实际结果。打包纪律见[开发与交付边界](../AGENTS.md#development-and-delivery-boundaries)。发布另按[发布流程](release-runbook-zh.md)确认。
 
-## 历史、兼容与尚未兑现的保证
-
-`git show 537e930:docs/archive/specs-before-20261029/README.md`保留被替代正文及原阶段／来源；旧入口只导航，不是第二套current。2026-10-28的US ea610fa／FL833c14f4已获RC级总体接受并可进入RC准备；总体接受与性能证据按原载荷和层使用。逐包记录未细化处是已知证据粒度，不是PASS或FAIL，不撤回该总体接受，也不因缺逐项记录新增本次文档／RC准备前置门或要求重跑十五矩阵／已接受性能；未来实际受改行为仍按具体影响验证。
-
-日志出口／失败隔离F01、VF1音频发布F02、canonical身份F03已完成本地实现；当前技术与原生证据层见[实现状态](development/specification/open-issues.md)。新VF1重新应用按钮、持久pending与跨窗恢复未裁，不是恢复F02的必做范围。
-
-US06-PREPUBLICATION-COMPAT-20261019 r4：破坏性更新授权持续至用户明确确认面向玩家公开发布；GitHub可见、push、tag或候选存在不终止，也不授权外部发布。它不扩展到FL稳定ABI、SR、真实Config或存档；旧字段不暗重解释，未变音频／包／外观不连带抛弃。
+旧版本的规格、原生范围、开发记录和检查输入在各自版本仍然有效。需要原文时从 `git show 5377bc7:docs/specification.md` 及其所引路径读取。不要把早期版本的实测范围直接套到 1.7。

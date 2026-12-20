@@ -43,17 +43,7 @@ Keep a lesson when a real error, correction, rework or missed check yields a reu
 
 ## Knowledge
 
-- [0.8 release scope](docs/openspec/changes/us08-embedded-framework/authoring-review.md#首发边界) and [P0–P3 priorities](docs/openspec/changes/us08-embedded-framework/architecture-review.md). The [P0 decisions](docs/openspec/changes/us08-embedded-framework/p0.md) distinguish the A4 baseline from the later decisions on [D6 fallback](docs/openspec/changes/us08-embedded-framework/p0.md#回退与动作竞争) and [D7 same-build coexistence](docs/openspec/changes/us08-embedded-framework/p0.md#交付边界). The [D6 offline comparison](docs/development/specification/kernel-evolution.md#d6-离线对照与交付) identifies the winning action and tier on both revisions. [A4 client observations](docs/development/specification/kernel-evolution.md#p0-实机对照) cover Worker takeover, host isolation, saved choices and session cleanup within the recorded limits. [Harmony 3 playback and mining](docs/development/specification/kernel-evolution.md#首发有声实机对照) cover the candidate on 1.7.5028. The [native-only P1 candidate](docs/development/specification/kernel-evolution.md#首发原版窗口) is built separately from the [development features](TODO.md#development-beyond-the-frozen-release) and the optional sidebar. [Open work](TODO.md#08x-embedded-framework) precedes release.
-- [US 0.8.x architecture: one embeddable service, optional management](docs/openspec/changes/us08-embedded-framework/design.md) · [Decisions and recovery](docs/openspec/changes/us08-embedded-framework/decisions.md) · [Current implementation](docs/development/specification/implementation.md) · [Acceptance gaps](TODO.md#08x-embedded-framework). US 0.8.x is not the legacy FL 0.8 dependency line.
-- [Native package and host build](docs/build-and-debug.md) · [Historical carrier and dual-target builds](docs/memory/carrier-and-dual-target.md)
-- [Kernel and audio invariants](docs/memory/kernel-and-audio-invariants.md)
-- [Player-first settings and progressive disclosure](AGENTS.md#player-first-settings-and-progressive-disclosure) · [Settings entry points and ownership](docs/development/specification/implementation.md#设置从哪打开由谁保存)
-- [UI and diagnostics rules for the 0.6.x FL interface](docs/memory/ui-and-diagnostics-rules.md)
-- [Evidence and environment](docs/memory/evidence-and-environment.md)
-- [Spec recovery and axiomatic audit](docs/memory/spec-recovery-and-axiomatic-audit.md)
-
-Historical wording: `git show 537e930:MEMORY.md`, `git show 537e930:OBLIVIONIS.md` and `git show 537e930:docs/archive/README.md` (use the original path for individual records).
-
-### Evidence lessons (measured cases, not standing acceptance gates)
-
-See [Evidence and environment](docs/memory/evidence-and-environment.md).
+- [0.8 scope](docs/openspec/changes/us08-embedded-framework/design.md#首发边界), [decisions](docs/openspec/changes/us08-embedded-framework/p0.md), [current work](TODO.md#08x-embedded-framework). Publication is on hold. The development branch includes features outside the first release.
+- [Development and delivery boundaries](AGENTS.md#development-and-delivery-boundaries), [build](docs/build-and-debug.md), [settings ownership](docs/development/specification/implementation.md#设置从哪打开由谁保存) and [author guide](docs/voice-packs-zh.md).
+- [Evidence by revision](docs/development/specification/kernel-evolution.md) separates the native client runs from the new development layout. Reuse evidence only within the recorded scope.
+- For retired records, use `git show 5377bc7:docs/README.md` and the corresponding path at that revision. Earlier historical sources remain at `537e930`.

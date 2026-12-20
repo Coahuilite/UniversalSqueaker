@@ -1,55 +1,37 @@
 # Universal Squeaker 仓库与安装包结构
 
-0.8.x 研发候选仅面向 RimWorld **1.7 / net10.0**。官方模组的 `packageId` 是 `coahuilite.universalsqueaker`，许可为 [MPL-2.0](../LICENSE)。[产品版本和作者 API 代际](../Directory.Build.props)分别管理。[模组元数据](../About/About.xml)声明游戏版本、Harmony 依赖和加载顺序。
+0.8.x 当前支持 RimWorld **1.7 / net10.0**。[About.xml](../About/About.xml) 声明官方身份 `coahuilite.universalsqueaker` 和 Harmony 依赖。[工程属性](../Directory.Build.props)分别管理产品版本和作者 API 代际。
 
 ## 安装包由脚本构造
 
-[pack-dev](../scripts/pack-dev.mjs) 默认在新的 `dist/dev/` 下生成两个并列目录。传 `--zip` 时另为每个目录生成一个同名压缩包。安装官方模组时放入整个 `UniversalSqueaker/`。嵌入时把 `UniversalSqueaker.Framework/` **里面的内容**合入宿主模组实际加载的目录。两个产物都直接使用根目录布局，无需再套一层 `1.7/`。若宿主自带加载表，以该表选中的目录为准。
+[打包器](../scripts/pack-dev.mjs)在新输出目录生成两个包，默认位置为 `dist/dev/`。加 `--zip` 会同时生成对应压缩包。安装时选用干净目录，避免游戏继续发现旧版根目录下的 DLL。
+
+- **玩家**把整个 `UniversalSqueaker/` 放入 Mods。保留根目录的 `About/`、`LICENSE` 和 `version.txt`，共用资源在 `Common/Languages/` 和 `Common/Textures/`。
+- **嵌入宿主的作者**把 `UniversalSqueaker.Framework/` 里面的 `1.7/` 合入自己的模组根目录，保留自己的 About 和入口。若使用自定义加载表，请确认它会加载合入的版本目录。普通 XML 声音包无需复制框架。详见[作者指南](voice-packs-zh.md)。
 
 ```text
-UniversalSqueaker.Framework/             # 供作者合入宿主
-├─ Assemblies/                           # 游戏发现
-│  ├─ UniversalSqueaker.Authoring.dll
-│  ├─ UniversalSqueaker.Hosting.dll
-│  └─ UniversalSqueaker.RimWorld.dll
-└─ UsKernel/                             # 由 Hosting 核对并选择
-   ├─ UniversalSqueaker.Core.dll
-   ├─ UniversalSqueaker.Kernel.dll
-   └─ UsKernelManifest.xml               # EmbeddedCarrier
+1.7/
+├─ Assemblies/                         游戏自动加载
+│  ├─ UniversalSqueaker.Authoring.dll   作者接口、Def 和 Comp
+│  ├─ UniversalSqueaker.Hosting.dll     登记、核验、选举
+│  └─ UniversalSqueaker.dll             仅官方，管理入口和原版窗口
+├─ UsKernel/
+│  ├─ UniversalSqueaker.Kernel.dll      由 Hosting 选中后加载，含 Core
+│  ├─ UsKernelManifest.xml              本包提供的内核
+│  └─ UsKernelRequirement.xml           仅官方，独立声明服务需求
+└─ Defs/                               仅官方，默认回退表和声音定义
 ```
 
-**五个框架 DLL 来自同一次构建，清单各有用途。** `EmbeddedCarrier` 清单由所在宿主提供身份，保留宿主自己的 `About/About.xml`。[Worker 示例](voice-packs-zh.md#把框架嵌入自己的模组)展示如何补上宿主程序、声音声明与设置入口。不要把 `UsKernel/` 中的 DLL 移入 `Assemblies/`，也不要把不同批次的文件拼在一起。
+**官方四个 DLL，嵌入框架三个 DLL。** 两包共用同批构建的 Authoring、Hosting 和 Kernel，清单各自保留。嵌入清单 `EmbeddedCarrier` 同时声明需求，身份取自宿主。官方清单 `OfficialStandalone` 只描述供给。请勿把 Kernel 移入 `Assemblies/`，也不要混用不同批次的 DLL。
 
 ## 官方管理端与声音来源
 
-官方包保留相同的五个 DLL 和目录关系，使用含官方 `packageId` 的 `OfficialStandalone` 清单，另外包括下列文件。
+官方包默认自带内核，能独立运行。要验证管理资格与内核供给是否独立，可在**测试副本**里保留官方 `UsKernelRequirement.xml`，只移出官方 `UsKernelManifest.xml` 和 `UniversalSqueaker.Kernel.dll`，同时启用同批嵌入宿主。管理端仍需通过身份和兼容性核验。没有任何合格内核时，服务无法启动。
 
-| 官方包中的位置 | 作用 |
-| --- | --- |
-| `About/About.xml`、`LICENSE`、`version.txt` | 模组身份、许可、产品版本、构建类型、提交和源码地址。 |
-| `Assemblies/UniversalSqueaker.dll` | 官方管理入口、菜单、共享设置、原版窗口，以及 VF1 最终回退表的类型、配置读写和编辑逻辑。 |
-| [Defs/VF1_Ratkin_FallbackProfile.xml](../Defs/VF1_Ratkin_FallbackProfile.xml)、[Defs/VF1_Ratkin_Voices.xml](../Defs/VF1_Ratkin_Voices.xml) | 沿用 0.7 的鼠族动作映射和配套 `SoundDef`。声音定义只引用游戏本体的音频片段或目录（grain），不复制录音。 |
-| `Languages/`、`Textures/` | 官方界面文案和美术资源。 |
-| `UsUI/UniversalSqueaker.UI.Icespar.dll`、`Layouts/US_Settings.xml`、`Defs/US_SettingsStyles.xml`、`Icespar.Validation.json` | **仅开发版。** 显式提供 `--icespar-root` 才打包。0.8 首发没有这些文件，启用 Icespar 也只打开原版窗口。 |
-
-**嵌入包不含官方 VF1 类型、配置、默认数据或编辑实现。** 两个包都不附带普通声音包或录音，也不自动分配声音包。游戏程序集、Harmony、Icespar 库、FerriteLib、`docs/`、Workshop 标识、调试符号和源码均不进入安装包。
-
-- **最终回退表**由[官方管理端](../Source/UniversalSqueaker.RimWorld.Entry/OfficialProfiles.cs)按种族提供。只有实际加载了有效的 `Ratkin` 角色种族，才采用上面的默认表。它不需要分配，也不需要作者复制 XML。
-- **包内备用音**由声音包的 `fallbacks` 声明，跟随该包的分配和目标。在**回退**模式下，先找常规音，再找匹配的包内备用音，最后才查种族表。
-- **资源引用**只说明用哪个 `SoundDef`。原版、本包和其他模组都填最终的 `defName`，例如 `Pawn_Boomrat_Call`。需要外部定义时由模组声明依赖。见 [XML 简写](voice-packs-zh.md#给人类角色加一声选中回应)和[声音包示例](examples/ResourcePack/)。
+[官方回退表](../1.7/Defs/VF1_Ratkin_FallbackProfile.xml)只在实际加载有效 `Ratkin` 角色种族时生效。[配套声音定义](../1.7/Defs/VF1_Ratkin_Voices.xml)引用游戏本体的音频。回退模式下，所有合格动作都用不上已分配包的常规音或匹配的包内备用音时，才查最终表。嵌入框架不含这张表和 VF1 编辑逻辑。两包均不附录音，不替玩家分配声音包。
 
 ## 仓库中的权威入口
 
-同一源码目录可以供不同工程选择文件。核对编译归属时，查看项目中的 `Compile`、`Exclude` 与条件编译项。
+源码按职责分层，发行按加载边界合并。纯 [Core 工程](../Source/UniversalSqueaker.Core/UniversalSqueaker.Core.csproj)可独立验证，[Kernel 工程](../Source/UniversalSqueaker.Kernel/UniversalSqueaker.Kernel.csproj)直接编入完整规则树。[游戏组件](../Source/UniversalSqueaker.RimWorld/NativeShells.cs)由 [Authoring 工程](../Source/UniversalSqueaker.Authoring/UniversalSqueaker.Authoring.csproj)编入。具体命令见[构建指南](build-and-debug.md)。
 
-| 要找的内容 | 入口 |
-| --- | --- |
-| XML 声明、C# 通知、设置请求 | [Authoring 工程](../Source/UniversalSqueaker.Authoring/UniversalSqueaker.Authoring.csproj)和[外部作者编译入口](../tools/UniversalSqueakerExternalAuthorTests/UniversalSqueakerExternalAuthorTests.csproj) |
-| 宿主身份、选择内核、设置写权 | [UsHost](../Source/UniversalSqueaker.Hosting/UsHost.cs)、[UsLocatorEntry](../Source/UniversalSqueaker.Hosting/UsLocatorEntry.cs)、[KernelComposition](../Source/UniversalSqueaker.Kernel/KernelComposition.cs) |
-| 游戏发现的框架 Def 和 Comp | [RimWorld 工程](../Source/UniversalSqueaker.RimWorld/UniversalSqueaker.RimWorld.csproj) |
-| 决策、音频、实例会话与回执结算 | [Core 源码](../Source/UniversalSqueaker/Core/)及[独立工程](../Source/UniversalSqueaker.Core/) |
-| 实例、配置、原生输出和本局结束 | [Kernel 工程](../Source/UniversalSqueaker.Kernel/UniversalSqueaker.Kernel.csproj)、[游戏适配](../Source/UniversalSqueaker/Game/)、[结束路径](../Source/UniversalSqueaker.Kernel/NativeSessionEnd.cs) |
-| 官方管理和呈现 | [入口与原版窗口](../Source/UniversalSqueaker.RimWorld.Entry/)、[共享 UI](../Source/UniversalSqueaker.UI/)、[开发用 Icespar 页面](../Source/UniversalSqueaker.UI.Icespar/) |
-| 打包、检查与发布流程 | [构建指南](build-and-debug.md)、[本地检查](../scripts/verify-local.mjs)、[发布流程](release-runbook-zh.md) |
-
-当前生产路径已移除 1.6、旧单体和 FerriteLib 依赖。保留的[历史输入检查](../scripts/verify-historical-inputs.ps1)用于离线回查。原生运行与验收范围见[待办](../TODO.md)。
+0.8 首发只交付原版窗口。显式提供 `--icespar-root` 的开发构建额外从 [Icespar 适配器目录](../Source/UniversalSqueaker.UI.Icespar/)取材，在官方包的 `1.7/` 下增加 `UsUI/UniversalSqueaker.UI.Icespar.dll`、`Defs/US_SettingsStyles.xml`、`Layouts/US_Settings.xml` 和 `Icespar.Validation.json`。外部 Icespar、Harmony 和游戏程序集均由运行环境提供。
