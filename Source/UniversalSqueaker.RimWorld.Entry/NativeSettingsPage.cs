@@ -68,6 +68,7 @@ internal sealed partial class NativeSettingsPage
         page = next;
         target = selection;
         layer = Layer.Target;
+        choosingSource = false;
         observations = null;
         expanded = null;
     }
