@@ -660,14 +660,14 @@ public sealed class DefinitionCatalog
     public FactSnapshot Capture(string subject, IDictionary<string, Truth> builtIns, IEnumerable<FactDiagnostic>? builtInDiagnostics)
         => Capture(subject, builtIns, builtInDiagnostics, null);
     public FactSnapshot Capture(string subject, IDictionary<string, Truth> builtIns, IEnumerable<FactDiagnostic>? builtInDiagnostics, IngestionResultFact? ingestion)
-        => CaptureOwned(subject, new Dictionary<string, Truth>(builtIns, StringComparer.Ordinal), builtInDiagnostics, ingestion);
+        => CaptureOwned(subject, new Dictionary<string, Truth>(builtIns, StringComparer.Ordinal),
+            new List<FactDiagnostic>(builtInDiagnostics ?? Array.Empty<FactDiagnostic>()), ingestion);
 
     // The native adapter hands off a fresh private sample. Public callers still get
     // an independent snapshot before the first provider can call back.
     internal FactSnapshot CaptureOwned(string subject, Dictionary<string, Truth> snapshot,
-        IEnumerable<FactDiagnostic>? builtInDiagnostics, IngestionResultFact? ingestion)
+        List<FactDiagnostic> diagnostics, IngestionResultFact? ingestion)
     {
-        var diagnostics = new List<FactDiagnostic>(builtInDiagnostics ?? Array.Empty<FactDiagnostic>());
         foreach (var entry in facts)
         {
             string key = entry.Key;
@@ -698,7 +698,7 @@ public sealed class DefinitionCatalog
             }
         }
 
-        return new FactSnapshot(ingestion, snapshot, diagnostics.Count == 0 ? null : diagnostics);
+        return new FactSnapshot(ingestion, snapshot, diagnostics);
     }
 
     private sealed class RegisteredFact

@@ -12,9 +12,12 @@ namespace UniversalSqueaker;
 /// <summary>One capture at the real opportunity/notification. No decisions, clocks or random draws.</summary>
 internal static class UsPawnFacts
 {
-    // Only the official vocabulary is fixed. Availability and truth belong to each observation.
+    // Hook targets are fixed at startup. Driver diagnostics and truth belong to each observation.
     private static readonly (string Action, string Fact, bool IsEvent)[] builtIns = BuiltInPawnContracts.CandidateOrder
         .Select(key => (key, BuiltInPawnContracts.FactKey(key), BuiltInPawnContracts.IsEvent(key))).ToArray();
+    private static readonly FactDiagnostic[] hookDiagnostics = UsSelectObservation.Diagnostics
+        .Concat(UsIngestionObservation.Diagnostics).Concat(UsAttackObservation.Diagnostics)
+        .Concat(UsPawnEventObservation.Diagnostics).ToArray();
 
     internal static FactSnapshot CaptureSnapshot(DefinitionCatalog catalog, Pawn pawn, string? eventKey)
     {
@@ -25,7 +28,7 @@ internal static class UsPawnFacts
     internal static Dictionary<string, Truth> Capture(Pawn pawn, string? eventKey)
         => Capture(pawn, eventKey, out _);
 
-    internal static Dictionary<string, Truth> Capture(Pawn pawn, string? eventKey, out IReadOnlyList<FactDiagnostic> diagnostics,
+    internal static Dictionary<string, Truth> Capture(Pawn pawn, string? eventKey, out List<FactDiagnostic> diagnostics,
         int factCount = 0)
     {
         var result = new Dictionary<string, Truth>(Math.Max(factCount, builtIns.Length), StringComparer.Ordinal);
@@ -40,12 +43,9 @@ internal static class UsPawnFacts
         result["us.core/SleepState"] = driver == null ? Truth.Unknown : Yes(driver.asleep);
         result["us.core/MoveState"] = pawn.pather == null ? Truth.Unknown : Yes(pawn.pather.Moving);
         result["us.core/WorkState"] = UsWorkObservation.Capture(pawn, out var workDiagnostic);
-        var capturedDiagnostics = new List<FactDiagnostic>(UsSelectObservation.Diagnostics);
-        capturedDiagnostics.AddRange(UsIngestionObservation.Diagnostics);
-        capturedDiagnostics.AddRange(UsAttackObservation.Diagnostics);
-        capturedDiagnostics.AddRange(UsPawnEventObservation.Diagnostics);
-        if (workDiagnostic.HasValue) capturedDiagnostics.Add(workDiagnostic.Value);
-        diagnostics = capturedDiagnostics.Count == 0 ? Array.Empty<FactDiagnostic>() : capturedDiagnostics.AsReadOnly();
+        diagnostics = new List<FactDiagnostic>(hookDiagnostics.Length + (workDiagnostic.HasValue ? 1 : 0));
+        diagnostics.AddRange(hookDiagnostics);
+        if (workDiagnostic.HasValue) diagnostics.Add(workDiagnostic.Value);
         result["us.core/JoyState"] = Yes(job?.def?.joyKind != null);
         string name = job?.def?.defName ?? "";
         result["us.core/SocialState"] = Yes(job?.def?.joyKind == JoyKindDefOf.Social

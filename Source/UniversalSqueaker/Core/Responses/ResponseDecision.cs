@@ -88,29 +88,38 @@ public sealed class FactSnapshot
     internal static readonly FactSnapshot Empty = new(Array.Empty<KeyValuePair<string, Truth>>());
     public readonly IngestionResultFact? Ingestion;
     private readonly Dictionary<string, Truth> facts;
+    private readonly FactDiagnostic? singleDiagnostic;
     private readonly Dictionary<string, FactDiagnostic>? diagnostics;
     public FactSnapshot(IEnumerable<KeyValuePair<string, Truth>> values, IEnumerable<FactDiagnostic>? diagnostics = null, IngestionResultFact? ingestion = null)
-        : this(ingestion, values.ToDictionary(x => x.Key, x => x.Value, StringComparer.Ordinal), diagnostics) { }
+    {
+        Ingestion = ingestion;
+        facts = values.ToDictionary(x => x.Key, x => x.Value, StringComparer.Ordinal);
+        if (diagnostics != null) this.diagnostics = Index(diagnostics);
+    }
 
-    // Capture has already detached built-ins before sampling providers. Take that private copy.
-    internal FactSnapshot(IngestionResultFact? ingestion, Dictionary<string, Truth> ownedFacts, IEnumerable<FactDiagnostic>? diagnostics)
+    // Capture owns both collections. A lone diagnostic (often WorkState) needs no grouping.
+    internal FactSnapshot(IngestionResultFact? ingestion, Dictionary<string, Truth> ownedFacts, List<FactDiagnostic> diagnostics)
     {
         Ingestion = ingestion;
         facts = ownedFacts;
-        if (diagnostics == null) return;
-        // Multiple missing seams can explain the same fact, even when some seams remain available.
-        this.diagnostics = diagnostics
+        if (diagnostics.Count == 1 && diagnostics[0].Key != null) singleDiagnostic = diagnostics[0];
+        else if (diagnostics.Count != 0) this.diagnostics = Index(diagnostics);
+    }
+
+    // Multiple missing seams can explain the same fact, even when some seams remain available.
+    private static Dictionary<string, FactDiagnostic> Index(IEnumerable<FactDiagnostic> diagnostics)
+        => diagnostics
             .GroupBy(x => x.Key, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Count() == 1
                 ? group.First()
                 : new FactDiagnostic(group.Key,
                     string.Join("; ", group.Select(x => x.Provider).Distinct(StringComparer.Ordinal)),
                     string.Join("; ", group.Select(x => x.Reason))), StringComparer.Ordinal);
-    }
 
     public Truth Read(string key) => facts.TryGetValue(key, out var value) ? value : Truth.Unknown;
     public FactDiagnostic ExplainUnknown(string key)
     {
+        if (singleDiagnostic is { } single && single.Key == key) return single;
         if (diagnostics != null && diagnostics.TryGetValue(key, out var diagnostic))
         {
             return diagnostic;
