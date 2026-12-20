@@ -72,6 +72,7 @@ public sealed class ResponseSession
     internal void UsePolicy(StatePolicy policy) => this.policy = policy ?? throw new ArgumentNullException(nameof(policy));
 
     public string ActiveAction => sustained.ActiveKey;
+    internal bool HasSustainedHandle => sustained.HasHandle;
     public string LastEndReason => sustained.LastEndReason;
     internal long EndRevision => sustained.EndRevision;
     public bool ReviewDue(long tick) => sustained.ReviewDue(tick);

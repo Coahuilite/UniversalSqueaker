@@ -32,6 +32,8 @@ public sealed class SustainedPlayback
     public string LastEndReason { get; private set; } = "";
     internal long EndRevision { get; private set; }
     public bool Active => handle?.Active == true;
+    // An inactive native handle still needs a maintenance pass to detach.
+    internal bool HasHandle => handle != null;
     public string ActiveKey => Active ? key : "";
     internal AudioCandidate? ActiveAudio => Active ? audio : null;
     public bool ReviewDue(long tick) => Active && tick >= nextReview;

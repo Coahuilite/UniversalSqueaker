@@ -342,6 +342,15 @@ public abstract partial class NativeResponseAdapter : IResponseOutput, IResponse
         }
     }
 
+    internal void TickState()
+    {
+        Maintain();
+        // A late phase input can bind even before the first deadline. Once bound,
+        // only a due opportunity needs a fresh service and surface check after maintenance.
+        if (released || state.PhaseInput.HasValue && Find.TickManager?.TicksGame < state.NextStateTick) return;
+        if (RuntimeSettingsOwner.Settings.CaptureBehaviorConfiguration().SystemEnabled && OnCurrentSurface) Tick();
+    }
+
     public void Maintain(bool force = false)
     {
         if (released) return;
@@ -352,8 +361,13 @@ public abstract partial class NativeResponseAdapter : IResponseOutput, IResponse
         if (!configuration.SystemEnabled)
         { EndSustained("SubjectOrServiceUnavailable", configuration); return; }
         // Revision numbers are publisher-local; a replacement snapshot may reuse the same number.
-        var audio = SqueakerRuntime.Audio;
         long audioSnapshot = SqueakerRuntime.AudioSnapshot;
+        if (!owner.HasSustainedHandle && slotAction == "" && observedEndRevision == owner.EndRevision)
+        {
+            BeginMaintenance(configuration.Id, audioSnapshot, "NoOwnedSlot");
+            return;
+        }
+        var audio = SqueakerRuntime.Audio;
         bool slotChanged = ObserveSlot();
         BeginMaintenance(configuration.Id, audioSnapshot, owner.ActiveAction == "" ? "NoOwnedSlot" : "HandleMaintainOnly");
         bool changed = !ReferenceEquals(configuration, reviewedConfiguration) || !ReferenceEquals(audio, reviewedAudio);
@@ -1175,12 +1189,7 @@ public static partial class SqueakerRuntime
             return true;
         }
 
-        session.Maintain();
-        if (RuntimeSettingsOwner.Settings.CaptureBehaviorConfiguration().SystemEnabled && session.OnCurrentSurface)
-        {
-            session.Tick();
-        }
-
+        session.TickState();
         return true;
     }
 
