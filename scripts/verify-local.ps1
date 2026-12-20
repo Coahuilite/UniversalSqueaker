@@ -3,6 +3,7 @@
 param(
     [string]$ProjectRoot = (Split-Path -Parent $PSScriptRoot),
     [switch]$PackDev,
+    [switch]$Zip,
     [switch]$NoRestore,
     [string]$LogDirectory,
     [string]$TaskTempDir,
@@ -17,6 +18,7 @@ $ErrorActionPreference = 'Stop'
 $node = Get-Command node -CommandType Application -TotalCount 1
 $nodeArgs = @((Join-Path $PSScriptRoot 'verify-local.mjs'), ('--project-root=' + [IO.Path]::GetFullPath($ProjectRoot)))
 if ($PackDev) { $nodeArgs += '--pack-dev' }
+if ($Zip) { $nodeArgs += '--zip' }
 if ($NoRestore) { $nodeArgs += '--no-restore' }
 if ($LogDirectory) { $nodeArgs += '--log-directory=' + $LogDirectory }
 if ($TaskTempDir) { $nodeArgs += '--task-temp-dir=' + $TaskTempDir }

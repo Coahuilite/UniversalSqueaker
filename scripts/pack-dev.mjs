@@ -176,11 +176,11 @@ export async function packDev(root, f) {
   const game = [...bcl, ...native];
   const checked = [];
   const shared = new Set([authoring, 'UniversalSqueaker.Hosting', 'UniversalSqueaker.Kernel']);
+  const builtImage = (slot, simple) => path.join(root, 'dist/build', slot, 'Release', target, simple + '.dll');
   const stageImage = (slot, simple, folder, allowed, { required = [], version = release, stamps = {} } = {}) => {
-    const source = path.join(root, 'dist/build', slot, 'Release', target, simple + '.dll');
     const relative = path.join(gameVersion, folder, simple + '.dll');
     const file = path.join(stage, relative);
-    copy(source, file);
+    copy(builtImage(slot, simple), file);
     const image = readShape(file, simple, version, [...allowed, ...required], required, stamps);
     checked.push({ file, ...image });
     if (shared.has(simple)) {
@@ -194,6 +194,7 @@ export async function packDev(root, f) {
 
   // Keep the domain independently compilable against the BCL. Ship its code only in Kernel.
   await build('UniversalSqueaker.Core', properties);
+  readShape(builtImage('core', 'UniversalSqueaker.Core'), 'UniversalSqueaker.Core', release, bcl, [], {});
   await build('UniversalSqueaker.Kernel', properties);
   const author = stageImage('authoring', authoring, 'Assemblies', game, { version: epoch + '.0.0' });
   const kernel = stageImage('kernel', 'UniversalSqueaker.Kernel', 'UsKernel', game,
