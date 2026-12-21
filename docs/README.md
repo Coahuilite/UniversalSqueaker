@@ -23,4 +23,5 @@
 - [包结构与源码入口](mod-structure-reference-zh.md) · [贡献指南](../CONTRIBUTING.md) · [构建和检查](build-and-debug.md) · [作者编译工程](../tools/UniversalSqueakerExternalAuthorTests/UniversalSqueakerExternalAuthorTests.csproj)
 - [规格索引](specification.md) · [设置文件与升级](specification.md#玩家设置与升级) · [响应往返时序](archive/0.8/design.md#一次响应如何返回) · [实现地图](development/specification/implementation.md) · [会话结束路径](../Source/UniversalSqueaker.Kernel/NativeSessionEnd.cs)
 - [按版本查蓝图与证据](archive/README.md) · [任务与验收](../TODO.md)
+- [工坊中文简介](workshop/description.zh-CN.md) · [Workshop description](workshop/description.md) · [发布与只读演练](release-runbook-zh.md)
 - [变更方法](development/specification/changes.md) · [隐私检查](push-privacy-gate.md) · [发布流程](release-runbook-zh.md)

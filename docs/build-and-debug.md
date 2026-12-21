@@ -21,6 +21,13 @@ The [PowerShell 7 entry](../scripts/pack-dev.ps1) accepts `-OutputRoot $out -Rim
 
 ## Stage Steam and the matching ZIPs
 
+For a reviewed stable delivery, use [release prepare](release-runbook-zh.md#本地准备).
+It adds `--steam` to the existing local `--pack-dev --zip` verification pass.
+Gate 37 consumes the same staged framework as the release. Only the Markdown
+renderer needs `npm ci --prefix scripts --ignore-scripts`. Both CI workflows
+run Node 24 and continue to use the offline entry points without npm installs.
+The commands below are still available for packaging alone.
+
 Run `pwsh -File scripts/build-steam.ps1 -RimWorld17Dir $rw17 -OutputRoot dist/delivery` on a clean checkout. The Node equivalent is `node scripts/pack-dev.mjs --steam --zip --rimworld17-dir $rw17 --output-root dist/delivery`. Choose a fresh output directory each time.
 
 Use only `steam/UniversalSqueaker/` for the local Workshop copy. The two ZIPs at the output root share its Release DLLs. The player labels distinguish `steam` and `github`. Keep any existing Workshop ID in a separate local upload copy. Staging does not log in, publish, or remove development features from the selected revision.
