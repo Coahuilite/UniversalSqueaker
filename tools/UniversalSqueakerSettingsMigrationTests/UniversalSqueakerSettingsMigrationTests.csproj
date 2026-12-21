@@ -1,7 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><PlatformTarget>x64</PlatformTarget><LangVersion>latest</LangVersion><Nullable>enable</Nullable><NuGetAudit>false</NuGetAudit></PropertyGroup>
   <ItemGroup>
-    <Compile Include="../UniversalSqueakerResetTests/Program.cs" Link="ResetChecks.cs" />
     <PackageReference Include="Lib.Harmony" Version="2.4.2" />
     <Compile Include="../../Source/UniversalSqueaker/Core/**/*.cs" Link="Production/Core/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../../Source/UniversalSqueaker/Fallback/BuiltInFallbackTable.cs" Link="Production/Fallback/BuiltInFallbackTable.cs" />
@@ -10,7 +9,6 @@
     <Compile Include="../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs" Link="Production/GameSettingsPersistence.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Game/UsBehaviorPresetDef.cs" Link="Production/UsBehaviorPresetDef.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Game/NativeActionMetadata.cs" Link="Production/NativeActionMetadata.cs" />
-    <Compile Include="../SharedFixtures/UniversalSqueaker.cs" Link="OfflineHost/UniversalSqueaker.cs" />
     <Compile Include="../../Source/UniversalSqueaker/UI/Model/ActionPresentations.cs" Link="Production/SqueakActionModel.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Themes/UsSwatchIds.cs" Link="Production/UsSwatchIds.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Runtime/UniversalSqueakerFallbackProfileDef.cs" Link="Production/FallbackDef.cs" />

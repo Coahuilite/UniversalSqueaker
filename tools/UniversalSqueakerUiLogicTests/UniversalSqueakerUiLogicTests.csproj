@@ -22,8 +22,6 @@
     <Compile Include="../../Source/UniversalSqueaker/Core/**/*.cs" Link="Production/Core/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../../Source/UniversalSqueaker/Catalog/UsDefinitionIdentity.cs" Link="UsDefinitionIdentity.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Models/SqueakVoicePackDomain.cs" Link="SqueakVoicePackDomain.cs" />
-    <Compile Include="../SharedFixtures/UI/**/*.cs" Link="Legacy/UI/%(RecursiveDir)%(Filename)%(Extension)" />
-    <Compile Include="../SharedFixtures/Diagnostics/SqueakDiagnosticsSessionModel.cs" Link="Legacy/SqueakDiagnosticsSessionModel.cs" />
   </ItemGroup>
 
 </Project>

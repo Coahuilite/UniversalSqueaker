@@ -26,7 +26,7 @@
     <DefineConstants>$(DefineConstants);US_FIXTURE_WORK_MISSING_SOW</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="WorkCoreExpected.tsv" LogicalName="WorkCoreExpected" />
+    <EmbeddedResource Include="fixtures/WorkCoreExpected.tsv" LogicalName="WorkCoreExpected" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Lib.Harmony" Version="2.4.2" />
@@ -34,7 +34,6 @@
     <Compile Include="../../Source/UniversalSqueaker/Core/**/*.cs" Link="Production/Core/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../../Source/UniversalSqueaker/Fallback/BuiltInFallbackTable.cs" Link="Production/Fallback/BuiltInFallbackTable.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Game/VoicePackDirectory.cs" Link="Production/VoicePackDirectory.cs" />
-    <Compile Include="../SharedFixtures/Runtime/*.cs" Link="OfflineHost/%(Filename)%(Extension)" />
     <Compile Include="../../Source/UniversalSqueaker/Models/SqueakVoicePackModels.cs" Link="Production/VoicePackInfo.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Models/SqueakVoicePackDomain.cs" Link="Production/AudioSettingsVocabulary.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Runtime/SqueakKernelAdapter.cs" Link="Production/SqueakKernelAdapter.cs" />
