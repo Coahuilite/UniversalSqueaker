@@ -98,17 +98,9 @@ public static class SqueakerNotifications
         {
             if (declarationsClosed) throw new InvalidOperationException("NotificationDeclarationRequiresDefinitionPhase");
             var kernel = DiscoveryRuntime.Kernel ?? throw new InvalidOperationException("US Kernel unavailable");
-            if (declarations.ContainsKey(contract.ActionId))
-            {
-                // Keep the key reserved even for a third claimant. Do not let
-                // constructor order choose a winner or abort the later host.
-                declarations[contract.ActionId] = null;
-            }
-            else
-            {
-                if (!kernel.Declare(contract)) throw new ArgumentException("Notification declaration rejected: " + contract.ActionId);
-                declarations.Add(contract.ActionId, contract);
-            }
+            if (!kernel.Declare(contract)) throw new ArgumentException("Notification declaration rejected: " + contract.ActionId);
+            // A failed declaration must not reserve or invalidate an ID.
+            if (!declarations.TryAdd(contract.ActionId, contract)) declarations[contract.ActionId] = null;
             claims.Add(contract);
         }
     }

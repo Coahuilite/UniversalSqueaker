@@ -512,6 +512,20 @@ public sealed class DefinitionCatalog
     internal bool HasProviderFact(string key) => facts.TryGetValue(key, out var fact) && fact.Provider != "us.core";
     internal bool IsNotificationFact(string key) => facts.TryGetValue(key, out var fact) && fact.Provider == "us.notification";
     public IEnumerable<string> FactKeys => facts.Keys;
+    // A second host must pass the same checks as the first. Hide only the
+    // provisional notification in a detached copy, never in the live catalog.
+    internal bool ValidateCompetingNotification(NotificationContract contract)
+    {
+        var check = NextRevision();
+        if (check.notifications.TryGetValue(contract.ActionId, out var fact))
+        {
+            check.notifications.Remove(contract.ActionId);
+            check.actions.Remove(contract.ActionId);
+            check.facts.Remove(fact);
+        }
+        return check.DeclareNotification(contract);
+    }
+
     public bool DeclareNotification(NotificationContract contract)
     {
         RequireBuilding();

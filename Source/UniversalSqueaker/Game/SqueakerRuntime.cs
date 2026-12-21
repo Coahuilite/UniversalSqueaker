@@ -711,6 +711,10 @@ public static partial class SqueakerRuntime
     internal static bool DeclareNotification(NotificationContract contract)
     {
         if (sessions.Count != 0) throw new InvalidOperationException("NotificationDeclarationRequiresDefinitionPhase");
+#if US_SPLIT_KERNEL
+        if (catalog.TryGetNotificationFact(contract.ActionId, out _))
+            return catalog.ValidateCompetingNotification(contract);
+#endif
         var next = catalog.NextRevision();
         if (!next.DeclareNotification(contract)) return false;
         catalog = next.Publish();
