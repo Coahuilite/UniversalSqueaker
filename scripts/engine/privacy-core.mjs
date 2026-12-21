@@ -464,7 +464,7 @@ function runtimeTokens() {
 export async function runPrivacyAudit(options) {
   const {
     repoRoot: root, policy = {}, fullHistory = false, prePush = false, staged = false, candidateList = '',
-    publicDocRules, approvalSeal, historicalPolicyBlob, reviewedThrough, validatePolicy,
+    publicDocRules, approvalSeal, historicalPolicyBlob, reviewedThrough, reviewedMetadata, validatePolicy,
     pushTips = [], outgoing = new Set(), supplemental = new Set(), refNames = new Set(), log = console.log,
   } = options;
   if ((candidateList && (staged || fullHistory || prePush)) || (staged && (fullHistory || prePush))) {
@@ -598,7 +598,13 @@ export async function runPrivacyAudit(options) {
     visitObjects(root, metadata, (object, bytes) => {
       const scope = (outgoing.has(object.id) ? 'outgoing ' : local.has(object.id) ? 'local ' : '') + object.type;
       checkIdentity(object, bytes, policy, runtime, identities, rule => {
-        if (earlier.has(object.id) && !outgoing.has(object.id) && accepted(object.id, '', rule)) return;
+        if (!outgoing.has(object.id)) {
+          if (earlier.has(object.id) && accepted(object.id, '', rule)) return;
+          if (object.type === 'commit' && reviewedMetadata && sha256Buffer([object.id, '', rule].join('\0')) === reviewedMetadata) {
+            approved.add(reviewedMetadata);
+            return;
+          }
+        }
         fail(scope, rule, object.id.slice(0, 12));
       });
     });

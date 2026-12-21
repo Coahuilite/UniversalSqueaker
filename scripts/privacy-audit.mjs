@@ -11,6 +11,8 @@ const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const approvalSeal = 'fbea66b35bb56757d69f2a166cbc47cb5d103f4f11214590a5aafd620f30f73b';
 const historicalPolicyBlob = '0f7a1169a112e941f1cfdab80d7f640df1c50b8e';
 const reviewedThrough = 'bb2b9f0b96886928bb3f4a5354754755739a170c';
+// Separately reviewed GitHub squash metadata. Do not extend the older file-history range.
+const reviewedMetadata = '4d093ae9d55f382bc62f937be9e0fd801660f40243662b86697a8706c89cd083';
 
 function validatePolicy(policy) {
   if (Object.keys(policy).length !== 5 || policy.historyExceptionsFile !== 'scripts/privacy-history-exceptions.json' ||
@@ -278,7 +280,7 @@ async function main(argv) {
   const policy = readPolicy(flags.staged);
   const range = remote ? pushRange(remote, url) : prePush ? upstreamRevisions() : {};
   const result = await runPrivacyAudit({
-    repoRoot, policy, publicDocRules, approvalSeal, historicalPolicyBlob, reviewedThrough, validatePolicy, ...range,
+    repoRoot, policy, publicDocRules, approvalSeal, historicalPolicyBlob, reviewedThrough, reviewedMetadata, validatePolicy, ...range,
     fullHistory: Boolean(flags['full-history'] || prePush || remote),
     prePush, staged: flags.staged, candidateList: flags['candidate-list'],
   });

@@ -118,6 +118,12 @@ The same content at a different path or case, a changed object, another rule,
 or a later reintroduction cannot borrow an approval. Neither selected files
 nor changes in a known outgoing range receive historical exemptions.
 
+The maintainer separately reviewed the GitHub-generated author display name
+on squash commit `e6ba4a7`. It coincides with a local account name. The
+`reviewedMetadata` commitment in the US entry covers only that commit, empty
+path and rule outside the outgoing range. The existing file-history boundary
+and sealed list stay unchanged. No display name is allowed globally.
+
 Image pixels do not require manual privacy review (2026-11-07 decision).
 Filename/path, credentials, messages/identities, reachable history, binary metadata
 and payload gates still apply. The source scan inspects PNG metadata and
