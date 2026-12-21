@@ -2,6 +2,10 @@
 
 ## 0.8.x embedded framework
 
+**0.8 source development is complete.** The release is waiting for non-code visual assets. Keep the work on `0.8.x`. A merge to `main` and a stable release are still on hold.
+
+- [ ] **Visual assets.** Integrate the remaining artwork when available and review it in context before reconsidering release readiness. Keep the RC2 tag and both published ZIPs unchanged.
+
 **[0.8.0 RC2](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.0-rc2) is a GitHub prerelease.** [Adopted specification](docs/specification.md) · RimWorld 1.7 / net10.0. [Frozen scope](docs/archive/0.8/design.md#首发边界) · [Decisions](docs/archive/0.8/p0.md) · [Implementation](docs/development/specification/implementation.md) · [Candidate evidence](docs/archive/0.8/evidence.md#原生-p1-候选收尾).
 
 The native P1 candidate `5c8053a` excludes development features from `ec6c711`. RC2 `c511dc2` includes the follow-up D4 repair. The client results below refer to `5c8053a` unless another build is identified. [RC2 evidence](docs/archive/0.8/evidence.md#rc2-预发布) covers the actual release pair.
@@ -40,15 +44,20 @@ Keep the [client plan](docs/archive/0.8/p0.md#快测计划) for evidence that ca
 
 - [x] Align offline tools and CI with the RimWorld 1.7 and .NET 10 build. Keep standalone OneShot and Reset entry points, separate Release and Dev invocations, isolated variants, the frozen inputs and the external author build. The [build guide](docs/build-and-debug.md) describes the current checkout. The published RC2 tag keeps its original build prerequisites.
 - [x] Recheck both public downloads and all release tags after removing the unmatched remote `v0.5.0-rc1` reference. Its commit remains in the history of `v0.5.0-rc2`.
+- [x] [Archive designs and evidence by version](docs/archive/README.md), consolidate pending work here and keep offline fixtures with their build owners. Leave the production source layout in place for 0.8.
+
+### When to reorganize source
+
+Reorganize only the code a future feature needs, as it enters development. Commit moves separately before changing behavior. Start with files owned by one assembly and check linked tool inputs. For shared files, compare what each project compiles under its own symbols. In particular, [SqueakerRuntime.cs](Source/UniversalSqueaker/Game/SqueakerRuntime.cs) exposes definitions to Authoring and runtime behavior to Kernel. Keep Core free of game types and preserve public type names, assembly identities, XML references, settings identities and the two package layouts.
 
 ### Recorded options outside this cycle
 
 These are retained directions, with no implementation or release obligation this cycle.
 
-- **Hearing distance chart.** Defer restoring the two draggable endpoints from the old attenuation chart. The [native Output page](Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Playback.cs) already offers three presets and numeric fields for fade start and maximum distance. If players need a visual guide to camera height, reuse the same settings and distinguish the illustration from the game's actual spatial falloff.
+- **Hearing distance chart.** If restoring the two draggable endpoints, start in the [native Output page](Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Playback.cs). Reuse the fade start and maximum distance settings behind its three presets and numeric fields. Extract the chart after its interaction is clear. A camera height illustration must leave the game's actual falloff unchanged.
 - **Attribution.** The [64-colonist comparison](docs/archive/0.8/evidence.md#64-人聚落的状态重试与分配) measures allocations and game CPU at `7db95bc`. Isolate `ChooseAction` for misses, final tables and overlapping actions before attributing any speedup to selection. Reopen only for a material performance question.
 - **Performance follow-up.** Revisit Work lookup by JobDef, ingestion lookup by actual recipient, compact fact storage, temporary DecisionInput collections and sound candidates grouped by domain/action/age only where a representative workload justifies the change. Preserve callback, draw and evaluation order. Profile large packs, work, combat, unrelated native audio and long-session memory/GC before broad speed claims. Reassess deeper audio hooks with evidence for late samples, fade-out, ownership and pool reuse. Keep the 10× and 100× ideas as hypotheses.
-- **Hosting.** Preserve the election mechanism and the same-build launch boundary. Revisit mixed-version admission and identity checks when multiple versions exist. The intended mixed-version rule is to choose the highest version in the largest compatible version interval.
+- **Hosting.** Preserve election and same-build support for 0.8. Before different framework builds ship together, separate version selection from discovery, caller admission and management rights. Reconcile loader identity, locator protocol, API epoch and existing hosts' accepted ranges first. The proposed rule is to choose the highest version in the largest compatible version interval.
 - **Creator tools.** Defer the full VF1 editor, preset import and fine-grained numeric editing. Reassess editor scope alongside VF1 retirement.
 
 ### Development beyond the frozen release
@@ -56,15 +65,22 @@ These are retained directions, with no implementation or release obligation this
 Use the versioned development pair for these features. Keep optional Icespar assets with their adapter and out of native acceptance.
 
 - [ ] **[P2 session voices](docs/development/specification/implementation.md#本局角色配音).** Check the actual choice, receipt and sustained source after a rename, a personal override, inheritance, explicit exclusion, a mode switch, slot reuse and reload. Watch namesakes with different xenotypes. Confirm ordinary assignments and saved settings stay intact. Existing offline checks do not operate these controls.
+  - When resuming P2, isolate session choices and their cleanup in Kernel. Tie them to the current game and actual pawn, keep them out of saves and v1 settings, and recheck the original sustained source without replay.
 - [ ] **[P3 action lookup](docs/development/specification/implementation.md#从判定回查当前动作).** In the native view, find an older instance by name or full ID beyond the first 100 results. Switch from an event to a later state. Compare recorded and current sources, inherited defaults, snapshots and player overrides. Check race audio with distinct child tuning, including age or mood set by attribute and by `response` on different layers. Check pending publication, long IDs, return position, filters and unchanged selections.
+  - When resuming P3, separate the recorded decision from the read-only lookup of current tuning. Reuse the live resolver. Inspection must leave history, selection and drafts intact and never trigger playback.
 - [ ] **Optional sidebar.** If resuming adapter delivery, validate the layout with the corresponding SDK, then check switching, recovery, drafts and the development features in that build. These checks apply only to the optional package.
+  - Isolate the adapter when reintroducing it. Share the settings session with the native window while keeping SDK references and resources optional. Preserve native fallback and a single settings writer.
 
 ### After 0.8
 
 - [ ] **Spatial audio.** Explore richer spatial cues beyond the existing [native positioning and distance attenuation](Source/UniversalSqueaker.Kernel/WaylithAudio.cs). Judge the benefit by what players can hear during play.
+  - Before adding an output path, separate spatial parameters from native sample handling. Keep Waylith in the adapter. Preserve camera sounds, ownership of late samples, fades and sustained cleanup. Leave unrelated game audio alone.
 - [ ] **Lightweight digital audio workstation (DAW) for modulation.** Explore a focused editor for shaping and auditioning sound changes, building on [existing modulation rules](Source/UniversalSqueaker/Core/Responses/ResponseModulation.cs).
+  - Once the editing model is clear, separate drafts and undo, preview playback, preset storage and runtime modulation before implementing the editor. Keep previews out of game cooldowns and active slots. Decide preset identity and versioning before sharing files with authors.
 - [ ] **VF1 retirement.** Decide the replacement, treatment of existing player tables, muted entries and migration or removal policy before changing any reader, writer or fallback behavior.
+  - While designing the replacement format, separate official profile storage from the Kernel's final audio table. Preserve explicit silence, inheritance, recovery of originals and the distinction between a committed file and a published snapshot.
 - [ ] **Compatibility for breaking changes.** Plan a separate compatibility module when a concrete breaking change identifies affected callers, input formats, migration and retirement conditions. Preserve existing bridges and the v1 baseline this cycle.
+  - Isolate translation at the affected public boundary before shipping the first incompatible change. Specify who reads old data, how failure preserves the original and when the bridge can retire. Keep legacy rules out of routine selection and playback.
 
 - [ ] Revisit [deferred proposals](docs/archive/0.8/p0.md#暂不开放) only for a concrete use. These include persistent per-instance assignments, custom assignment conditions, replacement fallback packs, multiple fallback levels, cross-rule cooldowns, dynamically generated built-in definitions and a shared rules editor. Start with [separate sound and tuning choices](docs/voice-packs-zh.md#用甲的录音和乙的调音) and the built-in `Sleep` action. Keep simple XML entry points.
 - [ ] Preserve explicit zero, false, clear and inherit through journal replay if field-level editing is added. Existing writes replace entire rows. If field-level commands are added, discarding a window draft that changed pitch must preserve an external volume edit.
