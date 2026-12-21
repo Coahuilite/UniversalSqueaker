@@ -1,4 +1,5 @@
 <Project>
+  <Import Project="../../Directory.Build.props" />
   <!-- Keep restore, generated files and build outputs local to this standalone stub project. -->
   <PropertyGroup>
     <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)out\obj\</BaseIntermediateOutputPath>
