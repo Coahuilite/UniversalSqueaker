@@ -8,7 +8,7 @@ using UniversalSqueaker.Responses;
 
 namespace UniversalSqueaker;
 
-/// <summary>Approved explicit 1.6 execution mechanisms. Ordinary policy or an explicit Dev policy
+/// <summary>Observed attack execution paths in RimWorld 1.7. Ordinary policy or an explicit Dev policy
 /// activates observation; execution is not a hit or an arbitrary Verb-name match.</summary>
 internal static class UsAttackObservation
 {

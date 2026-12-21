@@ -37,7 +37,7 @@ internal static class UsInstanceOutput
     private static string oneShotFailure = "OutputAdapterNotInitialized";
     internal static string Failure { get; private set; } = "OutputAdapterNotInitialized";
     internal static FloatRange Distance = new(15, 50);
-#if US_SPLIT_KERNEL && US_RW17
+#if US_SPLIT_KERNEL
     private static WaylithSpatialOutput? spatial;
 #endif
 
@@ -46,7 +46,7 @@ internal static class UsInstanceOutput
         Available = false;
         OneShotAvailable = false;
         Failure = oneShotFailure = "OutputAdapterNotInitialized";
-#if US_SPLIT_KERNEL && US_RW17
+#if US_SPLIT_KERNEL
         try { spatial = new WaylithSpatialOutput(); }
         catch (ArgumentException)
         {
@@ -94,7 +94,7 @@ internal static class UsInstanceOutput
     {
         reason = sustainedMaterial ? Failure : oneShotFailure;
         if (!(sustainedMaterial ? Available : OneShotAvailable)) return false;
-#if US_SPLIT_KERNEL && US_RW17
+#if US_SPLIT_KERNEL
         if (!WaylithAudio.HasOutput)
         {
             reason = "WaylithAudioUnavailable";
@@ -245,7 +245,7 @@ internal static class UsInstanceOutput
     internal static void ApplyDistance(Sample sample)
     {
         if (OwnerOf(sample) == null || sample.subDef.onCamera) return;
-#if US_SPLIT_KERNEL && US_RW17
+#if US_SPLIT_KERNEL
         spatial?.Apply(sample, Distance);
 #else
         if (sample.source == null) return;

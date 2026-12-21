@@ -8,7 +8,7 @@ namespace UniversalSqueaker;
 /// <summary>Native serialization/notification adapter for the single neutral save owner.</summary>
 internal sealed class GameSettingsPersistence
 {
-#if US_SPLIT_KERNEL && US_RW17
+#if US_SPLIT_KERNEL
     private static double RealtimeSeconds => Waylith.Time.RealtimeSinceStartupAsDouble;
 #else
     private static double RealtimeSeconds => UnityEngine.Time.realtimeSinceStartup;

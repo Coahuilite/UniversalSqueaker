@@ -7,7 +7,7 @@ namespace UniversalSqueaker.Kernel;
 /// L0 统一主体域身份（UNIFIED-SUBJECT-DESIGN §3.1）：类别身份 <c>(Host, Target, SubTarget)</c>，
 /// 纯 BCL 值、序数身份（StringComparer.Ordinal 相等/哈希/排序）、有界无歧义规范编码
 /// （自实现百分号编码器：有效 Unicode 含补充平面全分量转义，'/'、':'、'%' 与非 ASCII 一律 %XX，
-/// 不经 <c>Uri.EscapeDataString</c>——无 net472 32766 字符异常——双目标逐字一致）。
+/// 沿用历史键的规范编码，保持已存身份逐字一致）。
 /// <para>不替代实例 token：采集事实的实例身份（如 SubjectKey）与本值正交；本值绝不进入 Scribe，
 /// HostProfile 永不进入音频池。</para>
 /// <para><c>default(SubjectDomain)</c> 是非法态：<see cref="IsValid"/> == false；
@@ -238,7 +238,6 @@ public readonly struct SubjectDomain : IEquatable<SubjectDomain>
     public static bool TryParse(string? value, out SubjectDomain domain)
     {
         domain = default;
-        // 显式 null/Length 判定：net472 的 IsNullOrEmpty 无 NotNullWhen 标注，不可用于流收窄。
         if (value == null || value.Length == 0) return false;
         int first = value.IndexOf('/');
         if (first < 0) return false;

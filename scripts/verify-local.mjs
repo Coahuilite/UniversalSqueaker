@@ -150,27 +150,27 @@ async function verify(f) {
       },
     });
 
+    const runTool = async (run, log, id, name, configuration, flags) => {
+      const p = rootFile('tools/' + name + '/' + name + '.csproj');
+      const key = name + '/' + configuration;
+      if (!builds.has(key)) {
+        if (!f['no-restore'] && !restored.has(name)) {
+          await run(dotnet, ['restore', p, '--nologo']);
+          restored.add(name);
+        }
+        await run(dotnet, ['build', p, '-c', configuration, '--nologo', ...buildArgs]);
+        builds.add(key);
+      } else log('Reusing this invocation build: ' + key);
+      const info = xml(p);
+      const framework = value(info, 'PropertyGroup', 'TargetFramework');
+      if (!framework) throw new Error('Tool needs one explicit TargetFramework: ' + name);
+      const file = path.join(path.dirname(p), 'bin', configuration, framework, value(info, 'PropertyGroup', 'AssemblyName') || name);
+      const env = tempGates.has(id) && taskTempDir ? { ...process.env, TEMP: taskTempDir, TMP: taskTempDir, TMPDIR: taskTempDir } : undefined;
+      await run(dotnet, [file + '.dll', ...flags], env);
+    };
     const tool = (id, name, configuration = 'Release', flags = []) => gate(id,
       'dotnet run --project tools/' + name + ' -c ' + configuration + (flags.length ? ' -- ' + flags.join(' ') : ''),
-      async (run, log) => {
-        const p = rootFile('tools/' + name + '/' + name + '.csproj');
-        const key = name + '/' + configuration;
-        if (!builds.has(key)) {
-          if (!f['no-restore'] && !restored.has(name)) {
-            await run(dotnet, ['restore', p, '--nologo']);
-            restored.add(name);
-          }
-          await run(dotnet, ['build', p, '-c', configuration, '--nologo', ...buildArgs]);
-          builds.add(key);
-        } else log('Reusing this invocation build: ' + key);
-        const info = xml(p);
-        const framework = value(info, 'PropertyGroup', 'TargetFramework');
-        if (!framework) throw new Error('Tool needs one explicit TargetFramework: ' + name);
-        const file = path.join(path.dirname(p), 'bin', configuration, framework, value(info, 'PropertyGroup', 'AssemblyName') || name);
-        const env = tempGates.has(id) && taskTempDir ? { ...process.env, TEMP: taskTempDir, TMP: taskTempDir, TMPDIR: taskTempDir } : undefined;
-        if (framework === 'net472') await run(file + '.exe', flags, env);
-        else await run(dotnet, [file + '.dll', ...flags], env);
-      }, configuration);
+      (run, log) => runTool(run, log, id, name, configuration, flags), configuration);
     const audioName = 'UniversalSqueakerAudioBindingTests';
     const settings = 'UniversalSqueakerSettingsMigrationTests';
     const kernel = 'UniversalSqueakerKernelTests';
@@ -180,7 +180,7 @@ async function verify(f) {
       const obj = path.join(logs, 'variants/obj', family, target);
       await run(dotnet, ['build', rootFile('tools/' + audioName), '-c', 'Release', '--no-restore', '-m:1',
         '-p:' + property + '=' + target, '-p:OutputPath=' + out + '/', '-p:IntermediateOutputPath=' + obj + '/']);
-      await run(path.join(out, audioName + '.exe'), [arg]);
+      await run(dotnet, [path.join(out, audioName + '.dll'), arg]);
     }, 'Release');
 
     await tool(1, kernel);
@@ -202,14 +202,9 @@ async function verify(f) {
     await variant(25, 'eat', 'EatFixtureTarget', 'MissingChew', '--db-eat-missing');
     await audio(26, '--db-result-routing');
     await audio(27, '--dc-native');
-    await gate(28, 'Run the Release unselected and Dev Equip modes in separate processes.', async (run) => {
-      for (const [c, flag] of [['Release', '--dc-unselected'], ['Dev', '--equip-dev-entry']]) {
-        if (!builds.has(audioName + '/' + c)) {
-          await run(dotnet, ['build', rootFile('tools/' + audioName + '/' + audioName + '.csproj'), '-c', c, '--nologo', ...buildArgs]);
-          builds.add(audioName + '/' + c);
-        }
-        await run(rootFile('tools/' + audioName + '/bin/' + c + '/net472/' + audioName + '.exe'), [flag]);
-      }
+    await gate(28, 'Run the Release unselected and Dev Equip modes in separate processes.', async (run, log) => {
+      await runTool(run, log, 28, audioName, 'Release', ['--dc-unselected']);
+      await runTool(run, log, 28, audioName, 'Dev', ['--equip-dev-entry']);
     });
     await variant(29, 'dc', 'DcFixtureTarget', 'MissingWoundedAndMeleeMarker', '--dc-missing');
     await audio(30, '--work-core');

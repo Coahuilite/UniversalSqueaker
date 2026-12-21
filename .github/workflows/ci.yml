@@ -36,9 +36,7 @@ jobs:
           node-version: '22'
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
+          dotnet-version: '10.0.x'
       - name: Verify offline groups only
         shell: pwsh
         run: node scripts/verify-local.mjs --ci-mode --ci-projection-dir dist/ci-artifacts/${{ github.run_id }} --task-temp-dir dist/ci-fixtures/${{ github.run_id }}-${{ github.run_attempt }}

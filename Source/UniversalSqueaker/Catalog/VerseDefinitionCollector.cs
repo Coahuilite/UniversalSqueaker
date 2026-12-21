@@ -10,7 +10,7 @@ namespace UniversalSqueaker;
 /// The thin ORIGINAL-INTERFACE collector of the definition directory (OVT-001): the ONLY code on
 /// this axis that reads the game's def database, and it runs ONCE from Mod's
 /// ExecuteWhenFinished entry (defs are loaded there; the window is not involved). It turns real
-/// 1.6 members into the plain UsDefinitionSnapshot - never a second routing authority: the sound
+/// RimWorld 1.7 members into the plain UsDefinitionSnapshot - never a second routing authority: the sound
 /// admission set (SqueakXenotypeCatalog.RaceDefNames) and comp attachment are NOT touched here.
 ///
 /// <para>
@@ -78,7 +78,7 @@ public static partial class VerseDefinitionCollector
     }
 
     /// <summary>Real package identity only: the official constants are compile-time strings on
-    /// ModContentPack (1.6 reference verified), so no extra member is read beyond PackageId.</summary>
+    /// ModContentPack, so no extra member is read beyond PackageId.</summary>
     private static UsRaceSourceKind SourceOf(ModContentPack pack, out string packageId, out string packageName)
     {
         packageId = pack?.PackageId ?? "";
@@ -98,7 +98,7 @@ public static partial class VerseDefinitionCollector
     }
 
     /// <summary>Life kind from the REAL RaceProperties flags, explicit precedence, Other is a
-    /// visible answer (never dropped). AnomalyEntity is the real 1.6 flag - not an inference.</summary>
+    /// visible answer (never dropped). AnomalyEntity reads the game flag directly.</summary>
     private static UsRaceLifeKind LifeKindOf(RaceProperties race)
     {
         if (race.IsAnomalyEntity) return UsRaceLifeKind.AnomalyEntity;

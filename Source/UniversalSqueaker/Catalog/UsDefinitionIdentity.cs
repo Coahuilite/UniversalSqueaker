@@ -33,7 +33,7 @@ public enum UsRaceLifeKind
     Humanlike = 1,
     Animal = 2,
     Mechanoid = 3,
-    /// <summary>RaceProperties.IsAnomalyEntity - the real 1.6 Anomaly flag, never an inference
+    /// <summary>RaceProperties.IsAnomalyEntity - the game's Anomaly flag, never an inference
     /// from "not animal, not humanlike, hostile".</summary>
     AnomalyEntity = 4,
 }

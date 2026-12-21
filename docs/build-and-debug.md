@@ -2,7 +2,7 @@
 
 **US 0.8.x · RimWorld 1.7 / net10.0 only.** Start with [a local check](#select-the-checks-affected-by-a-local-change), [build both packages](#build-the-official-mod-and-the-embedded-payload) or [compile the author examples](#compile-against-the-dll-the-author-receives). [RC2 is a prerelease](release-runbook-zh.md). These instructions describe the source and scripts. See [open work](../TODO.md) for outstanding acceptance.
 
-Run from the repository root with Git, PowerShell 7, Node.js 20+ and the .NET 10 SDK. The [offline suite](#node-script-workflow) also runs .NET 8 and .NET Framework 4.7.2 tools on Windows. These tool targets do not add game versions. Keep local references, logs and packages out of Git.
+Run from the repository root with Git, PowerShell 7, Node.js 20+ and the .NET 10 SDK. The [offline suite](#node-script-workflow) and the native projects target `net10.0`. Offline tools run with `dotnet` and use their existing fixtures. Only native packaging and the external author build require local RimWorld 1.7 references. Keep local references, logs and packages out of Git.
 
 ## Build the official Mod and the embedded payload
 
@@ -56,12 +56,12 @@ For an XML example, start with **32**. Add **17** for declaration or decision ch
 
 | Gate in [verify-local](../scripts/verify-local.mjs) | Use it for | Where the evidence stops |
 | --- | --- | --- |
-| [1 · KernelTests](../tools/UniversalSqueakerKernelTests/Program.cs) · net472 | Selector behavior, byte-for-byte replay of the frozen routing corpus and determinism. Leave the corpus untouched. | Historical input keys do not define today's official action set. No game or session integration. |
-| [17 · OneShotTests](../tools/UniversalSqueakerOneShotTests/Program.cs) · net472 | Action eligibility, clock deadlines, author declarations, audio selection and output receipts. | An independent domain in the selector does not demonstrate native admission. |
-| [30 · AudioBindingTests](../tools/UniversalSqueakerAudioBindingTests/WorkCoreTests.cs) · net472 | `--work-core` includes the moving worker. With audio for Move only in the final table and Work only in an assigned pack, Fallback dispatches Work once. | Uses a supplied table and platform doubles. VF1 file publication, actual sound and other modes on that same pawn need separate evidence. |
-| [32 · RefactorCoreTests](../tools/UniversalSqueakerRefactorCoreTests/Program.cs) · net8.0 | Neutral decisions, synchronous re-entry, four receipts, domain changes, save owner and author examples. | The output is supplied by the caller. A neutral decision does not establish a native host. |
-| [33 · DomainAdapterTests](../tools/UniversalSqueakerDomainAdapterTests/Program.cs) · net8.0 | Actual `GameRuntimeView.ResolveContext` with supplied canonical identities, DLC state and exact Race/Xenotype inputs. | The fixture supplies the snapshot; it does not collect loaded Defs. |
-| [34 · AudioBindingTests](../tools/UniversalSqueakerAudioBindingTests/RefactorThroughTests.cs) · net472 | `--refactor-through`: ordinary Select, Eat and Attack, declared notifications, retained owner and sustained authorization after a config change. Check the mode banner. | Harmony runs against doubles. This path does not include the despawn patch, a VF1 disk-to-selector transaction or real audio. |
+| [1 · KernelTests](../tools/UniversalSqueakerKernelTests/Program.cs) · net10.0 | Selector behavior, byte-for-byte replay of the frozen routing corpus and determinism. Leave the corpus untouched. | Historical input keys do not define today's official action set. No game or session integration. |
+| [17 · OneShotTests](../tools/UniversalSqueakerOneShotTests/Program.cs) · net10.0 | Action eligibility, clock deadlines, author declarations, audio selection and output receipts. | An independent domain in the selector does not demonstrate native admission. |
+| [30 · AudioBindingTests](../tools/UniversalSqueakerAudioBindingTests/WorkCoreTests.cs) · net10.0 | `--work-core` includes the moving worker. With audio for Move only in the final table and Work only in an assigned pack, Fallback dispatches Work once. | Uses a supplied table and platform doubles. VF1 file publication, actual sound and other modes on that same pawn need separate evidence. |
+| [32 · RefactorCoreTests](../tools/UniversalSqueakerRefactorCoreTests/Program.cs) · net10.0 | Neutral decisions, synchronous re-entry, four receipts, domain changes, save owner and author examples. | The output is supplied by the caller. A neutral decision does not establish a native host. |
+| [33 · DomainAdapterTests](../tools/UniversalSqueakerDomainAdapterTests/Program.cs) · net10.0 | Actual `GameRuntimeView.ResolveContext` with supplied canonical identities, DLC state and exact Race/Xenotype inputs. | The fixture supplies the snapshot; it does not collect loaded Defs. |
+| [34 · AudioBindingTests](../tools/UniversalSqueakerAudioBindingTests/RefactorThroughTests.cs) · net10.0 | `--refactor-through`: ordinary Select, Eat and Attack, declared notifications, retained owner and sustained authorization after a config change. Check the mode banner. | Harmony runs against doubles. This path does not include the despawn patch, a VF1 disk-to-selector transaction or real audio. |
 
 ```powershell
 dotnet run --project tools/UniversalSqueakerKernelTests -c Release
@@ -78,7 +78,7 @@ For settings, [Gate 35](../tools/UniversalSqueakerSettingsMigrationTests/ModSave
 
 Gate 12 checks the current English and Chinese tables, placeholders, source references and manifests. It also links the plain production inputs listed in its [project](../tools/UniversalSqueakerUiLogicTests/UniversalSqueakerUiLogicTests.csproj). The older board, layout, help and diagnostic projections under [SharedFixtures](../tools/SharedFixtures/UI) have only offline consumers. Keep their regression coverage separate from evidence about the native window. Check that window in the client.
 
-Gates 4 and 5 cover Release and Dev logging, 10 the licence, and 18–31 the audio adapters and their failure cases. The [offline host](../tools/SharedFixtures/Runtime) supplies the pawn session and VF1 store for the audio checks. Settings and audio doubles cannot establish native Scribe or engine behavior.
+Gates 4 and 5 cover Release and Dev logging, 10 the licence, and 18–31 the audio adapters and their failure cases. The [offline host](../tools/SharedFixtures/Runtime) supplies the pawn session, VF1 store and controllable clip state for the audio checks. Only the [native Kernel](../Source/UniversalSqueaker.Kernel/WaylithAudio.cs) uses Waylith resources. Gate 28 launches the same .NET 10 audio tool in separate Release and Dev processes. Isolated missing-target builds run their own output DLLs. Settings and audio doubles cannot establish native Scribe or engine behavior.
 
 ## Node script workflow
 

@@ -5,7 +5,7 @@ using Verse;
 
 namespace UniversalSqueaker;
 
-/// <summary>1.6 author entry. Declare once during definition initialization, then notify the real subject.</summary>
+/// <summary>Offline notification shim. Native host admission and conflict checks live in Authoring.</summary>
 public static class SqueakerNotifications
 {
     public static string SubjectKey(Pawn subject) => subject == null ? throw new ArgumentNullException(nameof(subject)) : SqueakerRuntime.SubjectKey(subject);
