@@ -1,111 +1,44 @@
+<a href="About/Preview.png"><img src="About/ModIcon.png" align="right" width="84" alt="Universal Squeaker 美术预览"></a>
+
 # Universal Squeaker
 
-[English](./README.md) | **中文**
+[English](README.md) · **简体中文** · **0.8.0** · 仅支持 RimWorld **1.7**
 
-Universal Squeaker（US）让 RimWorld 里的角色、物品、建筑和世界对象在发生特定事件时发出声音。比如给角色分配一组问候语，给钢材分配金属轻响，给世界地图的聚落分配一声铃响。同一类对象可以共用声音包，每个实例分别计算冷却。
+让殖民者打声招呼，让一堆钢材叮一声，给世界地图上的聚落配一口钟。Universal Squeaker（US）让你给 RimWorld 里的角色、物品、建筑和世界对象分配声音。
 
-## 当前状态
+**[马上试试](#让殖民者回应你)** · **[制作声音包](#制作声音包)** · **[了解技术](#工作原理)** · [反馈问题](https://github.com/Coahuilite/UniversalSqueaker/issues)
 
-**0.8.0 仅面向 RimWorld 1.7（`net10.0`）。** 本版使用原版设置窗口，另装 Icespar 也不会出现侧栏。[RC2](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.0-rc2) 单独保留为预发布版。见[现行规格](docs/specification.md)和[待办](TODO.md)。
+## 让殖民者回应你
 
-**US 不附带录音或可分配的声音包。** 官方模组可以直接为支持的种族播放游戏内置声音。例如，鼠族（Ratkin）未分配声音包时，默认模式下选中清醒的成年角色可以听到豚鼠叫。想用录制的语音，请启用兼容的内容模组，再分配它提供的声音包。
+**声音包需要另装。** 想先听听效果，可以把[短鸣 · Pocket Chirps](docs/examples/ResourcePack/) 的整个 `ResourcePack/` 目录复制到游戏的 `Mods/` 下。这个示例给人类角色配了两种选中回应，无需自己录音。
 
-## 给玩家
+1. 依次启用 [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → Universal Squeaker → 短鸣或其他兼容声音包。
+2. 从主菜单或选项打开 **US 语音**，搜索包名，核对目标，点**分配**。安装后不会自动分配。
+3. 把「短鸣」分配给「人类」后，选中一位清醒且没有倒地的人类殖民者。马上再选另一位试试，每个人的冷却单独计算。
 
-### 去哪里管理声音
+**没听到声音？** 打开「US 语音 → 为什么没响？」刷新记录。[查看安装、调音与排障指南](docs/player-guide-zh.md)
 
-| 启用的模组 | 从哪里开始 |
-| --- | --- |
-| 官方 `UniversalSqueaker` | 打开**US 语音**，分配声音包、调音或排查无声。 |
-| 自带 US 框架的模组（宿主） | 在宿主提供的入口管理它自己的声音包。嵌入框架没有独立的 US 窗口。 |
-| 两者同装 | 设计上共用一个服务。官方管理端正常接管时，使用**US 语音**。宿主让出管理入口，保留本地偏好。移除官方模组并重启游戏后，宿主应沿用上次在本地保存的选择。 |
+如果只装了自带 US 的模组，请从那个模组的入口管理声音。独立的框架下载包供作者使用。
 
-升级时请先退出游戏，备份并整目录替换旧 US。保留 `About/`、`Common/` 和 `1.7/` 的同级结构。旧版根目录 DLL 混入后可能导致启动失败。
+## 制作声音包
 
-`UniversalSqueaker.Framework` 供作者装入自己的模组。玩家直接安装带框架的宿主模组即可。两种方式都需要 Harmony。
+给已有动作配音只需 XML。在「短鸣」的副本里打开 [PocketChirps.xml](docs/examples/ResourcePack/Defs/PocketChirps.xml)，把 `<declaration>` 里的内容换成下面两行。重新启动游戏，分配声音包，选中人类角色就能试听原版的 `Pawn_Boomrat_Call`。
 
-**没分配声音包，鼠族为什么也可能回应？** 官方模组沿用 [鼠族回退表](docs/mod-structure-reference-zh.md#官方管理端与声音来源)和配套声音定义，借用游戏原版音效。只有实际加载了有效的 `Ratkin` 种族，这张表才生效。在**回退**模式下，所有满足条件的动作都用不上已分配包的常规音或包内备用音时，US 才查最终回退表。比如小人边走边工作，两项条件都成立时，玩家包的工作声优先于最终表的移动声。单独的嵌入框架不带这张表。
+```xml
+<subject>Human</subject>
+<sounds><Select>Pawn_Boomrat_Call</Select></sounds>
+```
 
-### 先分配声音包
+[使用自己的录音](docs/examples/RecordedVoice/) · [查看内置动作](docs/examples/OfficialFifteen.xml) · [报告新事件](docs/examples/DeclaredNotification.cs) · [嵌入 US](docs/examples/EmbeddedHost.cs) · [作者指南](docs/author-guide-zh.md)
 
-1. 使用官方管理端时，按 **[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → Universal Squeaker → 兼容的声音包** 排序。声音包依赖的种族等模组也要启用。
-2. 从主菜单、选项里的 **US 语音** 或模组设置打开 US。看到「待分配」时直接点进去。**安装不会自动分配。**
-3. 在首屏按对象或声音包浏览，也可以搜名称、定义名、作者或来源。核对对象，在声音包旁点**分配**或**取消分配**。开启**已分配**筛选时，刚取消的行会保留到下次搜索或切换筛选，方便改回。
-4. 想听角色的选中回应，试着点一次玩家可控、清醒且没倒地的角色。连续选择同一只角色默认有 0.3 秒冷却；可以马上选另一只。
+## 工作原理
 
-**旧包没了，想换一个？** 切到**按对象**，搜对象名或旧包标识，也可以筛选**声音包缺失**。同一对象的备选包会列在旁边，不计入匹配数。点**移除…**，核对对象和完整标识。确认只会移除这一条分配，保留其他选择和所有声音包文件。要启用替代包，再点它旁边的**分配**。只想看匹配的配对时，切到**按声音包**。
+声音包用 `Human` 这样的定义名指定对象。选中角色时，[Core](Source/UniversalSqueaker/Core/) 检查这名角色的冷却，挑选符合条件的声音。[Kernel](Source/UniversalSqueaker.Kernel/) 请求游戏播放，再把结果交回这名角色的 `ResponseSession`。所以前一位殖民者刚回应过，下一位仍然可以马上出声。
 
-**已经卸了种族模组？** 点**对象未加载**，核对保留的种族和声音包标识。想等重装后再用就保留；想清掉一条就点**移除…**，确认后不会影响其他分配或调音。
+[规格](docs/specification.md) · [实现地图](docs/development/specification/implementation.md) · [构建与验证](docs/build-and-debug.md) · [参与贡献](CONTRIBUTING.md) · [全部文档](docs/README.md)
 
-**找不到刚装的种族？** 在**按对象**下搜名称、定义名或来源，或点列表上方的**显示无包对象**。只有回退音、没有声音包时，也能从这里找到已接入种族的**动作**。点 **+ 异种**查看下级。启用 Biotech 后，人类（种族 `Human`）和智人种（异种 `Baseliner`）共用标题，仍是两种身份。浏览不会分配声音包。
+---
 
-### 没听到声音？
+作者 [Coahuilite](https://github.com/Coahuilite) · 源自 Squeaky Ratkin，独立分发 · [MPL-2.0](LICENSE) · [版本记录](https://github.com/Coahuilite/UniversalSqueaker/releases)
 
-- **静音**表示总音量为零。在窗口顶部点 **+**、拖动滑块或输入百分比，如 `12.5`。新音量保留一位小数。旧值非常接近零或满音量时，输入框会多显示几位，仅读取不会改写。
-- **已关闭**表示播放模式是**禁用**。在**输出**里选**回退**可优先使用已分配的包。分配不会改变播放模式。看到**已关闭 · 静音**时，两项都要改。
-- **为什么没响？** 先看当前输出，再刷新本局记录。按名称、完整实例编号或动作 ID 搜索。点**查看详情**核对游戏刻、动作、供音来源和请求结果。有后续状态时，可在**最近事件**和**最近状态**之间切换。关闭声音后仍能看到过去的记录。「已派发」只说明当时请求了播放。
-- 点**查找声音包**，再进对应行的**动作**。先检查开关。工作、攻击和装备等动作可选**任意**或**指令**。后者只接受玩家控制下的主动指令。若显示 **0× · 静音**，可点 **1×** 将该动作的音量倍率设为 1。**继承**只撤掉这一项覆盖，上层也可能是静音。
-- 移除缺失的异种包分配后，该异种原有的调音仍可能影响种族包的播放。若种族仍有包或回退表，且异种已加载，在**按对象**下搜索异种名。核对种族和异种后点**动作**，在**仅此对象**下为要恢复的设置选择**继承**。
-- 若曾单独静音某个回退音，进种族行的**动作 → 单独静音的回退音**恢复继承。确认后立即单独保存回退表。
-
-### 想再调细一点？
-
-- 在**输出**里拖动回应频率或输入正数倍率，如 `1.375`。用**开始衰减**和**最大距离**调整空间声音的听取范围。
-- **输出**里还能按语言能力调整回应概率，或开启**彩蛋音效**。如果某个动作在当前年龄段只有彩蛋录音，关闭彩蛋可能让该动作无声。
-- 在**声音包分配**里点目标旁的**动作**。**仅此对象**影响这个定义的所有实例，**同类通用设置**影响整个类别。选**继承**只清除当前层的这一项。点**返回**可回到原来的列表。
-- 若作者为目标提供了调音，展开**此目标的行为来源 → 更换**，确认来源和目标。更换会替换原快照，选择继承会清除绑定和快照。确认会立即保存当前设置，包括待保存的修改，保留声音包分配和玩家覆盖。
-- 0.8 首发不提供预设导入、完整回退表编辑或逐动作音量、音调和间隔的数值编辑。
-
-输完数字，点别处或按 Enter 保存，按 Esc 取消本次输入。**如果数值被拒绝，或窗口恢复了中断的编辑**，请核对后点**应用**，或只取消本次输入。在你做出选择前，按 Esc、切页或关窗都会保留输入框。
-
-若设置文件写入失败，解决问题后点**重试**。即使放弃本窗口尚未写入的修改，也不会撤销已保存的内容。
-
-更新时保留安装目录名。若设置入口消失，日志出现 `ConfigDocumentFieldUnrecognized`，请退出游戏，备份并移出 `Config/Mod_<目录名>_UniversalSqueakerMod.xml`。重新启动可从默认设置开始，也可改回匹配的版本恢复原件。无需清空 Config 或删除存档。后续兼容从 [0.8 配置 v1](docs/specification.md#玩家设置与升级) 开始。
-
-### 仅开发版提供本局换包和当前调音回查
-
-RC2 已移出 RC1 试用的以下两项功能。下述操作只适用于包含它们的开发版。
-
-**给角色临时换个声音。** 先在游戏里选中角色，打开**为什么没响？**，刷新后按当前称呼或实例编号搜索，展开角色记录。遇到同名角色时，用完整编号（如 `Pawn/123`）确认是本人。在想用的包旁选**仅这位**或**同名者**。同名按当前称呼完全匹配，限于显示的种族和异种范围。两种选择同时存在时，个人选择优先。
-
-选**跟随上层**可撤销该项。选**不用声音包**仍可听到回退音。角色改名后，旧称呼可在**本局同名分配**里单独移除。读档或退局后，临时选择清空。普通分配、调音和播放模式都保留。
-
-**查当前调音。** 在有动作的记录下展开**查看当前动作设置**，核对生效值、来源和影响范围。异种可以借用种族包的声音，同时使用自己的调音。回查不会切换编辑目标或游戏里选中的对象。
-
-## 它是怎么工作的
-
-| 问题 | 由谁决定 |
-| --- | --- |
-| 哪个包可用？ | 声音包给出精确的定义名，US 查询游戏实际加载的定义。角色还可指定异种。 |
-| 谁在冷却？ | 对象自己的 `ResponseSession`。物品换了持有者，冷却仍属于物品。 |
-| 什么动作能触发？ | 地图和世界选择器报告真实选中，专用适配器补充对象有的事实。新事件由了解事件的模组报告。 |
-| 声音从哪来？ | 地图声音使用对象或持有者的位置；世界地图用镜头提示音，不借用殖民地坐标。 |
-
-[Core](Source/UniversalSqueaker/Core/) 决定资格、冷却、选音和调制。[Kernel](Source/UniversalSqueaker.Kernel/) 提供游戏音频适配器，把播放回执交回原会话结算。[原版窗口](Source/UniversalSqueaker.RimWorld.Entry/)通过官方设置会话读写。[Icespar 适配器](Source/UniversalSqueaker.UI.Icespar/)与[切换机制](Source/UniversalSqueaker.RimWorld.Entry/OptionalSettingsPage.cs)留在源码中，供单独构建开发版。
-
-## 给语音包作者
-
-- **给已有动作配音**可用 [XML 简写](docs/voice-packs-zh.md#给人类角色加一声选中回应)，在声明中写 `<subject>Human</subject>` 和 `<sounds><Select>Pawn_Boomrat_Call</Select></sounds>`，不用带 DLL。多种声音的写法见 [XML 声音包示例](docs/examples/ResourcePack/)。进阶规则和自定义动作仍可用 `entries`。旧包见 [迁移已有声音包](docs/voice-packs-zh.md#迁移已有声音包)。
-- **引用声音**时，直接写最终加载的 `SoundDef.defName`，例如 `Pawn_Boomrat_Call`。移除旧版 `core/`、`self/` 和模组标识前缀。依赖其他模组的声音时，在模组元数据里声明依赖。详见[声音引用](docs/voice-packs-zh.md#引用哪一个声音)。
-- **报告新事件**由知道实际对象的模组声明动作并[通知 US](docs/examples/DeclaredNotification.cs)。C# 调用方请引用 1.7 的 `UniversalSqueaker.Authoring.dll` 重新编译。
-- **独立运行**可参考 [Worker 宿主示例](docs/voice-packs-zh.md#把框架嵌入自己的模组)和[接入代码](docs/examples/EmbeddedHost.cs)。将 `UniversalSqueaker.Framework/1.7/` 整体合入宿主的 `1.7/`，编译时另引 Hosting。宿主保留自己的模组身份、设置入口和内容。
-
-详见[作者指南](docs/voice-packs-zh.md)、[示例](docs/examples/)、[音频选择](docs/archive/0.8/p0.md#回退与动作竞争)和[十五个官方动作](docs/examples/OfficialFifteen.xml)。
-
-## 给贡献者
-
-先读[贡献指南](CONTRIBUTING.md)、[包结构](docs/mod-structure-reference-zh.md)与[构建和检查](docs/build-and-debug.md)。请搭配同一次构建的官方包和框架。
-
-| 文档 | 用途 |
-| --- | --- |
-| [规格索引](docs/specification.md)和[现行决议](docs/archive/0.8/p0.md) | 核对各项保证适用的版本和范围。 |
-| [实现地图](docs/development/specification/implementation.md)和[待验收项](TODO.md#remaining-acceptance) | 查实际调用路径和剩余缺口。 |
-| [发布流程](docs/release-runbook-zh.md)和[隐私门禁](docs/push-privacy-gate.md) | 准备交付。 |
-| [文档目录](docs/README.md) | 按版本找历史指南与证据。 |
-
-## 身份
-
-- packageId：`coahuilite.universalsqueaker`
-- 命名空间 / Def 前缀 / 诊断前缀：`UniversalSqueaker` / `US_` / `usdiag`
-- 源自 Squeaky Ratkin。US 独立分发，不捆绑 Icespar 或 `0Harmony.dll`。
-- 许可：[MPL-2.0](LICENSE)
+包标识 `coahuilite.universalsqueaker` · 命名空间 `UniversalSqueaker` · Def 前缀 `US_` · 诊断前缀 `usdiag`

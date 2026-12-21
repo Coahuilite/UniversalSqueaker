@@ -9,3 +9,5 @@
 | 0.6 | [版本规格](https://github.com/Coahuilite/UniversalSqueaker/blob/bb2b9f0b96886928bb3f4a5354754755739a170c/docs/specification.md) | [运行成本与代码量](0.6/evidence.md) |
 
 0.8 的开发版、原生 P1 和 RC2 分别取证。早期实机记录保留原始范围，同一版本号下的不同构建也不能互相代替。
+
+0.8 开发期的[本局换包与当前调音回查说明（中文）](https://github.com/Coahuilite/UniversalSqueaker/blob/a11c208a08be96b81bc9a2f1ee0c38eb9f27edeb/README.zh-CN.md#L65-L73)和[英文说明](https://github.com/Coahuilite/UniversalSqueaker/blob/a11c208a08be96b81bc9a2f1ee0c38eb9f27edeb/README.md#L65-L71)仅供追溯。0.8.0 正式版不含这两项功能。

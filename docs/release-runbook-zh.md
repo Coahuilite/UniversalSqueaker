@@ -15,6 +15,8 @@
 
 ## 对外发布前
 
+以 [GitHub Releases](https://github.com/Coahuilite/UniversalSqueaker/releases) 统一记录各版变化。正式版说明区分首发功能和相对上一候选版的改动，列出依赖、下载选择与升级注意事项。每次从同一份说明提炼中英文 Steam 更新日志，单独交付 BBCode，放在上传目录之外。工坊介绍保留上手步骤、作者主页、项目和问题反馈入口。
+
 - 先检查完整历史和实际待推范围，见[隐私流程](push-privacy-gate.md)。对候选包分别检查 ZIP 目录、展开内容和原始扫描结果，保留所有告警及复核依据。
 - [CI](../.github/workflows/ci.yml)执行离线组。原生打包、外部示例编译和实机验收各自取证。若在 GitHub 按默认文件名发布两份 ZIP，获准后可运行 `node scripts/verify-release.mjs --tag <tag> --delivery-dir <目录>` 核对已发布的文件集合与服务端摘要。[核对工具](../scripts/verify-release.mjs)仍支持早期单资产命令。
 - 在推送、标签、发布和 Workshop 更新各自获准后执行对应操作。发布后从真实入口重新下载并比对双方摘要。

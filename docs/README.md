@@ -1,6 +1,10 @@
 # Universal Squeaker 文档
 
-**0.8.0 仅面向 RimWorld 1.7 / net10.0。** [玩家指南](../README.zh-CN.md)介绍安装和分配。[现行规格](specification.md)说明预期行为，[待办](../TODO.md)记录尚待确认的事项。
+**Universal Squeaker 0.8.0 · RimWorld 1.7 · .NET 10**
+
+- [玩家指南](player-guide-zh.md) · [Player guide](player-guide.md) · [排查为什么没响](player-guide-zh.md#没听到声音)
+- [创作与技术指南](author-guide-zh.md) · [Creating voice packs and mods](author-guide.md) · [声音包与宿主接入详解](voice-packs-zh.md)
+- [现行规格](specification.md) · [实现地图](development/specification/implementation.md) · [待办](../TODO.md)
 
 ## 声音包与宿主接入
 
