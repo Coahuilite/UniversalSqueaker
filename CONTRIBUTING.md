@@ -1,6 +1,6 @@
 # 贡献指南 · Contributing
 
-**0.8.x 研发候选，仅限 RimWorld 1.7 / net10.0。** 从[声音包与宿主指南](docs/voice-packs-zh.md)、[仓库与包结构](docs/mod-structure-reference-zh.md)或[实际调用方](docs/development/specification/implementation.md)开始。按[规格索引](docs/specification.md)核对适用范围，区分[架构目标](docs/openspec/changes/us08-embedded-framework/design.md)与[未完成事项](TODO.md)。
+**0.8.x 研发候选，仅限 RimWorld 1.7 / net10.0。** 从[声音包与宿主指南](docs/voice-packs-zh.md)、[仓库与包结构](docs/mod-structure-reference-zh.md)或[实际调用方](docs/development/specification/implementation.md)开始。按[规格索引](docs/specification.md)核对适用范围，区分[架构目标](docs/archive/0.8/design.md)与[未完成事项](TODO.md)。
 
 **0.8.x targets RimWorld 1.7 / net10.0 only.** Start with the [author guide](docs/voice-packs-zh.md), [package layout](docs/mod-structure-reference-zh.md) or [implementation map](docs/development/specification/implementation.md). Check the [scope of each specification](docs/specification.md) and the [open work](TODO.md) before relying on a design goal.
 

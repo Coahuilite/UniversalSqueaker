@@ -51,7 +51,7 @@ Current product contracts start at `docs/specification.md`; applicable adopted c
 
 ## Development-line boundary
 
-**US 0.8.x development:** start with the [framework decision](docs/openspec/changes/us08-embedded-framework/design.md) and [open work](TODO.md). The 0.8.x production target is RimWorld 1.7 / net10.0. The official Mod adds management to the same embeddable service. Keep author mechanisms separate from private protocols; never require a management window, settings file or Mod instance to run the service. Read architecture as the target, not proof of an available SDK.
+**US 0.8.x development:** start with the [framework decision](docs/archive/0.8/design.md) and [open work](TODO.md). The 0.8.x production target is RimWorld 1.7 / net10.0. The official Mod adds management to the same embeddable service. Keep author mechanisms separate from private protocols; never require a management window, settings file or Mod instance to run the service. Read architecture as the target, not proof of an available SDK.
 
 ## Development and delivery boundaries
 

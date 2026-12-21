@@ -1,6 +1,6 @@
 # Universal Squeaker 文档
 
-**0.8.x 研发候选，仅面向 RimWorld 1.7 / net10.0。** [玩家指南](../README.zh-CN.md)介绍安装和分配。[架构决议](openspec/changes/us08-embedded-framework/design.md)说明预期行为，[待办](../TODO.md)记录尚待确认的事项。
+**0.8.x 研发候选，仅面向 RimWorld 1.7 / net10.0。** [玩家指南](../README.zh-CN.md)介绍安装和分配。[现行规格](specification.md)说明预期行为，[待办](../TODO.md)记录尚待确认的事项。
 
 ## 声音包与宿主接入
 
@@ -17,6 +17,6 @@
 ## 代码、构建与维护
 
 - [包结构与源码入口](mod-structure-reference-zh.md) · [贡献指南](../CONTRIBUTING.md) · [构建和检查](build-and-debug.md) · [作者编译工程](../tools/UniversalSqueakerExternalAuthorTests/UniversalSqueakerExternalAuthorTests.csproj)
-- [规格索引](specification.md) · [设置文件与升级](specification.md#玩家设置与升级) · [响应往返时序](openspec/changes/us08-embedded-framework/design.md#一次响应如何返回) · [实现地图](development/specification/implementation.md) · [会话结束路径](../Source/UniversalSqueaker.Kernel/NativeSessionEnd.cs)
-- [运行记录](development/specification/kernel-evolution.md) · [待核实的边界](development/specification/open-issues.md) · [当前任务](../TODO.md)
+- [规格索引](specification.md) · [设置文件与升级](specification.md#玩家设置与升级) · [响应往返时序](archive/0.8/design.md#一次响应如何返回) · [实现地图](development/specification/implementation.md) · [会话结束路径](../Source/UniversalSqueaker.Kernel/NativeSessionEnd.cs)
+- [按版本查蓝图与证据](archive/README.md) · [任务与验收](../TODO.md)
 - [变更方法](development/specification/changes.md) · [隐私检查](push-privacy-gate.md) · [发布流程](release-runbook-zh.md)

@@ -95,7 +95,7 @@ Start with the [XML sample pack](docs/examples/ResourcePack/). Its [About.xml](d
 - **Add an event.** Declare it once and [report the actual subject](docs/examples/DeclaredNotification.cs) through `UniversalSqueaker.Authoring.dll`. A successful notification means the input was processed. See the [author guide](docs/voice-packs-zh.md) for action IDs, inheritance and timing.
 - **Embed US.** Follow the [Worker setup](docs/voice-packs-zh.md#把框架嵌入自己的模组) and [host code](docs/examples/EmbeddedHost.cs). Merge the complete `1.7/` folder into your host and reference Hosting as well as Authoring. Worker can enable its own Human pack. Providing the pack gives Worker no authority to change Human action settings.
 
-[More examples](docs/examples/) · [Migrating earlier packs](docs/voice-packs-zh.md#迁移已有声音包) · [Audio selection rules](docs/openspec/changes/us08-embedded-framework/p0.md#回退与动作竞争) · [Fifteen official actions](docs/examples/OfficialFifteen.xml)
+[More examples](docs/examples/) · [Migrating earlier packs](docs/voice-packs-zh.md#迁移已有声音包) · [Audio selection rules](docs/archive/0.8/p0.md#回退与动作竞争) · [Fifteen official actions](docs/examples/OfficialFifteen.xml)
 
 ## For contributors
 
@@ -103,8 +103,8 @@ Start with [contribution guidance](CONTRIBUTING.md), the [package layout](docs/m
 
 | Document | Purpose |
 | --- | --- |
-| [Specification index](docs/specification.md) and [decisions](docs/openspec/changes/us08-embedded-framework/p0.md) | Check the version and scope of each guarantee. |
-| [Implementation map](docs/development/specification/implementation.md) and [open issues](docs/development/specification/open-issues.md) | Follow a caller and check remaining gaps. |
+| [Specification index](docs/specification.md) and [decisions](docs/archive/0.8/p0.md) | Check the version and scope of each guarantee. |
+| [Implementation map](docs/development/specification/implementation.md) and [remaining acceptance](TODO.md#remaining-acceptance) | Follow a caller and check remaining gaps. |
 | [Release process](docs/release-runbook-zh.md) and [privacy gate](docs/push-privacy-gate.md) | Prepare a delivery. |
 | [Documentation index](docs/README.md) | Find current guides and evidence by revision. |
 

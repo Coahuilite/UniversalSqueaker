@@ -43,7 +43,7 @@ Keep a lesson when a real error, correction, rework or missed check yields a reu
 
 ## Knowledge
 
-- [0.8 scope](docs/openspec/changes/us08-embedded-framework/design.md#首发边界), [decisions](docs/openspec/changes/us08-embedded-framework/p0.md), [current work](TODO.md#08x-embedded-framework). Publication is on hold. The development branch includes features outside the first release.
+- [0.8 scope](docs/archive/0.8/design.md#首发边界), [decisions](docs/archive/0.8/p0.md), [current work](TODO.md#08x-embedded-framework). RC2 is a GitHub prerelease. The development branch includes features outside the first release.
 - [Development and delivery boundaries](AGENTS.md#development-and-delivery-boundaries), [build](docs/build-and-debug.md), [settings ownership](docs/development/specification/implementation.md#设置从哪打开由谁保存) and [author guide](docs/voice-packs-zh.md).
-- [Evidence by revision](docs/development/specification/kernel-evolution.md) separates the native client runs from the new development layout. Reuse evidence only within the recorded scope.
+- [Evidence by revision](docs/archive/README.md) separates the native client runs from the new development layout. Reuse evidence only within the recorded scope.
 - For retired records, use `git show 5377bc7:docs/README.md` and the corresponding path at that revision. Earlier historical sources remain at `537e930`.

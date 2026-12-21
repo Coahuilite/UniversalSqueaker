@@ -2,7 +2,7 @@
 
 ## Purpose
 
-本规格以 [0.8.0 RC2](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.0-rc2) 为界，归并[框架设计](openspec/changes/us08-embedded-framework/design.md)和[已采纳决议](openspec/changes/us08-embedded-framework/p0.md)中的外部行为。适用 RimWorld 1.7、.NET 10 和 Harmony。实现位置见[实现地图](development/specification/implementation.md)，各批次的实际覆盖见[运行证据](development/specification/kernel-evolution.md)。下列场景说明约定，不代表每一项都在同一批次实测过。
+本规格以 [0.8.0 RC2](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.0-rc2) 为界，归并[框架设计](archive/0.8/design.md)和[已采纳决议](archive/0.8/p0.md)中的外部行为。适用 RimWorld 1.7、.NET 10 和 Harmony。实现位置见[实现地图](development/specification/implementation.md)，各批次的实际覆盖见[运行证据](archive/0.8/evidence.md)。下列场景说明约定，不代表每一项都在同一批次实测过。
 
 ## Requirements
 
@@ -110,12 +110,12 @@
 
 | 问题 | 约定 |
 | --- | --- |
-| 需要安装什么 | [官方包和嵌入包](openspec/changes/us08-embedded-framework/design.md#按加载条件装箱)共享一套框架。游戏发现公开类型与宿主引导，Hosting 在核验后只装载一份内核。各宿主使用同批构建。 |
-| 谁能管理和写设置 | [宿主权限](openspec/changes/us08-embedded-framework/p0.md#同一个宿主如何工作)区分内容贡献、接入、提供内核与统一管理。官方管理入口可以使用宿主的内核。未获管理权时，合格宿主只管自己的偏好。 |
-| 玩家能改什么 | [首发范围](openspec/changes/us08-embedded-framework/design.md#首发边界)规定原版窗口可用项。设置保存在 Config。取消、保存失败和提交后发布失败各有不同的恢复语义。框架不向存档写入永久业务数据。 |
-| 声音包能决定什么 | [作者约定](openspec/changes/us08-embedded-framework/p0.md#作者能依赖哪些含义)区分身份、行为、声音和调用权限。普通包可为已有动作配音。新动作需要定义与实际触发方。 |
-| 一个机会如何结算 | [回退和竞争](openspec/changes/us08-embedded-framework/p0.md#回退与动作竞争)约束四种模式。先判断能否供音，同一机会最多派发一次。通知获处理、生成请求、派发成功和实际听见分别取证。 |
-| 什么时候清理 | [生命周期](openspec/changes/us08-embedded-framework/design.md#结束本局不等于结束内核)以成功离图和实际结束游戏为界。取消、换图、重载与退局不能简单等同。 |
+| 需要安装什么 | [官方包和嵌入包](archive/0.8/design.md#按加载条件装箱)共享一套框架。游戏发现公开类型与宿主引导，Hosting 在核验后只装载一份内核。各宿主使用同批构建。 |
+| 谁能管理和写设置 | [宿主权限](archive/0.8/p0.md#同一个宿主如何工作)区分内容贡献、接入、提供内核与统一管理。官方管理入口可以使用宿主的内核。未获管理权时，合格宿主只管自己的偏好。 |
+| 玩家能改什么 | [首发范围](archive/0.8/design.md#首发边界)规定原版窗口可用项。设置保存在 Config。取消、保存失败和提交后发布失败各有不同的恢复语义。框架不向存档写入永久业务数据。 |
+| 声音包能决定什么 | [作者约定](archive/0.8/p0.md#作者能依赖哪些含义)区分身份、行为、声音和调用权限。普通包可为已有动作配音。新动作需要定义与实际触发方。 |
+| 一个机会如何结算 | [回退和竞争](archive/0.8/p0.md#回退与动作竞争)约束四种模式。先判断能否供音，同一机会最多派发一次。通知获处理、生成请求、派发成功和实际听见分别取证。 |
+| 什么时候清理 | [生命周期](archive/0.8/design.md#结束本局不等于结束内核)以成功离图和实际结束游戏为界。取消、换图、重载与退局不能简单等同。 |
 
 ## 玩家设置与升级
 

@@ -107,4 +107,4 @@ Inspect `dist/verify/<run>/summary.json`, `gate-NN.log` and, on failure, `verifi
 
 ## Focused game verification
 
-See the [short client plan](openspec/changes/us08-embedded-framework/p0.md#快测计划) and [results by revision](development/specification/kernel-evolution.md). Preserve backups and use an isolated copy for destructive scenarios. The archived Gate 16 and its original inputs can be run together in a checkout of `5377bc7` with `pwsh -File scripts/verify-historical-inputs.ps1`. They are outside the current verification groups.
+See the [short client plan](archive/0.8/p0.md#快测计划) and [results by revision](archive/0.8/evidence.md). Preserve backups and use an isolated copy for destructive scenarios. The archived Gate 16 and its original inputs can be run together in a checkout of `5377bc7` with `pwsh -File scripts/verify-historical-inputs.ps1`. They are outside the current verification groups.

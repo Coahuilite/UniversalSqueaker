@@ -113,7 +113,7 @@
 
 对于角色的同一个动作，**Fallback** 依次考虑异种常规音、同种族常规音、当前精确目标已分配包的[包内备用音](#在已有动作上做变化)和种族最终回退表。异种不会借用父种族包的备用音。**Remix** 在胜出动作有声音的层之间等权抽取，**Vanilla** 只查最终表，**Disabled** 不派发。
 
-多个动作同时成立时，**Fallback** 先按优先级从高到低找已分配包能供音的动作。同优先级按完整动作 ID 的序数升序比较。所有候选都没有合适的包内声音时，才按相同顺序查最终表。例如播种者还在移动，`Move` 只有最终表配音，`Work` 有玩家包配音，就选 `Work`。如果它被关闭、仍在冷却或播放失败，这次机会结束，不再补播 `Move`。见[四种模式对照](openspec/changes/us08-embedded-framework/p0.md#回退与动作竞争)。
+多个动作同时成立时，**Fallback** 先按优先级从高到低找已分配包能供音的动作。同优先级按完整动作 ID 的序数升序比较。所有候选都没有合适的包内声音时，才按相同顺序查最终表。例如播种者还在移动，`Move` 只有最终表配音，`Work` 有玩家包配音，就选 `Work`。如果它被关闭、仍在冷却或播放失败，这次机会结束，不再补播 `Move`。见[四种模式对照](archive/0.8/p0.md#回退与动作竞争)。
 
 **只有官方管理端提供 VF1 最终回退表。** 官方 `1.7/Defs/` 下的[鼠族动作表](../1.7/Defs/VF1_Ratkin_FallbackProfile.xml)和[声音定义](../1.7/Defs/VF1_Ratkin_Voices.xml)在加载有效 Ratkin 种族时提供默认音。嵌入框架不含官方表，不要将这些 XML 复制到宿主。
 
@@ -165,7 +165,7 @@
 
 **省略与零。** 省略 `chance`、`talkingEnabled` 和适用间隔可沿父动作取值。选中、征召、解除征召使用真实秒 `interactionIntervalSeconds`。模拟事件和状态用游戏刻 `intervalTicks`，在行为设置中叫 `simulationIntervalTicks`。父子只传递同类时钟。显式 `0` 取消该间隔，其他限制仍生效。
 
-**玩家设置优先。** 玩家设置可以覆盖行为来源的默认值。每一方先从通用到具体，同一目标内再从父动作到子动作。例如玩家关闭父项，作者开启子项也不会响，玩家单独开启子项可覆盖父项。调制参与由包的 `participation`、动作的 `actionParticipation`、条目的 `participation` 逐层细化。见[继承规则](openspec/changes/us08-embedded-framework/p0.md#作者能依赖哪些含义)。
+**玩家设置优先。** 玩家设置可以覆盖行为来源的默认值。每一方先从通用到具体，同一目标内再从父动作到子动作。例如玩家关闭父项，作者开启子项也不会响，玩家单独开启子项可覆盖父项。调制参与由包的 `participation`、动作的 `actionParticipation`、条目的 `participation` 逐层细化。见[继承规则](archive/0.8/p0.md#作者能依赖哪些含义)。
 
 以下 XML 用于查字段。移植时将 `Ratkin`、`US_RatkinExp_*` 换成实际目标和声音。[十五动作清单](examples/OfficialFifteen.xml)等例子中的 `Click` 是镜头音，角色发声请换成 `Pawn_Boomrat_Call` 等地图音。
 

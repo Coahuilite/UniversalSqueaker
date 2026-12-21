@@ -90,7 +90,7 @@ RC2 已移出 RC1 试用的以下两项功能。下述操作只适用于包含�
 - **报告新事件**由知道实际对象的模组声明动作并[通知 US](docs/examples/DeclaredNotification.cs)。C# 调用方请引用 1.7 的 `UniversalSqueaker.Authoring.dll` 重新编译。
 - **独立运行**可参考 [Worker 宿主示例](docs/voice-packs-zh.md#把框架嵌入自己的模组)和[接入代码](docs/examples/EmbeddedHost.cs)。将 `UniversalSqueaker.Framework/1.7/` 整体合入宿主的 `1.7/`，编译时另引 Hosting。宿主保留自己的模组身份、设置入口和内容。
 
-详见[作者指南](docs/voice-packs-zh.md)、[示例](docs/examples/)、[音频选择](docs/openspec/changes/us08-embedded-framework/p0.md#回退与动作竞争)和[十五个官方动作](docs/examples/OfficialFifteen.xml)。
+详见[作者指南](docs/voice-packs-zh.md)、[示例](docs/examples/)、[音频选择](docs/archive/0.8/p0.md#回退与动作竞争)和[十五个官方动作](docs/examples/OfficialFifteen.xml)。
 
 ## 给贡献者
 
@@ -98,8 +98,8 @@ RC2 已移出 RC1 试用的以下两项功能。下述操作只适用于包含�
 
 | 文档 | 用途 |
 | --- | --- |
-| [规格索引](docs/specification.md)和[现行决议](docs/openspec/changes/us08-embedded-framework/p0.md) | 核对各项保证适用的版本和范围。 |
-| [实现地图](docs/development/specification/implementation.md)和[开放项](docs/development/specification/open-issues.md) | 查实际调用路径和剩余缺口。 |
+| [规格索引](docs/specification.md)和[现行决议](docs/archive/0.8/p0.md) | 核对各项保证适用的版本和范围。 |
+| [实现地图](docs/development/specification/implementation.md)和[待验收项](TODO.md#remaining-acceptance) | 查实际调用路径和剩余缺口。 |
 | [发布流程](docs/release-runbook-zh.md)和[隐私门禁](docs/push-privacy-gate.md) | 准备交付。 |
 | [文档目录](docs/README.md) | 按版本找历史指南与证据。 |
 

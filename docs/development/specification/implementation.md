@@ -1,6 +1,6 @@
 # 实现与采用映射
 
-排查 0.8.x / RimWorld 1.7 时，先看输入进了哪个实例，再看谁做决定、谁保存、下一次机会读到了什么。规则见[规格](../../specification.md)和 [P0 决议](../../openspec/changes/us08-embedded-framework/p0.md)，实机结论按[证据对应的构建](kernel-evolution.md)使用。早期记录可用 `git show 5377bc7:docs/development/specification/implementation.md` 回查。
+排查 0.8.x / RimWorld 1.7 时，先看输入进了哪个实例，再看谁做决定、谁保存、下一次机会读到了什么。规则见[规格](../../specification.md)和 [P0 决议](../../archive/0.8/p0.md)，实机结论按[证据对应的构建](../../archive/0.8/evidence.md)使用。早期记录可用 `git show 5377bc7:docs/development/specification/implementation.md` 回查。
 
 ## 0.8.x 原生入口
 
@@ -126,4 +126,4 @@
 
 ## 玩家诊断的真实采用链
 
-原会话结算后，`RecordOutcome` 先保留事件，再判断是否记录详细日志。设置页直接读取 `Instances(query)` 投影并用[判定文案](../../../Source/UniversalSqueaker.UI/DecisionText.cs)呈现。日志关闭不影响这条路径。要确认变更是否已实测，查[现有证据](kernel-evolution.md)与[待办](../../../TODO.md)。
+原会话结算后，`RecordOutcome` 先保留事件，再判断是否记录详细日志。设置页直接读取 `Instances(query)` 投影并用[判定文案](../../../Source/UniversalSqueaker.UI/DecisionText.cs)呈现。日志关闭不影响这条路径。要确认变更是否已实测，查[现有证据](../../archive/0.8/evidence.md)与[待办](../../../TODO.md)。
