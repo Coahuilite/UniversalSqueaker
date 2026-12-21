@@ -62,7 +62,9 @@
 
 ### 持续音为什么还在，或为什么停了
 
-`Maintain` 先检查主体和服务。配置、音频引用改变或复核到期时，`ResponseSession.Review` 只检查原供给是否仍获授权。失效时 [SustainedPlayback.Stop](../../../Source/UniversalSqueaker/Core/Responses/SustainedPlayback.cs) 先解除持有再结束，不补播。
+`Maintain` 先检查主体和服务。[Thing 和 WorldObject](../../../Source/UniversalSqueaker.Kernel/NativeSubjects.cs) 仍在场且持有句柄时也进入维护，即使原生声音已失活。适配器用 `NativeInactiveObserved` 记录观察时刻。[持续音槽位](../../../Source/UniversalSqueaker/Core/Responses/SustainedPlayback.cs) 在维护、复核或下一次持续请求中解除失活句柄和相关引用，不再调用 `End()`。只读查询不改变槽位。
+
+配置、音频引用改变或复核到期时，`ResponseSession.Review` 只检查原供给是否仍获授权。失效时 `Stop` 先解除持有再结束，不补播。`LastEndReason` 和 `EndRevision` 保留主动停止的含义。普通单发直接走 `OneShotDispatch`，持续动作使用单发素材降级时仍按原优先级竞争。
 
 实际离图或销毁走 `ReleasePawn`，地图卸载走 [ReleaseMap](../../../Source/UniversalSqueaker/Patches/Patch_Map_Deinit_PeriodicPopulation.cs)。工作线程提交请求，主线程在 `ApplyPendingMainThreadLifecycle` 消费。只读观察不创建会话或代办释放。
 

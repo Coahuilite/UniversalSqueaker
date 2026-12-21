@@ -220,7 +220,8 @@ public static partial class SqueakerRuntime
         {
             if (!InCurrentGame || !maintained.Contains(item)) continue;
             if (!item.Present) Departed(item.Subject);
-            else if (item.HasActiveSlot) item.Maintain();
+            // A native end still leaves an owned slot for the adapter to observe and detach.
+            else if (item.HasOwnedSlot) item.Maintain();
         }
     }
 }

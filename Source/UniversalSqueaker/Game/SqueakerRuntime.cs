@@ -52,6 +52,7 @@ public abstract partial class NativeResponseAdapter : IResponseOutput, IResponse
 {
     private protected readonly DefinitionCatalog catalog;
     private protected readonly ResponseSession owner;
+    internal bool HasOwnedSlot => owner.HasSustainedHandle;
     private readonly int stableId;
     internal object Instance { get; }
     internal abstract string NativeLabel { get; }
@@ -362,7 +363,7 @@ public abstract partial class NativeResponseAdapter : IResponseOutput, IResponse
         { EndSustained("SubjectOrServiceUnavailable", configuration); return; }
         // Revision numbers are publisher-local; a replacement snapshot may reuse the same number.
         long audioSnapshot = SqueakerRuntime.AudioSnapshot;
-        if (!owner.HasSustainedHandle && slotAction == "" && observedEndRevision == owner.EndRevision)
+        if (!HasOwnedSlot && slotAction == "" && observedEndRevision == owner.EndRevision)
         {
             BeginMaintenance(configuration.Id, audioSnapshot, "NoOwnedSlot");
             return;

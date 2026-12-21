@@ -43,7 +43,7 @@ public sealed class SustainedPlayback
         bool active;
         try
         {
-            active = Active;
+            active = CheckActiveAndDetachExpired();
         }
         catch (Exception error)
         {
@@ -99,7 +99,7 @@ public sealed class SustainedPlayback
 
     public string Review(long tick, FactSnapshot facts, Condition? currentCondition, bool force)
     {
-        if (!Active || !force && !ReviewDue(tick))
+        if (!CheckActiveAndDetachExpired() || !force && tick < nextReview)
         {
             return "NotDue";
         }
@@ -123,24 +123,35 @@ public sealed class SustainedPlayback
     }
     public void Maintain()
     {
-        if (Active)
-        {
-            handle!.Maintain();
-        }
-        else
-        {
-            handle = null;
-            audio = null;
-        }
+        if (CheckActiveAndDetachExpired()) handle!.Maintain();
     }
-    public bool Stop(string reason)
+
+    // Only mutation paths retire an expired handle. The adapter observes native
+    // inactivity separately from an explicit Stop and its end revision.
+    private bool CheckActiveAndDetachExpired()
     {
-        EndRevision++;
+        if (handle == null) return false;
+        if (handle.Active) return true;
+        Detach();
+        return false;
+    }
+
+    private ISustainedHandle? Detach()
+    {
         var old = handle;
         handle = null;
         key = "";
+        priority = 0;
         condition = null;
         audio = null;
+        nextReview = 0;
+        return old;
+    }
+
+    public bool Stop(string reason)
+    {
+        EndRevision++;
+        var old = Detach();
         LastEndReason = reason;
         try
         {
