@@ -55,6 +55,8 @@ Use the versioned development pair for these features. Keep optional Icespar ass
 
 ### After 0.8
 
+- [ ] **Spatial audio.** Explore richer spatial cues beyond the existing [native positioning and distance attenuation](Source/UniversalSqueaker.Kernel/WaylithAudio.cs). Judge the benefit by what players can hear during play.
+- [ ] **Lightweight digital audio workstation (DAW) for modulation.** Explore a focused editor for shaping and auditioning sound changes, building on [existing modulation rules](Source/UniversalSqueaker/Core/Responses/ResponseModulation.cs).
 - [ ] **VF1 retirement.** Decide the replacement, treatment of existing player tables, muted entries and migration or removal policy before changing any reader, writer or fallback behavior.
 - [ ] **Compatibility for breaking changes.** Plan a separate compatibility module when a concrete breaking change identifies affected callers, input formats, migration and retirement conditions. Preserve existing bridges and the v1 baseline this cycle.
 
