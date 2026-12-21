@@ -61,7 +61,10 @@ internal static class DiscoveryRuntime
 /// <summary>Existing author entry. A processed input still does not promise playback.</summary>
 public static class SqueakerNotifications
 {
-    private static readonly Dictionary<string, NotificationContract> declarations = new(StringComparer.Ordinal);
+    // Preserve every claim for the Kernel's joint XML/C# conflict pass. Only a
+    // unique ID can identify a contract for the object overloads of TryProcess.
+    private static readonly List<NotificationContract> claims = new();
+    private static readonly Dictionary<string, NotificationContract?> declarations = new(StringComparer.Ordinal);
     private static bool declarationsClosed;
 
     // Action IDs and sound mappings are collected together, once per process. A return
@@ -71,7 +74,7 @@ public static class SqueakerNotifications
         lock (declarations)
         {
             declarationsClosed = true;
-            return declarations.Values;
+            return claims;
         }
     }
 
@@ -94,10 +97,19 @@ public static class SqueakerNotifications
         lock (declarations)
         {
             if (declarationsClosed) throw new InvalidOperationException("NotificationDeclarationRequiresDefinitionPhase");
-            if (declarations.ContainsKey(contract.ActionId)) throw new ArgumentException("Notification already declared: " + contract.ActionId);
             var kernel = DiscoveryRuntime.Kernel ?? throw new InvalidOperationException("US Kernel unavailable");
-            if (!kernel.Declare(contract)) throw new ArgumentException("Notification declaration rejected: " + contract.ActionId);
-            declarations.Add(contract.ActionId, contract);
+            if (declarations.ContainsKey(contract.ActionId))
+            {
+                // Keep the key reserved even for a third claimant. Do not let
+                // constructor order choose a winner or abort the later host.
+                declarations[contract.ActionId] = null;
+            }
+            else
+            {
+                if (!kernel.Declare(contract)) throw new ArgumentException("Notification declaration rejected: " + contract.ActionId);
+                declarations.Add(contract.ActionId, contract);
+            }
+            claims.Add(contract);
         }
     }
 
