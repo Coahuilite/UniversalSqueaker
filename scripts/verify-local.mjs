@@ -107,7 +107,8 @@ async function verify(f) {
     throw new Error('Native packaging and Gate 37 require local verification with restore and no CI projection.');
   }
   if (native && !f['rimworld17-dir']) throw new Error('--pack-dev requires --rimworld17-dir.');
-  if (!native && (f.zip || nativeInputs.some(key => f[key]))) throw new Error('Native build inputs and --zip require --pack-dev.');
+  if (!native && (f.zip || f.steam || nativeInputs.some(key => f[key]))) throw new Error('Native build inputs, --steam and --zip require --pack-dev.');
+  if (f.steam && f['icespar-root']) throw new Error('Steam requires the native player window.');
   const scope = native ? 'offline+native1.7' : 'offline';
   const gateIds = native ? [...activeNames.keys()] : offlineIds;
   if (f['check-ci-projection']) {
@@ -218,7 +219,7 @@ async function verify(f) {
     if (native) {
       phase = 'pack';
       const inputs = Object.fromEntries(nativeInputs.filter(key => f[key]).map(key => [key, f[key]]));
-      const delivery = await packDev(root, { ...inputs, zip: f.zip });
+      const delivery = await packDev(root, { ...inputs, zip: f.zip, steam: f.steam });
       authorDll = path.join(delivery.framework.deliveryDir, gameVersion, 'Assemblies/UniversalSqueaker.Authoring.dll');
       phase = 'gates';
       await gate(37, 'Compile external authors against the staged Authoring assembly for RimWorld 1.7.',
@@ -254,5 +255,5 @@ async function verify(f) {
 }
 
 cli(import.meta.url, (argv) => verify(args(argv, ['project-root', ...nativeInputs,
-  'log-directory', 'task-temp-dir', 'ci-projection-dir'], ['pack-dev', 'zip', 'no-restore',
+  'log-directory', 'task-temp-dir', 'ci-projection-dir'], ['pack-dev', 'zip', 'steam', 'no-restore',
   'skip-temp-fixture-gates', 'ci-mode', 'check-ci-projection', 'evidence-footer'])));

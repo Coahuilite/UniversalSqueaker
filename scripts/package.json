@@ -1,0 +1,7 @@
+{
+  "name": "universal-squeaker-release",
+  "private": true,
+  "dependencies": {
+    "marked": "18.4.2"
+  }
+}
