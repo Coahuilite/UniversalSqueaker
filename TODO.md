@@ -6,6 +6,17 @@
 
 The [versioned development pair](docs/development/specification/kernel-evolution.md#版本目录和设置基线) at `c338b96` includes P2 and P3. The [native P1 runs](docs/development/specification/kernel-evolution.md#原版窗口实机对照) at `8dee350` predate the new layout. Neither is the final release candidate. Preserve valid results and batch only unresolved, material questions using the [client plan](docs/openspec/changes/us08-embedded-framework/p0.md#快测计划).
 
+### Release target and stopping point
+
+Finish engineering stages 2–5 and close out the native P1 candidate. These stages track work, separately from the P0/P1 acceptance priorities and the development features called P2/P3. Flag any request that would cross this boundary to the maintainer before acting on it. End this cycle after closeout. Publishing, pushing, tagging and adopting a different contract require specific authorization.
+
+- [x] **1. Runtime cost.** [Measured on 7db95bc](docs/development/specification/kernel-evolution.md#64-人聚落的状态重试与分配). Keep decisions, timing, audio ownership and public behavior intact.
+- [ ] **2. Sustainer lifetime.** Retire inactive owned slots for Pawns, Things and WorldObjects. Release references without a second native end. Preserve ordinary OneShot isolation, sustained fallback priority, source checks, late-sample handling and diagnostic meaning.
+- [ ] **3. Verification tools.** Share settings migration and reset builds, consolidate Core inputs for Kernel and OneShot, and audit the legacy UI fixtures against current consumers. Separate offline-only code where possible. Retain command entry points, isolated runs, numbered results, frozen data and the independent external author check.
+- [ ] **4. Authoring to Kernel.** Remove declaration reconstruction and positional condition-tree dependencies. Review shared compilation, retain assembly and BCL boundaries, public signatures, detached inputs and callback behavior.
+- [ ] **5. Settings and identity.** Remove unused proof/cache paths, reduce repeated serialization and keep legacy identity encoding isolated. Preserve writer authority, content checks, rollback, journal ownership, v1 readback and publication repair.
+- [ ] **Closeout.** Reconcile the P0, P1 and release items below against one clean delivery pair. Record actual observations, gaps and the release decision. Keep the release on hold wherever evidence or authority is missing.
+
 ### P0 before publication
 
 - [ ] **Delivery and ownership.** Produce a clean native P1 pair with the new layout. Check four official DLLs, three embedded DLLs, identical shared files, distinct manifests and the official requirement. Build the example callers against that framework. Use one build throughout.
@@ -33,6 +44,14 @@ Ship the [native window](docs/development/specification/implementation.md#设置
 - [ ] **Independent acceptance.** Reconcile the remaining observations at the precise candidate before adopting or publishing. The sample host is US-owned. Another product’s integration remains outside this repository.
 - [ ] **Delivery.** Keep the [reviewed ZIP pair](docs/release-runbook-zh.md#首发候选交付核对) together. Review the recorded raw ZIP scan finding, confirm the public source and license location, choose the distribution channel and obtain explicit authorization. Recheck the final outgoing history and actual downloads at their respective steps.
 
+### Recorded options outside this cycle
+
+These are retained directions, with no implementation or release obligation this cycle.
+
+- **Performance follow-up.** Revisit Work lookup by JobDef, ingestion lookup by actual recipient, compact fact storage, temporary DecisionInput collections and sound candidates grouped by domain/action/age only where a representative workload justifies the change. Preserve callback, draw and evaluation order. Profile large packs, work, combat, unrelated native audio and long-session memory/GC before broad speed claims. Reassess deeper audio hooks with evidence for late samples, fade-out, ownership and pool reuse. Keep the 10× and 100× ideas as hypotheses.
+- **Hosting.** Preserve the election mechanism and the same-build launch boundary. Revisit mixed-version admission and identity checks when multiple versions exist. Prefer the highest compatible version covering the most eligible clients.
+- **Creator tools.** Defer the full VF1 editor, preset import and fine-grained numeric editing. Reassess editor scope alongside VF1 retirement.
+
 ### Development beyond the frozen release
 
 Use the versioned development pair for these features. Keep optional Icespar assets with their adapter and out of native acceptance.
@@ -42,6 +61,9 @@ Use the versioned development pair for these features. Keep optional Icespar ass
 - [ ] **Optional sidebar.** If resuming adapter delivery, validate the layout with the corresponding SDK, then check switching, recovery, drafts and the development features in that build. These checks apply only to the optional package.
 
 ### After 0.8
+
+- [ ] **VF1 retirement.** Decide the replacement, treatment of existing player tables, muted entries and migration or removal policy before changing any reader, writer or fallback behavior.
+- [ ] **Compatibility for breaking changes.** Plan a separate compatibility module when a concrete breaking change identifies affected callers, input formats, migration and retirement conditions. Preserve existing bridges and the v1 baseline this cycle.
 
 - [ ] Revisit [deferred proposals](docs/openspec/changes/us08-embedded-framework/p0.md#暂不开放) only for a concrete use. Start with [separate sound and tuning choices](docs/voice-packs-zh.md#用甲的录音和乙的调音) and the built-in `Sleep` action. Keep simple XML entry points.
 - [ ] Preserve explicit zero, false, clear and inherit through journal replay if field-level editing is added. Existing writes replace entire rows.
