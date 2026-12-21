@@ -9,6 +9,7 @@
     <UsNeedsHarmony>true</UsNeedsHarmony>
     <Version>$(UsVersion)</Version>
     <DefineConstants>$(DefineConstants);US_SPLIT_KERNEL</DefineConstants>
+    <DefineConstants Condition="'$(Configuration)' == 'Release' and '$(UsReleasePackage)' == 'true'">$(DefineConstants);US_RELEASE</DefineConstants>
     <OutputPath>../../dist/build/kernel/$(Configuration)/$(UsRimWorldTarget)/</OutputPath>
   </PropertyGroup>
   <Import Project="../UsNativeReferences.props" />

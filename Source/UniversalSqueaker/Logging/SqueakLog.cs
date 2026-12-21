@@ -41,9 +41,12 @@ public static class SqueakLog
 #elif US_GITHUB
             build = "github";
             buildId = informational;
-#else
+#elif US_RELEASE
             // Steam and GitHub share one Kernel image. The package channel lives in version.txt.
-            build = assembly.GetCustomAttribute<AssemblyConfigurationAttribute>()?.Configuration == "Release" ? "release" : "dev";
+            build = "release";
+            buildId = informational;
+#else
+            build = "dev";
             buildId = informational;
 #endif
         }

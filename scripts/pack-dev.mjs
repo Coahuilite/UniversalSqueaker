@@ -197,7 +197,7 @@ export async function packDev(root, f) {
   // Keep the domain independently compilable against the BCL. Ship its code only in Kernel.
   await build('UniversalSqueaker.Core', properties);
   readShape(builtImage('core', 'UniversalSqueaker.Core'), 'UniversalSqueaker.Core', release, bcl, [], {});
-  await build('UniversalSqueaker.Kernel', properties);
+  await build('UniversalSqueaker.Kernel', [...properties, '-p:UsReleasePackage=' + Boolean(steam)]);
   const author = stageImage('authoring', authoring, 'Assemblies', game, { version: epoch + '.0.0' });
   const kernel = stageImage('kernel', 'UniversalSqueaker.Kernel', 'UsKernel', game,
     { required: [authoring, '0Harmony'] });
