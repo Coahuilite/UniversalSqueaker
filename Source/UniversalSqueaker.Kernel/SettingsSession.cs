@@ -62,9 +62,6 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
             return persistence.Owner.Dirty ? Queued : Committed();
         }
 
-        // Session choices are deliberately outside the persistent settings journal.
-        if (command is A.SetSessionVoice or A.ClearNamedVoice)
-            return SqueakerRuntime.ChangeSessionVoice(command, Domains());
         // Persist-first and separate-file operations never enter the debounce journal.
         if (command is A.SetSource source) return ChangeSource(source);
         var before = persistence.Owner.Generation;

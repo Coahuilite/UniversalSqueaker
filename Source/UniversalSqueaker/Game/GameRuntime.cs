@@ -35,14 +35,10 @@ internal sealed class GameRuntimeView
         // The native Pawn bridge: race and xenotype are read as SEPARATE axes (pawn.def.defName and the
         // canonical XenotypeDef.defName), through the one legacy-key construction origin. No package id
         // of either def enters the domain key; source identity stays on the directory records.
-        return new NativeSubjectContext(HasChildDomain(pawn.def.defName, canonical.defName, configuration) ? canonical : null);
-    }
-
-    internal static bool HasChildDomain(string race, string child, BehaviorConfiguration configuration)
-    {
-        var domain = Kernel.AudioDomain.LegacyRaceForm(race, child);
-        return configuration.HasDomain(domain) || SqueakerRuntime.Audio.HasDomain(domain)
-            || SqueakerRuntime.BehaviorSources.HasDomain(domain);
+        var domain = Kernel.AudioDomain.LegacyRaceForm(pawn.def.defName, canonical.defName);
+        if (!configuration.HasDomain(domain) && !SqueakerRuntime.Audio.HasDomain(domain) && !SqueakerRuntime.BehaviorSources.HasDomain(domain))
+            return new NativeSubjectContext(null);
+        return new NativeSubjectContext(canonical);
     }
 }
 

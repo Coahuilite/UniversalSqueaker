@@ -671,9 +671,6 @@ public sealed class PawnResponseAdapter : NativeResponseAdapter
         }
         frame.Age = SqueakLifeStageResolver.Resolve(pawn);
         frame.SoundGate = SqueakKernelAdapter.GateFor(pawn, pawn.MapHeld, null);
-#if US_SPLIT_KERNEL
-        CaptureSessionVoice(pawn, accepted, frame, captureEvidence);
-#endif
         return frame;
     }
 }
@@ -805,12 +802,12 @@ public static partial class SqueakerRuntime
     }
 
     internal static EffectiveBehavior ExplainSubject(BehaviorConfiguration configuration, ActionPlan action, string family,
-        string target, string child, Func<string, bool> available, IDictionary<string, string>? sourceActions = null)
+        string target, string child, Func<string, bool> available)
     {
         var policy = CurrentPolicy;
         var defaults = policy == null ? BehaviorContract.DeclaredDefaults(action, family) : BehaviorContract.Defaults(action, policy, family);
-        var domain = target == "" ? null : new BehaviorDomain(family, "", target, child);
-        var effective = configuration.Explain(domain, family, action, defaults, catalog.BehaviorSources, available, sourceActions);
+        var effective = target == "" ? configuration.ResolveProfile(family, "", action.Key, defaults, catalog.BehaviorSources, available, action.RequiredFacts)
+            : configuration.Resolve(new BehaviorDomain(family, "", target, child), action.Key, defaults, catalog.BehaviorSources, available, action.RequiredFacts);
         string invalid = BehaviorContract.InvalidParameters(action, effective.Captured);
         return !effective.Paused && invalid != "" ? new EffectiveBehavior(effective.Captured, true, invalid,
             effective.Origins.ToDictionary(x => x.Key, x => x.Value, StringComparer.Ordinal), effective.Dependencies) : effective;

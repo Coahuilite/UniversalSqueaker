@@ -4,7 +4,7 @@
 
 **Publication on hold.** RimWorld 1.7 / net10.0. [Frozen scope](docs/openspec/changes/us08-embedded-framework/design.md#首发边界) · [Decisions](docs/openspec/changes/us08-embedded-framework/p0.md) · [Implementation](docs/development/specification/implementation.md) · [Current evidence](docs/development/specification/kernel-evolution.md#08x-开发候选).
 
-The [versioned development pair](docs/development/specification/kernel-evolution.md#版本目录和设置基线) at `c338b96` includes P2 and P3. The [native P1 runs](docs/development/specification/kernel-evolution.md#原版窗口实机对照) at `8dee350` predate the new layout. Neither is the final release candidate. Preserve valid results and batch only unresolved, material questions using the [client plan](docs/openspec/changes/us08-embedded-framework/p0.md#快测计划).
+This branch stages the native P1 delivery from the work through `ec6c711`. Keep P2 and P3 on the development line. The [versioned development pair](docs/development/specification/kernel-evolution.md#版本目录和设置基线) at `c338b96` includes P2 and P3. The [native P1 runs](docs/development/specification/kernel-evolution.md#原版窗口实机对照) at `8dee350` predate the new layout. Neither is the final release candidate. Preserve valid results and batch only unresolved, material questions using the [client plan](docs/openspec/changes/us08-embedded-framework/p0.md#快测计划).
 
 ### Release target and stopping point
 

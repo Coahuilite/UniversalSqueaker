@@ -74,8 +74,7 @@ public abstract partial class NativeResponseAdapter
             lastRequest?.Audio.SourceDomain.ToString() ?? "", lastRequest?.Audio.SourceTier?.ToString() ?? "",
             lastRequest?.Audio.PackKey ?? "", lastRequest?.Audio.EntryKey ?? "",
             lastRequest?.Audio.AudioId ?? "", Source(observedInteraction.HasValue
-                ? "interactionIntervalSeconds" : "simulationIntervalTicks"), Source("volume"), seconds, ticks,
-            observedVoice, observedByName);
+                ? "interactionIntervalSeconds" : "simulationIntervalTicks"), Source("volume"), seconds, ticks);
     }
 
     internal A.SettingsInstance Describe()
@@ -88,7 +87,7 @@ public abstract partial class NativeResponseAdapter
             _ => NativeLabel
         };
         return new(InstanceId, label, requestedAction.Length != 0 && lastEvent != null
-            ? lastEvent : DescribeDecision(), lastEvent, DescribePawn());
+            ? lastEvent : DescribeDecision(), lastEvent);
     }
 }
 
@@ -111,27 +110,21 @@ public static partial class SqueakerRuntime
         {
             var row = session.Describe();
             if (query.Length != 0 && !Matches(row)) continue;
-            if (rows.Count == limit) return Result(true);
+            if (rows.Count == limit) return new(rows.AsReadOnly(), true);
             rows.Add(row);
         }
-        return Result(false);
+        return new(rows.AsReadOnly(), false);
 
         // Use the values themselves. A record's generated text includes member names
         // such as DefName, which used to make a search for "Name" match every row.
         bool Has(string? value) => value?.Contains(query, StringComparison.OrdinalIgnoreCase) == true;
-        bool Matches(A.SettingsInstance row) => Has(row.Label) || Has(row.Id) || Has(row.Pawn?.Name)
-            || Has(row.Pawn?.Individual?.Key) || Has(row.Pawn?.ByName?.Key)
+        bool Matches(A.SettingsInstance row) => Has(row.Label) || Has(row.Id)
             || Recorded(row.Latest) || row.LastEvent is { } previous && previous != row.Latest && Recorded(previous);
         bool Recorded(A.SettingsDecision d) => Has(d.Action) || Has(d.Target.DefName) || Has(d.Target.Child)
             || Has(d.SourceDomain) || Has(d.Tier) || Has(d.Pack) || Has(d.Entry) || Has(d.Sound)
-            || Has(d.Assignment?.Key) || Has(d.Reason) || Has(d.Result) || Has(d.ReceiptReason)
+            || Has(d.Reason) || Has(d.Result) || Has(d.ReceiptReason)
             || Has(d.IntervalSource) || Has(d.VolumeSource) || Has(d.Tick.ToString())
             || Has(d.Ticks?.ToString()) || Has(d.Seconds?.ToString());
-
-        A.SettingsInstances Result(bool truncated) => new(rows.AsReadOnly(), truncated)
-        {
-            Names = active?.Voices?.Names(query) ?? Array.Empty<A.NamedVoice>()
-        };
     }
 }
 

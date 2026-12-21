@@ -43,8 +43,7 @@ internal sealed partial class NativeSettingsPage
     };
     private Page page;
     private SettingsTarget? target;
-    internal string SaveHint => T(page == Page.Recent ? "US.Session.Hint"
-        : page == Page.Packs && target == null ? "US.Panel.Basic" : "US.Native.Autosave");
+    internal string SaveHint => T(page == Page.Packs && target == null ? "US.Panel.Basic" : "US.Native.Autosave");
 
     internal bool CancelConfirmation()
     {
@@ -79,7 +78,6 @@ internal sealed partial class NativeSettingsPage
         choosingSource = false;
         observations = null;
         expanded = null;
-        inspecting = null;
     }
 
     internal SettingsCommand? Draw(Rect body, Rect mixer, SettingsSnapshot state, IUsSettingsQueries queries)
@@ -108,7 +106,7 @@ internal sealed partial class NativeSettingsPage
         {
             var area = content.AtZero();
             if (page == Page.Playback) return Playback(area, state) ?? volume;
-            if (page == Page.Recent) return Recent(area, state, queries) ?? volume;
+            if (page == Page.Recent) { Recent(area, state, queries); return volume; }
             if (target is { } selected) return Actions(area, state, queries, selected) ?? volume;
             return Packs(area, state) ?? volume;
         }

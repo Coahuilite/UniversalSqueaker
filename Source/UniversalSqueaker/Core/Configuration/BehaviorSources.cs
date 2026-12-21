@@ -248,13 +248,6 @@ public sealed class BehaviorSourceDirectory
     }
     internal string[] Lineage(string action) => lineages.TryGetValue(action, out var path) ? path : new[] { action };
 
-    internal string DefaultSource(string action, string field)
-    {
-        while (plans.TryGetValue(action, out var plan) && plan.InheritsDefault(field))
-            action = plan.BaseAction;
-        return action;
-    }
-
     // Only common tuning crosses an edge. A clock-specific field stops at the first
     // action that cannot use it, including when a later descendant uses that unit again.
     internal BehaviorValues Inherited(string action, string ancestor, BehaviorValues values)
@@ -380,7 +373,7 @@ public sealed class BehaviorSourceState
     internal static BehaviorValues ResolveLayers(BehaviorDomain domain, string action, BehaviorSourceDirectory directory,
         IEnumerable<BehaviorValues> playerLayers, Func<string, bool> implementationAvailable, out bool paused,
         Action<string>? reportPause, IDictionary<string, string>? origins, ISet<string>? dependencies,
-        Func<BehaviorDomain, BehaviorBinding?> find, IDictionary<string, string>? sourceActions = null)
+        Func<BehaviorDomain, BehaviorBinding?> find)
     {
         var result = new BehaviorValues();
         paused = false;
@@ -420,7 +413,6 @@ public sealed class BehaviorSourceState
                     else inheritedRequirements?.Remove(field);
                     if (origins != null) origins[field] = "author:" + binding.SourceId
                         + "@" + layer.Family + ":" + layer.Namespace + ":" + layer.Target + ":" + layer.Child + (fromSnapshot ? ":snapshot" : "");
-                    if (sourceActions != null) sourceActions[field] = key;
                 }
             }
         }

@@ -81,7 +81,6 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 new("SwitchOn", BindingValueType.Boolean), new("SwitchOff", BindingValueType.Boolean),
                 new("HasMode", BindingValueType.Boolean),
                 new("RetryEdit", BindingValueType.Boolean),
-                new("RecordInfo", BindingValueType.Boolean),
                 new("Rate", BindingValueType.Number) { Slider = UiSliderScale.Continuous(.1f, 3f).WithoutReadout()
                     .WithCapturedDrag().WithPreviewText("primary", value => FrequencyLabel((double)(decimal)value)) },
                 new("PlaybackMode", BindingValueType.Number) { Slider = UiSliderScale.Choices(
@@ -243,8 +242,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         Channel? Patch = null, Parameter? Dial = null, bool Indicator = false, Impact Tone = Impact.Normal,
         string InfoContext = "", SettingsDefinition? Definition = null, Assignments.Disclosure? Fold = null,
         bool Nested = false, Segments? Options = null, float? Rate = null,
-        string InfoSwitch = "", float Height = 82, bool? Switch = null, int? Mode = null,
-        SettingsPawn? VoiceTarget = null, NamedVoice? NameTarget = null);
+        string InfoSwitch = "", float Height = 82, bool? Switch = null, int? Mode = null);
 
     private sealed class Row(SettingsModel model, Item item) : IBindingSource, ITextWriteSource, ISliderSource,
         IValueReader<UiImageSource>, IValueReader<float>
@@ -268,7 +266,6 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 value.InfoContext != next.InfoContext || value.InfoSwitch != next.InfoSwitch ||
                 value.Definition != next.Definition || value.Height != next.Height ||
                 value.Fold != next.Fold || value.Nested != next.Nested ||
-                value.VoiceTarget != next.VoiceTarget || !ReferenceEquals(value.NameTarget, next.NameTarget) ||
                 (value.Choose == null) != (next.Choose == null) || (value.Other == null) != (next.Other == null))
                 stamp++;
             narrow = model.Narrow;
@@ -319,7 +316,6 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 29 => value.Patch == null && value.Definition == null,
                 30 => value.Switch == true, 31 => value.Switch == false, 32 => value.Mode.HasValue,
                 33 => retry,
-                34 => value.Patch == null && value.Definition == null && value.InfoContext.Length > 0,
                 _ => false
             });
 

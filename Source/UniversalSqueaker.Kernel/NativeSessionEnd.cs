@@ -88,7 +88,6 @@ public static partial class SqueakerRuntime
     {
         internal volatile bool Ready;
         internal volatile bool Ended;
-        internal SessionVoices? Voices;
     }
 
     private static readonly ConditionalWeakTable<Game, Lifetime> lifetimes = new();
@@ -130,7 +129,6 @@ public static partial class SqueakerRuntime
         if (active != null && !InCurrentGame)
         {
             active.Ended = true;
-            active.Voices = null;
             active = null;
             ReleaseSessionsOnMainThread();
         }

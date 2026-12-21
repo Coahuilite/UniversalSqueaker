@@ -254,7 +254,6 @@
               </Box>
               <Bar key="playbackMode" style="US_Signal" w="fill" h="42px" value="{PlaybackMode}" visible="{HasMode}" />
               <Bar key="responseRate" style="US_Signal" w="fill" h="42px" value="{Rate}" visible="{HasRate}" />
-              <Text key="recordInfo" style="US_Detail" w="fill" h="fill" text="{InfoContext}" visible="{RecordInfo}" />
             </Box>
             <Box key="recordGap" w="fill" h="6px" />
           </Box>

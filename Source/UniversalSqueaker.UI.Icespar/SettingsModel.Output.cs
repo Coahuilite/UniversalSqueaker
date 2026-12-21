@@ -128,23 +128,6 @@ internal sealed partial class SettingsModel
         }
     }
 
-    private string? expandedInstance;
-    private bool showLastState;
-    private SettingsDecision? inspecting;
-
-    private void InspectInstance(string key, bool lastState)
-    {
-        expandedInstance = expandedInstance == key && showLastState == lastState ? null : key;
-        showLastState = lastState;
-        inspecting = null;
-    }
-
-    private Item WithRecord(Item item, string details)
-    {
-        var lines = details.Split('\n').SelectMany(line => Lines(line, ListWidth - 56)).ToArray();
-        return item with { InfoContext = string.Join("\n", lines), Height = item.Height + 8 + 22 * lines.Length };
-    }
-
     private void Diagnostics(SettingsOutput o)
     {
         flags[Flag.HasNotice] = true;
@@ -154,65 +137,24 @@ internal sealed partial class SettingsModel
         items.Add(new("diagnostics", T("US.Diagnostics.Logging.Label"), FieldText.Value(o.Logging),
             Options: state.Readable ? Presets(o.Logging, SettingsLogging.Disabled, SettingsLogging.Auto,
                 SettingsLogging.Enabled, value => { if (value != o.Logging) Send(new SetLogging(value)); }) : null));
-        bool empty = data.Items.Count == 0 && data.Names.Count == 0 && data.Status == "";
-        bool noMatch = empty && !string.IsNullOrWhiteSpace(Query);
-        items.Add(new("refresh", T(noMatch ? "US.Panel.NoRecords" : empty ? "US.Native.NoEventsTitle" : "US.Panel.Instances"),
-            noMatch || data.Truncated ? T("US.Native.RecentSearch") : empty ? T("US.Native.NoEvents") : data.Status,
-            T("US.UI.Refresh"), () => receipt = ""));
-        int index = 0;
-        foreach (var name in data.Names)
-            items.Add(WithRecord(new("name:" + index++, T("US.Session.Names"), Id(name.Target),
-                T("US.Panel.Remove"), Writable(() => Send(new ClearNamedVoice(name))), NameTarget: name),
-                name.Name + " · " + SessionChoices.Describe(state, name.Voice)));
+        bool empty = data.Items.Count == 0 && data.Status == "" && string.IsNullOrWhiteSpace(Query);
+        items.Add(new("refresh", T(empty ? "US.Native.NoEventsTitle" : "US.Panel.Instances"),
+            empty ? T("US.Native.NoEvents") : data.Status, T("US.UI.Refresh"), () => receipt = ""));
         foreach (var entry in data.Items)
         {
-            string key = "instance:" + (entry.Pawn?.Session.ToString("N") ?? entry.Id);
             string label = entry.Label + "  ·  " + entry.Id;
             var preferred = entry.LastEvent ?? entry.Latest;
             bool hasState = entry.LastEvent != null && entry.LastEvent != entry.Latest;
-            bool open = expandedInstance == key;
-            bool latest = open && showLastState && hasState;
-            var d = latest ? entry.Latest : preferred;
-            string recorded = DecisionText.Recorded(d, !latest && entry.LastEvent != null);
-            var row = new Item(key, label, recorded + " · " + DecisionText.Summary(d) + " · " + Id(d.Target),
-                T(open && !latest ? "US.Native.Hide" : entry.LastEvent != null ? "US.Panel.LastEvent" : "US.Panel.Details"),
-                () => InspectInstance(key, false),
-                T(latest ? "US.Native.Hide" : "US.Panel.LastState"), hasState ? () => InspectInstance(key, true) : null);
-            items.Add(open ? WithRecord(row, DecisionText.Detail(d)) : row);
-            if (!open) continue;
-            if (d.Action != "" && d.Target.DefName != "")
-            {
-                bool showing = inspecting == d;
-                var trace = new Item(key + "/tuning", T("US.Trace.Tuning"), DecisionText.Address(d),
-                    T(showing ? "US.Panel.Less" : "US.Panel.More"), () => inspecting = showing ? null : d);
-                items.Add(showing ? WithRecord(trace, DecisionText.Tuning(d, state, queries)) : trace);
-            }
-            if (entry.Pawn is { } pawn) VoiceChoices(key, pawn);
+            string recorded = DecisionText.Recorded(preferred, entry.LastEvent != null);
+            items.Add(new("instance:" + entry.Id, label, recorded + " · " + DecisionText.Summary(preferred) + " · " + Id(preferred.Target),
+                T(entry.LastEvent != null ? "US.Panel.LastEvent" : "US.Panel.Details"),
+                () => dialog = new(label, DecisionText.Detail(preferred)),
+                T("US.Panel.LastState"), hasState ? () => dialog = new(label, DecisionText.Detail(entry.Latest)) : null));
         }
         foreach (var d in state.Domains)
             foreach (var p in d.Packs)
                 if (!p.Available && p.Selected && Matches(Name(d), p.Key))
                     items.Add(new("missing:" + Address(d.Target) + "/" + p.Key, d.Label + " · " + T(p.Missing ? "US.Panel.Missing" : "US.Panel.RetainedKey"), p.Key));
-    }
-
-    private void VoiceChoices(string key, SettingsPawn pawn)
-    {
-        var choices = SessionChoices.For(state, pawn).ToArray();
-        if (choices.Length == 0) return;
-        items.Add(WithRecord(new(key + "/voice", T("US.Session.Title")),
-            SessionChoices.Scope(pawn) + "\n" + SessionChoices.Current(state, pawn)));
-        if (!state.Readable) return;
-        foreach (var choice in choices)
-        {
-            string id = choice.Voice == null ? "inherit" : Address(choice.Voice.Source) + "/" + choice.Voice.Key;
-            string title = FieldText.Excerpt(choice.Label, ListWidth - 344, "");
-            items.Add(WithRecord(new(key + "/voice/" + id, title, "",
-                Mark(pawn.Individual == choice.Voice, T("US.Session.Individual")),
-                () => Send(new SetSessionVoice(pawn, false, choice.Voice)),
-                Mark(pawn.ByName == choice.Voice, T("US.Session.ByName")),
-                pawn.Name == "" ? null : () => Send(new SetSessionVoice(pawn, true, choice.Voice)), VoiceTarget: pawn),
-                title == choice.Label ? choice.Detail : choice.Label + "\n" + choice.Detail));
-        }
     }
 
     private void Restore()

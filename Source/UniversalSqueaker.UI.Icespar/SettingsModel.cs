@@ -65,7 +65,7 @@ internal sealed partial class SettingsModel
         contentWidth = (int)width;
         tall = roomForLogo;
         wide = roomForRail;
-        if (screen is Screen.Voices or Screen.Diagnostics && dialog == null) Rebuild(statusOnly: true);
+        if (screen == Screen.Voices && dialog == null) Rebuild(statusOnly: true);
         else { Arrange(); revision++; }
     }
 
@@ -74,6 +74,7 @@ internal sealed partial class SettingsModel
         // In compact windows the inspector replaces the list, never the navigation.
         bool mixingHere = screen == Screen.Voices && dialog == null && mixer.Count > 0;
         flags[Flag.ShowStation] = tall;
+        flags[Flag.ShowRail] = true;
         flags[Flag.ShowWork] = wide || !mixingHere;
         flags[Flag.CompactMix] = !wide && mixingHere;
         flags[Flag.ShowMixer] = mixingHere;
@@ -140,7 +141,6 @@ internal sealed partial class SettingsModel
         captions.Clear();
         items.Clear();
         flags[Flag.Browsing] = dialog == null;
-        flags[Flag.ShowRail] = true;
         flags[Flag.Searchable] = false;
         flags[Flag.HasInput] = false;
         Button(Click.ResetWindow, T("US.Ice.ResetBounds"), resetWindow);
@@ -166,8 +166,7 @@ internal sealed partial class SettingsModel
         string save = state.Save == SettingsSave.Idle ? "" : T("US.Footer.SaveStatus." + state.Save);
         if (state.PublicationPending) save += "  " + T("US.Panel.Applying");
         string note = !state.Readable ? T("US.Basic.ReadOnly") : closeFailure ?? (failed ? state.Failure : receipt);
-        if (save.Length == 0 && note.Length == 0 && dialog == null)
-            note = T(screen == Screen.Diagnostics ? "US.Session.Hint" : "US.Native.Autosave");
+        if (save.Length == 0 && note.Length == 0 && dialog == null) note = T("US.Native.Autosave");
         captions[Caption.Status] = (save + "   " + note).Trim();
         // Keep output state separate from transient receipts, even with the rail hidden.
         string badge = FieldText.OutputLabel(state.Output.Status);

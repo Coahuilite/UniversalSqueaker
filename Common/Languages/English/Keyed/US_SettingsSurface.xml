@@ -155,30 +155,6 @@
   <US.Panel.LastState>Last state</US.Panel.LastState>
   <US.Panel.SuppliedBy>Recorded sound source</US.Panel.SuppliedBy>
   <US.Panel.SoundEntry>Sound entry</US.Panel.SoundEntry>
-  <US.Session.Title>Voice for this game only</US.Session.Title>
-  <US.Session.Hint>Expand a pawn to change voices until you reload.</US.Session.Hint>
-  <US.Session.Recorded>Assignment at the time</US.Session.Recorded>
-  <US.Session.Name>Short name “{0}”</US.Session.Name>
-  <US.Session.Names>Names in this game</US.Session.Names>
-  <US.Session.Individual>This pawn</US.Session.Individual>
-  <US.Session.ByName>Same name</US.Session.ByName>
-  <US.Session.Inherit>Inherit</US.Session.Inherit>
-  <US.Session.Priority>Pawn, then matching name, then normal packs.</US.Session.Priority>
-  <US.Session.NoPacks>No packs</US.Session.NoPacks>
-  <US.Session.Final>Fallback sounds can still play.</US.Session.Final>
-  <US.Session.Ordinary>No temporary pack choice</US.Session.Ordinary>
-  <US.Session.Applied>Updated for this game only. Reloading clears this choice.</US.Session.Applied>
-  <US.Session.Refresh>Refresh the list and check the target and pack.</US.Session.Refresh>
-  <US.Trace.Tuning>Current action settings</US.Trace.Tuning>
-  <US.Trace.Hide>Hide current settings</US.Trace.Hide>
-  <US.Trace.Pending>Waiting for settings to apply. Check the current values again afterwards.</US.Trace.Pending>
-  <US.Trace.Unavailable>Settings for this exact target and action are unavailable. The recorded decision is still shown above.</US.Trace.Unavailable>
-  <US.Trace.Race>These settings apply across the race. Xenotypes can override them. Child actions can inherit shared fields.</US.Trace.Race>
-  <US.Trace.Child>These settings apply to all pawns of this race and xenotype. Child actions can inherit shared fields.</US.Trace.Child>
-  <US.Trace.Objects>These settings apply to every instance of this definition. Child actions can inherit shared fields.</US.Trace.Objects>
-  <US.Trace.Snapshot>Saved snapshot</US.Trace.Snapshot>
-  <US.Trace.UnsetModulation>Unset, off by default</US.Trace.UnsetModulation>
-  <US.Trace.UnsetRestriction>No added requirement</US.Trace.UnsetRestriction>
   <US.Panel.Remaining>Cooldown left at decision</US.Panel.Remaining>
   <US.Panel.Reason.Cooldown>The cooldown blocked this response.</US.Panel.Reason.Cooldown>
   <US.Panel.Reason.NoAudio>No playable sound. Check assignments, pack contents and fallback settings.</US.Panel.Reason.NoAudio>

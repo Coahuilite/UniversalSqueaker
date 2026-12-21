@@ -151,18 +151,9 @@ public sealed class BehaviorConfiguration
     public EffectiveBehavior ResolveProfile(string family, string targetNamespace, string action, BehaviorValues defaults, BehaviorSourceDirectory directory,
         Func<string, bool> implementationAvailable, IEnumerable<string>? fixedFacts = null)
         => ResolveCore(null, family, targetNamespace, action, defaults, directory, implementationAvailable, fixedFacts);
-
-    // The management view can also ask which action contributed each winning field.
-    // The playback path keeps its original attribution strings and allocates no trace.
-    internal EffectiveBehavior Explain(BehaviorDomain? domain, string family, Responses.ActionPlan action,
-        BehaviorValues defaults, BehaviorSourceDirectory directory, Func<string, bool> available,
-        IDictionary<string, string>? sourceActions)
-        => ResolveCore(domain, family, domain?.Namespace ?? "", action.Key, defaults, directory, available,
-            action.RequiredFacts, sourceActions: sourceActions);
-
     private EffectiveBehavior ResolveCore(BehaviorDomain? domain, string family, string targetNamespace, string action,
         BehaviorValues defaults, BehaviorSourceDirectory directory, Func<string, bool> implementationAvailable, IEnumerable<string>? fixedFacts,
-        bool ownsDefaults = false, IDictionary<string, string>? sourceActions = null)
+        bool ownsDefaults = false)
     {
         var origins = new Dictionary<string, string>(StringComparer.Ordinal);
         var dependencies = new HashSet<string>(StringComparer.Ordinal);
@@ -185,7 +176,7 @@ public sealed class BehaviorConfiguration
                 BehaviorValues Values(BehaviorPlayerOverride row) => row.Action == action ? row.Captured : directory.Inherited(action, row.Action, row.Captured);
                 if (domain != null)
                     result = BehaviorSourceState.ResolveLayers(domain, action, directory, layers.Select(Values), implementationAvailable,
-                        out paused, reason => problem = reason, origins, dependencies, FindBinding, sourceActions);
+                        out paused, reason => problem = reason, origins, dependencies, FindBinding);
                 else
                     for (int i = 0; i < layers.Length; i++)
                     {
@@ -194,20 +185,11 @@ public sealed class BehaviorConfiguration
                     }
                 foreach (string key in origins.Keys.ToArray())
                     if (origins[key].StartsWith("player:", StringComparison.Ordinal))
-                    {
-                        var row = layers[int.Parse(origins[key].Substring(7), System.Globalization.CultureInfo.InvariantCulture)];
-                        origins[key] = row.Origin;
-                        if (sourceActions != null) sourceActions[key] = row.Action;
-                    }
+                        origins[key] = layers[int.Parse(origins[key].Substring(7), System.Globalization.CultureInfo.InvariantCulture)].Origin;
             }
             // Fill absent fields only after every sparse contribution has been folded.
             var completed = ownsDefaults ? defaults : defaults.Copy();
-            foreach (string key in defaults.PresentKeys())
-            {
-                if (origins.ContainsKey(key)) continue;
-                origins[key] = "package:" + action;
-                if (sourceActions != null) sourceActions[key] = directory.DefaultSource(action, key);
-            }
+            foreach (string key in defaults.PresentKeys()) if (!origins.ContainsKey(key)) origins[key] = "package:" + action;
             if (result != null) completed.Overlay(result);
             result = completed;
             if (result.UnsupportedTiming != "") throw new ArgumentException(result.UnsupportedTiming);

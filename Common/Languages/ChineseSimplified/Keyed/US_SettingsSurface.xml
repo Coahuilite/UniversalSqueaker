@@ -155,30 +155,6 @@
   <US.Panel.LastState>最近状态</US.Panel.LastState>
   <US.Panel.SuppliedBy>当时的声音来源</US.Panel.SuppliedBy>
   <US.Panel.SoundEntry>声音条目</US.Panel.SoundEntry>
-  <US.Session.Title>仅本局配音</US.Session.Title>
-  <US.Session.Hint>展开角色记录可临时换包，读档后还原。</US.Session.Hint>
-  <US.Session.Recorded>当时的本局分配</US.Session.Recorded>
-  <US.Session.Name>当前称呼「{0}」</US.Session.Name>
-  <US.Session.Names>本局同名分配</US.Session.Names>
-  <US.Session.Individual>仅这位</US.Session.Individual>
-  <US.Session.ByName>同名者</US.Session.ByName>
-  <US.Session.Inherit>跟随上层</US.Session.Inherit>
-  <US.Session.Priority>先看个人，再看同名者，最后用普通分配。</US.Session.Priority>
-  <US.Session.NoPacks>不用声音包</US.Session.NoPacks>
-  <US.Session.Final>仍可按播放模式使用回退音。</US.Session.Final>
-  <US.Session.Ordinary>未设置本局分配</US.Session.Ordinary>
-  <US.Session.Applied>已更新本局分配，读档后清除。</US.Session.Applied>
-  <US.Session.Refresh>请刷新列表，核对角色和声音包。</US.Session.Refresh>
-  <US.Trace.Tuning>查看当前动作设置</US.Trace.Tuning>
-  <US.Trace.Hide>收起当前设置</US.Trace.Hide>
-  <US.Trace.Pending>设置正在等待应用，请在应用后查看生效值。</US.Trace.Pending>
-  <US.Trace.Unavailable>当前无法读取这个对象和动作的设置。上方保留当时的判定。</US.Trace.Unavailable>
-  <US.Trace.Race>适用于该种族的所有角色，异种可单独覆盖。子动作可继承通用参数。</US.Trace.Race>
-  <US.Trace.Child>适用于该种族和异种下的所有角色。子动作可继承通用参数。</US.Trace.Child>
-  <US.Trace.Objects>适用于这个定义的所有实例。子动作可继承通用参数。</US.Trace.Objects>
-  <US.Trace.Snapshot>已保存的快照</US.Trace.Snapshot>
-  <US.Trace.UnsetModulation>未设置，默认不启用</US.Trace.UnsetModulation>
-  <US.Trace.UnsetRestriction>未设置额外要求</US.Trace.UnsetRestriction>
   <US.Panel.Remaining>本次判定后剩余冷却</US.Panel.Remaining>
   <US.Panel.Reason.Cooldown>冷却尚未结束，本次没有再次发声。</US.Panel.Reason.Cooldown>
   <US.Panel.Reason.NoAudio>没有找到可用声音。请检查分配、声音包内容和回退设置。</US.Panel.Reason.NoAudio>

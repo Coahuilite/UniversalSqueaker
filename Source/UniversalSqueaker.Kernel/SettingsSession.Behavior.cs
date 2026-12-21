@@ -43,30 +43,9 @@ internal sealed partial class SettingsSession
     private BehaviorValues Own(A.SettingsTarget target, string key)
         => GameSettings.FoldPlayerActionOverrides(settings.actionTuning.Where(r => Matches(r, target, key)));
 
-    // The runtime can see a child through tuning alone, without an assignable pack.
-    // Reading that exact action must neither admit a new edit target nor redirect to its race.
-    public A.SettingsAction? InspectAction(A.SettingsDecision decision)
+    public A.SettingsBehavior Behavior(A.SettingsTarget target)
     {
-        var target = decision.Target;
-        if (closed || !GameRuntime.IsOwnerThread || target.DefName == "" || decision.Action == "") return null;
-        if (target.Child != "")
-        {
-            if (target.Kind != A.SettingsKind.Pawn || !ModsConfig.BiotechActive
-                || DefinitionFor(target) is not ThingDef race || !IsRace(race)
-                || !SqueakXenotypeCatalog.Current.XenotypeByDefName.ContainsKey(target.Child)
-                || !GameRuntimeView.HasChildDomain(target.DefName, target.Child, settings.CaptureBehaviorConfiguration())) return null;
-        }
-        else if (!HasTarget(target)) return null;
-        var view = ProjectBehavior(target);
-        var action = view.Actions.FirstOrDefault(a => a.Id == decision.Action);
-        return action == null || view.Status == "" ? action
-            : action with { Status = (view.Status + " " + action.Status).Trim() };
-    }
-
-    public A.SettingsBehavior Behavior(A.SettingsTarget target) => HasTarget(target) ? ProjectBehavior(target) : noBehavior;
-
-    private A.SettingsBehavior ProjectBehavior(A.SettingsTarget target)
-    {
+        if (!HasTarget(target)) return noBehavior;
         var config = settings.CaptureBehaviorConfiguration();
         var current = (target, config, SqueakerRuntime.Definitions, SqueakerRuntime.CurrentPolicy, LanguageDatabase.activeLanguage);
         if (behavior != null && behaviorKey == current) return behavior;
@@ -77,13 +56,11 @@ internal sealed partial class SettingsSession
         foreach (var action in SqueakerRuntime.Definitions.Actions.OrderByDescending(a => a.Key == CoreActions.Select))
         {
             if (!Supports(target, action)) continue;
-            var inherited = action.BaseAction == "" || action.BaseAction == action.Key
-                ? null : new Dictionary<string, string>(StringComparer.Ordinal);
-            var value = SqueakerRuntime.ExplainSubject(config, action, family, target.DefName, target.Child, Available, inherited);
+            var value = SqueakerRuntime.ExplainSubject(config, action, family, target.DefName, target.Child, Available);
             try
             {
                 var fields = new List<A.ActionField>();
-                VisitFields(target, action, Own(target, action.Key), value, fields, null, inherited);
+                VisitFields(target, action, Own(target, action.Key), value, fields, null);
                 actions.Add(new(action.Key, Label(action.Key), fields.AsReadOnly(), value.Failure));
             }
             catch (ArgumentException)
@@ -124,8 +101,7 @@ internal sealed partial class SettingsSession
     // The projection and the edit traverse exactly the same capabilities. A command updates a
     // single member of the latest sparse row; no resolved parent or author value is copied in.
     private static bool VisitFields(A.SettingsTarget target, ActionPlan action, BehaviorValues own,
-        EffectiveBehavior? effective, List<A.ActionField>? fields, A.SettingsCommand? command,
-        IReadOnlyDictionary<string, string>? sourceActions = null)
+        EffectiveBehavior? effective, List<A.ActionField>? fields, A.SettingsCommand? command)
     {
         var actual = effective?.Read() ?? own;
         bool accepted = false;
@@ -134,15 +110,8 @@ internal sealed partial class SettingsSession
             if (effective != null)
             {
                 string name = key.ToString();
-                string field = char.ToLowerInvariant(name[0]) + name.Substring(1);
-                effective.Origins.TryGetValue(field, out var origin);
-                var row = new A.ActionField<T>(key, saved, value, origin ?? "", choices == null ? null : Array.AsReadOnly(choices));
-                if (sourceActions != null && sourceActions.TryGetValue(field, out string? from) && from != action.Key)
-                {
-                    var path = SqueakerRuntime.BehaviorSources.Lineage(action.Key);
-                    row = row with { InheritedActions = Array.AsReadOnly(path.SkipWhile(id => id != from).ToArray()) };
-                }
-                fields!.Add(row);
+                effective.Origins.TryGetValue(char.ToLowerInvariant(name[0]) + name.Substring(1), out var origin);
+                fields!.Add(new A.ActionField<T>(key, saved, value, origin ?? "", choices == null ? null : Array.AsReadOnly(choices)));
             }
             if (command is not A.SetAction<T> change || change.Field != key) return;
             if (change.Value.HasValue && choices != null && !choices.Contains(change.Value.Value)) return;
