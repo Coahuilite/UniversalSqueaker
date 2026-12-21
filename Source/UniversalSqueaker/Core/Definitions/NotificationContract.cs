@@ -8,23 +8,17 @@ public sealed class NotificationContract
 {
     public string ActionId { get; }
     public string FactId => ActionId + "/Notification";
-    private readonly long interval;
-    private readonly int priority;
-    private readonly Condition restriction;
+    internal long IntervalTicks { get; }
+    internal int Priority { get; }
+    internal Condition Restriction { get; }
 
     public NotificationContract(string actionId, long intervalTicks = 0, int priority = 0, Condition? restriction = null)
     {
         if (!AuthorXml.ActionId(actionId)) throw new ArgumentException("Complete ActionId required", nameof(actionId));
         if (intervalTicks < 0) throw new ArgumentOutOfRangeException(nameof(intervalTicks));
         ActionId = actionId;
-        interval = intervalTicks;
-        this.priority = priority;
-        this.restriction = restriction ?? new Condition("all");
+        IntervalTicks = intervalTicks;
+        Priority = priority;
+        Restriction = restriction ?? new Condition("all");
     }
-
-    internal ActionDeclaration Declaration() => new()
-    {
-        Key = ActionId, Interval = interval, Priority = priority,
-        Condition = new Condition("all", "", new Condition("ref", FactId), restriction)
-    };
 }

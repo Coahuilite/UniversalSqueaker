@@ -522,7 +522,12 @@ public sealed class DefinitionCatalog
             return false;
         }
         facts.Add(contract.FactId, new RegisteredFact(new BuiltInFact(contract.FactId), "us.notification"));
-        if (AddAction(contract.Declaration()))
+        var declaration = new ActionDeclaration
+        {
+            Key = contract.ActionId, Interval = contract.IntervalTicks, Priority = contract.Priority,
+            Condition = new Condition("all", "", new Condition("ref", contract.FactId), contract.Restriction)
+        };
+        if (AddAction(declaration))
         {
             notifications.Add(contract.ActionId, contract.FactId);
             return true;
