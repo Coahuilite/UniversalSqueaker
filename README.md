@@ -1,39 +1,39 @@
-<a href="About/Preview.png"><img src="About/ModIcon.png" align="right" width="84" alt="Universal Squeaker artwork"></a>
+<a href="About/Preview.png"><img src="About/ModIcon.png" align="right" width="84" alt="Universal Squeaker mod icon"></a>
 
 # Universal Squeaker
 
 **English** · [简体中文](README.zh-CN.md) · **0.8.0** · RimWorld **1.7** only
 
-Give a colonist a greeting, a stack of steel a metallic tap, or a settlement a bell. Universal Squeaker (US) lets you assign sounds to pawns, items, buildings and world objects in RimWorld.
+Picture this… click a colonist and hear a greeting; click a stack of steel and hear a crisp clink; click a settlement and hear a bell ring out. Paired with a voice pack, Universal Squeaker (US) lets every pawn, item, building, and world object in RimWorld answer back.
 
-**[Play](#hear-your-first-response)** · **[Make a voice pack](#for-voice-pack-authors)** · **[Explore the code](#how-it-works)** · [Report an issue](https://github.com/Coahuilite/UniversalSqueaker/issues)
+**[Try it now](#hear-your-first-response)** · **[Make a voice pack](#make-a-voice-pack)** · **[How it works](#how-it-works)** · [Report an issue](https://github.com/Coahuilite/UniversalSqueaker/issues)
 
 ## Hear your first response
 
-**Voice packs come separately.** To try US without recording anything, copy the [Pocket Chirps example](docs/examples/ResourcePack/) into RimWorld’s `Mods/` folder as `ResourcePack/`. It gives human pawns two selection sounds.
+**US ships with no audio files; voice packs come separately.** To try it out without recording anything, copy the entire `ResourcePack/` folder from the [Pocket Chirps example](docs/examples/ResourcePack/) in this repository into RimWorld’s `Mods/` folder. It gives human pawns two selection sounds.
 
-1. Enable [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → Universal Squeaker → Pocket Chirps or another compatible voice pack.
-2. Open **US Voices** from the main menu or Options. Search for the pack and click **Assign** beside the target. Installing a pack leaves it unassigned.
-3. With Pocket Chirps assigned to **Human**, select an awake human colonist who isn’t downed. Try another right away. Each has a separate cooldown.
+1. Enable [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → Universal Squeaker → **Pocket Chirps** (or another compatible voice pack), in that order.
+2. Open **US Voices** from the main menu or Options, search for the pack, check the target, and click **Assign** (installing a pack does not assign it automatically).
+3. With **Pocket Chirps** assigned to **Human**, select an awake, non-downed human colonist to hear them respond. Select another right away—each pawn keeps its own independent cooldown.
 
-**No sound?** Open **US Voices → Why no sound?** and refresh the records. [Installation, tuning and troubleshooting](docs/player-guide.md)
+**No sound?** Open **US Voices → Why no sound?** and refresh the records for this game. [Installation, tuning, and troubleshooting](docs/player-guide.md)
 
-If you only use a mod with US built in, use that mod’s controls. The separate framework download is for authors.
+If you only use a third-party mod with US built in, manage its voices from that mod’s own controls. The separate framework package on the Releases page is for mod authors embedding US.
 
-## For voice-pack authors
+## Make a voice pack
 
-For existing actions, XML is enough. In your copy of [PocketChirps.xml](docs/examples/ResourcePack/Defs/PocketChirps.xml), replace the contents of `<declaration>` with these lines. Restart the game, assign the pack and select a human to hear the vanilla boomrat call.
+For existing actions, XML is all you need. In your copy of **Pocket Chirps**, open [PocketChirps.xml](docs/examples/ResourcePack/Defs/PocketChirps.xml) and replace the contents of `<declaration>` with the two lines below. Restart the game, assign the pack, and select a human pawn to hear the vanilla boomrat call.
 
 ```xml
 <subject>Human</subject>
 <sounds><Select>Pawn_Boomrat_Call</Select></sounds>
 ```
 
-[Use your own recording](docs/examples/RecordedVoice/) · [Browse built-in actions](docs/examples/OfficialFifteen.xml) · [Report a new event](docs/examples/DeclaredNotification.cs) · [Embed US](docs/examples/EmbeddedHost.cs) · [Author guide](docs/author-guide.md)
+[Use your own recording](docs/examples/RecordedVoice/) · [Browse built-in actions](docs/examples/OfficialFifteen.xml) · [Report a custom event](docs/examples/DeclaredNotification.cs) · [Embed US](docs/examples/EmbeddedHost.cs) · [Author & tech guide](docs/author-guide.md)
 
 ## How it works
 
-A pack names a target definition such as `Human`. When you select a pawn, [Core](Source/UniversalSqueaker/Core/) checks that pawn’s cooldown and chooses an eligible sound. [Kernel](Source/UniversalSqueaker.Kernel/) requests playback and returns the result to the same pawn’s `ResponseSession`. That’s why selecting one colonist leaves the next free to answer.
+A voice pack targets a definition such as `Human`, and each object keeps its own `ResponseSession`. When you select a pawn, [Core](Source/UniversalSqueaker/Core/) checks that pawn’s cooldown and chooses an eligible sound; [Kernel](Source/UniversalSqueaker.Kernel/) requests playback from the game and returns the result to the same session. That’s why one colonist answering leaves the next free to respond right away.
 
 [Specification](docs/specification.md) · [Implementation map](docs/development/specification/implementation.md) · [Build and verify](docs/build-and-debug.md) · [Contribute](CONTRIBUTING.md) · [All docs](docs/README.md)
 
