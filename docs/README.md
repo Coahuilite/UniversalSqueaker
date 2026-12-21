@@ -1,6 +1,6 @@
 # Universal Squeaker 文档
 
-**0.8.x 研发候选，仅面向 RimWorld 1.7 / net10.0。** [玩家指南](../README.zh-CN.md)介绍安装和分配。[现行规格](specification.md)说明预期行为，[待办](../TODO.md)记录尚待确认的事项。
+**0.8.0 仅面向 RimWorld 1.7 / net10.0。** [玩家指南](../README.zh-CN.md)介绍安装和分配。[现行规格](specification.md)说明预期行为，[待办](../TODO.md)记录尚待确认的事项。
 
 ## 声音包与宿主接入
 

@@ -2,9 +2,9 @@
 
 ## 0.8.x embedded framework
 
-**0.8 source development is complete.** The release is waiting for non-code visual assets. Keep the work on `0.8.x`. A merge to `main` and a stable release are still on hold.
+**0.8.0 is in release preparation.** Source development is complete. The official player package includes the new artwork. The Workshop upload is a separate maintainer step.
 
-- [ ] **Visual assets.** Integrate the remaining artwork when available and review it in context before reconsidering release readiness. Keep the RC2 tag and both published ZIPs unchanged.
+- [x] **Visual assets.** Include the [Workshop preview](About/Preview.png) and [mod icon](About/ModIcon.png) in the player ZIP and Steam folder. Leave the embedded framework, RC2 tag and published RC2 ZIPs unchanged.
 
 **[0.8.0 RC2](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.0-rc2) is a GitHub prerelease.** [Adopted specification](docs/specification.md) · RimWorld 1.7 / net10.0. [Frozen scope](docs/archive/0.8/design.md#首发边界) · [Decisions](docs/archive/0.8/p0.md) · [Implementation](docs/development/specification/implementation.md) · [Candidate evidence](docs/archive/0.8/evidence.md#原生-p1-候选收尾).
 

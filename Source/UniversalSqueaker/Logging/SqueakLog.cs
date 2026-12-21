@@ -15,7 +15,7 @@ public static class SqueakLog
 {
     private const string Prefix = "[UniversalSqueaker.Kernel] ";
     private static SqueakDevLoggingMode mode;
-    private static string build = "dev", buildId = "unknown";
+    private static string build = "unknown", buildId = "unknown";
 
     static SqueakLog() => Configure(SqueakDevLoggingMode.Auto);
 
@@ -42,7 +42,8 @@ public static class SqueakLog
             build = "github";
             buildId = informational;
 #else
-            build = "dev";
+            // Steam and GitHub share one Kernel image. The package channel lives in version.txt.
+            build = assembly.GetCustomAttribute<AssemblyConfigurationAttribute>()?.Configuration == "Release" ? "release" : "dev";
             buildId = informational;
 #endif
         }

@@ -6,7 +6,7 @@ Universal Squeaker（US）让 RimWorld 里的角色、物品、建筑和世界�
 
 ## 当前状态
 
-**[0.8.0 RC2](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.0-rc2) 为预发布版，仅面向 RimWorld 1.7（`net10.0`）。** RC2 只带原版设置窗口。另装 Icespar 也不会出现侧栏。见 [RC2 规格](docs/specification.md)和[待办](TODO.md)。
+**0.8.0 仅面向 RimWorld 1.7（`net10.0`）。** 本版使用原版设置窗口，另装 Icespar 也不会出现侧栏。[RC2](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.0-rc2) 单独保留为预发布版。见[现行规格](docs/specification.md)和[待办](TODO.md)。
 
 **US 不附带录音或可分配的声音包。** 官方模组可以直接为支持的种族播放游戏内置声音。例如，鼠族（Ratkin）未分配声音包时，默认模式下选中清醒的成年角色可以听到豚鼠叫。想用录制的语音，请启用兼容的内容模组，再分配它提供的声音包。
 

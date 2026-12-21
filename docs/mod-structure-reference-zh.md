@@ -6,7 +6,7 @@
 
 [打包器](../scripts/pack-dev.mjs)在新输出目录生成两个包，默认位置为 `dist/dev/`。加 `--zip` 会同时生成对应压缩包。安装时选用干净目录，避免游戏继续发现旧版根目录下的 DLL。
 
-- **玩家**把整个 `UniversalSqueaker/` 放入 Mods。保留根目录的 `About/`、`LICENSE` 和 `version.txt`，共用资源在 `Common/Languages/` 和 `Common/Textures/`。
+- **玩家**把整个 `UniversalSqueaker/` 放入 Mods。保留根目录的 `About/`、`LICENSE` 和 `version.txt`，共用资源在 `Common/Languages/` 和 `Common/Textures/`。玩家包和 Steam 上传副本的 `About/` 含 `About.xml`、工坊预览图 `Preview.png` 和模组图标 `ModIcon.png`。
 - **嵌入宿主的作者**把 `UniversalSqueaker.Framework/` 里面的 `1.7/` 合入自己的模组根目录，保留自己的 About 和入口。若使用自定义加载表，请确认它会加载合入的版本目录。普通 XML 声音包无需复制框架。详见[作者指南](voice-packs-zh.md)。
 
 ```text

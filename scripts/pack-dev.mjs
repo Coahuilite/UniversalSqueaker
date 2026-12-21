@@ -155,7 +155,7 @@ export async function packDev(root, f) {
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.copyFileSync(assertPlainPath(source), destination, fs.constants.COPYFILE_EXCL);
   };
-  for (const relative of ['LICENSE', 'About/About.xml', ...content]) copy(path.join(root, relative), path.join(stage, relative));
+  for (const relative of ['LICENSE', 'About/About.xml', 'About/Preview.png', 'About/ModIcon.png', ...content]) copy(path.join(root, relative), path.join(stage, relative));
 
   if (sdk) {
     const adapter = path.join(root, 'Source', 'UniversalSqueaker.UI.Icespar');

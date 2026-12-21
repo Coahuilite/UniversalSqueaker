@@ -6,7 +6,7 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 
 ## Status
 
-**[0.8.0 RC2](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.0-rc2) is a prerelease for RimWorld 1.7 only (`net10.0`).** It uses the native settings window. Installing Icespar separately does not add a sidebar. See the [RC2 specification](docs/specification.md) and [open checks](TODO.md).
+**0.8.0 targets RimWorld 1.7 only (`net10.0`).** It uses the native settings window. Installing Icespar separately does not add a sidebar. [RC2](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.0-rc2) remains a separate prerelease. See the [specification](docs/specification.md) and [open checks](TODO.md).
 
 **US includes no recordings or assignable voice packs.** The official mod can play built-in sounds for supported races. For example, selecting an awake adult Ratkin with no assigned pack can play a guinea pig sound in the default mode. For recorded voices, enable a compatible content mod and assign its pack.
 
