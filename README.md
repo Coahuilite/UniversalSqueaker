@@ -2,7 +2,7 @@
 
 # Universal Squeaker
 
-**English** · [简体中文](README.zh-CN.md) · **0.8.0** · RimWorld **1.7** only
+**English** · [简体中文](README.zh-CN.md) · **0.8.1** · RimWorld **1.7** only
 
 Picture this… click a colonist and hear a greeting; click a stack of steel and hear a crisp clink; click a settlement and hear a bell ring out. Paired with a voice pack, Universal Squeaker (US) lets every pawn, item, building, and world object in RimWorld answer back.
 

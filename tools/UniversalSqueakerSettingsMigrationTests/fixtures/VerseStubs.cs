@@ -55,6 +55,7 @@ namespace Verse
     public class ModContentPack
     {
         public ModMetaData ModMetaData = new(); public string PackageId => ModMetaData.PackageIdNonUnique;
+        public string PackageIdPlayerFacing => PackageId;
         public string FolderName = "US-Fixture";
     }
 

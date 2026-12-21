@@ -35,6 +35,7 @@
     <Compile Include="../../Source/UniversalSqueaker/Fallback/BuiltInFallbackTable.cs" Link="Production/Fallback/BuiltInFallbackTable.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Game/VoicePackDirectory.cs" Link="Production/VoicePackDirectory.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Models/SqueakVoicePackModels.cs" Link="Production/VoicePackInfo.cs" />
+    <Compile Include="../../Source/UniversalSqueaker/Models/UsPackageIdentity.cs" Link="Production/UsPackageIdentity.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Models/SqueakVoicePackDomain.cs" Link="Production/AudioSettingsVocabulary.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Runtime/SqueakKernelAdapter.cs" Link="Production/SqueakKernelAdapter.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Runtime/UsAudioBindings.cs" Link="Production/UsAudioBindings.cs" />

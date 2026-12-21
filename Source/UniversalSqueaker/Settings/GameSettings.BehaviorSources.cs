@@ -99,6 +99,9 @@ public partial class GameSettings
         {
             var candidate = BehaviorSourceState.FromXml(behaviorSourcesXml);
             string before = candidate.ToXml();
+#if US_SPLIT_KERNEL
+            KernelComposition.RecoverWorkshopSources(candidate, directory);
+#endif
             candidate.Refresh(directory);
             string refreshed = candidate.ToXml();
             return refreshed == before || TryAdoptBehaviorState(refreshed, acceptCandidate, out failure);

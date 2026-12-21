@@ -37,6 +37,7 @@ internal static class GameBootstrap
                 RaceDefinitionCatalog.CollectAndPublish();
                 UsAudioBindings.Publish();
                 SqueakerRuntime.Initialize();
+                KernelComposition.RecoverWorkshopSelections();
                 KernelComposition.MergeHostSettings();
                 if (!Settings.TryRefreshBehaviorSources(SqueakerRuntime.BehaviorSources, persistence.PersistBehaviorCandidate, out string sourceFailure))
                     SqueakLog.BehaviorRefreshPaused(sourceFailure);

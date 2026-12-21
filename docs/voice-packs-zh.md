@@ -1,6 +1,6 @@
 # 为 US 0.8.x 制作声音包与嵌入框架
 
-适用于 RimWorld 1.7 与 US 0.8.0。第一次制作声音包，可先看[创作与技术指南](author-guide-zh.md)。
+适用于 RimWorld 1.7 与 US 0.8.x。第一次制作声音包，可先看[创作与技术指南](author-guide-zh.md)。
 
 | 想做什么 | 从哪里开始 |
 | --- | --- |
@@ -30,6 +30,8 @@
 ```
 
 1. 参考[完整元数据](examples/ResourcePack/About/About.xml)，在 `About/About.xml` 的 `modDependencies` 和 `loadAfter` 中列出 `coahuilite.universalsqueaker`。模组的 `packageId` 和声音包的 `defName` 合起来标识玩家的选择，发布后保持稳定。
+
+   从 0.8.1 起，即使本地副本和订阅副本同时存在，也使用 `About.xml` 声明的包名。RimWorld 为区分安装临时追加的 `_steam` 不写入包键、默认动作 ID 或行为来源 ID。原本就带这个后缀的声明保留原名。显式动作和通知 ID 按原文使用，宿主无需为工坊另改清单。
 2. 启用模组并重启游戏，在 **US 语音** 搜索「人类选中回应」，给人类勾选**分配**。安装普通包后仍要分配。初次试听可选择 Fallback，只分配这一个包。
 3. 在地图点选一名玩家控制、清醒、未倒地的人类角色。若只有游戏点击声，见[排查步骤](#勾选后没听见)。
 

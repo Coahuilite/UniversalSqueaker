@@ -34,6 +34,7 @@
   <PropertyGroup><PlatformTarget>AnyCPU</PlatformTarget></PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="UniversalSqueaker" />
+    <Compile Include="../UniversalSqueaker/Models/UsPackageIdentity.cs" />
     <AssemblyMetadata Include="US.ApiEpoch" Value="$(UsApiEpoch)" />
     <AssemblyMetadata Include="US.TrustedRelease" Value="$(UsTrustedRelease)" />
     <AssemblyMetadata Include="US.TrustedKernel" Value="$(UsTrustedKernel)" />

@@ -40,7 +40,7 @@ internal static class OptionalSettingsPage
         if (!Guid.TryParse(Stamp(AdapterStamp), out var adapterId)) return null;
 
         var providers = LoadedModManager.RunningMods.Where(m =>
-            string.Equals(m.PackageId, Provider, StringComparison.OrdinalIgnoreCase)).ToArray();
+            string.Equals(UsPackageIdentity.Of(m), Provider, StringComparison.OrdinalIgnoreCase)).ToArray();
         if (providers.Length == 0) return null;
         var contracts = typeof(IUsRuntimeQueries).Assembly;
         var active = AppDomain.CurrentDomain.GetAssemblies();

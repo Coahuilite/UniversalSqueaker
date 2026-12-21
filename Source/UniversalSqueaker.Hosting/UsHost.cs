@@ -79,7 +79,7 @@ internal sealed class HostAuthority
         for (int index = 0; index < mods.Length; index++)
         {
             var mod = mods[index];
-            string id = UsBootstrapLayer.NormalizePackageId(mod.PackageId);
+            string id = UsBootstrapLayer.NormalizePackageId(UsPackageIdentity.Of(mod));
             foreach (var assembly in mod.assemblies.loadedAssemblies)
             {
                 if (owners.TryGetValue(assembly, out var previous) && previous != id) owners[assembly] = null;

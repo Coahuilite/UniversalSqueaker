@@ -2,7 +2,9 @@
 
 ## 0.8.x embedded framework
 
-**0.8.0 is in release preparation.** Source development is complete. The official player package includes the new artwork. The Workshop upload is a separate maintainer step.
+**0.8.1 · [Workshop identity (#6)](https://github.com/Coahuilite/UniversalSqueaker/issues/6).** The maintainer uploaded 0.8.0 to the Workshop. Keep the 0.8.1 player and embedded packages together.
+
+- [ ] Verify an active Workshop installation alongside its disabled local copy in Steam. Check official attachment, embedded ownership, an ordinary XML pack and existing selections. Offline runs cannot reproduce Steam's installation suffix.
 
 - [x] **Visual assets.** Include the [Workshop preview](About/Preview.png) and [mod icon](About/ModIcon.png) in the player ZIP and Steam folder. Leave the embedded framework, RC2 tag and published RC2 ZIPs unchanged.
 

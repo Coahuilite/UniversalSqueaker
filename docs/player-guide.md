@@ -31,6 +31,8 @@ For a manual upgrade, quit the game, back up your settings and replace the entir
 
 ## Manage your packs
 
+**Missing assignments after 0.8.0?** Enable only one copy. If you used the Workshop copy, keep the same installations in place on your first 0.8.1 launch so US can identify old selections. If a copy is gone, the installation folder changed or a pack still appears missing, check the target and pack before assigning it again. Settings files for different folders stay separate.
+
 **Replacing a missing pack?** In **By target**, search for the target or old pack key, or filter by **Pack missing**. The list shows other packs for that target without counting them as matches. Click **Remove…** and check the target and full key. Confirming removes just that assignment, not the pack's files. Click **Assign** on the replacement you want. **By voice pack** lists matching pairs separately.
 
 **Uninstalled a race?** Choose **Target not loaded**. Check the saved target and pack keys. Keep the assignment for a reinstall, or use **Remove…** and confirm just that pair. Other assignments and tuning stay in place.
