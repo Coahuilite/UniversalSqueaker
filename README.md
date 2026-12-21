@@ -2,7 +2,7 @@
 
 # Universal Squeaker
 
-**English** · [简体中文](README.zh-CN.md) · **0.8.0** · RimWorld **1.7** only
+**English** · [简体中文](README.zh-CN.md) · **0.8.1** · RimWorld **1.7** only
 
 Give a colonist a greeting, a stack of steel a metallic tap, or a settlement a bell. Universal Squeaker (US) lets you assign sounds to pawns, items, buildings and world objects in RimWorld.
 

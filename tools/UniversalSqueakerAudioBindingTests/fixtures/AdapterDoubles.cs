@@ -97,6 +97,7 @@ namespace Verse
     public sealed class ModContentPack
     {
         public string PackageId = "";
+        public string PackageIdPlayerFacing => PackageId;
     }
     public sealed class LoadableXmlAsset
     {

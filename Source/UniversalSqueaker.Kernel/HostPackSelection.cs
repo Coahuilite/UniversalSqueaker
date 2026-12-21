@@ -35,14 +35,14 @@ internal static class HostPackSelection
         {
             if (!pack.TryGetPackKey(out var key)) continue;
             packsByKey.TryAdd(key, pack);
-            packsByOwner.TryAdd((pack.modContentPack!.PackageId.ToLowerInvariant(), pack.defName), pack);
+            packsByOwner.TryAdd((pack.OwnerId, pack.defName), pack);
         }
     }
 
     private static bool OwnedBy(VoicePackInfo pack, string id)
-        => string.Equals(pack.modContentPack?.PackageId, id, StringComparison.OrdinalIgnoreCase);
+        => string.Equals(pack.OwnerId, id, StringComparison.OrdinalIgnoreCase);
 
-    private static AudioDomain Domain(VoicePackInfo pack) => pack.scope switch
+    internal static AudioDomain Domain(VoicePackInfo pack) => pack.scope switch
     {
         SqueakVoicePackScope.Thing or SqueakVoicePackScope.WorldObject
             => AudioDomain.NativeObject(pack.scope.ToString(), pack.targetDefName),

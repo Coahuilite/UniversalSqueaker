@@ -2,7 +2,7 @@
 
 # Universal Squeaker
 
-[English](README.md) · **简体中文** · **0.8.0** · 仅支持 RimWorld **1.7**
+[English](README.md) · **简体中文** · **0.8.1** · 仅支持 RimWorld **1.7**
 
 让殖民者打声招呼，让一堆钢材叮一声，给世界地图上的聚落配一口钟。Universal Squeaker（US）让你给 RimWorld 里的角色、物品、建筑和世界对象分配声音。
 

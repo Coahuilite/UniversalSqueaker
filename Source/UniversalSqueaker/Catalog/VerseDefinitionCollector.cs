@@ -21,7 +21,7 @@ namespace UniversalSqueaker;
 /// failure this class exists to close. Items carry category Item and a null race; both fall out.
 /// </para>
 /// <para>
-/// Source and framework are separate facts: source reads Def.modContentPack's real PackageId
+/// Source and framework are separate facts: source reads the contributing mod's declared ID
 /// against the official package constants (Core / five DLCs); HAR identity walks the loaded def's
 /// OWN runtime type chain to the AlienRace framework type (official inheritance
 /// AlienRace.ThingDef_AlienRace : ThingDef), cached per Type. No HAR assembly is referenced, no
@@ -77,11 +77,10 @@ public static partial class VerseDefinitionCollector
         return new UsDefinitionSnapshot(races, xenotypes, XenotypeGroups(races, xenotypes));
     }
 
-    /// <summary>Real package identity only: the official constants are compile-time strings on
-    /// ModContentPack, so no extra member is read beyond PackageId.</summary>
+    /// <summary>Classify the declared source using the same identity as the pack directory.</summary>
     private static UsRaceSourceKind SourceOf(ModContentPack pack, out string packageId, out string packageName)
     {
-        packageId = pack?.PackageId ?? "";
+        packageId = UsPackageIdentity.Of(pack);
         packageName = pack?.Name ?? "";
         if (pack == null) return UsRaceSourceKind.Unknown;
         if (pack.IsCoreMod || packageId == ModContentPack.CoreModPackageId) return UsRaceSourceKind.Core;

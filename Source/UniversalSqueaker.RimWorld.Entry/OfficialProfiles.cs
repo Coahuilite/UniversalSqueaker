@@ -42,7 +42,7 @@ internal static class OfficialProfiles
             foreach (UniversalSqueakerFallbackProfileDef def in DefDatabase<UniversalSqueakerFallbackProfileDef>.AllDefs)
             {
                 if (def == null || string.IsNullOrWhiteSpace(def.raceDefName)) continue;
-                if (def.modContentPack is not { } owner || DiscoveryRuntime.AcceptsPackage?.Invoke(owner.PackageId) != true) continue;
+                if (def.modContentPack is not { } owner || DiscoveryRuntime.AcceptsPackage?.Invoke(UsPackageIdentity.Of(owner)) != true) continue;
                 // A conditional source is dormant without a live Pawn race. Do not mount or read its copy.
                 if (DefDatabase<ThingDef>.GetNamedSilentFail(def.raceDefName) is not { } race || !IsRace(race)) continue;
                 if (!TryBuildProfile(def, out FallbackProfile? profile) || profile == null)

@@ -199,7 +199,7 @@ internal static class UsModPackageProbe
 
     /// <summary>The in-process shape: <c>mod.foldersToLoadDescendingOrder</c> (slot 0 highest priority)
     /// plus the game's own <c>mod.RootDir</c> for the identity file. Pass
-    /// <c>mod.PackageId</c> when the caller already has it; the layout is then not trusted to disagree.</summary>
+    /// the declared package ID when the caller already has it. The layout cannot override it.</summary>
     public static UsPackageProbeResult ProbeContentFolders(
         string packageRootDirectory,
         IReadOnlyList<string> foldersInPriorityOrder,

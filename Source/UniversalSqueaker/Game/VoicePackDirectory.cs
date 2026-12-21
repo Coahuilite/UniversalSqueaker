@@ -30,7 +30,7 @@ internal static class VoicePackDirectory
 #if US_SPLIT_KERNEL
             if (!ContributionAccess.Allows(declaration)) continue;
 #endif
-            string key = (declaration.modContentPack?.PackageId ?? "") + ":" + declaration.defName;
+            string key = UsPackageIdentity.Of(declaration.modContentPack) + ":" + declaration.defName;
             var entries = entriesByKey[key].ToArray();
             if (admittedByKey != null)
             {

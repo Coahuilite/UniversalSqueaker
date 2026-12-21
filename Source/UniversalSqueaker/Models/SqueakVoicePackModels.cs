@@ -18,9 +18,10 @@ public sealed class VoicePackInfo
     // An empty exact-age entry still participates in routing, but has no bound sound.
     internal bool HasBoundSounds => Entries.Any(entry => entry.SoundIds.Count != 0);
     public int CountPlayableActions() => Entries.Select(x => x.Action).Distinct(StringComparer.Ordinal).Count();
+    internal string OwnerId => UsPackageIdentity.Of(modContentPack);
     public bool TryGetPackKey(out string key)
     {
-        string package = modContentPack?.PackageId ?? "";
+        string package = OwnerId;
         key = package + ":" + defName;
         return package != "" && defName != "";
     }

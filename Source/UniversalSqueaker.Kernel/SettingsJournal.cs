@@ -88,7 +88,7 @@ internal sealed class SettingsJournal
     private static (SqueakVoicePackScope, string, string, string) Key(VoicePackSelectionRecord row)
         => (row.scope, row.raceDefName, row.xenotypeDefName, row.objectDefName);
     internal readonly record struct ActionAddress(string Family, string Namespace, string Object, string Race, string Child, string Action);
-    private static ActionAddress ActionKey(ActionTuningRecord row)
+    internal static ActionAddress ActionKey(ActionTuningRecord row)
         => new(row.serviceFamily, row.targetNamespace, row.objectTarget, row.raceDefName, row.xenotypeDefName, row.actionKey);
     private static bool SameActions(IReadOnlyList<ActionTuningRecord> a, IReadOnlyList<ActionTuningRecord> b)
     {

@@ -837,7 +837,7 @@ public static partial class SqueakerRuntime
         ordinaryPolicy = null;
         catalog = new DefinitionCatalog(720, 216, fullDevCandidate: true);
         audioInputs = new AudioInputBuilder(catalog);
-        static string Identity(Def def) => (def.modContentPack?.PackageId ?? "") + "/" + def.defName;
+        static string Identity(Def def) => UsPackageIdentity.Of(def.modContentPack) + "/" + def.defName;
         var declarations = new List<(string Source, ActionDeclaration Action)>();
         foreach (var def in DefDatabase<UsActionDef>.AllDefsListForReading)
         {
@@ -909,7 +909,7 @@ public static partial class SqueakerRuntime
 #else
                 var declaration = target.Copy();
 #endif
-                declaration.Id = (source.modContentPack?.PackageId ?? "") + "/" + source.defName;
+                declaration.Id = Identity(source);
                 catalog.AddBehaviorSource(declaration, declaration.Id);
             }
         }
@@ -929,7 +929,7 @@ public static partial class SqueakerRuntime
                 var identity = new VoicePackInfo { defName = pack.defName, modContentPack = pack.modContentPack };
                 if (identity.TryGetPackKey(out string selectionKey))
                 {
-                    string packageId = pack.modContentPack?.PackageId ?? "";
+                    string packageId = identity.OwnerId;
                     audioInputs.AddPack(packageId, pack.defName, declaration, domain,
                         UsAudioBindings.KeyForName, selectionKey, pack.defName);
                 }

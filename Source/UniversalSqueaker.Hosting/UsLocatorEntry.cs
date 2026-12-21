@@ -101,7 +101,7 @@ internal static class UsLocatorEntry
 
     internal static UsHostBinding Attach(ModContentPack content, Assembly caller)
     {
-        string id = UsBootstrapLayer.NormalizePackageId(content.PackageId);
+        string id = UsBootstrapLayer.NormalizePackageId(UsPackageIdentity.Of(content));
         if (!content.assemblies.loadedAssemblies.Contains(caller) || !LoadedModManager.RunningModsListForReading.Contains(content))
             return new UsHostBinding(id, "HostNotDiscovered");
         lock (string.Intern(SlotKey))
@@ -132,9 +132,9 @@ internal static class UsLocatorEntry
         var discovery = UsKernelDiscovery.Using(UsProbeOptions.ForTarget(OfficialPair.Target).WithSupportedLocatorProtocols(new[] { 1 }));
         foreach (var mod in mods)
         {
-            var fact = discovery.AddBindingPackage(mod.RootDir, mod.foldersToLoadDescendingOrder, mod.PackageId);
+            var fact = discovery.AddBindingPackage(mod.RootDir, mod.foldersToLoadDescendingOrder, UsPackageIdentity.Of(mod));
             foreach (var note in fact.Notes)
-                if (note.Code is UsProbeNoteCode.OfferRejected or UsProbeNoteCode.RequirementRejected
+                if (note.Code is UsProbeNoteCode.IdentityMismatch or UsProbeNoteCode.OfferRejected or UsProbeNoteCode.RequirementRejected
                     or UsProbeNoteCode.ManifestMalformed or UsProbeNoteCode.ManifestUnreadable or UsProbeNoteCode.LocatorProtocolUnsupported)
                     Report(1, fact.PackageId + " " + note.Code + (note.Detail.StartsWith("OfficialPairRejected:", StringComparison.Ordinal)
                         ? " " + note.Detail : ""));
