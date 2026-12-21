@@ -5,15 +5,8 @@ using System.Collections.ObjectModel;
 namespace UniversalSqueaker;
 
 /// <summary>
-/// OVT-001 (WO-US-OVERVIEW-THEMES-20261015): the PLAIN identity vocabulary of the definition
-/// directory. Ordinary identity, source and basic-classification facts ONLY - no Verse, no Unity,
-/// no RimWorld, no HAR type - so they compile into the zero-game purity set (KernelTests links
-/// Pure/*.cs) and every consumer (the Verse collector, the catalog publisher, the UI projection,
-/// the harness fixtures) speaks the SAME data. Per the PM ownership decision the PLAYER-FACING
-/// browse policy (groups, chips, tier order, search, source display words) is NOT here - it lives
-/// with the UI projection (UI/Model/UsBoardBrowsePolicy.cs). The catalog answers "what did the
-/// game load"; it is NOT the sound-pack admission set (SqueakXenotypeCatalog.RaceDefNames stays
-/// exactly what it was) and nothing here mounts a comp or grants sound.
+/// Plain definition identity, origin and classification shared by the native collector
+/// and offline UI checks. Browsing order and sound admission belong to their consumers.
 /// </summary>
 public enum UsRaceSourceKind
 {

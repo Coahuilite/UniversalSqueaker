@@ -16,28 +16,14 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
-  <!-- 零 Verse 门：链接 UI 纯逻辑文件；任一引用 Verse/Unity/RimWorld 即编译失败。 -->
+  <!-- Gate 12 keeps the current plain inputs and the historical UI fixtures distinct. -->
   <ItemGroup>
     <Compile Include="../../Source/UniversalSqueaker/UI/Model/ActionPresentations.cs" Link="ActionPresentations.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Core/**/*.cs" Link="Production/Core/%(RecursiveDir)%(Filename)%(Extension)" />
-    <Compile Include="..\..\tools\SharedFixtures\UI\Layout\VoicePacksFilters.cs" Link="VoicePacksFilters.cs" />
-    <!-- CORRECTIONS-R1 topic 1: the board projection is plain data logic - compiled here so the
-         full state matrix runs with real plain inputs in the zero-game harness. -->
-    <Compile Include="..\..\Source\UniversalSqueaker\Catalog\UsDefinitionIdentity.cs" Link="UsDefinitionIdentity.cs" />
-    <Compile Include="..\..\tools\SharedFixtures\UI\Model\UsBoardBrowsePolicy.cs" Link="UsBoardBrowsePolicy.cs" />
-    <Compile Include="..\..\tools\SharedFixtures\UI\Model\UsBrowseList.cs" Link="UsBrowseList.cs" />
-    <Compile Include="..\..\tools\SharedFixtures\UI\Model\RaceBoardView.cs" Link="RaceBoardView.cs" />
-    <Compile Include="..\..\tools\SharedFixtures\UI\Model\RaceBoardProjection.cs" Link="RaceBoardProjection.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\Models\SqueakVoicePackDomain.cs" Link="SqueakVoicePackDomain.cs" />
-    <Compile Include="..\..\tools\SharedFixtures\UI\Layout\AttenuationMath.cs" Link="AttenuationMath.cs" />
-    <Compile Include="..\..\tools\SharedFixtures\UI\Layout\ActionScopeRules.cs" Link="ActionScopeRules.cs" />
-    <Compile Include="..\..\tools\SharedFixtures\UI\Layout\UsCardLayout.cs" Link="UsCardLayout.cs" />
-    <Compile Include="..\..\tools\SharedFixtures\UI\Layout\UsFilterBarLayout.cs" Link="UsFilterBarLayout.cs" />
-    <Compile Include="..\..\tools\SharedFixtures\UI\Layout\WindowChromeLayout.cs" Link="WindowChromeLayout.cs" />
-    <Compile Include="..\..\tools\SharedFixtures\UI\Help\UsHelpCatalog.cs" Link="UsHelpCatalog.cs" />
-    <Compile Include="..\..\tools\SharedFixtures\UI\Help\UsHelpPanelLogic.cs" Link="UsHelpPanelLogic.cs" />
-    <Compile Include="..\..\tools\SharedFixtures\UI\Diagnostics\UsDiagnosticsProjection.cs" Link="UsDiagnosticsProjection.cs" />
-    <Compile Include="..\..\tools\SharedFixtures\Diagnostics\SqueakDiagnosticsSessionModel.cs" Link="SqueakDiagnosticsSessionModel.cs" />
+    <Compile Include="../../Source/UniversalSqueaker/Catalog/UsDefinitionIdentity.cs" Link="UsDefinitionIdentity.cs" />
+    <Compile Include="../../Source/UniversalSqueaker/Models/SqueakVoicePackDomain.cs" Link="SqueakVoicePackDomain.cs" />
+    <Compile Include="../SharedFixtures/UI/**/*.cs" Link="Legacy/UI/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../SharedFixtures/Diagnostics/SqueakDiagnosticsSessionModel.cs" Link="Legacy/SqueakDiagnosticsSessionModel.cs" />
   </ItemGroup>
 
 </Project>

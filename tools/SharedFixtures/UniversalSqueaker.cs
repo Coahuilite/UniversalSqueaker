@@ -19,7 +19,8 @@ public sealed class SqueakerMod : Mod
         Instance = this;
         Settings = GetSettings<GameSettings>();
         Harmony = new Harmony(PackageId);
-        persistence = new GameSettingsPersistence(Settings, content.FolderName, GetType().Name);
+        // This offline host has a single owner and no process election.
+        persistence = new GameSettingsPersistence(Settings, content.FolderName, GetType().Name, static () => true);
         windows = new SettingsWindowOwner(this, persistence);
         GameBootstrap.Start(Harmony, Settings, persistence);
     }

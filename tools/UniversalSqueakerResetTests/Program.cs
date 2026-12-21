@@ -7,11 +7,11 @@ using UniversalSqueaker.Kernel;
 using Verse;
 namespace UniversalSqueaker.ResetTests;
 /// <summary>Production current settings, reset, ExposeData and atomic files; Scribe/game boundaries are doubles.</summary>
-internal static class Program
+public static class ResetChecks
 {
     private static int checks;
     private static void Check(bool value,string label){checks++;if(!value)throw new Exception(label);Console.WriteLine("PASS "+label);}
-    private static int Main()
+    public static int Run()
     {
         string root=Path.Combine(Path.GetTempPath(),"us-r2-reset-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);GenFilePaths.ConfigFolderPath=root;
         try

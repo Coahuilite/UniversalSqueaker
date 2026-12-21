@@ -1,21 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net472</TargetFramework><PlatformTarget>x64</PlatformTarget><LangVersion>latest</LangVersion><Nullable>enable</Nullable><NuGetAudit>false</NuGetAudit></PropertyGroup>
+  <!-- Keep the original executable and CLI. The shared runner owns all compilation inputs. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net472</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="Stubs/**/*.cs" />
-    <Compile Include="../UniversalSqueakerSettingsMigrationTests/Stubs/*.cs" Link="PlatformDoubles/%(Filename)%(Extension)" />
-    <PackageReference Include="Lib.Harmony" Version="2.4.2" />
-    <Compile Include="../../Source/UniversalSqueaker/Core/**/*.cs" Link="Production/Core/%(RecursiveDir)%(Filename)%(Extension)" />
-    <Compile Include="../../Source/UniversalSqueaker/Fallback/BuiltInFallbackTable.cs" Link="Production/Fallback/BuiltInFallbackTable.cs" />
-    <Compile Include="../../Source/UniversalSqueaker/Models/*.cs" Link="Production/Models/%(Filename)%(Extension)" />
-    <Compile Include="../../Source/UniversalSqueaker/Settings/*.cs" Link="Production/Settings/%(Filename)%(Extension)" />
-    <Compile Include="../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs" Link="Production/GameSettingsPersistence.cs" />
-    <Compile Include="../../Source/UniversalSqueaker/Game/UsBehaviorPresetDef.cs" Link="Production/UsBehaviorPresetDef.cs" />
-    <Compile Include="../../Source/UniversalSqueaker/Game/NativeActionMetadata.cs" Link="Production/NativeActionMetadata.cs" />
-    <Compile Include="../../tools/SharedFixtures/UniversalSqueaker.cs" Link="Production/UniversalSqueaker.cs" />
-
-    <Compile Include="../../Source/UniversalSqueaker/Themes/UsSwatchIds.cs" Link="Production/UsSwatchIds.cs" />
-    <Compile Include="../../Source/UniversalSqueaker/Runtime/UniversalSqueakerFallbackProfileDef.cs" Link="Production/FallbackDef.cs" />
-    <Compile Include="../../Source/UniversalSqueaker/Fallback/SqueakFallbackProfileStore.cs" Link="Production/FallbackStore.cs" />
+    <ProjectReference Include="../UniversalSqueakerSettingsMigrationTests/UniversalSqueakerSettingsMigrationTests.csproj" />
+    <Compile Include="Entry.cs" />
   </ItemGroup>
-  <ItemGroup><EmbeddedResource Include="../../Source/UniversalSqueaker/Themes/Palettes.xml" LogicalName="UniversalSqueaker.Themes.Palettes.xml" /></ItemGroup>
 </Project>

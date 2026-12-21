@@ -173,6 +173,7 @@ async function verify(f) {
       }, configuration);
     const audioName = 'UniversalSqueakerAudioBindingTests';
     const settings = 'UniversalSqueakerSettingsMigrationTests';
+    const kernel = 'UniversalSqueakerKernelTests';
     const audio = (id, flag, configuration) => tool(id, audioName, configuration, [flag]);
     const variant = (id, family, property, target, arg) => gate(id, 'Build ' + audioName + ' with -p:' + property + '=' + target + ' and isolated output/obj; run ' + arg, async (run) => {
       const out = path.join(logs, 'variants', family, target);
@@ -182,7 +183,7 @@ async function verify(f) {
       await run(path.join(out, audioName + '.exe'), [arg]);
     }, 'Release');
 
-    await tool(1, 'UniversalSqueakerKernelTests');
+    await tool(1, kernel);
     await tool(2, 'UniversalSqueakerConfigCopyTests');
     await tool(3, settings);
     await tool(4, 'UniversalSqueakerLogTests');
@@ -190,7 +191,7 @@ async function verify(f) {
     await gate(10, 'node scripts/verify-license.mjs', () => checkLicense(root));
     await tool(12, 'UniversalSqueakerUiLogicTests');
     // Gate 16 is historical only. It stays outside current Gate 17–37 dispatch.
-    await tool(17, 'UniversalSqueakerOneShotTests');
+    await tool(17, kernel, 'Release', ['--oneshot']);
     await tool(18, audioName);
     await audio(19, '--partial-observation');
     await audio(20, '--da-select');

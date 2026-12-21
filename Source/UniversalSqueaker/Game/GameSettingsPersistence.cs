@@ -34,11 +34,6 @@ internal sealed class GameSettingsPersistence
 #endif
     private long notifiedFailure = -1, messagedFailure = -1;
     internal SettingsSaveOwner Owner { get; } = new();
-#if !US_SPLIT_KERNEL
-    // Offline fixtures have a single native owner and no process election.
-    internal GameSettingsPersistence(GameSettings settings, string folder, string handle)
-        : this(settings, folder, handle, static () => true) { }
-#endif
     internal GameSettingsPersistence(GameSettings settings, string folder, string handle, Func<bool> hasAuthority)
     {
         this.settings = settings; this.folder = folder; this.handle = handle;

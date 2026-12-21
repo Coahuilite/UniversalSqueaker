@@ -11,6 +11,7 @@ internal static partial class Program
     private static int failures, checks;
     private static int Main(string[] args)
     {
+        if (args.Length == 1 && args[0] == "--reset") return ResetTests.ResetChecks.Run();
         try
         {
             Console.WriteLine("ARGS=["+string.Join(",",args)+"]");

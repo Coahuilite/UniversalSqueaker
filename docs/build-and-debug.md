@@ -72,7 +72,13 @@ dotnet run --project tools/UniversalSqueakerDomainAdapterTests -c Release
 dotnet run --project tools/UniversalSqueakerAudioBindingTests -c Release -- --refactor-through
 ```
 
-For settings, [Gate 35](../tools/UniversalSqueakerSettingsMigrationTests/ModSaveCallerTests.cs) covers the save caller, write failure and publication repair with doubles. Include 3 for migration and folding, 2 for config copies and 36 for the public template. Gates 4 and 5 cover Release and Dev logging, 10 the licence, 12 UI logic and localization, and 18–31 the audio adapters and their failure cases. Settings and audio doubles cannot establish native Scribe or engine behavior.
+Gates 1 and 17 run in separate processes from one KernelTests build. Pass `--oneshot` to run Gate 17. The original OneShotTests command invokes that same mode. Default KernelTests still compares the frozen corpus without writing.
+
+For settings, [Gate 35](../tools/UniversalSqueakerSettingsMigrationTests/ModSaveCallerTests.cs) covers the save caller, write failure and publication repair with doubles. Include 3 for migration and folding, 2 for config copies and 36 for the public template. Reset stays manual. Use `dotnet run --project tools/UniversalSqueakerSettingsMigrationTests -c Release -- --reset` or the original ResetTests command. Each runs reset alone in temporary storage.
+
+Gate 12 checks the current English and Chinese tables, placeholders, source references and manifests. It also links the plain production inputs listed in its [project](../tools/UniversalSqueakerUiLogicTests/UniversalSqueakerUiLogicTests.csproj). The older board, layout, help and diagnostic projections under [SharedFixtures](../tools/SharedFixtures/UI) have only offline consumers. Keep their regression coverage separate from evidence about the native window. Check that window in the client.
+
+Gates 4 and 5 cover Release and Dev logging, 10 the licence, and 18–31 the audio adapters and their failure cases. The [offline host](../tools/SharedFixtures/Runtime) supplies the pawn session and VF1 store for the audio checks. Settings and audio doubles cannot establish native Scribe or engine behavior.
 
 ## Node script workflow
 

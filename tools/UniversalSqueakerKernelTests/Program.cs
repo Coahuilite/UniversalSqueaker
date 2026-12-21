@@ -17,7 +17,7 @@ namespace UniversalSqueaker.KernelTests;
 /// 3) 确定性重放：生成两遍必须字节相同。
 /// 基线是 US 自己的语料（S1-S7 构造场景），不依赖任何历史内容快照。
 /// </summary>
-internal static class Program
+public static class Program
 {
     private const string CorpusFileName = "us-corpus-0.1.0.txt";
     private const string UpdateCorpusArgument = "--update-corpus";
@@ -25,8 +25,11 @@ internal static class Program
     private static readonly long[] Seeds = { 1, 2, 3 };
     private static readonly UTF8Encoding Utf8WithoutBom = new(false);
 
+    public static int RunOneShot() => global::Program.RunOneShot();
+
     private static int Main(string[] args)
     {
+        if (args.Length == 1 && args[0] == "--oneshot") return RunOneShot();
         bool updateCorpus = false;
         string? emitCorpusPath = null;
         if (args.Length == 0)
@@ -45,7 +48,7 @@ internal static class Program
         }
         else
         {
-            Console.Error.WriteLine("Usage: UniversalSqueakerKernelTests [--update-corpus | --emit-corpus <path>]");
+            Console.Error.WriteLine("Usage: UniversalSqueakerKernelTests [--oneshot | --update-corpus | --emit-corpus <path>]");
             return 2;
         }
         try

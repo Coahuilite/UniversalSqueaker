@@ -79,7 +79,7 @@ internal static partial class Program
             })};
     }
 
-    private static void Main()
+    internal static int RunOneShot()
     {
         try
         {
@@ -106,13 +106,14 @@ internal static partial class Program
         S4RhythmAndResponses();
         S5SustainedOwner();
         Console.WriteLine("OneShot + S2 production source checks PASS: " + checks);
+        return 0;
         }
         catch (Exception error)
         {
             // Keep the decisive assertion visible even when the host cannot format an uncaught stack trace.
             Console.Error.WriteLine(error.GetType().FullName + ": " + error.Message);
             Console.Error.WriteLine(error.StackTrace);
-            Environment.ExitCode = 1;
+            return 1;
         }
     }
 

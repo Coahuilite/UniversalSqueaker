@@ -680,16 +680,6 @@ public sealed class PawnResponseAdapter : NativeResponseAdapter
 
 public static partial class SqueakerRuntime
 {
-#if !US_SPLIT_KERNEL
-    private sealed class PendingLifecycleOp
-    {
-        internal readonly Game? ReadyGame;
-        internal PendingLifecycleOp(Game? readyGame) { ReadyGame = readyGame; }
-    }
-    private static readonly Dictionary<int, PawnResponseAdapter> sessions = new();
-    private static PendingLifecycleOp? pendingLifecycle;
-    private static int pendingMainThreadDrainScheduled;
-#endif
 #if US_SPLIT_KERNEL
     internal static string SubjectKey(Pawn pawn) => SqueakerNotifications.SubjectKey(pawn);
 #else
@@ -704,18 +694,10 @@ public static partial class SqueakerRuntime
     private static UsDevelopmentPolicy? selectedPolicy;
     private static UsResponsePolicy? ordinaryPolicy;
     internal static UsResponsePolicy? CurrentPolicy => selectedPolicy?.RuntimePolicy ?? ordinaryPolicy;
-#if !US_SPLIT_KERNEL
-    private static System.WeakReference<Game>? sessionGame;
-    private static bool InCurrentGame => sessionGame == null ? Current.Game == null
-        : sessionGame.TryGetTarget(out var game) && ReferenceEquals(Current.Game, game);
-    private static bool worldReady;
-#else
+#if US_SPLIT_KERNEL
     private static bool worldReady => active != null;
 #endif
     private static bool resetting;
-#if !US_SPLIT_KERNEL
-    private static Map? releasingMap;
-#endif
     internal static StatePhaseInput? PhaseInputFor(int stableId)
         => worldReady && InCurrentGame && stableId > 0 && Find.World?.info != null
             ? new StatePhaseInput(Find.World.info.persistentRandomValue, stableId) : null;
@@ -724,32 +706,6 @@ public static partial class SqueakerRuntime
         => new(subject, Find.TickManager.TicksGame, policy.State, policy.InitialSpread, stableId,
             PhaseInputFor(stableId), policy.UsesNativeRhythm ? Find.TickManager.TickRateMultiplier : 1);
 
-#if !US_SPLIT_KERNEL
-    internal static void WorldReady(Game game) => RequestLifecycle(game);
-    public static void ResetSession() => RequestLifecycle(null);
-
-    private static void RequestLifecycle(Game? readyGame)
-    {
-        // F-06: coalesce worker-thread WorldReady with ResetSession into one atomic immutable pending op
-        // consumed once by whichever main-thread entry runs first (SessionFor or ExecuteWhenFinished).
-        if (!UnityData.IsInMainThread)
-        {
-            System.Threading.Interlocked.Exchange(ref pendingLifecycle, new PendingLifecycleOp(readyGame));
-            if (System.Threading.Interlocked.Exchange(ref pendingMainThreadDrainScheduled, 1) == 0)
-                LongEventHandler.ExecuteWhenFinished(ApplyPendingMainThreadLifecycle);
-            return;
-        }
-        System.Threading.Interlocked.Exchange(ref pendingLifecycle, null);
-        ResetSessionOnMainThread(readyGame, readyGame != null);
-    }
-    private static void ApplyPendingMainThreadLifecycle()
-    {
-        if (!UnityData.IsInMainThread) return;
-        System.Threading.Interlocked.Exchange(ref pendingMainThreadDrainScheduled, 0);
-        var pending = System.Threading.Interlocked.Exchange(ref pendingLifecycle, null);
-        if (pending != null) ResetSessionOnMainThread(pending.ReadyGame, pending.ReadyGame != null);
-    }
-#endif
     internal static bool DevelopmentActive => selectedPolicy != null;
     internal static bool AttackObservationActive => DevelopmentActive || ordinaryPolicy != null;
     public static string PolicyStatus => selectedPolicy != null ? "ExplicitDevelopmentCandidate"
@@ -1078,23 +1034,6 @@ public static partial class SqueakerRuntime
         Audio = new Kernel.AudioCatalog(audioInputs.Entries, source);
         AudioSnapshot++;
     }
-#else
-    internal static void PublishFallbackAudio(Kernel.BuiltInFallbackTable committed)
-    {
-        if (!UnityData.IsInMainThread) throw new InvalidOperationException("FallbackAudioOwnerThreadRequired");
-        // Construct fully before replacing Audio. Existing sessions capture the new reference at their
-        // next maintenance/selection; no session, opportunity, deadline, W or native comp is reset.
-        var candidate = new Kernel.AudioCatalog(audioInputs.Entries, SqueakKernelAdapter.BuildBuiltIn(committed));
-        Audio = candidate;
-        AudioSnapshot++;
-    }
-
-    internal static void RefreshAudio()
-    {
-        Audio = new Kernel.AudioCatalog(audioInputs.Entries, SqueakKernelAdapter.BuildBuiltIn());
-        AudioSnapshot++;
-    }
-
 #endif
     internal static void ReleasePawn(Pawn pawn)
     {
@@ -1146,26 +1085,6 @@ public static partial class SqueakerRuntime
             }
             foreach (var session in exiting) session.Release();
         };
-    }
-#else
-    internal static void ReleaseMap(Map map)
-    {
-        if (UnityData.IsInMainThread) ReleaseMapOnMainThread(map);
-        else LongEventHandler.ExecuteWhenFinished(() => ReleaseMapOnMainThread(map));
-    }
-
-    private static void ReleaseMapOnMainThread(Map map)
-    {
-        if (!UnityData.IsInMainThread) return;
-        var exiting = sessions.Where(x => x.Value.OnMap(map)).ToArray();
-        foreach (var pair in exiting)
-        {
-            sessions.Remove(pair.Key);
-        }
-        var previous = releasingMap;
-        releasingMap = map;
-        try { foreach (var pair in exiting) pair.Value.Release(); }
-        finally { releasingMap = previous; }
     }
 #endif
     public static bool IsControlled(Pawn pawn) => FindSession(pawn) != null;
@@ -1245,20 +1164,4 @@ public static partial class SqueakerRuntime
         finally { resetting = false; }
     }
 }
-
-#if !US_SPLIT_KERNEL
-public sealed class ResponseSessionLifecycle : GameComponent
-{
-    private readonly Game game;
-    public ResponseSessionLifecycle(Game game)
-    {
-        SqueakerRuntime.ResetSession();
-        this.game = game;
-        SqueakDiagnosticsOverlay.NotifyGameChanged();
-    }
-
-    public override void StartedNewGame() { SqueakerRuntime.WorldReady(game); SqueakDiagnosticsOverlay.NotifyGameChanged(); }
-    public override void LoadedGame() { SqueakerRuntime.WorldReady(game); SqueakDiagnosticsOverlay.NotifyGameChanged(); }
-}
-#endif
 #endif

@@ -61,8 +61,7 @@ public static partial class VerseDefinitionCollector
                 LifeKindOf(def.race), ReferenceEquals(def, ThingDefOf.Human)));
         }
 
-        // Directory order is the STABLE IDENTITY order (defName ordinal); the player-facing tier
-        // order is the UI's reduction (UsBoardBrowsePolicy), never this publisher's.
+        // Publish identities in stable order. Each view chooses its own display order.
         races.Sort((a, b) => string.CompareOrdinal(a.DefName, b.DefName));
 
         var xenotypes = new List<UsXenotypeIdentity>();
