@@ -14,7 +14,7 @@ Finish engineering stages 2–5 and close out the native P1 candidate. These sta
 - [x] **2. Sustainer lifetime.** Retire inactive owned slots for Pawns, Things and WorldObjects. Release references without a second native end. Preserve ordinary OneShot isolation, sustained fallback priority, source checks, late-sample handling and diagnostic meaning.
 - [x] **3. Verification tools.** Share settings migration and reset builds, consolidate Core inputs for Kernel and OneShot, and audit the legacy UI fixtures against current consumers. Separate offline-only code where possible. Retain command entry points, isolated runs, numbered results, frozen data and the independent external author check.
 - [x] **4. Authoring to Kernel.** Remove declaration reconstruction and positional condition-tree dependencies. Review shared compilation, retain assembly and BCL boundaries, public signatures, detached inputs and callback behavior.
-- [ ] **5. Settings and identity.** Remove unused proof/cache paths, reduce repeated serialization and keep legacy identity encoding isolated. Preserve writer authority, content checks, rollback, journal ownership, v1 readback and publication repair.
+- [x] **5. Settings and identity.** Remove unused proof/cache paths, reduce repeated serialization and keep legacy identity encoding isolated. Preserve writer authority, content checks, rollback, journal ownership, v1 readback and publication repair.
 - [ ] **Closeout.** Reconcile the P0, P1 and release items below against one clean delivery pair. Record actual observations, gaps and the release decision. Keep the release on hold wherever evidence or authority is missing.
 
 ### P0 before publication

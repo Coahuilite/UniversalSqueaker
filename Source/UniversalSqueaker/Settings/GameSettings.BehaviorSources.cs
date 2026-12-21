@@ -78,7 +78,7 @@ public partial class GameSettings
                 diagnostic = "InvalidBehaviorSource";
                 return false;
             }
-            return TryAdoptBehaviorState(candidate, acceptCandidate, out diagnostic);
+            return TryAdoptBehaviorState(candidate.ToXml(), acceptCandidate, out diagnostic);
         }
         catch (Exception error)
         {
@@ -98,12 +98,10 @@ public partial class GameSettings
         try
         {
             var candidate = BehaviorSourceState.FromXml(behaviorSourcesXml);
+            string before = candidate.ToXml();
             candidate.Refresh(directory);
-            if (candidate.ToXml() == BehaviorSourceState.FromXml(behaviorSourcesXml).ToXml())
-            {
-                return true;
-            }
-            return TryAdoptBehaviorState(candidate, acceptCandidate, out failure);
+            string refreshed = candidate.ToXml();
+            return refreshed == before || TryAdoptBehaviorState(refreshed, acceptCandidate, out failure);
         }
         catch (Exception error)
         {
@@ -112,10 +110,9 @@ public partial class GameSettings
         }
     }
 
-    private bool TryAdoptBehaviorState(BehaviorSourceState candidate, Func<string, bool> acceptCandidate, out string failure)
+    private bool TryAdoptBehaviorState(string xml, Func<string, bool> acceptCandidate, out string failure)
     {
         failure = "";
-        string xml = candidate.ToXml();
         if (BehaviorSourceState.FromXml(xml).ToXml() != xml)
         {
             throw new InvalidOperationException("Unstable source serialization");

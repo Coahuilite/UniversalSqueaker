@@ -182,7 +182,7 @@ internal sealed class GameSettingsPersistence
         // Active framework session: defer. No owner transition, so the pending generation and its
         // deadline survive and the idle pump (or the next legitimate entry) performs the same write.
         if (HostBusy) { if (closing) DeferClosingFlush(); return; }
-        Owner.Flush(RealtimeSeconds, WritePhysical, force, closing);
+        Owner.Flush(RealtimeSeconds, WriteDocument, force, closing);
         NotifyFailure();
     }
     /// <summary>
@@ -226,7 +226,6 @@ internal sealed class GameSettingsPersistence
     internal static string TargetFileFor(string folder, string handle) => Path.Combine(GenFilePaths.ConfigFolderPath,
         GenText.SanitizeFilename("Mod_" + folder + "_" + handle + ".xml"));
     private string TargetFile => TargetFileFor(folder, handle);
-    private void WritePhysical() => WriteDocument();
 
 #if US_SPLIT_KERNEL
     internal void InitializeLoadedProof(UsConfigFormat.Snapshot before)
@@ -319,11 +318,11 @@ internal sealed class GameSettingsPersistence
             if (UsConfigFormat.ValidateAndReadSettingsClass(candidate) != settingsClass)
                 throw new InvalidDataException("ConfigStagedSettingsClassMismatch");
 #if US_SPLIT_KERNEL
-            SettingsJournal.RequireWrittenBasic(candidate.Bytes!, writtenBasic);
+            var written = SettingsJournal.RequireWrittenBasic(candidate.Bytes!, writtenBasic);
             if (basicOnly
                 && verified.State == UsConfigFormat.DiskState.Current && verified.Bytes != null)
             {
-                journal.PreserveUnedited(staging, verified.Bytes, writtenGeneration);
+                journal.PreserveUnedited(staging, verified.Bytes, written, writtenGeneration);
                 candidate = UsConfigFormat.ProveForCommit(staging);
                 if (candidate.State != UsConfigFormat.DiskState.Current)
                     throw new InvalidDataException("ConfigMergedDocumentInvalid");

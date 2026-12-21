@@ -23,14 +23,8 @@ namespace UniversalSqueaker;
 /// also false for an inaccessible path). There is no node, depth or size budget, so a legitimately
 /// large player document stays writable.
 ///
-/// A verdict may be reused only for the bytes it was judged from, so the caller keeps what
-/// <see cref="Prove"/> returns: one read-only open that reads a bounded file completely, probes one byte
-/// past its end on the same handle, and compares. Equal bytes means the same document and no XML is
-/// parsed at all; different content is judged from that one buffer, once. Content that cannot be proven
-/// whole - above the bound, shrinking, growing, unreadable - is judged by a single stream pass and kept
-/// unretainable, so a large document is never refused for being large and never reused on trust. The
-/// handle is always closed on return, so no observation of ours can collide with a physical write, and
-/// nothing is hashed: a length the file already reported may rule a reuse out, but only content decides.
+/// A commit proof retains the complete bytes of the file it read. Reopen the target
+/// before replacement and compare content even when length and timestamps agree.
 /// </summary>
 internal static class UsConfigFormat
 {
@@ -44,11 +38,6 @@ internal static class UsConfigFormat
     internal const string SettingsKey = "ModSettings";
     // Persisted v1 identity, not a type lookup or a dynamically selected serializer.
     private const string SettingsClass = "UniversalSqueaker.GameSettings";
-    /// <summary>
-    /// Largest document whose verified bytes are kept for a later byte-for-byte re-proof. Above it the
-    /// verdict is returned and honoured as usual, it simply cannot be reused without a fresh pass.
-    /// </summary>
-    internal const int CacheBound = 256 * 1024;
     /// <summary>
     /// Every label a v1 settings element may carry, exactly as <c>GameSettings.ExposeData</c> writes it
     /// (that partial class is the same write area, so the two lists move together). A direct child
@@ -100,12 +89,7 @@ internal static class UsConfigFormat
         _ => "ConfigDocumentUnreadable",
     };
 
-    /// <summary>
-    /// A verdict plus the exact proven-whole bytes it was judged from. Immutable once returned: stale
-    /// metadata can never be paired with unverified bytes, because only <see cref="Prove"/> creates one,
-    /// from a read whose end it checked on the same handle. No retained bytes (above the
-    /// bound, changed shape, unreadable) means the verdict is honest but cannot be reused.
-    /// </summary>
+    /// <summary>Format verdict and the exact content used for comparison and narrow merges.</summary>
     internal sealed class Snapshot
     {
         internal readonly DiskState State;
@@ -125,26 +109,7 @@ internal static class UsConfigFormat
         IgnoreComments = true, IgnoreWhitespace = true, CloseInput = false
     };
 
-    /// <summary>
-    /// The one disk-facing entry: a single read-only open that both proves what is on disk and re-warms
-    /// the caller's cache, so a write never has to read the file twice and no second pass is needed to
-    /// know what it is replacing. Small content is read completely and its end is checked on the same
-    /// handle: equal to what the caller last verified means the earlier verdict still stands and no XML
-    /// is parsed at all; different content is judged from that one buffer, parsed once. Length is the free
-    /// prune the handle already gives us - equal length and an untouched timestamp never authorise
-    /// anything by themselves, because the comparison is what decides. A document above the bound, or one
-    /// that shrank or grew while being read, is judged by one forward pass on the stream and simply is not
-    /// retainable: it stays writable and is re-proven next time rather than refused for being large.
-    /// Nothing here is left open when it returns, so no later write can collide with this handle.
-    /// </summary>
-    internal static Snapshot Prove(string target, Snapshot? previous, ref byte[] scratch)
-        => Read(target, previous, ref scratch, primeOnly: false)!;
-
-    internal static Snapshot? Prime(string target, ref byte[] scratch)
-        => Read(target, null, ref scratch, primeOnly: true);
-
-    /// <summary>The committing writer must retain the exact complete document, including large
-    /// documents that the optional read-verdict cache does not retain.</summary>
+    /// <summary>Use the same read for the format verdict and the retained content.</summary>
     internal static Snapshot ProveForCommit(string target)
     {
         try
@@ -266,51 +231,6 @@ internal static class UsConfigFormat
     private static void RequireAttributes(XmlElement node)
     {
         if (node.HasAttributes) throw new InvalidDataException("ConfigDocumentAttributesUnrecognized");
-    }
-
-    private static Snapshot? Read(string target, Snapshot? previous, ref byte[] scratch, bool primeOnly)
-    {
-        try
-        {
-            using var file = new FileStream(target, FileMode.Open, FileAccess.Read,
-                FileShare.ReadWrite | FileShare.Delete);
-            long length = file.Length;
-            if (length > CacheBound) return primeOnly ? null : StreamPass(file);
-            int size = checked((int)length);
-            if (scratch.Length < size) scratch = new byte[size];
-            int filled = 0;
-            while (filled < size)
-            {
-                int read = file.Read(scratch, filled, size - filled);
-                if (read <= 0) break;
-                filled += read;
-            }
-            if (filled != size || file.ReadByte() >= 0)
-                return primeOnly ? null : StreamPass(file);   // changed shape; never cache the prefix
-            if (previous?.Bytes is byte[] before && before.LongLength == length && SameBytes(before, scratch, size))
-                return previous;                   // same bytes: same verdict, zero XML
-            var retained = new byte[size];
-            Array.Copy(scratch, retained, size);
-            DiskState state;
-            int format;
-            using (var buffer = new MemoryStream(retained, 0, size, false, false))
-                state = Scan(buffer, out format);   // buffer end == file end, proved above
-            return new Snapshot(state, format, retained);
-        }
-        catch (FileNotFoundException) { return new Snapshot(DiskState.NewFile, 0, null); }
-        catch (DirectoryNotFoundException) { return new Snapshot(DiskState.NewFile, 0, null); }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or XmlException
-            or ArgumentException or NotSupportedException or System.Security.SecurityException)
-        { return new Snapshot(DiskState.Unparseable, 0, null); }
-    }
-
-    /// <summary>One forward pass over the live stream, with no content retained. The handle sits at an
-    /// unknown position after a partial read, so the pass starts from the beginning again.</summary>
-    private static Snapshot StreamPass(FileStream file)
-    {
-        file.Seek(0, SeekOrigin.Begin);
-        DiskState state = Scan(file, out int format);
-        return new Snapshot(state, format, null);
     }
 
     private static bool SameBytes(byte[] verified, byte[] read, int length)

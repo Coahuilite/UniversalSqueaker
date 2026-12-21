@@ -13,7 +13,7 @@
   <Import Project="../UsNativeReferences.props"/>
   <ItemGroup>
     <!-- The declaration/value grammar is shared source, never a reference to the algorithm assembly. -->
-    <Compile Include="../UniversalSqueaker/Core/Audio/Domain.cs;../UniversalSqueaker/Core/Audio/SubjectDomain.cs;../UniversalSqueaker/Core/Audio/Pool.cs;../UniversalSqueaker/Core/Audio/CoreActions.cs"/>
+    <Compile Include="../UniversalSqueaker/Core/Audio/Domain.cs;../UniversalSqueaker/Core/Audio/SubjectDomain.cs;../UniversalSqueaker/Core/Audio/SubjectKeyCodec.cs;../UniversalSqueaker/Core/Audio/Pool.cs;../UniversalSqueaker/Core/Audio/CoreActions.cs"/>
     <Compile Include="../UniversalSqueaker/Core/Configuration/BehaviorSources.cs;../UniversalSqueaker/Core/Configuration/BehaviorSourceXml.cs;../UniversalSqueaker/Core/Configuration/BehaviorScope.cs;../UniversalSqueaker/Core/Configuration/EatPolicy.cs"/>
     <Compile Include="../UniversalSqueaker/Core/Definitions/DefinitionCatalog.cs;../UniversalSqueaker/Core/Definitions/BehaviorSourceDeclaration.cs;../UniversalSqueaker/Core/Definitions/NotificationContract.cs"/>
     <Compile Include="../UniversalSqueaker/Core/Responses/ResponseDecision.cs;../UniversalSqueaker/Core/Responses/ResponseModulation.cs"/>

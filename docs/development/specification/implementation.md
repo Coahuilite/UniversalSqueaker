@@ -88,6 +88,8 @@
 
 ### 改了设置，下一次读什么
 
+刷新作者来源时，在同一次解析上比较刷新前后的规范 XML。准备采用的内容仍须往返一致，调用者接受后才采用。音量和分配的局部保存从已验证的临时文档取值，合并后重新读回。原文件在替换前另行打开，比对完整内容并复核写权。
+
 改持久字段时，从 [ExposeData](../../../Source/UniversalSqueaker/Settings/GameSettings.ExposeData.cs) 的标签、枚举和缺省值开始。同步检查 [V1Fields](../../../Source/UniversalSqueaker/Settings/UsConfigFormat.cs) 是否仍认得旧标签。窗口可改的字段还要核对 [SettingsJournal](../../../Source/UniversalSqueaker.Kernel/SettingsJournal.cs) 的快照、撤销和重放。旧文件会省略当时的默认值。若新版想改初始值，应区分首次创建和读旧文件。
 
 | 路径 | 提交与回读 |

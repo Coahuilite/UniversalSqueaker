@@ -164,7 +164,7 @@ internal sealed class SettingsJournal
             && old["audioSelections"]?.OuterXml == current["audioSelections"]?.OuterXml;
     }
 
-    internal static void RequireWrittenBasic(byte[] bytes, Snapshot expected)
+    internal static XmlElement RequireWrittenBasic(byte[] bytes, Snapshot expected)
     {
         var written = Read(bytes).DocumentElement![UsConfigFormat.SettingsKey]!;
         float volume = 1f;
@@ -183,6 +183,7 @@ internal sealed class SettingsJournal
                 || !keys.SequenceEqual(expected.Rows[index].enabledPackKeys, StringComparer.Ordinal))
                 throw new InvalidDataException("ConfigStagedSelectionMismatch");
         }
+        return written;
     }
 
     internal void Discard(Guid token, GameSettings settings)
@@ -220,12 +221,10 @@ internal sealed class SettingsJournal
     // A basic edit must not reserialize unrelated advanced data. Transfer the exact original
     // fields/rows untouched; the complete Scribe candidate supplies only the changed parts.
     // A row with unknown content that would have to be removed/merged ambiguously is refused.
-    internal void PreserveUnedited(string staging, byte[] original, long generation)
+    internal void PreserveUnedited(string staging, byte[] original, XmlElement written, long generation)
     {
         XmlDocument before = Read(original);
-        XmlDocument proposed = Read(File.ReadAllBytes(staging));
         XmlElement settings = before.DocumentElement![UsConfigFormat.SettingsKey]!;
-        XmlElement written = proposed.DocumentElement![UsConfigFormat.SettingsKey]!;
         if (pending.Any(change => change.Generation <= generation && change.Volume.HasValue))
         {
             var old = settings["outputVolume"];
