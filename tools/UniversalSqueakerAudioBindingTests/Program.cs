@@ -1,0 +1,348 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Xml;
+using HarmonyLib;
+using UniversalSqueaker;
+using Verse;
+using Verse.Sound;
+
+internal static partial class Program
+{
+    private static int checks;
+    private static void Check(bool value, string label)
+    {
+        checks++;
+        if (!value)
+        {
+            Console.Error.WriteLine("FAIL " + label);
+            throw new Exception(label);
+        }
+        Console.WriteLine("  PASS " + label);
+    }
+
+    private static XmlNode Add(XmlDocument document, string name, string attributes = "")
+    {
+        var temporary = new XmlDocument();
+        temporary.LoadXml("<SoundDef " + attributes + "><defName>" + name + "</defName><value>before</value></SoundDef>");
+        var node = document.ImportNode(temporary.DocumentElement!, true);
+        document.DocumentElement!.AppendChild(node);
+        return node;
+    }
+
+    private static void Main(string[] args)
+    {
+        try { Run(args); }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine("TYPE=" + error.GetType().FullName);
+            Console.Error.WriteLine("MESSAGE=" + error.Message);
+            Console.Error.WriteLine("STACK=" + error.StackTrace);
+            Environment.ExitCode = 1;
+        }
+    }
+
+    private static void Run(string[] args)
+    {
+        Console.WriteLine("Adapter args=[" + string.Join(",", args) + "]");
+        if (args.Contains("--da-select-missing-target"))
+        {
+            DaSelectMissingTarget();
+            Console.WriteLine("DA Select missing-target fixture PASS: " + checks);
+            return;
+        }
+        new Harmony("us.s2.controlled.adapter.fixture").PatchAll(Assembly.GetExecutingAssembly());
+        if (args.Contains("--refactor-through"))
+        {
+            InitializationOrder(); CompleteBinding(); RefactorThrough();
+            Console.WriteLine("r2 Select/Eat/Attack/declared C# production chain PASS: " + checks);
+            return;
+        }
+        if (args.Contains("--canonical-audio"))
+        {
+            InitializationOrder(); CompleteBinding(); CallerConsumption(); S5InstanceOutputWithRealPatches();
+            Console.WriteLine("r2 canonical audio/dynamic owned output PASS: " + checks);
+            return;
+        }
+        if (args.Contains("--work-core") || args.Contains("--work-missing") || args.Contains("--work-care-lifetime"))
+        {
+            InitializationOrder(); CompleteBinding(); WorkCore(args.Contains("--work-missing"), args.Contains("--work-care-lifetime"));
+            Console.WriteLine("Core Work production fixture PASS: " + checks);
+            return;
+        }
+        if (args.Contains("--equip-dev-entry"))
+        {
+#if US_DEV
+            InitializationOrder(); CompleteBinding(); EquipDevEntry();
+            Console.WriteLine("Equip GLOBAL Dev menu production fixture PASS: " + checks);
+            return;
+#else
+            throw new InvalidOperationException("--equip-dev-entry requires the Dev configuration and actual US_DEV menu source");
+#endif
+        }
+        if (args.Contains("--dc-select-settings"))
+        {
+            InitializationOrder(); CompleteBinding(); DcSelectSettings();
+            Console.WriteLine("DC Select player settings production fixture PASS: " + checks);
+            return;
+        }
+        if (args.Any(x => x == "--dc-native" || x == "--dc-unselected" || x == "--dc-missing"))
+        {
+            InitializationOrder();
+            CompleteBinding();
+            DcNative(args.Contains("--dc-unselected"), args.Contains("--dc-missing"));
+            Console.WriteLine("DC production native candidate fixture PASS: " + checks);
+            return;
+        }
+        if (args.Contains("--db-eat-missing"))
+        {
+            DbEatMissing();
+            Console.WriteLine("DB Eat missing-target fixture PASS: " + checks);
+            return;
+        }
+        if (args.Contains("--db-eat"))
+        {
+            InitializationOrder();
+            CompleteBinding();
+            DbEat();
+            Console.WriteLine("DB Eat production owner fixture PASS: " + checks);
+            return;
+        }
+        if (args.Contains("--db-result-routing"))
+        {
+            InitializationOrder();
+            CompleteBinding();
+            DbResultRouting();
+            Console.WriteLine("DB result consumer routing fixture PASS: " + checks);
+            return;
+        }
+        if (args.Contains("--da-select"))
+        {
+            InitializationOrder();
+            CompleteBinding();
+            DaActualSelect();
+        }
+        else if (args.Contains("--partial-observation"))
+        {
+            PartialObservation();
+        }
+        else
+        {
+            if (args.Length != 0) throw new ArgumentException("Unknown adapter mode: " + string.Join(",", args));
+            InitializationOrder();
+            NativePools();
+            CompleteBinding();
+            CallerConsumption();
+            S3PawnFactAdapter();
+            S3NewAuthorDoesNotNeedLegacyTable();
+            S5InstanceOutputWithRealPatches();
+            S4ActualRuntimeCallers();
+        }
+        Console.WriteLine("S2 controlled adapter fixture PASS: " + checks + " (not native game evidence)");
+    }
+
+    private static void InitializationOrder()
+    {
+        SubSoundDef? nativePool = null;
+        bool consumed = false;
+        UsAudioBindings.InitializeAfterNativeAudioResolution(() =>
+        {
+            Check(nativePool != null && UsNativeAudioPool.Read(nativePool) != null,
+                "actual startup adapter consumes completed native pool after queued resolution");
+            consumed = true;
+        });
+        LongEventHandler.ExecuteWhenFinished(() =>
+        {
+            nativePool = new SubSoundDef(new List<ResolvedGrain> { new ResolvedGrain_Clip() }, 1);
+        });
+        Check(!consumed, "startup observation does not publish resources synchronously or on a time delay");
+        LongEventHandler.FixtureExecuteGrowingQueue();
+        Check(consumed, "native growing callback queue reaches appended initialization");
+    }
+
+    private static void NativePools()
+    {
+        var clip = new ResolvedGrain_Clip();
+        var silence = new ResolvedGrain_Silence();
+        Check(UsNativeAudioPool.Read(new SubSoundDef(new List<ResolvedGrain> { clip, silence }, 2))?.Count == 2,
+            "complete native clip/silence pool accepted");
+        Check(UsNativeAudioPool.Read(new SubSoundDef(new List<ResolvedGrain> { clip }, 0)) == null,
+            "half-populated pool without completion rejected");
+        Check(UsNativeAudioPool.Read(new SubSoundDef(new List<ResolvedGrain> { clip }, 2)) == null,
+            "completion count mismatch rejected");
+        Check(UsNativeAudioPool.Read(new SubSoundDef(new List<ResolvedGrain> { new ResolvedGrain() }, 1)) == null,
+            "unknown native grain rejected");
+        Check(UsNativeAudioPool.Read(new SubSoundDef(new List<ResolvedGrain> { new ResolvedGrain_Clip { clip = null } }, 1)) == null,
+            "bad clip beside other resources cannot prove safety");
+        foreach (UnityEngine.AudioDataLoadState state in Enum.GetValues(typeof(UnityEngine.AudioDataLoadState)))
+        {
+            var loading = new ResolvedGrain_Clip { clip = new UnityEngine.AudioClip { loadState = state } };
+            Check((UsNativeAudioPool.Read(new SubSoundDef(new List<ResolvedGrain> { loading }, 1)) != null)
+                == (state == UnityEngine.AudioDataLoadState.Loaded), "clip data readiness " + state);
+        }
+    }
+
+    private static void CompleteBinding()
+    {
+        var document = new XmlDocument();
+        document.LoadXml("<Defs />");
+        var owner = new ModContentPack { PackageId = "Actual.Provider" };
+        var foreign = new ModContentPack { PackageId = "other.provider" };
+        var assets = new Dictionary<XmlNode, LoadableXmlAsset>();
+        for (int i = 0; i < 15; i++)
+        {
+            assets.Add(Add(document, "Ratkin" + i), new LoadableXmlAsset { mod = owner });
+        }
+        var renamed = Add(document, "BeforeRename");
+        var replaced = Add(document, "RootReplace");
+        var deleted = Add(document, "Deleted");
+        var unsafeNode = Add(document, "Unsafe", "Unsafe='true'");
+        var wrongSource = Add(document, "Conflicting");
+        var failedOriginal = Add(document, "FailedDuplicate");
+        foreach (var node in new[] { renamed, replaced, deleted, unsafeNode, wrongSource, failedOriginal })
+        {
+            assets.Add(node, new LoadableXmlAsset { mod = owner });
+        }
+        assets.Add(Add(document, "Z_Audio"), new LoadableXmlAsset { mod = new ModContentPack { PackageId = "aaa.audio" } });
+        assets.Add(Add(document, "A_Audio"), new LoadableXmlAsset { mod = new ModContentPack { PackageId = "zzz.audio" } });
+        var duplicate = Add(document, "Ratkin0");
+        assets[duplicate] = new LoadableXmlAsset { mod = foreign };
+        var failedDuplicate = Add(document, "FailedDuplicate", "Fail='true'");
+        assets[failedDuplicate] = new LoadableXmlAsset { mod = foreign };
+        // The final native objects may differ from this original XML batch.
+        var dormant = Add(document, "Ratkin2", "MayRequire='unloaded.biotech.fixture'");
+        assets[dormant] = new LoadableXmlAsset { mod = foreign };
+        var inherited = Add(document, "temporary", "ParentName='FixtureAbstract'");
+        inherited.RemoveChild(inherited.SelectSingleNode("defName")!);
+        assets[inherited] = new LoadableXmlAsset { mod = owner };
+        var ambiguousFirst = Add(document, "AmbiguousReplace");
+        var ambiguousSecond = Add(document, "AmbiguousReplace");
+        assets[ambiguousFirst] = new LoadableXmlAsset { mod = owner };
+        assets[ambiguousSecond] = new LoadableXmlAsset { mod = foreign };
+        LoadedModManager.FixtureDocument = document;
+        LoadedModManager.CombineIntoUnifiedXML(new List<LoadableXmlAsset>(), assets);
+
+        document.SelectSingleNode("Defs/SoundDef[defName='Ratkin1']/value")!.InnerText = "after-field-patch";
+        renamed.SelectSingleNode("defName")!.InnerText = "AfterRename";
+        document.DocumentElement!.RemoveChild(replaced);
+        document.DocumentElement.RemoveChild(deleted);
+        Add(document, "RootReplace").SelectSingleNode("value")!.InnerText = "after-root-patch";
+        Add(document, "PatchedNew");
+        assets[wrongSource] = new LoadableXmlAsset { mod = foreign };
+        // Simulate the node returned by native inheritance, without implementing an inheritance loader.
+        var inheritedResolved = new XmlDocument();
+        inheritedResolved.LoadXml("<SoundDef><defName>InheritedName</defName><value>inherited-final</value></SoundDef>");
+        XmlInheritance.ResolvedNodes[inherited] = inheritedResolved.DocumentElement!;
+        document.DocumentElement.RemoveChild(ambiguousFirst);
+        document.DocumentElement.RemoveChild(ambiguousSecond);
+        Add(document, "AmbiguousReplace");
+
+        int loader = 0;
+        SoundDef? replacement = null;
+        foreach (XmlNode node in document.DocumentElement.ChildNodes)
+        {
+            if (ReferenceEquals(node, dormant))
+            {
+                continue;
+            }
+            assets.TryGetValue(node, out var asset);
+            Def? result = loader++ % 2 == 0
+                ? DirectXmlLoader.DefFromNode(node, asset)
+                : DirectXmlToObjectNew.DefFromNodeNew(node, asset);
+            if (result is SoundDef sound)
+            {
+                if (ReferenceEquals(node, duplicate)) replacement = sound;
+                DefDatabase<SoundDef>.AllDefsListForReading.RemoveAll(item => item.defName == sound.defName);
+                DefDatabase<SoundDef>.AllDefsListForReading.Add(sound);
+            }
+        }
+        UsAudioBindings.Publish();
+        static bool BindsFinal(string name) => UsAudioBindings.KeyForName(name) == name
+            && UsAudioBindings.Resolve(name) is { } sound
+            && ReferenceEquals(sound, DefDatabase<SoundDef>.GetNamedSilentFail(name));
+
+        Check(BindsFinal("Ratkin0") && ReferenceEquals(UsAudioBindings.Resolve("Ratkin0"), replacement),
+            "the native overwrite winner is the only bound Ratkin0");
+        for (int i = 1; i < 15; i++)
+        {
+            string key = "Ratkin" + i;
+            Check(UsAudioBindings.KeyForName("Ratkin" + i) == key, "unrelated Ratkin resource survives " + i);
+            Check(ReferenceEquals(UsAudioBindings.Resolve(key), DefDatabase<SoundDef>.GetNamedSilentFail("Ratkin" + i)),
+                "consumer receives same final object " + i);
+        }
+        Check(UsAudioBindings.Resolve("Ratkin1")!.FixtureValue == "after-field-patch", "field patch uses final content");
+        Check(BindsFinal("Ratkin2"), "an inactive same-name declaration cannot displace the final object");
+        Check(BindsFinal("InheritedName"), "native inheritance supplies the final name and object");
+        Check(UsAudioBindings.Resolve("InheritedName")!.FixtureValue == "inherited-final",
+            "native inherited final content is the consumed object");
+        Check(BindsFinal("AmbiguousReplace"), "replacement binds the final object despite ambiguous original sources");
+        Check(BindsFinal("AfterRename"), "same-node rename binds the final name");
+        Check(UsAudioBindings.KeyForName("BeforeRename") == null && UsAudioBindings.Resolve("BeforeRename") == null,
+            "old resource name not resurrected after rename");
+        Check(BindsFinal("RootReplace") && UsAudioBindings.Resolve("RootReplace")!.FixtureValue == "after-root-patch",
+            "unique whole-root replacement uses final object/content");
+        Check(UsAudioBindings.KeyForName("Deleted") == null, "deleted root never revived");
+        Check(BindsFinal("PatchedNew"), "patch-created playable final object is usable");
+        Check(UsAudioBindings.KeyForName("Unsafe") == null, "unsafe native pool isolated");
+        Check(BindsFinal("Conflicting"), "a changed XML asset cannot override the final native object");
+        Check(BindsFinal("FailedDuplicate"), "a failed constructor cannot displace the successful native object");
+        Check(UsAudioBindings.KeyForName("actual.provider/Ratkin1") == null && UsAudioBindings.Resolve("actual.provider/Ratkin1") == null,
+            "the original provider prefix is not an alias for a bound defName");
+        Check(UsAudioBindings.KeyForName("author.referrer/Ratkin1") == null && UsAudioBindings.Resolve("author.referrer/Ratkin1") == null,
+            "entry author cannot claim resource ownership");
+    }
+
+    private static void PartialObservation()
+    {
+        var document = new XmlDocument();
+        document.LoadXml("<Defs />");
+        var owner = new ModContentPack { PackageId = "actual.provider" };
+        var known = Add(document, "HiddenConflict");
+        var failure = document.CreateElement("FixtureFailure");
+        document.DocumentElement!.AppendChild(failure);
+        var duplicate = Add(document, "HiddenConflict");
+        var assets = new Dictionary<XmlNode, LoadableXmlAsset>
+        {
+            [known] = new LoadableXmlAsset { mod = owner },
+            [duplicate] = new LoadableXmlAsset { mod = new ModContentPack { PackageId = "other.provider" } }
+        };
+        LoadedModManager.FixtureDocument = document;
+        GenTypes.FailOnFixtureType = true;
+        LoadedModManager.CombineIntoUnifiedXML(new List<LoadableXmlAsset>(), assets);
+        document.DocumentElement.RemoveChild(duplicate);
+        var sound = (SoundDef)DirectXmlLoader.DefFromNode(known, assets[known])!;
+        DefDatabase<SoundDef>.AllDefsListForReading.Add(sound);
+        UsAudioBindings.Publish();
+        Check(UsAudioBindings.KeyForName("HiddenConflict") == "HiddenConflict"
+            && ReferenceEquals(UsAudioBindings.Resolve("HiddenConflict"), sound),
+            "the surviving native object binds independently of the incomplete original batch");
+        var failures = EventRecords("audio.observation.failed");
+        Check(failures.Length == 0, "binding final objects emits no original XML observation failure");
+        var rejections = EventRecords("audio.binding.rejected");
+        Check(rejections.Length == 0, "the deleted duplicate causes no spurious binding rejection");
+        foreach (string line in failures.Concat(rejections)) Console.WriteLine(line);
+    }
+    // Read the actual sink records using the adopted fmt=3 wire contract. Decode fields
+    // independently of the production formatter; do not infer success from its event call.
+    private static string? LogField(string line, string field)
+    {
+        int start = line.IndexOf("usdiag fmt=", StringComparison.Ordinal);
+        if (start < 0) return null;
+        string prefix = field + "=";
+        string? token = line.Substring(start).Split(' ').SingleOrDefault(part => part.StartsWith(prefix, StringComparison.Ordinal));
+        return token == null ? null : Uri.UnescapeDataString(token.Substring(prefix.Length));
+    }
+
+    private static string[] EventRecords(string eventId) =>
+        Log.Lines.Where(line => LogField(line, "evt") == eventId).ToArray();
+
+    private static bool IsDailyV3(string record) =>
+        LogField(record, "fmt") == "3" && LogField(record, "vis") == "daily";
+
+    private sealed class NoRolls : UniversalSqueaker.Kernel.IRollSource
+    {
+        public double Next01() => throw new Exception("Unexpected adapter selection reroll");
+    }
+
+}

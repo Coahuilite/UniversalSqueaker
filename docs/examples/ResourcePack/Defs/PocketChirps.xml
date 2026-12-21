@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <UniversalSqueaker.UsVoicePackDef>
+    <defName>Example_PocketChirps</defName>
+    <label>短鸣 · Pocket Chirps</label>
+    <declaration>
+      <subject>Human</subject>
+      <sounds>
+        <Draft>Pawn_Boomrat_Call</Draft>
+        <!-- 选中时两条回应的权重为 3:1。省略权重默认为 1；任一声音缺失，另一条仍可用。 -->
+        <Select>
+          <li>
+            <sound>Example_PocketChirps_Greeting</sound>
+            <weight>3</weight>
+          </li>
+          <li>US_Voice_Chatter</li>
+        </Select>
+      </sounds>
+    </declaration>
+  </UniversalSqueaker.UsVoicePackDef>
+</Defs>

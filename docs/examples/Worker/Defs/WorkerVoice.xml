@@ -1,0 +1,20 @@
+<Defs>
+  <UniversalSqueaker.UsNotificationDef>
+    <defName>WorkerColonyReady</defName>
+    <actionId>example.worker/ColonyReady</actionId>
+    <intervalTicks>120</intervalTicks>
+  </UniversalSqueaker.UsNotificationDef>
+  <UniversalSqueaker.UsVoicePackDef>
+    <defName>WorkerVoice</defName>
+    <label>worker voice</label>
+    <declaration>
+      <subject>Human</subject>
+      <sounds>
+        <Select>Pawn_Boomrat_Call</Select>
+        <li action="example.worker/ColonyReady">
+          <li><key>arrival</key><sound>Pawn_Boomrat_Call</sound></li>
+        </li>
+      </sounds>
+    </declaration>
+  </UniversalSqueaker.UsVoicePackDef>
+</Defs>

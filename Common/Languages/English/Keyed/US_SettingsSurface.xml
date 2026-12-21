@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <US.Panel.Basic>Changes save automatically. Assigning a pack keeps your playback mode.</US.Panel.Basic>
+  <US.Panel.Recovered>Switched to the native window. Check your assignments and save status.</US.Panel.Recovered>
+  <US.Panel.IcesparUnavailable>Using native settings. Check that only one compatible copy of Icespar is enabled.</US.Panel.IcesparUnavailable>
+  <US.Panel.EntryAssign>US Voices\nPacks to assign</US.Panel.EntryAssign>
+  <US.Panel.EntryHint>Some targets have no assigned pack. Open US Voices to choose one.</US.Panel.EntryHint>
+  <US.Native.EntryHint>Assign voice packs, adjust playback or see why a response was silent.</US.Native.EntryHint>
+  <US.Panel.Shift>Hold Shift while opening to use the native window.</US.Panel.Shift>
+  <US.Native.Why>Why no sound?</US.Native.Why>
+  <US.Native.Packs>Voice packs</US.Native.Packs>
+  <US.Native.ByPack>By voice pack</US.Native.ByPack>
+  <US.Native.NoPack>No voice pack</US.Native.NoPack>
+  <US.Native.Autosave>Changes save automatically.</US.Native.Autosave>
+  <US.Native.SearchHint>Search targets, voice packs, authors or sources</US.Native.SearchHint>
+  <US.Native.Target>Target</US.Native.Target>
+  <US.Native.Pack>Voice pack</US.Native.Pack>
+  <US.Native.AssignedCount>{0} of {1} assigned</US.Native.AssignedCount>
+  <US.Native.Unassign>Unassign</US.Native.Unassign>
+  <US.Native.Unassigned>Unassigned</US.Native.Unassigned>
+  <US.Native.Frequency>Response frequency</US.Native.Frequency>
+  <US.Native.FinishNumber>Enter or click elsewhere to save. Esc cancels.</US.Native.FinishNumber>
+  <US.Native.FrequencyNote>1× is normal. Higher values encourage more responses without changing conditions or cooldowns.</US.Native.FrequencyNote>
+  <US.Native.HasSounds>Has sounds</US.Native.HasSounds>
+  <US.Native.NoPacks>Supported races can still use official fallback sounds. For more voices, enable a pack in Mods.</US.Native.NoPacks>
+  <US.Native.PacklessActions>Include packless targets, then choose Actions next to a race to turn responses on or off.</US.Native.PacklessActions>
+  <US.Native.Muted>US volume is zero. Click + or drag the slider to the right to unmute.</US.Native.Muted>
+  <US.Native.ActionsNote>Changes apply to all instances of this target. Inherit removes only the selected override.</US.Native.ActionsNote>
+  <US.Native.CurrentSource>Current</US.Native.CurrentSource>
+  <US.Native.MissingSource>The selected behaviour source is missing. Valid saved tuning can still apply.</US.Native.MissingSource>
+  <US.Native.ConfirmSource>Changing the source replaces this target’s saved snapshot. Inherit clears the binding and snapshot. Pack choices and player overrides stay in place. Confirming saves the current settings immediately, including any pending edits.</US.Native.ConfirmSource>
+  <US.Native.DefaultsNote>These defaults apply to the whole type. Individual target overrides still take priority.</US.Native.DefaultsNote>
+  <US.Native.MutedFallbacks>Muted fallbacks</US.Native.MutedFallbacks>
+  <US.Native.NoMutedFallbacks>You have not muted any individual fallback sounds for this race.</US.Native.NoMutedFallbacks>
+  <US.Native.MutedNote>These actions have an explicitly silent final fallback. Restore inheritance to remove just one mute. If there is no sound to inherit, assign a pack that covers the action.</US.Native.MutedNote>
+  <US.Native.UnmuteConfirm>Remove this mute and inherit the fallback sound? This saves the race’s fallback table immediately. Discarding window changes will not undo this save.</US.Native.UnmuteConfirm>
+  <US.Native.Recent>Recent decisions in this game</US.Native.Recent>
+  <US.Native.RecentSearch>Search by name, instance ID or action ID</US.Native.RecentSearch>
+  <US.Panel.NoRecords>No matching records</US.Panel.NoRecords>
+  <US.Native.FindPacks>Find packs</US.Native.FindPacks>
+  <US.Native.Hide>Hide details</US.Native.Hide>
+  <US.Native.Checks>Check the action, volume and sounds in packs or fallback tables. Dispatched means US requested playback at the time. The game's selection click is separate.</US.Native.Checks>
+  <US.Native.NoEventsTitle>No responses recorded yet</US.Native.NoEventsTitle>
+  <US.Native.NoEvents>With US responses on, select a supported target in game, then refresh this list.</US.Native.NoEvents>
+  <US.Panel.Target>Assign voice packs to</US.Panel.Target>
+  <US.Panel.NoTargets>No targets yet. You can enable a voice pack in Mods.</US.Panel.NoTargets>
+  <US.Panel.Kind.Pawn>Pawn</US.Panel.Kind.Pawn>
+  <US.Panel.Kind.Thing>Thing</US.Panel.Kind.Thing>
+  <US.Panel.Kind.WorldObject>World object</US.Panel.Kind.WorldObject>
+  <US.Panel.Rejected>Change rejected.</US.Panel.Rejected>
+  <US.Panel.CommittedPending>Saved but not yet applied.</US.Panel.CommittedPending>
+  <US.Panel.Applying>Waiting to apply</US.Panel.Applying>
+  <US.Footer.SaveStatus.Dirty>Unsaved changes</US.Footer.SaveStatus.Dirty>
+  <US.Panel.Actions>Actions</US.Panel.Actions>
+  <US.Panel.ActivityNote>1 is the default. Higher values make future responses more frequent.</US.Panel.ActivityNote>
+  <US.Panel.AdvancedOutput>Talking, Easter eggs and distance</US.Panel.AdvancedOutput>
+  <US.Panel.AllKinds>All types</US.Panel.AllKinds>
+  <US.Panel.AllTargets>All targets and actions</US.Panel.AllTargets>
+  <US.Panel.AllTargetsNote>Keeps author sources and final fallback tables.</US.Panel.AllTargetsNote>
+  <US.Panel.Apply>Apply</US.Panel.Apply>
+  <US.Panel.Packs>Voice packs</US.Panel.Packs>
+  <US.Panel.Search>Search</US.Panel.Search>
+  <US.Panel.Assign>Assign</US.Panel.Assign>
+  <US.Panel.Assigned>Assigned</US.Panel.Assigned>
+  <US.Panel.Assignments>Find a target, pack, author or source. Choose Unassign to remove a selection.</US.Panel.Assignments>
+  <US.Panel.Retained>Changed pairs stay until you change the filters.</US.Panel.Retained>
+  <US.Panel.NoAssignments>No assigned packs match these filters.</US.Panel.NoAssignments>
+  <US.Panel.NoMatches>No matching targets or voice packs.</US.Panel.NoMatches>
+  <US.Panel.ClearFilters>Clear all filters</US.Panel.ClearFilters>
+  <US.Panel.Change>Change</US.Panel.Change>
+  <US.Panel.Choose>Choose</US.Panel.Choose>
+  <US.Panel.ClassDefaults>Type defaults</US.Panel.ClassDefaults>
+  <US.Panel.Committed>Saved</US.Panel.Committed>
+  <US.Panel.Confirm>Confirm</US.Panel.Confirm>
+  <US.Panel.CreateNote>Create a separate empty table for this race? Newly supported races require a full game restart.</US.Panel.CreateNote>
+  <US.Panel.Details>Details</US.Panel.Details>
+  <US.Panel.DistanceNote>Camera height: start fade → silent</US.Panel.DistanceNote>
+  <US.Panel.Edit>Edit</US.Panel.Edit>
+  <US.Panel.Effective>Effective</US.Panel.Effective>
+  <US.Panel.Entries>Menu entries</US.Panel.Entries>
+  <US.Panel.EntryNote>Mod Settings always opens US, even with both shortcuts hidden.</US.Panel.EntryNote>
+  <US.Panel.Import>Import</US.Panel.Import>
+  <US.Panel.ImportNote>Copy the preset’s listed fields to this target only. Other fields, author sources and pack choices stay unchanged.</US.Panel.ImportNote>
+  <US.Panel.Instances>Instances</US.Panel.Instances>
+  <US.Panel.Less>Hide</US.Panel.Less>
+  <US.Panel.Limited>Partial results</US.Panel.Limited>
+  <US.Panel.Modulation>Talking, age and mood</US.Panel.Modulation>
+  <US.Panel.More>Show</US.Panel.More>
+  <US.Panel.NoPresets>No presets apply to this target.</US.Panel.NoPresets>
+  <US.Panel.PickTarget>Choose a target to edit</US.Panel.PickTarget>
+  <US.Panel.NewTable>Create a fallback table</US.Panel.NewTable>
+  <US.Panel.NoTables>No fallback tables yet</US.Panel.NoTables>
+  <US.Panel.NoRaces>No matching races</US.Panel.NoRaces>
+  <US.Panel.TableSource>Source mod</US.Panel.TableSource>
+  <US.Panel.AllSources>All sources</US.Panel.AllSources>
+  <US.Panel.UnknownSource>Unknown source</US.Panel.UnknownSource>
+  <US.Panel.TableStatus>Table status</US.Panel.TableStatus>
+  <US.Panel.Presets>Common values</US.Panel.Presets>
+  <US.Panel.DiscardField>Cancel this edit</US.Panel.DiscardField>
+  <US.Panel.ReviewField>Apply or cancel this edit before leaving.</US.Panel.ReviewField>
+  <US.Native.Retained>Retained</US.Native.Retained>
+  <US.Native.ReviewEdit>Finish your last edit</US.Native.ReviewEdit>
+  <US.Native.ReviewReason>This entry is still pending. Check the value and apply it, or discard just this edit.</US.Native.ReviewReason>
+  <US.Native.SaveFailed>Could not write the settings file</US.Native.SaveFailed>
+  <US.Panel.Matches>Matches: {0}</US.Panel.Matches>
+  <US.Panel.NoMatchAfterRemoval>0 matches · removed</US.Panel.NoMatchAfterRemoval>
+  <US.Panel.ActiveRetained>{0} assigned · {1} retained</US.Panel.ActiveRetained>
+  <US.Panel.RangeNote>Enter fade start and maximum distance separated by a space. Use 15–65 with a gap of at least 5, e.g. 15 50.</US.Panel.RangeNote>
+  <US.Panel.Reset.Distance>Output volume and distance</US.Panel.Reset.Distance>
+  <US.Panel.Reset.Basics>Playback and Pawn defaults</US.Panel.Reset.Basics>
+  <US.Panel.Reset.Diagnostics>Diagnostics settings</US.Panel.Reset.Diagnostics>
+  <US.Panel.ResetActionNote>Remove this layer’s overrides for this action and inherit all fields again.</US.Panel.ResetActionNote>
+  <US.Panel.RestoreTable>Remove this race’s overrides and restore the supplied sounds?</US.Panel.RestoreTable>
+  <US.Panel.ReviewRemix>Remix gives each available layer equal weight. Consecutive responses may switch between packs and fallback sounds.</US.Panel.ReviewRemix>
+  <US.Panel.Route.Fallback>Try selected packs first, then use fallback sounds.</US.Panel.Route.Fallback>
+  <US.Panel.Route.Remix>Give each available sound layer equal weight.</US.Panel.Route.Remix>
+  <US.Panel.Route.Vanilla>Use only the final fallback table. Keep pack choices.</US.Panel.Route.Vanilla>
+  <US.Panel.Route.Disabled>US responses are off. Volume and pack choices are kept.</US.Panel.Route.Disabled>
+  <US.Panel.Now.Off>US responses are off. Change playback mode to resume. Records below show past decisions.</US.Panel.Now.Off>
+  <US.Panel.Now.Muted>US volume is zero. Raise it and try again. Records below show past decisions.</US.Panel.Now.Muted>
+  <US.Panel.Now.OffMuted>US is off and volume is zero. Change mode and raise the volume. Records below are historical.</US.Panel.Now.OffMuted>
+  <US.Panel.Now.Pending>Settings are waiting to apply. Records below show past decisions.</US.Panel.Now.Pending>
+  <US.Panel.Now.ReadOnly>Settings are read-only. Records below show past decisions.</US.Panel.Now.ReadOnly>
+  <US.Panel.Muted>Muted</US.Panel.Muted>
+  <US.Panel.Off>Off</US.Panel.Off>
+  <US.Panel.OffMuted>Off · Muted</US.Panel.OffMuted>
+  <US.Panel.ShowPackless>Include packless</US.Panel.ShowPackless>
+  <US.Panel.WithPacks>Packs only</US.Panel.WithPacks>
+  <US.Panel.Missing>Missing</US.Panel.Missing>
+  <US.Panel.PackMissing>Pack missing · {0}</US.Panel.PackMissing>
+  <US.Panel.TargetUnloaded>Target not loaded · {0}</US.Panel.TargetUnloaded>
+  <US.Panel.Unloaded>Unloaded</US.Panel.Unloaded>
+  <US.Panel.Dormant>Dormant</US.Panel.Dormant>
+  <US.Panel.RetainedKey>Unavailable</US.Panel.RetainedKey>
+  <US.Panel.EmptyPack>No sounds</US.Panel.EmptyPack>
+  <US.Panel.Alternative>Other</US.Panel.Alternative>
+  <US.Panel.CountHits>Other packs on a matching target aren't counted.</US.Panel.CountHits>
+  <US.Panel.Remove>Remove</US.Panel.Remove>
+  <US.Panel.RemoveTitle>Remove this assignment?</US.Panel.RemoveTitle>
+  <US.Panel.RemoveNote>Only this saved assignment will be removed. Other choices and pack files stay as they are.</US.Panel.RemoveNote>
+  <US.Panel.ForgetNote>After reinstalling the mod, you’ll need to assign this pack again.\nOther assignments, tuning and fallback tables won’t change.</US.Panel.ForgetNote>
+  <US.Panel.Removed>Assignment removed</US.Panel.Removed>
+  <US.Panel.Replacements>See packs</US.Panel.Replacements>
+  <US.Panel.Variants>+ Variants · {0}</US.Panel.Variants>
+  <US.Panel.Collapse>− Variants · {0}</US.Panel.Collapse>
+  <US.Panel.PacklessCount>{0} without packs</US.Panel.PacklessCount>
+  <US.Panel.HumanRace>Human race</US.Panel.HumanRace>
+  <US.Panel.TableRestart>Newly supported races require a full game restart.</US.Panel.TableRestart>
+  <US.Panel.ThisTarget>This target</US.Panel.ThisTarget>
+  <US.Panel.VolumeNote>Enter a percentage from 0 to 100. Zero mutes US.</US.Panel.VolumeNote>
+  <US.Panel.Source.Default>Default</US.Panel.Source.Default>
+  <US.Panel.Source.Player>Player</US.Panel.Source.Player>
+  <US.Panel.Source.Author>Author</US.Panel.Source.Author>
+  <US.Panel.LastEvent>Last event</US.Panel.LastEvent>
+  <US.Panel.LastState>Last state</US.Panel.LastState>
+  <US.Panel.SuppliedBy>Recorded sound source</US.Panel.SuppliedBy>
+  <US.Panel.SoundEntry>Sound entry</US.Panel.SoundEntry>
+  <US.Panel.Remaining>Cooldown left at decision</US.Panel.Remaining>
+  <US.Panel.Reason.Cooldown>The cooldown blocked this response.</US.Panel.Reason.Cooldown>
+  <US.Panel.Reason.NoAudio>No playable sound. Check assignments, pack contents and fallback settings.</US.Panel.Reason.NoAudio>
+  <US.Panel.Reason.NoAction>No action met its conditions.</US.Panel.Reason.NoAction>
+  <US.Panel.Reason.Ineligible>The target was ineligible.</US.Panel.Reason.Ineligible>
+  <US.Panel.Reason.Scope>The action was disabled or out of scope.</US.Panel.Reason.Scope>
+  <US.Panel.Reason.Chance>The chance roll skipped this response.</US.Panel.Reason.Chance>
+  <US.Panel.Reason.Vocal>This action needs a voice, but the pawn cannot vocalize.</US.Panel.Reason.Vocal>
+  <US.Panel.Reason.Busy>This target already tried to respond on the same game tick.</US.Panel.Reason.Busy>
+  <US.Panel.NoBoundEntries>No usable sounds</US.Panel.NoBoundEntries>
+  <US.Panel.UsePacks>Use assigned packs (Fallback)</US.Panel.UsePacks>
+  <US.Ice.AssignTitle>Assign voice packs</US.Ice.AssignTitle>
+  <US.Ice.Filters>Filters</US.Ice.Filters>
+  <US.Ice.WindowBounds>Window size and position</US.Ice.WindowBounds>
+  <US.Ice.WindowMenu>Window &amp; menus</US.Ice.WindowMenu>
+  <US.Ice.MoveWholeWindow>Show the window while dragging</US.Ice.MoveWholeWindow>
+  <US.Ice.MoveLive>Next time you open US, the window will follow the pointer.</US.Ice.MoveLive>
+  <US.Ice.MoveOutline>Next time you open US, only the outline will move.</US.Ice.MoveOutline>
+  <US.Ice.RateHint>Enter any multiplier above 0.</US.Ice.RateHint>
+  <US.Ice.ResetBounds>Reset window</US.Ice.ResetBounds>
+  <US.Ice.BoundsRestored>Window size and position restored.</US.Ice.BoundsRestored>
+  <US.Ice.BoundsQueued>Window reset requested.</US.Ice.BoundsQueued>
+  <US.Ice.CheckEdit>Check the latest input before closing. Edit it again or cancel this field.</US.Ice.CheckEdit>
+  <US.Ice.Discard>Discard…</US.Ice.Discard>
+  <US.Ice.DiscardTitle>Discard unsaved changes?</US.Ice.DiscardTitle>
+  <US.Ice.DiscardClose>Discard and close</US.Ice.DiscardClose>
+  <US.Ice.Info>Info</US.Ice.Info>
+  <US.Ice.Hide>Hide</US.Ice.Hide>
+  <US.Ice.Credits>Source</US.Ice.Credits>
+  <US.Ice.Ids>Show IDs</US.Ice.Ids>
+  <US.Ice.Target>Target settings</US.Ice.Target>
+  <US.Ice.DefaultScope>Applies to targets without overrides</US.Ice.DefaultScope>
+  <US.Ice.TargetNote>Applies to every instance of this target. Other targets keep their settings.</US.Ice.TargetNote>
+  <US.Ice.MixNote>Tunes this target, not the pack. Click a value for precise input.</US.Ice.MixNote>
+  <US.Ice.Mixing>Editing</US.Ice.Mixing>
+  <US.Ice.SwitchMix>Tune this</US.Ice.SwitchMix>
+  <US.Ice.HideMixer>Hide mixer</US.Ice.HideMixer>
+  <US.Ice.FullTuning>All actions and advanced settings</US.Ice.FullTuning>
+  <US.Ice.Dial.Enabled>Response</US.Ice.Dial.Enabled>
+  <US.Ice.Dial.Volume>Volume</US.Ice.Dial.Volume>
+  <US.Ice.Dial.Pitch>Pitch</US.Ice.Dial.Pitch>
+  <US.Ice.Dial.InteractionIntervalSeconds>Interval (s)</US.Ice.Dial.InteractionIntervalSeconds>
+  <US.Ice.TurnOff>Turn off</US.Ice.TurnOff>
+  <US.Ice.TurnOn>Turn on</US.Ice.TurnOn>
+  <US.Ice.Reset>Reset</US.Ice.Reset>
+  <US.Ice.Reset.Distance>Reset volume and distance</US.Ice.Reset.Distance>
+  <US.Ice.Reset.Basics>Reset basic settings</US.Ice.Reset.Basics>
+  <US.Ice.Reset.Diagnostics>Reset diagnostics</US.Ice.Reset.Diagnostics>
+  <US.Ice.Reset.All>Reset all player settings</US.Ice.Reset.All>
+  <US.Ice.ResetAllNote>This removes all voice pack assignments and action overrides, including preset anchors. You cannot undo it here.\n\nResets playback mode, volume, distance, frequency, talking scaling, Easter eggs, camera indicator, appearance, window dragging, launchers and diagnostics.\n\nKeeps author sources and their last working snapshots, fallback tables and mappings, author definitions and migration records.</US.Ice.ResetAllNote>
+  <US.Ice.ActionOverrides>Custom settings for this action</US.Ice.ActionOverrides>
+  <US.Ice.Clear>Clear</US.Ice.Clear>
+  <US.Ice.ClearAction>Clear action overrides</US.Ice.ClearAction>
+  <US.Ice.DeleteTable>Delete player table</US.Ice.DeleteTable>
+  <US.Ice.ResetTable>Clear custom mappings</US.Ice.ResetTable>
+  <US.Ice.TableSave>This saves the race’s fallback table immediately. Discarding other edits will not undo it.</US.Ice.TableSave>
+  <US.Ice.ImportPreset>Import preset</US.Ice.ImportPreset>
+  <US.Ice.Author>Author</US.Ice.Author>
+  <US.Ice.Source>Source</US.Ice.Source>
+  <US.Ice.Muted>US volume is zero. Use + or enter a positive volume to unmute.</US.Ice.Muted>
+  <US.Ice.Inherited>Inherited</US.Ice.Inherited>
+  <US.Ice.Override>Override</US.Ice.Override>
+  <US.Ice.ModSettings>Mod settings</US.Ice.ModSettings>
+  <US.Ice.Input.Volume>Enter 1 for the original volume or 0 to mute just this action. Leave blank to inherit.</US.Ice.Input.Volume>
+  <US.Ice.Input.Pitch>Enter a multiplier greater than 0. Use 1 for the original pitch or leave blank to inherit.</US.Ice.Input.Pitch>
+  <US.Ice.Input.InteractionIntervalSeconds>Enter the minimum time between interactions in real seconds. Use 0 for no interval or leave blank to inherit.</US.Ice.Input.InteractionIntervalSeconds>
+  <US.Ice.Input.SimulationIntervalTicks>Enter the minimum interval in whole game ticks. Use 0 for no interval or leave blank to inherit.</US.Ice.Input.SimulationIntervalTicks>
+  <US.Ice.Hint.Volume>0 mutes · Blank inherits</US.Ice.Hint.Volume>
+  <US.Ice.Hint.Pitch>Above 0 · Blank inherits</US.Ice.Hint.Pitch>
+  <US.Ice.Hint.InteractionIntervalSeconds>0 s = no wait · Blank inherits</US.Ice.Hint.InteractionIntervalSeconds>
+  <US.Ice.Hint.SimulationIntervalTicks>Whole ticks · 0 = no wait · Blank inherits</US.Ice.Hint.SimulationIntervalTicks>
+  <US.Ice.ResetGesture>Hold Ctrl when opening US to restore the default window size and position.</US.Ice.ResetGesture>
+  <US.Ice.Creator>Creator tools</US.Ice.Creator>
+  <US.Ice.Global>Sound</US.Ice.Global>
+  <US.Ice.Settings>Settings</US.Ice.Settings>
+  <US.Ice.PlaybackMode>Playback mode</US.Ice.PlaybackMode>
+  <US.Ice.Distance>Sound falloff</US.Ice.Distance>
+  <US.Ice.FadeStart>Fade start</US.Ice.FadeStart>
+  <US.Ice.FadeEnd>Maximum distance</US.Ice.FadeEnd>
+  <US.Ice.FadeHint>Spatial sounds start fading beyond this point.</US.Ice.FadeHint>
+  <US.Ice.LimitHint>Sets the far end of spatial falloff.</US.Ice.LimitHint>
+  <US.Ice.RangeLimits>Use 15–65. Leave at least 5 between distances.</US.Ice.RangeLimits>
+  <US.Ice.FrequencyHint>1× is normal. Click the value to type.</US.Ice.FrequencyHint>
+  <US.Ice.ExtraSounds>Speech and extras</US.Ice.ExtraSounds>
+</LanguageData>

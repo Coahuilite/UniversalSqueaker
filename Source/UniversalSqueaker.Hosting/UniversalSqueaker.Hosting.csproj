@@ -1,0 +1,46 @@
+<Project>
+  <!-- The locator references only BCL and game assemblies. Trust is stamped per target by pack-dev. -->
+  <PropertyGroup Condition="'$(UsRimWorldTarget)' == 'RimWorld17'">
+    <!-- Restore-graph isolation, same convention as the main project. -->
+    <BaseIntermediateOutputPath>obj/RimWorld17/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <AssemblyName>UniversalSqueaker.Hosting</AssemblyName>
+    <RootNamespace>UniversalSqueaker.Hosting</RootNamespace>
+
+    <!-- The locator protocol is independent of the product release and author epoch. -->
+    <Version>1.0.0</Version>
+    <InformationalVersion>1.0.0+us-hosting.1</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+
+    <Deterministic>true</Deterministic>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <UsHostingRepoRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '../..'))</UsHostingRepoRoot>
+    <OutputPath>$([MSBuild]::NormalizeDirectory('$(UsHostingRepoRoot)', 'dist/build/hosting/$(Configuration)/$(UsRimWorldTarget)'))</OutputPath>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DeterministicSourcePaths>true</DeterministicSourcePaths>
+    <PathMap>$(UsHostingRepoRoot)=/_/UniversalSqueaker/</PathMap>
+  </PropertyGroup>
+
+  <Import Project="../UsNativeReferences.props" />
+  <PropertyGroup><PlatformTarget>AnyCPU</PlatformTarget></PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="UniversalSqueaker" />
+    <Compile Include="../UniversalSqueaker/Models/UsPackageIdentity.cs" />
+    <AssemblyMetadata Include="US.ApiEpoch" Value="$(UsApiEpoch)" />
+    <AssemblyMetadata Include="US.TrustedRelease" Value="$(UsTrustedRelease)" />
+    <AssemblyMetadata Include="US.TrustedKernel" Value="$(UsTrustedKernel)" />
+    <AssemblyMetadata Include="US.TrustedKernelMvid" Value="$(UsTrustedKernelMvid)" />
+    <AssemblyMetadata Include="US.TrustedAuthoringMvid" Value="$(UsTrustedAuthoringMvid)" />
+    <AssemblyMetadata Include="US.TrustedAuthoring" Value="$(UsTrustedAuthoring)" />
+  </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

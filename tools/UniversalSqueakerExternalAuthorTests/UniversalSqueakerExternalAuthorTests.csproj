@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <NuGetAudit>false</NuGetAudit>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>Example.Worker</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- External consumers see the shipped DLLs only. -->
+    <Compile Include="../../docs/examples/DeclaredNotification.cs;../../docs/examples/CommittedOverride.cs;../../docs/examples/EmbeddedHost.cs" />
+    <PackageReference Condition="'$(Harmony17ArtifactPath)' == ''" Include="Lib.Harmony" Version="2.4.2" ExcludeAssets="runtime" />
+    <Reference Condition="'$(Harmony17ArtifactPath)' != ''" Include="0Harmony" HintPath="$(Harmony17ArtifactPath)" Private="false" />
+    <Reference Include="Assembly-CSharp" HintPath="$(RimWorld17Dir)/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="RimWorld" HintPath="$(RimWorld17Dir)/RimWorld.dll" Private="false" />
+    <Reference Include="UnityStubs" HintPath="$(RimWorld17Dir)/UnityStubs.dll" Private="false" />
+    <Reference Include="Waylith" HintPath="$(RimWorld17Dir)/Waylith.dll" Private="false" />
+  </ItemGroup>
+  <Target Name="RequireProductCandidate" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(UniversalSqueakerArtifactPath)')" Text="Select the delivered Authoring assembly explicitly." />
+    <PropertyGroup>
+      <_HostDll>$([System.IO.Path]::GetDirectoryName($(UniversalSqueakerArtifactPath)))/UniversalSqueaker.Hosting.dll</_HostDll>
+    </PropertyGroup>
+    <GetAssemblyIdentity AssemblyFiles="$(UniversalSqueakerArtifactPath)">
+      <Output TaskParameter="Assemblies" ItemName="_AuthorAssembly" />
+    </GetAssemblyIdentity>
+    <Error Condition="'@(_AuthorAssembly->'%(Name)')' != '$(UsAuthoringAssembly)'" Text="Expected $(UsAuthoringAssembly), got @(_AuthorAssembly)." />
+    <Error Condition="'@(_AuthorAssembly->'%(Version)')' != '$(UsApiEpoch).0.0'" Text="The selected Authoring API epoch does not match." />
+    <Error Condition="!Exists('$(_HostDll)')" Text="Missing Hosting in the selected framework." />
+    <ItemGroup>
+      <Reference Include="$(UsAuthoringAssembly)" HintPath="$(UniversalSqueakerArtifactPath)" Private="false" />
+      <Reference Include="UniversalSqueaker.Hosting" HintPath="$(_HostDll)" Private="false" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -7,10 +7,16 @@ public enum SqueakVoicePackScope
 {
     Unspecified = 0,
     Race = 1,
-    Xenotype = 2
+    Xenotype = 2,
+    Thing = 3,
+    WorldObject = 4
 }
 
 /// <summary>Audio selection policy. It is intentionally versioned separately from retired remix settings.</summary>
+/// <summary>Domain scan state (PURE enum - the whole UI and the kernel speak it).
+/// (Moved next to the other routing vocabulary so zero-game harnesses can compile it.)</summary>
+public enum SqueakVoicePackDomainState { Available, Dormant, TargetUnavailable, Orphan }
+
 public enum SqueakVoicePackMode
 {
     Vanilla,
@@ -53,23 +59,6 @@ public enum SqueakDistancePreset
     Balanced,
     Strong,
     Custom
-}
-
-/// <summary>Typed selector for the three cheap runtime-scaling settings.</summary>
-public enum SqueakBasicToggle
-{
-    ScaleCooldown,
-    ScaleTalking,
-    ScalePopulation
-}
-
-/// <summary>Typed field selector for one layered mood-tuning write.</summary>
-public enum SqueakMoodFactor
-{
-    Clear,
-    Pitch,
-    Volume,
-    Jitter
 }
 
 /// <summary>Typed selector for the Packs-page domain filter chips.</summary>

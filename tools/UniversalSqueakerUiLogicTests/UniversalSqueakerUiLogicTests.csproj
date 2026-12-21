@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net472</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <PlatformTarget>x64</PlatformTarget>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
@@ -16,21 +16,12 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
-  <!-- 零 Verse 门：链接 UI 纯逻辑文件；任一引用 Verse/Unity/RimWorld 即编译失败。 -->
+  <!-- Gate 12 keeps the current plain inputs and the historical UI fixtures distinct. -->
   <ItemGroup>
-    <Compile Include="..\..\Source\UniversalSqueaker\Kernel\SqueakActionDomain.cs" Link="SqueakActionDomain.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\Pure\SqueakActionPlan.cs" Link="SqueakActionPlan.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\UI\Layout\VoicePacksFilters.cs" Link="VoicePacksFilters.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\Models\SqueakVoicePackDomain.cs" Link="SqueakVoicePackDomain.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\UI\Layout\AttenuationMath.cs" Link="AttenuationMath.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\UI\Layout\ActionScopeRules.cs" Link="ActionScopeRules.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\UI\Layout\UsCardLayout.cs" Link="UsCardLayout.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\UI\Layout\UsFilterBarLayout.cs" Link="UsFilterBarLayout.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\UI\Layout\WindowChromeLayout.cs" Link="WindowChromeLayout.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\UI\Help\UsHelpCatalog.cs" Link="UsHelpCatalog.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\UI\Help\UsHelpPanelLogic.cs" Link="UsHelpPanelLogic.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\UI\Diagnostics\UsDiagnosticsProjection.cs" Link="UsDiagnosticsProjection.cs" />
-    <Compile Include="..\..\Source\UniversalSqueaker\Diagnostics\SqueakDiagnosticsSessionModel.cs" Link="SqueakDiagnosticsSessionModel.cs" />
+    <Compile Include="../../Source/UniversalSqueaker/UI/Model/ActionPresentations.cs" Link="ActionPresentations.cs" />
+    <Compile Include="../../Source/UniversalSqueaker/Core/**/*.cs" Link="Production/Core/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../Source/UniversalSqueaker/Catalog/UsDefinitionIdentity.cs" Link="UsDefinitionIdentity.cs" />
+    <Compile Include="../../Source/UniversalSqueaker/Models/SqueakVoicePackDomain.cs" Link="SqueakVoicePackDomain.cs" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,24 @@
+<Defs>
+  <!-- Optional author behavior, independent of this pack's audio switch. Exact-domain selection is explicit. -->
+  <UniversalSqueaker.UsBehaviorSourceDef>
+    <defName>US_ExampleBehavior</defName>
+    <declaration family="Pawn" namespace="" target="Ratkin" child="" semantics="1">
+      <action key="us.core/Work" enabled="false" simulationIntervalTicks="0" talkingEnabled="false" volume="0" />
+      <action key="us.core/Select" enabled="true" scope="AnyOccurrence" requires="us.core/Responsive" />
+    </declaration>
+  </UniversalSqueaker.UsBehaviorSourceDef>
+  <UniversalSqueaker.UsActionDef>
+    <defName>US_ExampleDrugChewing</defName>
+    <declaration>
+      <key>example/DrugChewing</key><priority>40</priority><baseAction>us.core/Eat</baseAction>
+      <requiresVocal>true</requiresVocal>
+      <condition><all><ref>us.core/IngestionProcess</ref><ref>us.core/IngestionExecution</ref><ref>us.core/IngestibleDrug</ref></all></condition>
+    </declaration>
+  </UniversalSqueaker.UsActionDef>
+  <UniversalSqueaker.UsVoicePackDef>
+    <defName>US_ExampleDrugAudio</defName>
+    <declaration><subject>Ratkin</subject><entries>
+      <li><key>drug-chew</key><action>example/DrugChewing</action><sound>US_RatkinExp_Eat</sound></li>
+    </entries></declaration>
+  </UniversalSqueaker.UsVoicePackDef>
+</Defs>

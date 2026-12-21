@@ -69,7 +69,6 @@ public static class VoicePackCompAttach
                     }
                     if (def.comps.Any(comp => comp is CompProperties_Squeaker))
                     {
-                        SqueakLog.CompAttachSkipped(raceDefName, "author_patch");
                         continue;
                     }
                     def.comps.Add(CompProperties_Squeaker.CreateDefault());

@@ -1,71 +1,112 @@
-# Selecting FerriteLib and validating the settings redesign
+# Build and debug
 
-US builds into `dist/build/<Configuration>`. Existing packers still produce installable mod folders under
-`dist/dev` or `dist/release`, with `1.6/Assemblies/UniversalSqueaker.dll` inside. No FL DLL is shipped by US.
-`build-dev.ps1` now reads a selected FL artifact and calls the existing packer; it never rebuilds FL.
+**US 0.8.x · RimWorld 1.7 / net10.0 only.** Start with [a local check](#select-the-checks-affected-by-a-local-change), [build both packages](#build-the-official-mod-and-the-embedded-payload) or [compile the author examples](#compile-against-the-dll-the-author-receives). [RC2 is a prerelease](release-runbook-zh.md). These instructions describe the source and scripts. See [open work](../TODO.md) for outstanding acceptance.
 
-`FerriteLibArtifactPath` is the common MSBuild/script input. Relative values are resolved against the US
-repository root. **There is no default carrier**: `resolve-carrier.ps1` refuses an empty path, because the old
-default silently selected the repository-root Release payload - the wrong artifact for a Dev rehearsal, and one
-that ordinary FL builds no longer refresh. Select the DLL from the paired FL dev package or from an explicit FL
-build output. (A bare `dotnet build` still falls back to `Directory.Build.props`' root-carrier default for
-compatibility; every script and the paired workflow pass an explicit path.)
-The actual compiler reference hash is embedded as `AssemblyMetadata("FerriteLib.SHA256", ...)`.
-Staging rejects a different selected DLL and writes `carrier-sha256` into `version.txt`.
+Run from the repository root with Git, PowerShell 7, Node.js 20+ and the .NET 10 SDK. The [offline suite](#node-script-workflow) and the native projects target `net10.0`. Offline tools run with `dotnet` and use their existing fixtures. Only native packaging and the external author build require local RimWorld 1.7 references. Keep local references, logs and packages out of Git.
 
-Gate 9 stages a disposable matching package, supplies a changed carrier as a negative control, and checks
-that rejection preserves the previous package and the original carrier. The Dev Host lane checks repeated
-native events and repeated publisher calls. Reverting its pass-based deduplication to text-based deduplication
-was measured to fail that lane. Neither check substitutes for the game acceptance below.
+## Build the official Mod and the embedded payload
 
-## Paired Dev workflow
-
-Run the first command from the FL repository, then the remaining commands from US:
+Set `$rw17` to the absolute directory containing **one** RimWorld 1.7 build’s `Assembly-CSharp.dll`, `UnityStubs.dll`, `RimWorld.dll` and `Waylith.dll`. [Native references](../Source/UsNativeReferences.props) use `Lib.Harmony` 2.4.2 for compilation where required unless you provide an explicit `0Harmony.dll` via `-p:Harmony17ArtifactPath=…` (packer option `--harmony17-artifact-path` or `-Harmony17ArtifactPath`). A missing explicit file is an error. Runtime Harmony is a separate prerequisite.
 
 ```powershell
-# FL repository: build and stage its development package.
-pwsh -NoProfile -File scripts/pack-dev.ps1
-
-# US repository: select the DLL from that exact FL package.
-$carrier = '../ferritelib/dist/dev/FerriteLib/1.6/Assemblies/FerriteLib.UiKit.dll'
-pwsh -NoProfile -File scripts/verify-local.ps1 -FerriteLibArtifactPath $carrier -DevelopmentCarrier
-pwsh -NoProfile -File scripts/build-dev.ps1 -FerriteLibArtifactPath $carrier
+$out = "dist/us08-$([guid]::NewGuid())"
+node scripts/pack-dev.mjs --output-root $out --rimworld17-dir $rw17 --zip
 ```
 
-`-DevelopmentCarrier` requires a Dev DLL and runs the Host harness in Dev, including repeated-click
-diagnostic integration. Dirty FL work is allowed in this explicitly labeled integration mode. This is not
-release evidence. Without that switch, verification requires a Release DLL attributed to the current clean
-FL checkout and runs the Host harness in Release. An explicit Release build can be selected with:
+The [PowerShell 7 entry](../scripts/pack-dev.ps1) accepts `-OutputRoot $out -RimWorld17Dir $rw17 -Zip`. Choose a new output directory under `dist/`. Check the exit code before using either output. A failed build can leave partial files.
+
+- **Player Mod.** Install `UniversalSqueaker/` with `About/`, `Common/` and `1.7/` side by side. Replace the whole folder. Stale DLLs in a root-level Assemblies directory can break discovery. Check `version.txt` for the commit, dirty flag and `build=development-native`. The native label alone says nothing about P2 or P3.
+- **Embedded payload.** Merge `UniversalSqueaker.Framework/1.7/` into the host’s `1.7/`. The framework has no Mod entry. Use the [Worker](voice-packs-zh.md#组装-worker) to see where to attach. Keep each package’s own manifest. The official client's separate requirement lets it use an embedded service.
+- **Both.** Compare the three shared DLLs by hash. Authoring includes the native discovery shells. Hosting validates the elected Kernel before loading it. Kernel includes the independently compiled domain sources. The official entry and VF1 content stay out of the framework. The packer compiles Core independently to enforce its BCL boundary. Never install the contents of `dist/build/` directly.
+
+## Stage Steam and the matching ZIPs
+
+Run `pwsh -File scripts/build-steam.ps1 -RimWorld17Dir $rw17 -OutputRoot dist/delivery` on a clean checkout. The Node equivalent is `node scripts/pack-dev.mjs --steam --zip --rimworld17-dir $rw17 --output-root dist/delivery`. Choose a fresh output directory each time.
+
+Use only `steam/UniversalSqueaker/` for the local Workshop copy. The two ZIPs at the output root share its Release DLLs. The player labels distinguish `steam` and `github`. Keep any existing Workshop ID in a separate local upload copy. Staging does not log in, publish, or remove development features from the selected revision.
+
+## Include the optional Icespar window
+
+The native package has no sidebar or SDK dependency. For development, set `$icespar` to the compatible Icespar Mod directory containing the paired 1.7 Release assemblies.
 
 ```powershell
-pwsh -NoProfile -File scripts/verify-local.ps1 -FerriteLibArtifactPath '../ferritelib/dist/build/Release/FerriteLib.UiKit.dll'
+$out = "dist/us08-ui-$([guid]::NewGuid())"
+node scripts/pack-dev.mjs --output-root $out --rimworld17-dir $rw17 --icespar-root $icespar
 ```
 
-For direct `dotnet build` or `dotnet run`, pass `-p:FerriteLibArtifactPath=...`. The Host harness forwards
-that input to its nested production build. It still uses the sibling FL source tree for test stubs.
-Serialize FL and US harness builds because those canonical stubs are shared. Do not rebuild or replace the
-selected FL artifact while a consumer build/pack is using it.
+The PowerShell equivalent adds `-IcesparRoot $icespar`. The [adapter project](../Source/UniversalSqueaker.UI.Icespar/) owns its layout, styles and validation declaration. Only this build includes those files and the adapter under `1.7/`. Keep the SDK external. Check the effective layout with the matching SDK and verify both launchers, automatic fallback and unsaved edits when switching. For compatibility checks swap only the installed provider, leaving the US build unchanged.
 
-## Actual game acceptance
+## Read the pack list in game
 
-The validation surface remains `docs/ui-redesign-0.7-zh.md`: implement a vertical settings-page slice,
-separate US composition from generic library defects, and use the real page to validate the library.
-The existing Packs race-row click defect is **not closed by a stub harness pass**.
+When authorized, try assignment, a missing pack and a long translated name. Reopen the same target via the other launcher. Compare the active selection, the recorded decision and what was audible separately. For upgrade failures check the first US diagnostic before changing settings. Preserve any rejected file. See [settings v1](specification.md#玩家设置与升级).
 
-Install the paired `dist/dev/FerriteLib` and `dist/dev/UniversalSqueaker` folders through the usual manual
-workflow, ensuring exactly one FL carrier is active. Restart the game after replacing loaded DLLs. Record
-the installed FL DLL hash and compare it with US `version.txt`'s `carrier-sha256`. Enable detailed logging
-in the existing Diagnostics workspace, then:
+## Compile against the DLL the author receives
 
-1. Reproduce the failed race-row selection and compare it with the working filter.
-2. Repeat the same click, click another row, scroll and retry, then repeat with a popup open/closed.
-3. Record window dimensions, UI scale, language, expected/actual selection and the matching `ltrace: geometry`
-   block. Each event pass has its own number; identical later clicks must not disappear from the log.
-4. After a targeted fix, repeat the original failing scenario and the adjacent interactions.
+```powershell
+$author = (Resolve-Path -LiteralPath "$out/UniversalSqueaker.Framework/1.7/Assemblies/UniversalSqueaker.Authoring.dll" -ErrorAction Stop).Path
+dotnet build tools/UniversalSqueakerExternalAuthorTests -c Release -f net10.0 --no-incremental "-p:RimWorld17Dir=$rw17" "-p:UniversalSqueakerArtifactPath=$author"
+```
 
-`event-before` / `event-after` expose native consumption. `MouseDown -> Used` can be normal capture;
-`Used -> Used` means an earlier element already consumed the event. The dump is evidence about the
-instrumented queries, not a full command trace or a complete explanation by itself.
+Use the same Harmony override as the packer, if any. Copy only `Example.Worker.dll` from the example output into the host's `1.7/Assemblies/`. Authoring and Hosting come from the framework. A successful build does not establish in-game registration or playback.
 
-Report automated contracts, package identity, and real-game E2E separately. Until step 4 is observed in
-RimWorld, the game defect remains pending, even if all 15 automated gates pass.
+## Select the checks affected by a local change
+
+Start at the [Kernel/Core caller map](development/specification/implementation.md#kernel-与-core).
+For an XML example, start with **32**. Add **17** for declaration or decision changes, **1** for the selector, **30** for competing actions in Fallback, **33** for identity and **34** for game wiring. These tools compile production `Core/**/*.cs` directly. Gates 30, 33 and 34 use platform doubles.
+
+| Gate in [verify-local](../scripts/verify-local.mjs) | Use it for | Where the evidence stops |
+| --- | --- | --- |
+| [1 · KernelTests](../tools/UniversalSqueakerKernelTests/Program.cs) · net10.0 | Selector behavior, byte-for-byte replay of the frozen routing corpus and determinism. Leave the corpus untouched. | Historical input keys do not define today's official action set. No game or session integration. |
+| [17 · OneShotTests](../tools/UniversalSqueakerKernelTests/OneShot/Program.cs) · net10.0 | Action eligibility, clock deadlines, author declarations, audio selection and output receipts. | An independent domain in the selector does not demonstrate native admission. |
+| [30 · AudioBindingTests](../tools/UniversalSqueakerAudioBindingTests/WorkCoreTests.cs) · net10.0 | `--work-core` includes the moving worker. With audio for Move only in the final table and Work only in an assigned pack, Fallback dispatches Work once. | Uses a supplied table and platform doubles. VF1 file publication, actual sound and other modes on that same pawn need separate evidence. |
+| [32 · RefactorCoreTests](../tools/UniversalSqueakerRefactorCoreTests/Program.cs) · net10.0 | Neutral decisions, synchronous re-entry, four receipts, domain changes, save owner and author examples. | The output is supplied by the caller. A neutral decision does not establish a native host. |
+| [33 · DomainAdapterTests](../tools/UniversalSqueakerDomainAdapterTests/Program.cs) · net10.0 | Actual `GameRuntimeView.ResolveContext` with supplied canonical identities, DLC state and exact Race/Xenotype inputs. | The fixture supplies the snapshot; it does not collect loaded Defs. |
+| [34 · AudioBindingTests](../tools/UniversalSqueakerAudioBindingTests/RefactorThroughTests.cs) · net10.0 | `--refactor-through`: ordinary Select, Eat and Attack, declared notifications, retained owner and sustained authorization after a config change. Check the mode banner. | Harmony runs against doubles. This path does not include the despawn patch, a VF1 disk-to-selector transaction or real audio. |
+
+```powershell
+dotnet run --project tools/UniversalSqueakerKernelTests -c Release
+dotnet run --project tools/UniversalSqueakerOneShotTests -c Release
+dotnet run --project tools/UniversalSqueakerAudioBindingTests -c Release -- --work-core
+dotnet run --project tools/UniversalSqueakerRefactorCoreTests -c Release
+dotnet run --project tools/UniversalSqueakerDomainAdapterTests -c Release
+dotnet run --project tools/UniversalSqueakerAudioBindingTests -c Release -- --refactor-through
+```
+
+Each project under `tools/` keeps its original command path. Its `fixtures/` directory contains the doubles and data compiled or read by that project. [OneShot](../tools/UniversalSqueakerKernelTests/OneShot/) lives with KernelTests and [Reset](../tools/UniversalSqueakerSettingsMigrationTests/Reset/) with SettingsMigrationTests. The separate OneShotTests and ResetTests projects forward calls to those owners.
+
+Gates 1 and 17 run in separate processes from one KernelTests build. Pass `--oneshot` to run Gate 17. The original OneShotTests command invokes that same mode. Default KernelTests still compares the frozen corpus without writing.
+
+For settings, [Gate 35](../tools/UniversalSqueakerSettingsMigrationTests/ModSaveCallerTests.cs) covers the save caller, write failure and publication repair with doubles. Include 3 for migration and folding, 2 for config copies and 36 for the public template. Reset stays manual. Use `dotnet run --project tools/UniversalSqueakerSettingsMigrationTests -c Release -- --reset` or the original ResetTests command. Each runs reset alone in temporary storage.
+
+Gate 12 checks the current English and Chinese tables, placeholders, source references and manifests. It also links the plain production inputs listed in its [project](../tools/UniversalSqueakerUiLogicTests/UniversalSqueakerUiLogicTests.csproj). The older board, layout, help and diagnostic projections under [UI fixtures](../tools/UniversalSqueakerUiLogicTests/fixtures/UI) have only offline consumers. Keep their regression coverage separate from evidence about the native window. Check that window in the client.
+
+Gates 4 and 5 cover Release and Dev logging, 10 the licence, and 18–31 the audio adapters and their failure cases. The [offline host](../tools/UniversalSqueakerAudioBindingTests/fixtures/Runtime) supplies the pawn session, VF1 store and controllable clip state for the audio checks. Only the [native Kernel](../Source/UniversalSqueaker.Kernel/WaylithAudio.cs) uses Waylith resources. Gate 28 launches the same .NET 10 audio tool in separate Release and Dev processes. Isolated missing-target builds run their own output DLLs. Settings and audio doubles cannot establish native Scribe or engine behavior.
+
+## Node script workflow
+
+The [verifier](../scripts/verify-local.mjs) runs offline groups **1–5, 10, 12, 17–36** by default. Offline means no game installation is needed. A normal restore may still contact package sources. Gates 2, 3 and 35 delete files in temporary fixtures. With permission, isolate those processes under a fresh directory.
+
+```powershell
+node scripts/verify-local.mjs --task-temp-dir "dist/fixtures-$([guid]::NewGuid())"
+```
+
+Without fixture permission use `--skip-temp-fixture-gates`. The affected groups are blocked, verification exits incomplete and native packaging cannot follow. `--no-restore` assumes the exact offline projects, SDK and properties have been restored. The normal runner reuses identical tool builds within a run, executes modes in separate processes and builds missing-target variants separately.
+
+For **offline checks → native packaging → Gate 37**, run locally with a fresh output root. This is a separate route from packing alone.
+
+```powershell
+$out = "dist/verified-$([guid]::NewGuid())"
+node scripts/verify-local.mjs --pack-dev --zip --rimworld17-dir $rw17 --output-root $out --task-temp-dir "dist/fixtures-$([guid]::NewGuid())"
+```
+
+In the verifier, only `--pack-dev` accepts the native inputs, including optional `--harmony17-artifact-path` and `--icespar-root`. It requires restore and excludes CI mode and CI projection. Gate 37 compiles the [external project](#compile-against-the-dll-the-author-receives) against the newly staged framework after offline success. Add `--zip` to keep the ZIPs from that same build. Wait for exit 0 before using them. The [PowerShell 7 wrapper](../scripts/verify-local.ps1) also requires Node and forwards `-PackDev`, `-Zip`, `-RimWorld17Dir`, `-OutputRoot`, `-TaskTempDir`, `-Harmony17ArtifactPath`, `-IcesparRoot`, `-LogDirectory` and `-NoRestore` where applicable.
+
+Inspect `dist/verify/<run>/summary.json`, `gate-NN.log` and, on failure, `verification-error.log`. Compare `scope`, `phase`, `verificationExit` and `notRunGateIds` before reporting a result. Use `--log-directory` for a fresh directory under `dist/`. Raw logs, optional local `--evidence-footer` output and recovery files stay local.
+
+### Development CI
+
+[CI](../.github/workflows/ci.yml) runs the offline scope on Windows for pushes and pull requests targeting `main` or `0.8.x`. Its projection check covers only `ci-summary.json` and `verification.json`. Upload also requires the privacy step. No hosted coverage of native packaging, Gate 37, game loading or publishing is implied. See the [privacy procedure](push-privacy-gate.md).
+
+## Focused game verification
+
+See the [short client plan](archive/0.8/p0.md#快测计划) and [results by revision](archive/0.8/evidence.md). Preserve backups and use an isolated copy for destructive scenarios. The archived Gate 16 and its original inputs can be run together in a checkout of `5377bc7` with `pwsh -File scripts/verify-historical-inputs.ps1`. They are outside the current verification groups.

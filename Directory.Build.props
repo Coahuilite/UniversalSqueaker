@@ -1,8 +1,10 @@
 <Project>
   <PropertyGroup>
-    <!-- One input shared by production, harnesses and their nested builds. Published mod layout is
-         the compatibility default; development can select a staged Dev carrier explicitly. -->
-    <FerriteLibArtifactPath Condition="'$(FerriteLibArtifactPath)' == ''">$(MSBuildThisFileDirectory)..\ferritelib\1.6\Assemblies\FerriteLib.UiKit.dll</FerriteLibArtifactPath>
-    <FerriteLibArtifactFullPath>$([System.IO.Path]::GetFullPath('$(FerriteLibArtifactPath)', '$(MSBuildThisFileDirectory)'))</FerriteLibArtifactFullPath>
+    <UsVersion>0.8.1</UsVersion>
+    <!-- Author API identity is independent of patch releases. -->
+    <UsApiEpoch>0.8</UsApiEpoch>
+    <UsAuthoringAssembly>UniversalSqueaker.Authoring</UsAuthoringAssembly>
+    <UsRimWorldTarget Condition="'$(UsRimWorldTarget)' == ''">RimWorld17</UsRimWorldTarget>
+    <DefaultItemExcludes>$(DefaultItemExcludes);**/obj/**;**/bin/**</DefaultItemExcludes>
   </PropertyGroup>
 </Project>

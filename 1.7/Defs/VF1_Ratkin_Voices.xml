@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Official management only: vanilla Core sounds for the conditional Ratkin fallback. -->
+<Defs>
+  <SoundDef>
+    <defName>US_Voice_Chatter</defName>
+    <context>MapOnly</context>
+    <subSounds><li>
+      <grains>
+        <li Class="AudioGrain_Folder"><clipFolderPath>Pawn/Animal/Boomrat/Boomrat_Call</clipFolderPath></li>
+        <li Class="AudioGrain_Clip"><clipPath>Pawn/Animal/GuineaPig/Pain/Pawn_Guineapig_Pain_08</clipPath></li>
+        <li Class="AudioGrain_Clip"><clipPath>Pawn/Animal/GuineaPig/Pain/Pawn_Guineapig_Pain_09</clipPath></li>
+        <li Class="AudioGrain_Clip"><clipPath>Pawn/Animal/GuineaPig/Pain/Pawn_Guineapig_Pain_11</clipPath></li>
+      </grains>
+      <volumeRange>45~55</volumeRange>
+      <pitchRange>0.95~1.05</pitchRange>
+      <distRange>15~70</distRange>
+    </li></subSounds>
+  </SoundDef>
+
+  <SoundDef>
+    <defName>US_Voice_Eat</defName>
+    <context>MapOnly</context>
+    <subSounds><li>
+      <grains>
+        <li Class="AudioGrain_Folder"><clipFolderPath>Pawn/Animal/Eating/Rodent</clipFolderPath></li>
+      </grains>
+      <volumeRange>45~55</volumeRange>
+      <pitchRange>0.95~1.05</pitchRange>
+      <distRange>15~70</distRange>
+    </li></subSounds>
+  </SoundDef>
+
+  <SoundDef>
+    <defName>US_Voice_Sleep</defName>
+    <context>MapOnly</context>
+    <subSounds><li>
+      <grains>
+        <li Class="AudioGrain_Folder"><clipFolderPath>Pawn/Animal/Boomrat/Boomrat_Call</clipFolderPath></li>
+      </grains>
+      <volumeRange>45~55</volumeRange>
+      <pitchRange>0.95~1.05</pitchRange>
+      <distRange>15~70</distRange>
+    </li></subSounds>
+  </SoundDef>
+
+  <SoundDef>
+    <defName>US_Voice_Wounded</defName>
+    <context>MapOnly</context>
+    <subSounds><li>
+      <grains>
+        <li Class="AudioGrain_Clip"><clipPath>Pawn/Animal/GuineaPig/Pain/Pawn_Guineapig_Pain_02</clipPath></li>
+        <li Class="AudioGrain_Clip"><clipPath>Pawn/Animal/GuineaPig/Pain/Pawn_Guineapig_Pain_03</clipPath></li>
+        <li Class="AudioGrain_Clip"><clipPath>Pawn/Animal/GuineaPig/Pain/Pawn_Guineapig_Pain_04</clipPath></li>
+        <li Class="AudioGrain_Clip"><clipPath>Pawn/Animal/GuineaPig/Pain/Pawn_Guineapig_Pain_06</clipPath></li>
+      </grains>
+      <volumeRange>45~55</volumeRange>
+      <pitchRange>0.95~1.05</pitchRange>
+      <distRange>15~70</distRange>
+    </li></subSounds>
+  </SoundDef>
+
+  <SoundDef>
+    <defName>US_Voice_Angry</defName>
+    <context>MapOnly</context>
+    <subSounds><li>
+      <grains>
+        <li Class="AudioGrain_Clip"><clipPath>Pawn/Animal/GuineaPig/Angry/Pawn_Guineapig_Angry_04</clipPath></li>
+        <li Class="AudioGrain_Clip"><clipPath>Pawn/Animal/GuineaPig/Angry/Pawn_Guineapig_Angry_05</clipPath></li>
+        <li Class="AudioGrain_Clip"><clipPath>Pawn/Animal/GuineaPig/Angry/Pawn_Guineapig_Angry_07</clipPath></li>
+      </grains>
+      <volumeRange>45~55</volumeRange>
+      <pitchRange>0.95~1.05</pitchRange>
+      <distRange>15~70</distRange>
+    </li></subSounds>
+  </SoundDef>
+
+  <SoundDef>
+    <defName>US_Voice_Death</defName>
+    <context>MapOnly</context>
+    <subSounds><li>
+      <grains>
+        <li Class="AudioGrain_Folder"><clipFolderPath>Pawn/Animal/GuineaPig/Death</clipFolderPath></li>
+        <li Class="AudioGrain_Clip"><clipPath>Pawn/Animal/GuineaPig/Pain/Pawn_Guineapig_Pain_07</clipPath></li>
+      </grains>
+      <volumeRange>45~55</volumeRange>
+      <pitchRange>0.8~0.9</pitchRange>
+      <distRange>15~70</distRange>
+    </li></subSounds>
+  </SoundDef>
+
+  <SoundDef>
+    <defName>US_Voice_MentalBreak</defName>
+    <context>MapOnly</context>
+    <subSounds><li>
+      <grains>
+        <li Class="AudioGrain_Folder"><clipFolderPath>Pawn/Animal/Boomrat/Boomrat_Death</clipFolderPath></li>
+      </grains>
+      <volumeRange>45~55</volumeRange>
+      <pitchRange>0.95~1.05</pitchRange>
+      <distRange>15~70</distRange>
+    </li></subSounds>
+  </SoundDef>
+</Defs>

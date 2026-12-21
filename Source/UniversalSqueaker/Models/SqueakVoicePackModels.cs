@@ -1,154 +1,39 @@
 using System;
 using System.Collections.Generic;
-using UniversalSqueaker.Kernel;
+using System.Linq;
 using Verse;
-using Verse.Sound;
+using UniversalSqueaker.Responses;
 
 namespace UniversalSqueaker;
 
-/// <summary>One Def is one selectable pack in one domain. It never carries behavior or mood data.</summary>
-public class SqueakVoicePackDef : Def
+/// <summary>Native UI metadata for an admitted AudioCatalog pack. Not a Def or another audio reader.</summary>
+public sealed class VoicePackInfo
 {
-    public int CountPlayableActions(bool includeBabyActions)
-    {
-        if (actions == null) return 0;
-        var covered = new HashSet<SqueakAction>();
-        foreach (SqueakVoicePackAction action in actions)
-        {
-            if (action == null || action.sounds == null
-                || (!SqueakActionDefinitions.IsKnown(action.action) || !SqueakActionEligibility.IsEligible(action.action, includeBabyActions))) continue;
-            foreach (SoundDef sound in action.sounds)
-            {
-                if (sound != null) { covered.Add(action.action); break; }
-            }
-        }
-        return covered.Count;
-    }
-
-
-    public SqueakVoicePackScope scope = SqueakVoicePackScope.Unspecified;
-    /// <summary>Pack 唯一路由声明，必填（validator 硬要求），无缺省默认。
-    /// 值 = 服务的 race 的精确、区分大小写 ThingDef.defName；装配由 catalog 的 race 域决定，无内置 race 特判。</summary>
-    public string raceDefName = "";
-    public string targetDefName = "";
-    public float weight = 1f;
-    public List<SqueakVoicePackFallback> fallbacks = new();
-    public List<SqueakVoicePackAction> actions = new();
-
+    public string defName = "", label = "", description = "", raceDefName = "", targetDefName = "";
+    public ModContentPack? modContentPack;
+    public SqueakVoicePackScope scope;
+    public float weight = 1;
+    public string LabelCap => label;
+    public IReadOnlyList<AudioCandidate> Entries = Array.Empty<AudioCandidate>();
+    // An empty exact-age entry still participates in routing, but has no bound sound.
+    internal bool HasBoundSounds => Entries.Any(entry => entry.SoundIds.Count != 0);
+    public int CountPlayableActions() => Entries.Select(x => x.Action).Distinct(StringComparer.Ordinal).Count();
+    internal string OwnerId => UsPackageIdentity.Of(modContentPack);
     public bool TryGetPackKey(out string key)
     {
-        key = "";
-        string? packageId = modContentPack?.ModMetaData?.PackageIdNonUnique;
-        if (string.IsNullOrWhiteSpace(packageId) || string.IsNullOrWhiteSpace(defName)) return false;
-        key = packageId + ":" + defName;
-        return true;
-    }
-
-    public override IEnumerable<string> ConfigErrors()
-    {
-        foreach (string error in base.ConfigErrors()) yield return error;
-        foreach (string error in SqueakVoicePackValidator.GetErrors(this)) yield return error;
+        string package = OwnerId;
+        key = package + ":" + defName;
+        return package != "" && defName != "";
     }
 }
-
-public class SqueakVoicePackAction
-{
-    public SqueakAction action = SqueakAction.Call;
-    public AgeBucket? ageTag = null;
-    public bool IsEgg = false;
-    public List<SoundDef> sounds = new();
-}
-
-public class SqueakVoicePackFallback
-{
-    public SqueakAction action = SqueakAction.Call;
-    public SoundDef sound = null!;
-}
-
-/// <summary>Pure production-audio contract shared by Def validation and candidate admission.</summary>
-internal static class SqueakVoicePackValidator
-{
-    internal static bool IsValid(SqueakVoicePackDef? pack)
-    {
-        foreach (string _ in GetErrors(pack)) return false;
-        return true;
-    }
-
-    internal static IEnumerable<string> GetErrors(SqueakVoicePackDef? pack)
-    {
-        if (pack == null) { yield return "SqueakVoicePackDef is null."; yield break; }
-        string name = string.IsNullOrWhiteSpace(pack.defName) ? "SqueakVoicePackDef" : pack.defName;
-        const string prefix = "US_";
-        if (string.IsNullOrWhiteSpace(pack.defName) || !pack.defName.StartsWith(prefix, StringComparison.Ordinal)) yield return name + " defName must begin with " + prefix + ".";
-        if (string.IsNullOrWhiteSpace(pack.raceDefName) || !string.Equals(pack.raceDefName, pack.raceDefName.Trim(), StringComparison.Ordinal)) yield return name + " has an invalid raceDefName; defName must be exact and contain no leading/trailing whitespace.";
-        if (pack.scope == SqueakVoicePackScope.Unspecified) yield return name + " has an unspecified scope.";
-        if (pack.scope == SqueakVoicePackScope.Race && !string.IsNullOrWhiteSpace(pack.targetDefName)) yield return name + " Race scope must not specify targetDefName.";
-        if (pack.scope == SqueakVoicePackScope.Xenotype && (string.IsNullOrWhiteSpace(pack.targetDefName) || !string.Equals(pack.targetDefName, pack.targetDefName.Trim(), StringComparison.Ordinal))) yield return name + " Xenotype scope requires an exact targetDefName without leading/trailing whitespace.";
-        if (!IsPositiveFinite(pack.weight)) yield return name + " has an invalid weight; weight must be finite and greater than zero.";
-
-        HashSet<SqueakAction> fallbackActions = new();
-        foreach (SqueakVoicePackFallback fallback in pack.fallbacks ?? new List<SqueakVoicePackFallback>())
-        {
-            if (fallback == null) { yield return name + " contains a null fallback entry."; continue; }
-            if (!SqueakActionDefinitions.IsKnown(fallback.action)) yield return name + " fallback contains unknown action " + fallback.action + ".";
-            if (!fallbackActions.Add(fallback.action)) yield return name + " contains duplicate fallback action " + fallback.action + ".";
-            if (fallback.sound == null) { yield return name + " fallback " + fallback.action + " has a null SoundDef."; continue; }
-            if (string.IsNullOrWhiteSpace(fallback.sound.defName) || !fallback.sound.defName.StartsWith(prefix, StringComparison.Ordinal)) yield return name + " fallback " + fallback.action + " references a SoundDef without " + prefix + " prefix.";
-        }
-
-        if (pack.actions == null || pack.actions.Count == 0) { yield return name + " has no action sounds."; yield break; }
-
-        Dictionary<SqueakAction, HashSet<AgeBucket?>> seen = new();
-        foreach (SqueakVoicePackAction entry in pack.actions)
-        {
-            if (entry == null) { yield return name + " contains a null action entry."; continue; }
-            if (!SqueakActionDefinitions.IsKnown(entry.action)) yield return name + " contains unknown action " + entry.action + ".";
-            if (entry.ageTag.HasValue && !Enum.IsDefined(typeof(AgeBucket), entry.ageTag.Value)) yield return name + " action " + entry.action + " has an unknown ageTag " + entry.ageTag.Value + ".";
-            if (!seen.TryGetValue(entry.action, out HashSet<AgeBucket?>? ages))
-            {
-                ages = new HashSet<AgeBucket?>();
-                seen.Add(entry.action, ages);
-            }
-            if (!ages.Add(entry.ageTag))
-            {
-                string ageName = entry.ageTag.HasValue ? entry.ageTag.Value.ToString() : "all-age";
-                yield return name + " contains duplicate action " + entry.action + " for ageTag " + ageName + ".";
-            }
-            if (entry.sounds == null || entry.sounds.Count == 0) { yield return name + " action " + entry.action + " has no sounds."; continue; }
-            foreach (SoundDef sound in entry.sounds)
-            {
-                if (sound == null) { yield return name + " action " + entry.action + " contains a null SoundDef."; continue; }
-                if (string.IsNullOrWhiteSpace(sound.defName) || !sound.defName.StartsWith(prefix, StringComparison.Ordinal)) yield return name + " action " + entry.action + " references a SoundDef without " + prefix + " prefix.";
-                // S3：sustained SoundDef 允许进生产池（Sustained 模式经 Sustainer 播放，一次性模式在
-                // 运行时优雅降级为 PlayOneShot）；prefix/context/SubSounds 校验保持原样。
-                if (sound.context != SoundContext.MapOnly) yield return name + " action " + entry.action + " references SoundDef " + sound.defName + " with context other than MapOnly.";
-                if (sound.subSounds == null || sound.subSounds.Count == 0) { yield return name + " action " + entry.action + " SoundDef " + sound.defName + " has no SubSounds."; continue; }
-                foreach (SubSoundDef subSound in sound.subSounds)
-                {
-                    if (subSound == null) { yield return name + " action " + entry.action + " SoundDef " + sound.defName + " contains a null SubSound."; continue; }
-                    if (subSound.onCamera) yield return name + " action " + entry.action + " SoundDef " + sound.defName + " has an onCamera SubSound; production voice SubSounds must be in-map only.";
-                    if (subSound.grains == null || subSound.grains.Count == 0) yield return name + " action " + entry.action + " SoundDef " + sound.defName + " has a SubSound without grains.";
-                    else foreach (var grain in subSound.grains)
-                        if (grain == null) yield return name + " action " + entry.action + " SoundDef " + sound.defName + " has a SubSound containing a null grain.";
-                }
-            }
-        }
-    }
-
-    private static bool IsPositiveFinite(float value) => value > 0f && !float.IsNaN(value) && !float.IsInfinity(value);
-}
-
-/// <summary>Canonical, last-wins persisted selection for one exact Race or Xenotype domain.
-/// raceDefName is required after v4 migration; Xenotype scope additionally requires xenotypeDefName.
-/// 2b-2: record domain identity is the (scope, raceDefName, xenotypeDefName) fields themselves —
-/// the legacy string domain bridge (ComposeDomainKey/DomainKey) is deleted.
-/// targetDefName is a v1 load-only Scribe source and is never serialized or used as record runtime state.</summary>
+/// <summary>Last-wins selection. Existing Pawn rows keep their exact spelling. An object row
+/// names its own definition database and never populates either Pawn column.</summary>
 public class VoicePackSelectionRecord : IExposable
 {
     public SqueakVoicePackScope scope = SqueakVoicePackScope.Unspecified;
     public string raceDefName = "";
     public string xenotypeDefName = "";
-    [System.NonSerialized] internal string legacyTargetDefName = "";
+    public string objectDefName = "";
     public List<string> enabledPackKeys = new();
 
     public void ExposeData()
@@ -156,22 +41,34 @@ public class VoicePackSelectionRecord : IExposable
         Scribe_Values.Look(ref scope, "scope", SqueakVoicePackScope.Unspecified);
         Scribe_Values.Look(ref raceDefName, "raceDefName", "");
         Scribe_Values.Look(ref xenotypeDefName, "xenotypeDefName", "");
-        if (Scribe.mode == LoadSaveMode.LoadingVars)
-            Scribe_Values.Look(ref legacyTargetDefName, "targetDefName", "");
+        Scribe_Values.Look(ref objectDefName, "objectDefName", "");
         Scribe_Collections.Look(ref enabledPackKeys, "enabledPackKeys", LookMode.Value);
-        if (Scribe.mode == LoadSaveMode.PostLoadInit && enabledPackKeys == null) enabledPackKeys = new List<string>();
+        enabledPackKeys ??= new List<string>();
+    }
+
+    internal bool TryDomain(out Kernel.AudioDomain domain)
+    {
+        domain = default;
+        if (scope is SqueakVoicePackScope.Thing or SqueakVoicePackScope.WorldObject)
+        {
+            if (raceDefName != "" || xenotypeDefName != "") return false;
+            try { domain = Kernel.AudioDomain.NativeObject(scope.ToString(), objectDefName); }
+            catch (ArgumentException) { return false; }
+            return true;
+        }
+        return objectDefName == "" && (scope == SqueakVoicePackScope.Race
+            || scope == SqueakVoicePackScope.Xenotype && !string.IsNullOrEmpty(xenotypeDefName))
+            && Kernel.AudioDomains.TryCreate(raceDefName, scope == SqueakVoicePackScope.Xenotype ? xenotypeDefName : "", out domain);
     }
 
     /// <summary>2b-2: record domain identity (scope, raceDefName, xenotypeDefName) field match.
     /// Consumers pass the exact race they are addressing; there is no implicit product race.</summary>
     internal static bool SameDomain(VoicePackSelectionRecord? record, SqueakVoicePackScope scope, string raceDefName, string xenotypeDefName)
-        => record != null
+        => record != null && record.objectDefName == ""
            && record.scope == scope
            && string.Equals(record.raceDefName, raceDefName, StringComparison.Ordinal)
            && string.Equals(record.xenotypeDefName, xenotypeDefName, StringComparison.Ordinal);
 }
-
-public enum SqueakVoicePackDomainState { Available, Dormant, TargetUnavailable, Orphan }
 
 public readonly struct SqueakVoicePackDomainStatus
 {

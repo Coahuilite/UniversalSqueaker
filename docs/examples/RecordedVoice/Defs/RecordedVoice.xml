@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <!-- Put one or more short recordings in Sounds/ExampleStudio/Select/.
+       For distribution, use a unique packageId, folder and defNames. Update the sound reference too. -->
+  <SoundDef>
+    <defName>ExampleStudio_Greeting</defName>
+    <context>MapOnly</context>
+    <subSounds>
+      <li>
+        <grains>
+          <li Class="AudioGrain_Folder">
+            <clipFolderPath>ExampleStudio/Select</clipFolderPath>
+          </li>
+        </grains>
+        <volumeRange>50~50</volumeRange>
+        <pitchRange>1~1</pitchRange>
+        <distRange>15~70</distRange>
+      </li>
+    </subSounds>
+  </SoundDef>
+  <UniversalSqueaker.UsVoicePackDef>
+    <defName>ExampleStudio_HumanVoice</defName>
+    <label>recorded greeting</label>
+    <declaration>
+      <subject>Human</subject>
+      <sounds>
+        <Select>ExampleStudio_Greeting</Select>
+      </sounds>
+    </declaration>
+  </UniversalSqueaker.UsVoicePackDef>
+</Defs>

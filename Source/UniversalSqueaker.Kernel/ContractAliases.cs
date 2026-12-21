@@ -1,0 +1,13 @@
+extern alias author;
+global using UsVoicePackDef = author::UniversalSqueaker.UsVoicePackDef;
+global using UsActionDef = author::UniversalSqueaker.UsActionDef;
+global using UsNotificationDef = author::UniversalSqueaker.UsNotificationDef;
+global using UsBehaviorSourceDef = author::UniversalSqueaker.UsBehaviorSourceDef;
+global using UsProviderDef = author::UniversalSqueaker.UsProviderDef;
+global using UsBehaviorPresetDef = author::UniversalSqueaker.UsBehaviorPresetDef;
+global using PresetActionValues = author::UniversalSqueaker.PresetActionValues;
+global using CompProperties_Squeaker = author::UniversalSqueaker.CompProperties_Squeaker;
+global using NativeCompSqueaker = author::UniversalSqueaker.CompSqueaker;
+global using CompSqueaker = UniversalSqueaker.PawnCompRuntime;
+global using SqueakerNotifications = author::UniversalSqueaker.SqueakerNotifications;
+global using DiscoveryRuntime = author::UniversalSqueaker.DiscoveryRuntime;

@@ -1,392 +1,69 @@
-{
-  "decision": "2026-10-08 maintainer accepted preserving published history. Exceptions apply only to these exact historical blob+path+pattern tuples. They never waive current-tree, identity, credential, metadata, message, or runtime-anonymity checks, and they never authorize history rewrite.",
-  "source": "independently reviewed inventories in relay_mod/evidence/prepush-health-20261008/memory-push/pm-us-history-verification.json and us-history-blobs.json",
-  "count": 55,
-  "exceptions": [
-    {
-      "blob": "003bc39c44069b2d64f7f53ba059ef0ad29acec6",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "00e6adf925543831ad3d63e36ad02ae5c1c8bc5b",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "034d6f7f6242933c0c26cc75ddd8e350b62eac6c",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "1454cb7fbfafa5f34780de14c26ef81111e9aa3b",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "217e477867a3be39d10485744591c07869688dc6",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "21fcdd5a0db026604fdff6c8d0836c75a4d3e674",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "22476d09d51572989de3fbb258c5c7cfdff5ce47",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "286e41b81e0cf12b1977045036a6c3830d831040",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "2b6153b44eb1655b60cb118dee6ca0708d4a53af",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "2f91a9b72742da752e3f478144501656648face2",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "33f7c73c118403091a1ee685ab5faf8619b6d54f",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "3a6368ea1238447b993580c9912454de5fb03491",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "3ae8eb63fdd4c2ad8df849650789a987aac3af75",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "3c3445fd981b0e73b6a13c78643f6db09ed2451a",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "3c627c9151344d35ed90e5efb02cfd048af580eb",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "3f55227b79cf868ac5d81cffefb6a714526d6a6a",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "48ee10a1f757b810a4e0563dddaf6d84c426bb03",
-      "path": "OBLIVIONIS.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "4e3e45e94705ccf768e4d03384b5d59f99120cae",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "50af7bdb97924da31530a30d3cc56487a27402dd",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "51661eaa1d1f4faaa4c4e89bd8f8123b93322fa6",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "54320aa6a4c2814e1ceaefddca0b4389a12ec679",
-      "path": "tools/UniversalSqueakerLogTests/Program.cs",
-      "pattern": "personal-path",
-      "category": "fictional-log-fixture",
-      "reason": "fictional test fixture"
-    },
-    {
-      "blob": "657d9ca098ce0d7010c778b6e846e96ba19c49fd",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "670615114907bf7ba55d339a3e6f27dfe3c4ef7d",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "692f51a66419f76eb54e4cf26eda9a5033fca9e3",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "6c5e29c3e4dbff9a7698968f3ad1ee4bdd009228",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "79cd89dd75016a970af9d835749d95bd991c15c4",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "8603889062b0c124838d7c07efa74ec93ae1e725",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "8c9e6738ef68c2f7c6c44c417eaa8f9f1da24cb4",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "8ce52a016f3a5b1bcf62a1c1b50fb9a57e2019e2",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "8eda0e822b8943ed95f39065b1aa7b18f1b8528f",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "919ede64c65df8117841522ae1f0ca8ca15af0c0",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "935a210fe3a337f4e18edd80f8fdccbb1e119b2e",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "93cdf27da04db66e24231cdcd41de0d24c1b08ab",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "944332aa57459e8c947ab81b586f5932037335a6",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "9576dcee79e317d2131695bfa6283c45a9c030e4",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "a20c65fd1e3e2e5bf19bf419da612411ebe0d579",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "a8c138359a8b200c952ff479977819d8a0722b2c",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "a8feed78bb6abb1df726e5d5bd5797853266fdda",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "b4810f825a21dc7d54199b7d7afa86b80ecc18b2",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "b6f6be1805c8d2cd37553698050d8f47a2e4286c",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "be92bda46952a719eefab298ecf00a6690de897d",
-      "path": "docs/first-cloud-upload-zh.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "c14b1e287ac1485e998b6eb475c7de366efbbbee",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "cb554c5978118465bdb89b456f99014af59b6b32",
-      "path": "OBLIVIONIS.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "cb943497af79a670507aad34c810a11b4e9f7d04",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "cd96add8c67594a084b927eb3b0849fc78d3e1e4",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "ce74a59766137cd2b8a4d70c3881d36dc731b502",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "d1f9d5727800b6969fa9536a6fdc8bae7c816c14",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "d34b421d647d15a334b6bcfeec3fef1f4c84eab4",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "d848cf4470cf68c39c5b7af6aad71884e99fbaaf",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "ee24de8bf1f32ebbee28c9622efca01f1d8b7360",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "f5e1cf6ccf5d24b9062da74207bc2435509a81a1",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "f6e571aee9ec7b7023de888078f015028d41663a",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "f853041cfd52a5a45660db818679af1ef871eff1",
-      "path": "OBLIVIONIS.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "fddfbb212d9bba26c288fcfed3d736e468087299",
-      "path": "MEMORY.md",
-      "pattern": "personal-path",
-      "category": "public-runner-example",
-      "reason": "hosted-runner layout"
-    },
-    {
-      "blob": "fdf0ab51a3942ea9b68e0557d03303399325a35d",
-      "path": "docs/audio-formatting-meowing-kiiro-zh.md",
-      "pattern": "personal-path",
-      "category": "real-installation",
-      "reason": "reviewed installation directory"
-    }
-  ]
-}
+[
+  "004976e2fd5f2bd502964919e6f1df4fd73c66bfc63fa697ea034d3b8e4b3fe2",
+  "0336dc77266fdac0f5b3942c85a19173fda7b32861a23742c1bfa13d54c621f9",
+  "03e36569ffc11de7f470c27b9064e57187d2c20998f7a13d4ea411578e1c0eb6",
+  "03eb57e97065a06241b538ff95054fcd99b88e0346e2cd572e7f58af844152e0",
+  "07af45ec68110b5adc780323193387c29fc0a71a73d8879e6a6a007f1ea93531",
+  "08a3c94e88c3b67d76a351f432d2f77e58c5f34235373b08eb2e2c50d8e25d29",
+  "0d33e7761b9419374e5cc6f387e8fec10dd4a9b8ff99059c2ed01408204d0129",
+  "0d54b3c06366fc4e7f9bf21234bedeae2765c179858ac9d42deee4bf1376e587",
+  "0dbb107ae7b231a11aa559c78372f8f7bafb3e01aff32dffdbe2fef1084626aa",
+  "18eb345f319a792b431ca03fdeeffa480ee01e2f5a950a5af53d268fe8cbb516",
+  "1a1ee9856851df4dea5903f4c465d36e66c803a75865a4ed6f1ef3e82c6f8f61",
+  "1c36bc06f53eba55a7056a7d92ba861a5ff9b9d35f77e8b743e0a3a186c633ee",
+  "208a027f4b2fa5fce33196e7dbea4a95fa1486b0f2c3393b3f15e630b932994c",
+  "20b8937a1913d36e5180324f9c1583e53d843c087d90fbe38f9849d6df6051e6",
+  "226e8f3a8e4d1fa4f5be2667d00a0a4ba2d9f71c4d6d81facd6b42f03d0634dd",
+  "2ad8d5c9cebd0f79ca03e57ff492ae6256c8ae3b5e4d56f1ad32835203a656ba",
+  "2ca7bdd008c598e44c841e75d9026f7637d5b27dbeabb7d66d6333c60f921e88",
+  "2cb9855892ad83bbe2d1773074e744b52ae664c0a0c5e369b91553cfc9a40b29",
+  "302e028cf60d1de4ed9a741197b4a4d4d59fafb692dc00e9ee85f01967e68b65",
+  "3360ca94464c71622b6b7c2a635b3629ac7a0467ce2bd80857f87ef154b3390f",
+  "3f05f66deedf20fdaae403470accb102915142fc3b85e0d4e458005773398cf4",
+  "422aa214f502392563cf217b673aa983fce00720c6f7f7957b10fbd738f04aa1",
+  "43532083bf3f4fc6fa5d7adac15cce1a5be4556265bd6befd77508f32ee99f5a",
+  "43ad3f1f3ee415f9ddd3b5b808d0db0b6326e86dccc12646aaff026107995935",
+  "43d5fe9a01555f1a51a90058a75095af33b2df76ddb508644fb1982533163c94",
+  "46bcf2bd9f21f86046e31489e2e6f9a6149835a594bc72faa99251e550355ad6",
+  "4c09ad298fccd3e4cf179729c093426d3c6bea1e2efc10ece034779d6cb36042",
+  "4f6fe19fdcf7124ac4183d1af0618587774acd9008ff4c8f632711ed7f135940",
+  "5f32346dbcfc4b9eb91fa7faff3acb67e3a8dac601c1c082e41f691eab2ba3c2",
+  "62838d47bef616acf309e2f55c6dcab354f23c439d18e9413fb69ca643d2b091",
+  "63a8ffff33252ec93b89ef58e27b795ecbb4a68f41435ce1b64354dcfad816fa",
+  "651a9124c4e9b973a3f60c413c26ec6d38c9c6b30f279a56d699f1ac38ff86c4",
+  "6a93e94f46d0509337c0d5efd9d5fb48bcf9d6695b25eaa9cbf07399f4179d5e",
+  "6b83ee9d40698841518a7ca493655dee1cf7929f0e036ebeeec5ed058215351c",
+  "6e1975809a74101838ee99048a9a24b71ac9b5b62f8a03b3d53e30acab6ccdf8",
+  "6e3cb2f71022f1eb461ac6200c729e693872656835becd3b1f7178086d11291c",
+  "7100d1cb1204d6561df40cab8bcef4dd5b0e48f9fdecfea8305b8ca536058276",
+  "75e5b67a4bea349f906894b4e18564107d9bf9f47f827fc5d086607748b86e3d",
+  "7f31f3868bb6eb53241f4fe895da346adfa7dcdb492be7a3ec1d9e526244c73e",
+  "87ac001cd653253ddb651465488e5c4515f38ec71478c9538f52d32e7b65e8c4",
+  "897216bd00750b3f4d97ff7d4ca96d561be5e440777d4ebca08e02dab623c026",
+  "901b73d672835655369df3ba41688511ebf9a3dc20e668f00271b4af7cdecee7",
+  "916830e781e85de97b39d6c4c3730911fad7ab86ff625dacc0e5283afcab788f",
+  "9c48d4e15bcbc17cc1ea8f74b82fd06f21ce91544649f2b84fecf606ae4bab32",
+  "a150c8a70fdab3fdb8ba3f389361db76901511aed39112a05bf2a16752ef6815",
+  "a4a93077e331aee227dd296ac6f560a79aab2483186af59d0d11355f9369ac44",
+  "a75bf69ba52ee04c4665dec9ecbeb414647f47f1a9060102d857055ff830e975",
+  "a8612a1869204e142a38fd03920edcca6cf3bac06a9313d9ccd9d7fa81d04f61",
+  "aa53e097e8c270e0a8b286bef37c098163dad3d6dff15618bd6a9faa6eea0b23",
+  "aa99bd7a18739ec509cf529bb4e84d198a3d94914911875e6862b135fdf8af4b",
+  "ae5c739c1a0a803c6bc1958f88d76d84846f85f708001743d611c37a4d5221d7",
+  "b470c362d628541cd2f59db19b32460be80c5c181fea3de8e5050801f0fe4e44",
+  "b4d5b1bcf22d7828db64fe9183a96b74c382ff853e2c854951bf105cfba3523e",
+  "b5815ae881d9880434740e89b4161cd306bb8218767fcb7337390db7b62df574",
+  "b82cd676059f6cc0939ecf027dd49fb028dc27c2427093508b5dbe5d7a479f56",
+  "c54d53c8bdcb98596597f4dacecd14377afe0ef5dd88bd80cd2adf6247a3263c",
+  "c8c48259bfbb71ffccb67350e2abad66f5dafb561d40377aee4c4673fae0a14c",
+  "d1861d2568c69cc98c78438c9281912a5f11d19ac567e448c9a47d08dd56b31d",
+  "dbae13b8e78999af9d0b577eb101343ddde09e94504e6664f4cb78f4dbdd81d0",
+  "e38c6d54f9a04f2217e429f7c9713598b25b69abdbd50a2bf5f710827cafa605",
+  "eb77e8be503d88ee3b93b346cf41ca5c86041f65e668992953e471c974cfee23",
+  "ece1cb115331e68a58e6d3a735d4f4fbf37a6614afe7e32ea927a1b41edcd7d3",
+  "f05a68a8186d4caf396e97b62a36bee291f8081be879b289b16c7bcf9d33739e",
+  "f7da430e05d0c39fe58096258b0e29599bc0db78da99ced799d2437447727435",
+  "f86c98cf463a8ae3e03ac3a46d521423d32038d3c17f9bb19cd404643c6400a4",
+  "fab906daa7d93f369df7b20c2c90812da779f97029eff974b6eedc222eba1d92",
+  "fee24eabf2707bb9e3913288802599dbc9cd990be596d18e8c6220179912302e"
+]

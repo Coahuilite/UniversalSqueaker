@@ -1,41 +1,44 @@
+<a href="About/Preview.png"><img src="About/ModIcon.png" align="right" width="84" alt="Universal Squeaker 模组图标"></a>
+
 # Universal Squeaker
 
-[English](./README.md) | **中文**
+[English](README.md) · **简体中文** · [**下载 0.8.1**](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.1) · 仅支持 RimWorld **1.7**
 
-RimWorld 1.6 通用语音包路由内核。本仓库是 Squeaky Ratkin 的 **Universal Squeaker 本地分叉**（MPL-2.0，来源声明按许可证要求保留），正在准备首次云端发布。
+想象一下……点击殖民者，听他一声招呼；点击钢材，听见一声脆响；点击聚落，回响一声钟鸣。搭配声音包后，Universal Squeaker（US）能让游戏里的每一个角色、物品、建筑乃至世界对象，皆有声音回应。
 
-Universal Squeaker 本身**不含任何语音内容**：它是一个路由内核，把第三方语音包按种族/异种域挂到 pawn 上，并提供分层调音（全局/种族/异种三级覆盖）、距离衰减曲线、心情调制、彩蛋门与相机指示器。设置界面为独立窗口，五个工作区（总览/距离/语音包/调音/预设）配右侧悬停帮助面板；内置 `usdiag` 诊断协议，排障时按等级输出到玩家日志。
+**[马上试试](#让殖民者回应你)** · **[制作声音包](#制作声音包)** · **[工作原理](#工作原理)** · [反馈问题](https://github.com/Coahuilite/UniversalSqueaker/issues)
 
-## 运行要求
+## 让殖民者回应你
 
-- RimWorld 1.6
-- 前置模组 **FerriteLib**（`coahuilite.ferritelib`）：承载 UI 内核 `FerriteLib.UiKit.dll`。US 只按相对路径引用其编译产物，**不随包携带**；API 区间校验在代码内（`FerriteLibVersion.Require`），不在 `About.xml`（RimWorld 的 modDependencies 无法表达版本）。
+**US 本体不携带任何音频，声音包需另行安装。** 想先试听效果，可以从本仓库把示例包 [短鸣 · Pocket Chirps](docs/examples/ResourcePack/) 的整个 `ResourcePack/` 目录复制到游戏的 `Mods/` 下。它为人类角色配好了两种选中回应，无需自己录音。
 
-## 身份
+1. 按顺序启用 [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → Universal Squeaker →「短鸣」或其他兼容声音包。
+2. 从主菜单或选项打开 **US 语音**，搜索包名，核对目标对象后点击**分配**（安装后不会自动分配）。
+3. 将「短鸣」分配给「人类」后，选中一位清醒且未倒地的人类殖民者，即可听到回应。马上再点另一位试试——每个人的冷却单独计算，互不影响。
 
-- packageId：`coahuilite.universalsqueaker`
-- 命名空间 / Def 前缀 / 日志前缀：`UniversalSqueaker` / `US_` / `usdiag`
-- 许可：MPL-2.0（Workshop 显示名待维护者确认）
+**没听到声音？** 打开 **US 语音 → 为什么没响？** 刷新本局记录即可排查。[查看安装、调音与排障指南](docs/player-guide-zh.md)
 
-## 本地验证与构建
+若只安装了内置 US 的第三方模组，直接从该模组自带的入口管理声音即可；发布页中另附的独立框架包仅供模组作者嵌入使用。
 
-```powershell
-pwsh -NoProfile -File scripts/verify-local.ps1 -FerriteLibArtifactPath '../ferritelib/dist/build/Release/FerriteLib.UiKit.dll'   # 15 道门禁（6 个 harness + 主程序集 Dev/Release + 载体边界与单载体红线 + MPL-2.0 许可一致 + Schema=2 清单校验 + UI 边界审计 + harness stub 覆盖）。载体是**显式选择**、没有默认值：见 docs/build-and-debug.md；对配对 Dev 包验证时加 -DevelopmentCarrier
-pwsh -NoProfile -File scripts/build-dev.ps1 -FerriteLibArtifactPath '../ferritelib/dist/dev/FerriteLib/1.6/Assemblies/FerriteLib.UiKit.dll'   # 只构建 US 载荷（Dev）并 stage 成可直接安装的**目录**（dist/dev/UniversalSqueaker）——不打归档；需要 zip 时用 pack-dev -Zip。它绝不构建载体
-pwsh -NoProfile -File scripts/privacy-audit.ps1  # 隐私门禁（三向量 + 凭据 + PublishedFileId 值 + 身份唯一性；-FullHistory 为全历史模式）
+## 制作声音包
+
+为已有动作配音只需编写 XML。在你复制出来的「短鸣」目录里打开 [PocketChirps.xml](docs/examples/ResourcePack/Defs/PocketChirps.xml)，把 `<declaration>` 里的内容替换成下面两行。重启游戏、分配声音包后，选中人类角色就能听到原版爆炸鼠的叫声。
+
+```xml
+<subject>Human</subject>
+<sounds><Select>Pawn_Boomrat_Call</Select></sounds>
 ```
 
-第 15 门把载体的引用驱动 stub 扫描（`../ferritelib/scripts/stub-coverage-scan.ps1`）只读地跑在 US 载荷**和 KernelHostTests harness 程序集**上（各扫一次），配 US 自己的豁免账 `scripts/stub-coverage-exemptions.txt`：两者引用的每个游戏成员，要么被载体 stub 声明，要么带理由被豁免，否则判红。这一类的可见性车道给不了——只在参考程序集里存在的成员编译全绿、运行时才死，而 harness 里会话守卫会把它换成一个恢复带，只断言「会话还活着」的车道照样绿。
+[使用自己的录音](docs/examples/RecordedVoice/) · [查看内置动作](docs/examples/OfficialFifteen.xml) · [上报自定义事件](docs/examples/DeclaredNotification.cs) · [嵌入 US](docs/examples/EmbeddedHost.cs) · [创作与技术指南](docs/author-guide-zh.md)
 
-UI 库已拆为独立前置模组仓库 `../ferritelib`（`coahuilite.ferritelib`），有自己的门禁体系。第 14 门 `scripts/ui-boundary-audit.ps1` 是同一 containment 指标的消费侧：白名单只剩两条裁定豁免（dev 诊断面板、冻结的相机指示器 fallback），其外的裸 Unity IMGUI / Verse Widgets 调用一律判红；裸 `Mouse.IsOver` 更是任何位置都不允许——悬停、帧门、窗口 chrome 全部走库缝（`UiNative.IsMouseOver` / `UiNative.IsLayoutEvent` / `UiWindowHost`）。
+## 工作原理
 
-## 文档索引
+声音包通过 `Human` 这样的定义名指定目标，每个对象各自维护一份 `ResponseSession`。选中角色时，[Core](Source/UniversalSqueaker/Core/) 检查该角色的冷却并挑选合适声音，[Kernel](Source/UniversalSqueaker.Kernel/) 请求游戏播放后再将结果回执交回同一会话。因此前一位殖民者刚回应过，下一位仍能立即出声。
 
-- 交接与验收清单：`HANDOFF.md`（维护者本地文档，不入库）
-- 记忆协定 / 持久事实 / 行动面 / 冷档案：`AGENTS.md`、`MEMORY.md`、`TODO.md`、`OBLIVIONIS.md`
-- 发布流程（每次发版）：`docs/release-runbook-zh.md`
-- 首次上云：2026-09-06 已执行完毕；持久决策与推送顺序见 `MEMORY.md`（"First cloud upload"节），PASS 台账见 `TODO.md`。
-- 模组结构参考：`docs/mod-structure-reference-zh.md`
-- 语音包作者指南：`.github/skills/us-voicepack-authoring/SKILL.md`
+[规格](docs/specification.md) · [实现地图](docs/development/specification/implementation.md) · [构建与验证](docs/build-and-debug.md) · [参与贡献](CONTRIBUTING.md) · [全部文档](docs/README.md)
 
-历史资料（描述已于 2026-09-02 删除的旧 UI 实现）：`docs/ui-componentization-evaluation-zh.md`、`docs/ui-phase3-implementation-notes-zh.md`。
+---
+
+作者 [Coahuilite](https://github.com/Coahuilite) · 源自 Squeaky Ratkin，独立分发 · [MPL-2.0](LICENSE) · [版本记录](https://github.com/Coahuilite/UniversalSqueaker/releases)
+
+包标识 `coahuilite.universalsqueaker` · 命名空间 `UniversalSqueaker` · Def 前缀 `US_` · 诊断前缀 `usdiag`

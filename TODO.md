@@ -1,182 +1,94 @@
 # TODO
 
-> Action surface only. Landed history lives in git log, `OBLIVIONIS.md` (cold archive - including the
-> pre-2026-09-21c byte-copy and the 2026-10-02 substantive summary) and the pointer lines at the end;
-> durable engineering rules are in `MEMORY.md` and `AGENTS.md`. Standing ruling (maintainer 2026-09-07): at
-> every memory edit **compress stale/verbose parts instead of appending session-shaped prose**.
+## 0.8.x embedded framework
 
-## NOW — interaction checkpoint accepted in game; next active discussion is UI/UX design and copy (2026-10-09)
+**0.8.1 · [Workshop identity (#6)](https://github.com/Coahuilite/UniversalSqueaker/issues/6).** Keep the player and embedded packages together from build `dd86f64`.
 
-The approved checkpoint implements D4, DT1.US, Tuning/PRE1, VF1, DX1 and SA1-F02. Technical
-status and paired package identities are authoritative in the PM checkpoint evidence and manifest:
-`../modding_documents/relay_mod/evidence/bh1-bottom-help-20261005/ckpt-20261007/`.
-The candidate is separate from the retained BH1 and SA1 packages; no install or publication is implied.
-The interaction round CLOSED to candidate: US-UI1/US-ESC1/US-PACK1/US-RESET1 are PM-accepted at the
-source/controlled-stub level (receipts `us/pm-ui1-esc1-technical-accepted.md`,
-`us/pm-pack1-review1-accepted.md`, `us/pm-reset1-backend-accepted.md`,
-`us/pm-integration-review1-accepted.md`), FL is frozen at `d5af4d8`, Demo-IC1 is accepted at `82664a11`
-(`demo/pm-demo-ic1-accepted.md`), and the paired Dev candidate `interaction-20261009-r1` is staged from
-source `562fc47` against the frozen Dev carrier (`us/candidate-staging.*`,
-`us/pm-candidate-staging-accepted.md`; directory and bytes preserved). **The maintainer accepted the
-combined native short pass on 2026-10-09** — all seven items of `human-pass-20261009.md`, plus the
-diagnostics layout and a quick kernel smoke in their scopes; the formal window-geometry report artifact
-was not captured (a supplementary evidence gap, not by itself a new publication blocker). Nothing here
-expands the product scope.
+- [x] With the local copy installed but disabled, Steam reproduced `NoValidCarrier` on the 0.8.0 test build. The same selection reached the menu with the official 0.8.1 kernel attached. The original subscription was restored after the check.
+- [ ] Check duplicate installations of an embedded host and XML pack on Steam, including recovery of existing selections. Isolated runs verified normal host ownership and saved assignments across load orders without Steam's installation suffix.
 
-- [x] **The ONE combined native short pass — ACCEPTED by the maintainer 2026-10-09.** Covered: pack
-  select/search/enable as revised by US-PACK1; compact US diagnostics and settings developer tools at
-  1024x768; per-race final native fallback edit and new-race admission after a full restart; multi-window
-  focus/key ownership and the confirm window's real-button clicks; native IME and real fonts; long menus
-  and scroll wheel; the restore operations (global/area/row) including window placement under long EN/ZH
-  copy. Do not re-run accepted matrices; no preset-B reopen.
-- **Already accepted:** BH1 help usability, same-window position, real-font footer/long-help appearance,
-  independent scrolling and accurate clicks; SA1 mixed-mode confirmation and independent outline; PRE1
-  fixture A (human-confirmed effective) and B (accepted by equivalence, no separate B retest); Demo-IC1.
-  Observe regressions only. Unreported restore/restart branches are not a new PRE1 gate.
-- **Next:** the next active product discussion is UI/UX design and copy; the settled chain is archived in
-  `OBLIVIONIS.md` and the durable facts in `MEMORY.md`. The FL-owned broader backlog (task-11, FL-17,
-  FL-18/B6, FL-13/B10) stays excluded.
-- **Deferred:** composite splitting, scroll-distance polish and unrelated backlog below.
-- Untriggered runtime cases stay untested. A Release carrier refusal control is not the current Dev
-  rehearsal. Each lane states which named assertions have executed faithful proof and which are guards.
+- [x] **Visual assets.** Include the [Workshop preview](About/Preview.png) and [mod icon](About/ModIcon.png) in the player ZIP and Steam folder. Leave the embedded framework, RC2 tag and published RC2 ZIPs unchanged.
 
-## Open decisions / blocked on the maintainer or on FL
+**[0.8.0 RC2](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.0-rc2) is a GitHub prerelease.** [Adopted specification](docs/specification.md) · RimWorld 1.7 / net10.0. [Frozen scope](docs/archive/0.8/design.md#首发边界) · [Decisions](docs/archive/0.8/p0.md) · [Implementation](docs/development/specification/implementation.md) · [Candidate evidence](docs/archive/0.8/evidence.md#原生-p1-候选收尾).
 
-- [ ] **Retire the short-lived branch `feat/help-drawer-visiblekey`** (its work is already in the `0.5.x` line):
-  deletion needs **push authorization** - do not delete it locally either until then.
-- [ ] **`container/tree` inline children / Route A** (give the tree an optional per-row template) - re-price
-  before acting. The remaining blocker is hierarchy x inline composition; the maintainer leant this way but
-  wants the existing components used FIRST. Do not take it on one data point.
-- [ ] **Carried: the per-frame `GetComp` over every spawned pawn** (`Patch_MapInterface_DiagnosticsMarks`).
-  Reducing it means a cache with invalidation or reusing the overlay's viewport sweep - a P2/P3 shape decision.
-- [ ] **Carried: FL's chrome-key runtime self-check.** US attaches no `UiWindowKey`, so every multi-instance
-  window's chrome scope identity is type-only; implementing it means adopting `UiWindowCatalog` + key attachment
-  on the very windows P2 is retiring.
-- [ ] **Carried: the legacy audit channel boundary.** `UsTextFitAudit` is per-host, but the process-wide
-  `UiFitAudit.Enabled` is still shared and `Detach`/the legacy sink still exist. The misattribution was **never
-  reproduced** - keep it an open condition, never "pollution already happened".
-- [ ] **Hot reload: demand-driven first.** Decide which need is real - XML layout-document hot reload, or non-UI
-  writers of settings/model state - before adopting `UiDocumentService` + `HostAttached`.
-- [ ] **(甲) the global density (12/8/4/24/1)**: moves every control's INNER inset, so it needs its own slice
-  and its own in-game look. Spec §3 records why it was separated from S3.
-- [ ] **Row fill / row hover in the layer cards.** Two routes measured blocked (the hit painting itself moves the
-  band's geometry; an `input/button` sibling throws or becomes a second hit surface). The third - **a CONTAINER
-  state sibling with its own flat scope** - is a cited candidate that has NEVER been tried.
-- [ ] **The 3px selected rail.** Needs drawing code today. **WAITS ON FL's per-edge stroke**, then re-price;
-  when those land, `us/selection-surface` is the thing to retire.
-- [ ] **B8's vocabulary half**: the `Description1..8` LABEL-SET half was fixed FL-side; the schema half (removal
-  vs drawing) is the maintainer's call.
-- [ ] **Chrome semantics** (deferred to a dedicated session): `UiWindowHost.DoWindowContents` is a sealed
-  override, so a consumer cannot place anything in the chrome band; the consequence in this tree is that the
-  Help toggle sits in the in-page title band. Any FL addition bumps `Api.Minor` and moves US's pin in the same
-  cross-repo round.
-- [ ] **Knife 3 - optional capability re-port** (maintainer decision): sticky Tuning layer row; xenotype-row
-  dimming at zero candidate packs; minor `HideBodyLabel`; an explicit `All` row in the author dropdown - each
-  with a failure-sensitive geometry + interaction assertion driven by the real Host. Alternative: drop them as
-  legacy-anchored, deleting the matching help entries and backlog lines in the same commit.
-- [x] **Cross-repo release alignment - closed 2026-10-09.** Both CI workflows now acquire the pinned CI-built
-  release carrier (`v0.7.0-rc1`; explicit repo+tag, release flags + asset digest + closed payload set + commit
-  paired against the pinned checkout) instead of rebuilding FL's default branch; the compile payload is the
-  release asset and US ships no copy of it (`scripts/acquire-ferritelib-carrier.ps1`; pinning noted in `MEMORY.md`).
-- [ ] **rc trial loop**: a bad rc is fixed by deleting release + tag and re-cutting the SAME rc number;
-  `/releases/latest` 404ing is the correct rc-window state. The stable cut and the next product axis are
-  maintainer decisions.
-- [x] **The generated release body names the carrier release it was built against - closed 2026-10-09** in the
-  release-body step of `.github/workflows/release.yml` (carrier tag + commit + DLL SHA-256 from the acquisition
-  step's outputs).
-- [ ] **Workshop display name and license** (maintainer only; do not invent) + first-release prep: About
-  icon/preview, final description, runbook US copy adaptation.
-- [ ] **`US_STEAM` is a code axis with no build axis** (recorded, not a bug): `#if US_STEAM` gates code but no
-  csproj/workflow/script defines the symbol. Do not debug the dead branch.
-- [ ] **Cross-repo requests - Batch 2, non-blocking, do NOT file yet.** Classify (A) US's own job / (B) a
-  genuinely general FL gap **before** asking; the single ledger is the FL issues file under the workspace's
-  team-mode directory - reference it, never copy it into this file.
-- [ ] **Split ownership confirmations**: `us/preset-list` STAYS a US kind (FL declined inline tree children);
-  the orphan-name check is not a request - US is the consumer-side positive control.
+The native P1 candidate `5c8053a` excludes development features from `ec6c711`. RC2 `c511dc2` includes the follow-up D4 repair. The client results below refer to `5c8053a` unless another build is identified. [RC2 evidence](docs/archive/0.8/evidence.md#rc2-预发布) covers the actual release pair.
 
-## Deferred / backlog (durable detail in `MEMORY.md` or `OBLIVIONIS.md`; not this round)
+### Release target and stopping point
 
-- [ ] **Mood follow-ups beyond the checkpoint:** re-evaluate asymmetric jitter representation and
-  author-baseline presentation against current production code before proposing another slice. Archive-era
-  claims do not establish a current defect or gate. The current multiplier editor, per-field inheritance,
-  resolved-label measurement and redesigned geometry belong to this checkpoint.
-- [ ] **Text fit / localization decisions**: review the proposed Chinese wordings before publication (routing
-  modes, distance presets, filter labels, card titles - product vocabulary, not mechanical translation); decide
-  the help-key naming tightening (it changes shipped bytes and forces a re-test).
-- [ ] **Further VoicePack author fixtures:** escape-hatch and author-side coverage remain deferred.
-  The checkpoint ships neutral Ratkin final-fallback data with Core audio references; PRE1 used a separate
-  work-copy fixture. A/B effectiveness is already accepted; do not reopen that as an absent-content decision.
-- [ ] **Diagnostics follow-ups beyond DX1:** re-price author-name dropdown overflow only on a current
-  reproduction. Collapsed/expanded/empty geometry and compact navigation are implemented in DX1 and rode
-  the checkpoint pass accepted 2026-10-09.
-- [ ] **0.5.x items A/B/C** (`MEMORY.md` "Release state and version scope"): (A) file-driven invocation + hot
-  reload; (B) appearance file-driven + tier-2 granularity actually used; (C) structural migration.
-- [ ] **Route A re-price** and **optional tail**: the runtime harness does not cover the adapter
-  fold/converters/`BuildFallback` pass-through; HAR reflective discovery is `TODO(HAR)` and assembled-only -
-  never claim reflection; the two 2px band floors (`checklist`, `diag-list`: 20 vs the calibrated 21.33 Small
-  line); a FL lane for the single-line RENDERING (the carrier stub records rect/text/colour but not wrap state);
-  drop the nav subtitle line entirely to reclaim ~100px of stack height if the compact cards still read tall.
-- [ ] **`ui.text.overflow` walk**: with detailed logging in both languages, walk all five workspaces and confirm
-  `usdiag evt=ui.text.overflow` stays silent (any new line is a fix target with an exact need/have pair).
-- [ ] **Remaining custom-page row shapes** belong to V2-V4. Overview already has local responsive parameter
-  rows; do not revive the old proposal to raise the shared body breakpoint just to fix Overview.
-- [ ] **MeowingKiiro skill-flow validation** (pack built, static green): the in-game pass - enable order,
-  Kiiro-Race-domain tick, Fallback, Call/Select + spot-check, four modes, dispatch log - and record any
-  skill-vs-implementation mismatch back into the production plan doc and the skill. Publication stays
-  maintainer-gated.
-- [ ] **PackFallback first in-game observation**: one VoicePack missing the tested action's sound set but
-  declaring fallbacks - the panel must show the pack-fallback attribution on dispatch.
-- [ ] **Eat-granularity manual acceptance matrix**: meal / smokeleaf / go-juice / beer / ambrosia / nutrient
-  paste / inventory / animal / corpse × (parent-off, parent-on+child-off, parent-on+child-on); parent-off must
-  feel byte-identical to today.
-- [ ] **Eat follow-ups filed by the independent passes** (all non-blocking): the disabled child checkbox still
-  paints in the enabled ink; with the parent on the reserved reason band is an empty strip (inherent to the
-  constant-sum rule); the migration test has no assertion for the two new fields; the child help states the
-  real fallback but the flag stays process-level and one-way; the eat child row's rule is mislabelled in
-  non-shared-row failure messages.
-- [ ] **Diagnostics live-walkthrough** for the rebuilt panel: master-detail + locked detach windows, the
-  collapsed bars, the 16-line chain, four-tier dispatch labels, and the two-press Esc ON THE REAL STACK -
-  consumption is now the shell's (FL-IC2), so the open observation is which window the real WindowStack
-  hands the key to with the panel, main settings window and a confirmation dialog open together.
-  A leak there is FL event-seam material, never a whitelist entry.
-- [ ] **Attention palette + diagnostics state/layout** (harness-verified only): attention cyan legibility at
-  real UIScale in both languages, grayscale distinctness of the states, the 592px split and the narrow Back
-  restoring the SAME search/page/scroll, group folding that does not move when values update, the
-  previous-evaluation band's recency wording, the pinned window's lifecycle plus its real-stack two-press
-  Esc, and the checklist's role-split banners against the settings canary.
+Engineering stages 2–5 and native P1 closeout are complete. These stages track work, separately from the P0/P1 acceptance priorities and the development features called P2/P3. Flag any request that would cross this boundary to the maintainer before acting on it. End this cycle after closeout. Publishing, pushing, tagging and adopting a different contract require specific authorization.
 
-## In-game acceptance — still open (maintainer steps)
+- [x] **1. Runtime cost.** [Measured on 7db95bc](docs/archive/0.8/evidence.md#64-人聚落的状态重试与分配). Keep decisions, timing, audio ownership and public behavior intact.
+- [x] **2. Sustainer lifetime.** Retire inactive owned slots for Pawns, Things and WorldObjects. Release references without a second native end. Preserve ordinary OneShot isolation, sustained fallback priority, source checks, late-sample handling and diagnostic meaning.
+- [x] **3. Verification tools.** Share settings migration and reset builds, consolidate Core inputs for Kernel and OneShot, and audit the legacy UI fixtures against current consumers. Separate offline-only code where possible. Retain command entry points, isolated runs, numbered results, frozen data and the independent external author check.
+- [x] **4. Authoring to Kernel.** Remove declaration reconstruction and positional condition-tree dependencies. Review shared compilation, retain assembly and BCL boundaries, public signatures, detached inputs and callback behavior.
+- [x] **5. Settings and identity.** Remove unused proof/cache paths, reduce repeated serialization and keep legacy identity encoding isolated. Preserve writer authority, content checks, rollback, journal ownership, v1 readback and publication repair.
+- [x] **Closeout.** Keep the native P1 pair built from clean `5c8053a` together. Record the scope, evidence, open decisions and disposition. This ends the current implementation plan. A later documentation commit does not identify a new build.
 
-- [ ] **Settings-window acceptance pass** (blocks a release claim, not the commit): remaining unaccepted
-  observations at a supported resolution, without repeating the accepted BH1 help-open geometry. 736/480
-  page widths are harness probes, not forced game-resolution instructions. BH1 already established one
-  width per screen and an independent 140px help band; observe regressions only. Still open from earlier
-  rounds: nav card compactness, Playback help entries, mood-card readability, and a session save/reopen.
-- [ ] **`ui.text.overflow` and tab-switch smoke** (F-05/F-07). The accepted quick smoke reported no
-  `ui.text.overflow` line; audit-enabled full-window coverage is not established by an absence, so this
-  stays a recorded observation rather than a PASS.
-- [ ] **Early-round remnants still unverified**: Packs/Presets linkage, Distance chart hover+drag, Tuning
-  cross-session file round-trip, the Chinese help tone skim, and the composite-dropdown check (picking Auto
-  selects and closes; a near-bottom dropdown flips upward).
+### Candidate results
 
-## Landed — pointer lines (detail in git log / `MEMORY.md` / `OBLIVIONIS.md`)
+- [x] **Delivery.** The player archive has four DLLs and the official requirement. The framework has three DLLs. Both have the expected manifests. All shared assemblies match, including Steam staging. The existing external author and Worker build against the extracted framework. All 28 existing verification groups passed.
+- [x] **Discovery and takeover.** Observed one service attachment per launch with the Worker alone, both orders, an official manager using only the host's kernel and removal. A rejected offer and a refused caller had different outcomes. Official settings stayed separate from private choices.
+- [x] **[Settings v1](docs/specification.md#玩家设置与升级).** With the previous file set aside, saved fresh assignments, nondefault volume and an override. A cold restart in the same directory retained a missing pack, an explicit empty choice and the other settings. File contention and retry were observed in the private editor and the official window.
+- [x] **Lifetime and history.** Checked arrival, selection, cancelled exit, menu clearing, same-process reload, reused identity and loading the resulting save with Core only. The Worker arrival used an XML declaration. One visible result identifies the route and entry. It cannot establish the number of native invocations.
+- [x] **[Native P1 window](docs/archive/0.8/evidence.md#玩家路径与边界).** Checked fallback-only editing, a read-only definition, low nonzero volume, removal of the last missing xenotype pack and clearing that child's tuning while race audio remained available. Checked return state, VF1 cancellation and restoration, pending edits, replacement and removal of author snapshots, cold readback and switching between the last event and state. Both English and Simplified Chinese were exercised.
+- [x] **D6 evidence.** On this pair the official table supplied Ratkin Select, Move and Work. Preserve the [earlier moving-worker comparison](docs/archive/0.8/evidence.md#首发有声实机对照) separately. With the same mining Ratkin, Fallback chose Work from the assigned pack, Vanilla and Remix chose Move from the official table and Disabled produced no US dispatch. Gate 1 covers exact-target pack backups. Gates 27 and 34 cover authorization and stopping. These offline results have a different scope from the client runs.
 
-- **2026-10-09 — interaction round (US-UI1/US-ESC1/US-PACK1/US-RESET1) closed to candidate**: the four
-  requirements and Demo-IC1 accepted, paired Dev candidate `interaction-20261009-r1` staged from `562fc47`
-  and accepted; receipts under `../modding_documents/relay_mod/evidence/interaction-development-20261008/
-  us/`; the chain narrative and removed enumerations are archived in `OBLIVIONIS.md`.
-- **2026-10-04 — HM1 memory/handoff round**: `MEMORY.md` and this file compacted; the final user feedback
-  recorded at its own altitude; no product, build or package change (the package stays `1a54e1f`).
-- **2026-10-04 — RPT1 / XG1**: report-button result sentence and the empty-xenotype tuning block (inert
-  controls, live layer selector, identity guard before Def lookup) - technical passes only; in-game clarity and
-  disabled feel stay open.
-- **2026-10-02 — DIAG-FIX**: repeated report requests wait for their own pass; the lane now drives the
-  production settings source; Demo logs the full retained report once per success under its own prefix.
-- **2026-10-02 — V1 implementation checkpoint**: nav surfaces, flatter Section edges, Overview spacing,
-  independent nav scrolling and responsive parameter rows.
-- **2026-09-30 — R4-A / R4-B**: typed action-scope choice (the `ToString`/`Enum.TryParse` round-trip is gone)
-  and the preset subtree composed on FL's shared row band with native xenotype icons.
-- **R3-B / R12-US**: the per-host geometry instrument and the complete owned DarkGold baseline; durable facts in
-  `MEMORY.md`.
-- **S3 / S4 / S6 and everything earlier (2026-08-23 → 2026-09-28)**: landed; the durable half is in `MEMORY.md`
-  and the finished narratives are archived in `OBLIVIONIS.md`.
+### Remaining acceptance
+
+Keep the [client plan](docs/archive/0.8/p0.md#快测计划) for evidence that can change a release decision. Batch related observations with a real caller. A missing observation stays open without creating a new feature, fixture or release requirement.
+
+- [ ] **P0 hosting and lifetime.** Distinct simultaneous embedded hosts, a live C# declaration, a third-party veto of Pawn.DeSpawn and delayed callbacks still need affected callers. Preserve earlier held-item, view, WorldObject and sustained results. Recheck the original source under revocation and the exact-target backup with suitable material. Worker-only management was observed. Audible standalone output was not checked in this batch.
+- [ ] **P0 write authority.** Check which caller owns each written file. A real revocation between queue and replacement, Scribe contention and publication failure after a successful commit need an actual caller or an existing failure record. Gate 35 covers publication-only repair without rewriting using doubles. The VF1 write has its own receipt.
+- [ ] **P1 player experience.** Reserve audible playback, suitability, repetition, physical input and unassisted discovery for a person. Check Talking and Easter egg effects with qualifying material. Track [Chinese text wrapping at 1024 × 768](https://github.com/Coahuilite/UniversalSqueaker/issues/5) separately.
+- [x] **Independent RC2 review.** The reviewer cleared the D4 blocker after rechecking the production paths and the new pair. Two live C# callers and independent third-party integration remain outside this evidence.
+- [x] **GitHub prerelease.** Published the source tag and both matched ZIPs after history review. Both downloads match their local and server digests. The stable release and Workshop distribution remain separate decisions.
+
+### Post-RC2 toolchain cleanup
+
+- [x] Align offline tools and CI with the RimWorld 1.7 and .NET 10 build. Keep standalone OneShot and Reset entry points, separate Release and Dev invocations, isolated variants, the frozen inputs and the external author build. The [build guide](docs/build-and-debug.md) describes the current checkout. The published RC2 tag keeps its original build prerequisites.
+- [x] Recheck both public downloads and all release tags after removing the unmatched remote `v0.5.0-rc1` reference. Its commit remains in the history of `v0.5.0-rc2`.
+- [x] [Archive designs and evidence by version](docs/archive/README.md), consolidate pending work here and keep offline fixtures with their build owners. Leave the production source layout in place for 0.8.
+
+### When to reorganize source
+
+Reorganize only the code a future feature needs, as it enters development. Commit moves separately before changing behavior. Start with files owned by one assembly and check linked tool inputs. For shared files, compare what each project compiles under its own symbols. In particular, [SqueakerRuntime.cs](Source/UniversalSqueaker/Game/SqueakerRuntime.cs) exposes definitions to Authoring and runtime behavior to Kernel. Keep Core free of game types and preserve public type names, assembly identities, XML references, settings identities and the two package layouts.
+
+### Recorded options outside this cycle
+
+These are retained directions, with no implementation or release obligation this cycle.
+
+- **Hearing distance chart.** If restoring the two draggable endpoints, start in the [native Output page](Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Playback.cs). Reuse the fade start and maximum distance settings behind its three presets and numeric fields. Extract the chart after its interaction is clear. A camera height illustration must leave the game's actual falloff unchanged.
+- **Attribution.** The [64-colonist comparison](docs/archive/0.8/evidence.md#64-人聚落的状态重试与分配) measures allocations and game CPU at `7db95bc`. Isolate `ChooseAction` for misses, final tables and overlapping actions before attributing any speedup to selection. Reopen only for a material performance question.
+- **Performance follow-up.** Revisit Work lookup by JobDef, ingestion lookup by actual recipient, compact fact storage, temporary DecisionInput collections and sound candidates grouped by domain/action/age only where a representative workload justifies the change. Preserve callback, draw and evaluation order. Profile large packs, work, combat, unrelated native audio and long-session memory/GC before broad speed claims. Reassess deeper audio hooks with evidence for late samples, fade-out, ownership and pool reuse. Keep the 10× and 100× ideas as hypotheses.
+- **Hosting.** Preserve election and same-build support for 0.8. Before different framework builds ship together, separate version selection from discovery, caller admission and management rights. Reconcile loader identity, locator protocol, API epoch and existing hosts' accepted ranges first. The proposed rule is to choose the highest version in the largest compatible version interval.
+- **Creator tools.** Defer the full VF1 editor, preset import and fine-grained numeric editing. Reassess editor scope alongside VF1 retirement.
+
+### Development beyond the frozen release
+
+Use the versioned development pair for these features. Keep optional Icespar assets with their adapter and out of native acceptance.
+
+- [ ] **[P2 session voices](docs/development/specification/implementation.md#本局角色配音).** Check the actual choice, receipt and sustained source after a rename, a personal override, inheritance, explicit exclusion, a mode switch, slot reuse and reload. Watch namesakes with different xenotypes. Confirm ordinary assignments and saved settings stay intact. Existing offline checks do not operate these controls.
+  - When resuming P2, isolate session choices and their cleanup in Kernel. Tie them to the current game and actual pawn, keep them out of saves and v1 settings, and recheck the original sustained source without replay.
+- [ ] **[P3 action lookup](docs/development/specification/implementation.md#从判定回查当前动作).** In the native view, find an older instance by name or full ID beyond the first 100 results. Switch from an event to a later state. Compare recorded and current sources, inherited defaults, snapshots and player overrides. Check race audio with distinct child tuning, including age or mood set by attribute and by `response` on different layers. Check pending publication, long IDs, return position, filters and unchanged selections.
+  - When resuming P3, separate the recorded decision from the read-only lookup of current tuning. Reuse the live resolver. Inspection must leave history, selection and drafts intact and never trigger playback.
+- [ ] **Optional sidebar.** If resuming adapter delivery, validate the layout with the corresponding SDK, then check switching, recovery, drafts and the development features in that build. These checks apply only to the optional package.
+  - Isolate the adapter when reintroducing it. Share the settings session with the native window while keeping SDK references and resources optional. Preserve native fallback and a single settings writer.
+
+### After 0.8
+
+- [ ] **Spatial audio.** Explore richer spatial cues beyond the existing [native positioning and distance attenuation](Source/UniversalSqueaker.Kernel/WaylithAudio.cs). Judge the benefit by what players can hear during play.
+  - Before adding an output path, separate spatial parameters from native sample handling. Keep Waylith in the adapter. Preserve camera sounds, ownership of late samples, fades and sustained cleanup. Leave unrelated game audio alone.
+- [ ] **Lightweight digital audio workstation (DAW) for modulation.** Explore a focused editor for shaping and auditioning sound changes, building on [existing modulation rules](Source/UniversalSqueaker/Core/Responses/ResponseModulation.cs).
+  - Once the editing model is clear, separate drafts and undo, preview playback, preset storage and runtime modulation before implementing the editor. Keep previews out of game cooldowns and active slots. Decide preset identity and versioning before sharing files with authors.
+- [ ] **VF1 retirement.** Decide the replacement, treatment of existing player tables, muted entries and migration or removal policy before changing any reader, writer or fallback behavior.
+  - While designing the replacement format, separate official profile storage from the Kernel's final audio table. Preserve explicit silence, inheritance, recovery of originals and the distinction between a committed file and a published snapshot.
+- [ ] **Compatibility for breaking changes.** Plan a separate compatibility module when a concrete breaking change identifies affected callers, input formats, migration and retirement conditions. Preserve existing bridges and the v1 baseline this cycle.
+  - Isolate translation at the affected public boundary before shipping the first incompatible change. Specify who reads old data, how failure preserves the original and when the bridge can retire. Keep legacy rules out of routine selection and playback.
+
+- [ ] Revisit [deferred proposals](docs/archive/0.8/p0.md#暂不开放) only for a concrete use. These include persistent per-instance assignments, custom assignment conditions, replacement fallback packs, multiple fallback levels, cross-rule cooldowns, dynamically generated built-in definitions and a shared rules editor. Start with [separate sound and tuning choices](docs/voice-packs-zh.md#用甲的录音和乙的调音) and the built-in `Sleep` action. Keep simple XML entry points.
+- [ ] Preserve explicit zero, false, clear and inherit through journal replay if field-level editing is added. Existing writes replace entire rows. If field-level commands are added, discarding a window draft that changed pitch must preserve an external volume edit.
+- [ ] Keep input simplification and high-level non-Pawn `Respond` and `Review` coverage open. Preserve explicit overrides and callback snapshots.
+
+## Retained 0.7 acceptance
+
+The unresolved settings, input, audio, lifetime, admission and diagnostic checks remain at `git show 5377bc7:TODO.md` under the 0.7 and open acceptance sections. All three independent review attempts were spent. Reopening that review requires separate authorization. No 0.8 result closes those checks. Earlier monolith and release evidence stays at `8509779:TODO.md`.

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>短鸣 · Pocket Chirps</name>
+  <author>Example</author>
+  <packageId>example.pocketchirps</packageId>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <modDependencies>
+    <li>
+      <packageId>coahuilite.universalsqueaker</packageId>
+      <displayName>Universal Squeaker</displayName>
+      <downloadUrl>https://github.com/Coahuilite/UniversalSqueaker</downloadUrl>
+    </li>
+  </modDependencies>
+  <loadAfter><li>coahuilite.universalsqueaker</li></loadAfter>
+  <description>给人类角色添加两种选中回应：一声短鸣，或一阵吱吱声。征召动作使用原版爆炸鼠的叫声。启用后在「US 语音」搜索「短鸣」，为人类勾选「分配」。
+
+Adds two selection responses for human pawns: a short chirp and a burst of chatter. Drafting uses the base game’s boomrat call. After enabling the mod, open US Voices, search for Pocket Chirps and tick Assign for humans.</description>
+</ModMetaData>

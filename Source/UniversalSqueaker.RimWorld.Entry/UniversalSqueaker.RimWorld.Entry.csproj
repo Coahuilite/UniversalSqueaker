@@ -1,0 +1,32 @@
+<Project>
+  <PropertyGroup Condition="'$(UsRimWorldTarget)' == 'RimWorld17'">
+    <BaseIntermediateOutputPath>obj/RimWorld17/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <PropertyGroup>
+    <AssemblyName>UniversalSqueaker</AssemblyName>
+    <RootNamespace>UniversalSqueaker</RootNamespace>
+    <UsNeedsHarmony>true</UsNeedsHarmony>
+    <DefineConstants>$(DefineConstants);US_OFFICIAL</DefineConstants>
+    <Version>$(UsVersion)</Version>
+    <OutputPath>../../dist/build/entry/$(Configuration)/$(UsRimWorldTarget)/</OutputPath>
+  </PropertyGroup>
+  <Import Project="../UsNativeReferences.props" />
+  <ItemGroup Condition="'$(UsRimWorldTarget)' == 'RimWorld17' and '$(UsTrustedUiMvid)' != ''">
+    <AssemblyMetadata Include="US.TrustedUi" Value="$(UsTrustedUi)" />
+    <AssemblyMetadata Include="US.TrustedUiMvid" Value="$(UsTrustedUiMvid)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="UniversalSqueaker.UI.Icespar" />
+    <Compile Include="../UniversalSqueaker.UI/*.cs" />
+    <Compile Include="../UniversalSqueaker/Fallback/*.cs" />
+    <Compile Include="../UniversalSqueaker/Runtime/UniversalSqueakerFallbackProfileDef.cs" />
+    <Compile Include="../UniversalSqueaker/Core/Audio/BuiltInActionKeys.cs" />
+    <Compile Include="../UniversalSqueaker/UI/Model/ActionPresentations.cs" />
+    <ProjectReference Include="../UniversalSqueaker.Hosting/UniversalSqueaker.Hosting.csproj" />
+    <ProjectReference Include="../UniversalSqueaker.Authoring/UniversalSqueaker.Authoring.csproj" />
+    <Compile Include="../UniversalSqueaker/Patches/Patch_SettingsEntries.cs"/>
+    <Compile Include="../UniversalSqueaker/Patches/Patch_RedirectModSettingsWindow.cs"/>
+  </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

@@ -6,13 +6,12 @@ using Verse;
 
 namespace UniversalSqueaker;
 
-/// <summary>One-process notification API for selectable VoicePack domains. UI can render returned state
-/// without legacy pool schema; the startup hint is a plain player message until the componentized UI lands.</summary>
+/// <summary>Find unassigned targets without opening an editor or selecting a pack.</summary>
 public static class SqueakAudioPoolNotificationService
 {
     private static bool shownThisProcess;
 
-    public static IReadOnlyList<SqueakVoicePackDomainStatus> GetDomainStatuses(UniversalSqueakerSettings settings, SqueakXenotypeCatalogSnapshot catalog)
+    public static IReadOnlyList<SqueakVoicePackDomainStatus> GetDomainStatuses(GameSettings settings, SqueakXenotypeCatalogSnapshot catalog)
     {
         List<SqueakVoicePackDomainStatus> result = new();
         foreach (string race in catalog.RaceDefNames)
@@ -20,9 +19,9 @@ public static class SqueakAudioPoolNotificationService
         if (ModsConfig.BiotechActive)
         {
             HashSet<string> seen = new(StringComparer.Ordinal);
-            foreach (KeyValuePair<string, IReadOnlyList<SqueakVoicePackDef>> pair in catalog.XenotypePacksByDefName)
+            foreach (KeyValuePair<string, IReadOnlyList<VoicePackInfo>> pair in catalog.XenotypePacksByDefName)
             {
-                foreach (SqueakVoicePackDef pack in pair.Value)
+                foreach (VoicePackInfo pack in pair.Value)
                 {
                     if (pack == null || string.IsNullOrEmpty(pack.raceDefName) || string.IsNullOrEmpty(pair.Key)) continue;
                     string identity = pack.raceDefName + "\n" + pair.Key;
@@ -34,40 +33,52 @@ public static class SqueakAudioPoolNotificationService
         return result;
     }
 
-    public static void EvaluateAndMaybeShow(UniversalSqueakerSettings settings, SqueakXenotypeCatalogSnapshot catalog)
+    internal static bool SuggestAssignment(GameSettings settings, SqueakXenotypeCatalogSnapshot catalog)
+        => settings.voicePackMode is SqueakVoicePackMode.Fallback or SqueakVoicePackMode.Remix
+           && settings.globalVolumeFactor > 0f && Unassigned(settings, catalog).Any();
+
+    private static IEnumerable<(SqueakVoicePackScope Scope, string Race, string Target)> Unassigned(
+        GameSettings settings, SqueakXenotypeCatalogSnapshot catalog)
+    {
+        var packs = VoicePackDirectory.ForAssignments(catalog);
+        // This notice describes an unassigned target, not each unchecked alternative.
+        foreach (var group in packs.GroupBy(p => (p.scope, p.raceDefName, p.targetDefName)))
+        {
+            var (scope, race, target) = group.Key;
+            if (scope == SqueakVoicePackScope.Xenotype && !ModsConfig.BiotechActive) continue;
+            if (scope == SqueakVoicePackScope.Xenotype && !catalog.XenotypeByDefName.ContainsKey(target)) continue;
+            if (!group.Any(p => p.HasBoundSounds)) continue;
+            var row = settings.voicePackSelections?.LastOrDefault(x =>
+                scope is SqueakVoicePackScope.Thing or SqueakVoicePackScope.WorldObject
+                    ? x.scope == scope && x.objectDefName == target && x.raceDefName == "" && x.xenotypeDefName == ""
+                    : VoicePackSelectionRecord.SameDomain(x, scope, race, target));
+            // An empty saved set is the player's choice. Only a missing row or stale
+            // references with no installed alternative still need an assignment.
+            if (row != null && (row.enabledPackKeys.Count == 0 || group.Any(p => p.TryGetPackKey(out var key)
+                    && row.enabledPackKeys.Contains(key, StringComparer.Ordinal)))) continue;
+            yield return group.Key;
+        }
+    }
+
+    public static void EvaluateAndMaybeShow(GameSettings settings, SqueakXenotypeCatalogSnapshot catalog)
     {
         if (shownThisProcess) return;
         List<string> missing = new();
-        foreach (SqueakVoicePackDef pack in catalog.PackByKey.Values)
+        foreach (var (scope, race, target) in Unassigned(settings, catalog))
         {
-            if (pack == null || !pack.TryGetPackKey(out string key)) continue;
-            if (pack.scope == SqueakVoicePackScope.Race)
+            if (scope == SqueakVoicePackScope.Race)
+                missing.Add("US.Notice.RaceDomain".Translate() + " " + race);
+            else if (scope == SqueakVoicePackScope.Xenotype)
             {
-                if (!HasEnabledKnownPack(settings, pack.scope, pack.raceDefName, "", key))
-                    missing.Add("US.Notice.RaceDomain".Translate() + " " + pack.raceDefName);
+                string label = catalog.XenotypeByDefName.TryGetValue(target, out var child)
+                    ? child.LabelCap + " (" + target + ")"
+                    : target + " (" + "US.Notice.TargetUnavailable".Translate() + ")";
+                missing.Add(race + " / " + label);
             }
-            else if (pack.scope == SqueakVoicePackScope.Xenotype && ModsConfig.BiotechActive)
-            {
-                if (!HasEnabledKnownPack(settings, pack.scope, pack.raceDefName, pack.targetDefName, key))
-                {
-                    string label = catalog.XenotypeByDefName.TryGetValue(pack.targetDefName, out XenotypeDef? xenotype) && xenotype != null
-                        ? xenotype.LabelCap + " (" + pack.targetDefName + ")"
-                        : pack.targetDefName + " (" + "US.Notice.TargetUnavailable".Translate() + ")";
-                    missing.Add(label);
-                }
-            }
+            else missing.Add(("US.Panel.Kind." + scope).Translate() + " · " + target);
         }
         if (missing.Count == 0) return;
         Messages.Message("US.Notice.AudioPool.Body".Translate() + "\n• " + string.Join("\n• ", missing), MessageTypeDefOf.SilentInput, false);
         shownThisProcess = true;
-    }
-
-    private static bool HasEnabledKnownPack(UniversalSqueakerSettings settings, SqueakVoicePackScope scope, string raceDefName, string targetDefName, string packKey)
-    {
-        VoicePackSelectionRecord? record = (settings.voicePackSelections ?? new List<VoicePackSelectionRecord>())
-            .LastOrDefault(x => VoicePackSelectionRecord.SameDomain(x, scope, raceDefName, targetDefName));
-        if (record == null) return false;
-        HashSet<string> enabledKeys = new(record.enabledPackKeys ?? new List<string>(), StringComparer.Ordinal);
-        return enabledKeys.Contains(packKey);
     }
 }

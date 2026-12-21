@@ -1,32 +1,105 @@
+using System;
+using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using RimWorld;
 using Verse;
+using UniversalSqueaker.Responses;
 
 namespace UniversalSqueaker;
 
+/// <summary>These two hooks implement one capability. Never install a half observer.</summary>
+internal static class UsSelectObservation
+{
+    internal const string FactKey = "us.core/SelectEvent";
+    internal static readonly MethodInfo? Selection = AccessTools.Method(typeof(Selector), "SelectInternal",
+        new[] { typeof(object), typeof(bool), typeof(bool) });
+    internal static readonly MethodInfo? Feedback = AccessTools.Method(typeof(Selector), "PlaySelectionSoundFor", new[] { typeof(object) });
+    internal static bool Ready => Selection != null && Feedback != null;
+    internal static string FailureReason => "SelectObservationUnavailable:MissingTarget:"
+        + (Selection == null ? "RimWorld.Selector.SelectInternal(object,bool,bool)" : "")
+        + (Selection == null && Feedback == null ? ";" : "")
+        + (Feedback == null ? "RimWorld.Selector.PlaySelectionSoundFor(object)" : "");
+    private static bool reported;
+
+    internal static bool Prepare()
+    {
+        if (Ready) return true;
+        if (!reported)
+        {
+            reported = true;
+            SqueakLog.CapabilityUnavailableKnown("SelectObservation", FactKey, FailureReason);
+        }
+        return false;
+    }
+
+    internal static IEnumerable<FactDiagnostic> Diagnostics
+    {
+        get
+        {
+            if (!Ready) yield return new FactDiagnostic(FactKey, "SelectObservation", FailureReason);
+        }
+    }
+}
+
+/// <summary>Observe the resolved feedback recipient, then verify the selector's committed membership.
+/// SelectInternal/PlaySelectionSoundFor: installed 1.6.4871 and the 1.7.5028 rev893 reference.
+/// No independent duplicate-selection policy: only actual upstream feedback is consumed.</summary>
 [HarmonyPatch]
 public static class Patch_Selector_Select
 {
-    private static MethodBase? TargetMethod()
+    internal sealed class Attempt
     {
-        // Selector.Select 实际签名: Select(object obj, bool playSound, bool forceDesignatorDeselect)
-        // 第一参数是 object(不是 Thing),按重载链 fallback。
-        return AccessTools.Method(typeof(Selector), "Select", new[] { typeof(object), typeof(bool), typeof(bool) })
-            ?? AccessTools.Method(typeof(Selector), "Select", new[] { typeof(object), typeof(bool) })
-            ?? AccessTools.Method(typeof(Selector), "Select", new[] { typeof(object) });
+        internal readonly Selector Selector;
+        internal readonly bool FeedbackRequested;
+        internal readonly long Root;
+        internal object? FeedbackSubject;
+        internal Attempt(Selector selector, bool feedback, long root) { Selector = selector; FeedbackRequested = feedback; Root = root; }
+    }
+    [ThreadStatic] private static Stack<Attempt>? attempts;
+
+    private static bool Prepare() => UsSelectObservation.Prepare();
+    private static MethodBase TargetMethod() => UsSelectObservation.Selection!;
+
+    private static void Prefix(Selector __instance, bool __1, out Attempt __state)
+    {
+        __state = new Attempt(__instance, __1, attempts?.Count > 0 ? attempts.Peek().Root : UsInteractionObservation.NewRoot());
+        (attempts ??= new Stack<Attempt>()).Push(__state);
     }
 
-    // 用位置注入 __0/__1 取值,避免与原方法参数名耦合(原方法参数名为 obj,不是 t)。
-    // 0.3.2 定案:只认 playSound=true 的交互式点选。RimWorld 1.6 全部 playSound=false 调用点均为
-    // 程序性后续选择(复活/区域创建/培养舱/基因提取/传送等自动选中),不属于玩家点击反馈。
-    private static void Postfix(object __0, bool __1)
+    internal static void ObserveFeedback(Selector selector, object subject)
     {
-        if (!__1 || __0 is not Pawn pawn)
-        {
-            return;
-        }
+        if (attempts?.Count > 0 && ReferenceEquals(attempts.Peek().Selector, selector))
+            attempts.Peek().FeedbackSubject = subject;
+    }
 
-        pawn.GetComp<CompSqueaker>()?.Notify_Select();
+    private static void Postfix(Selector __instance, bool __runOriginal, Attempt? __state)
+    {
+        if (!__runOriginal) return;
+        // The actual feedback call resolves proxies. Membership alone is not feedback evidence.
+        if (__state?.FeedbackRequested == true && __state.FeedbackSubject is Pawn pawn && __instance.IsSelected(pawn))
+            CompSqueaker.For(pawn)?.Notify_Select(UsInteractionObservation.Accepted(UsSelectObservation.FactKey, __state.Root));
+#if US_SPLIT_KERNEL
+        else if (__state?.FeedbackRequested == true && __state.FeedbackSubject is Thing thing and not Pawn
+            && __instance.IsSelected(thing))
+            SqueakerRuntime.Selected(new NativeSubject(thing), __state.Root);
+#endif
+    }
+
+    private static Exception? Finalizer(Exception? __exception, Attempt? __state)
+    {
+        if (attempts?.Count > 0 && ReferenceEquals(attempts.Peek(), __state)) attempts.Pop();
+        return __exception;
+    }
+}
+
+[HarmonyPatch]
+public static class Patch_Selector_Feedback
+{
+    private static bool Prepare() => UsSelectObservation.Prepare();
+    private static MethodBase TargetMethod() => UsSelectObservation.Feedback!;
+    private static void Postfix(Selector __instance, object __0, bool __runOriginal)
+    {
+        if (__runOriginal) Patch_Selector_Select.ObserveFeedback(__instance, __0);
     }
 }

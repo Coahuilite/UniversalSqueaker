@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup Condition="'$(UsRimWorldTarget)' == 'RimWorld17'">
+    <!-- Restore-graph isolation, same convention as the main project. -->
+    <BaseIntermediateOutputPath>obj/RimWorld17/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <AssemblyName>UniversalSqueaker.Core</AssemblyName>
+    <UsPureBclArtifactSlot>core</UsPureBclArtifactSlot>
+  </PropertyGroup>
+  <Import Project="PureBclArtifact.props" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

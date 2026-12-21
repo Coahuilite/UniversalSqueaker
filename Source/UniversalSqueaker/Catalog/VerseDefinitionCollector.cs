@@ -1,0 +1,148 @@
+using System;
+using System.Collections.Generic;
+
+using RimWorld;
+using Verse;
+
+namespace UniversalSqueaker;
+
+/// <summary>
+/// The thin ORIGINAL-INTERFACE collector of the definition directory (OVT-001): the ONLY code on
+/// this axis that reads the game's def database, and it runs ONCE from Mod's
+/// ExecuteWhenFinished entry (defs are loaded there; the window is not involved). It turns real
+/// RimWorld 1.7 members into the plain UsDefinitionSnapshot - never a second routing authority: the sound
+/// admission set (SqueakXenotypeCatalog.RaceDefNames) and comp attachment are NOT touched here.
+///
+/// <para>
+/// The living-pawn boundary uses REAL facts, not label strings: ThingDef.category == Pawn AND
+/// thingClass assignable to Verse.Pawn AND race != null. The 1.7 reference dataset proves the
+/// corpse generator copies `thingDef.race = pawnDef.race` onto its Item-category corpse defs
+/// (ThingDefGenerator_Corpses), so "race != null" ALONE admits corpses - the exact user-reported
+/// failure this class exists to close. Items carry category Item and a null race; both fall out.
+/// </para>
+/// <para>
+/// Source and framework are separate facts: source reads the contributing mod's declared ID
+/// against the official package constants (Core / five DLCs); HAR identity walks the loaded def's
+/// OWN runtime type chain to the AlienRace framework type (official inheritance
+/// AlienRace.ThingDef_AlienRace : ThingDef), cached per Type. No HAR assembly is referenced, no
+/// directory is scanned, no name is whitelisted - HAR absent simply answers false and every other
+/// identity stays. A mechanoid from a HAR mod keeps source, framework AND life kind at once.
+/// </para>
+/// </summary>
+public static partial class VerseDefinitionCollector
+{
+    /// <summary>The only HAR type name used to recognise a loaded definition's inheritance
+    /// chain. Optional directory grouping reads restrictions only after this check.</summary>
+    private const string HarBaseTypeName = "AlienRace.ThingDef_AlienRace";
+
+    private static readonly Dictionary<Type, bool> HarTypeCache = new Dictionary<Type, bool>();
+
+    public static UsDefinitionSnapshot Collect()
+    {
+        var races = new List<UsRaceIdentity>();
+        foreach (ThingDef def in DefDatabase<ThingDef>.AllDefs)
+        {
+            if (def == null || string.IsNullOrEmpty(def.defName) || def.race == null) continue;
+            if (def.category != ThingCategory.Pawn) continue;
+            // The LIVING boundary uses the thingClass (the Pawn runtime type); the HAR framework
+            // chain is read from the DEF object itself (CO review r1): AlienRace extends ThingDef,
+            // thingClass is a Pawn type and could never reach it.
+            Type thingType = def.thingClass;
+            if (thingType == null || !typeof(Pawn).IsAssignableFrom(thingType)) continue;
+
+            UsRaceSourceKind source = SourceOf(def.modContentPack, out string packageId, out string packageName);
+            races.Add(new UsRaceIdentity(
+                def.defName,
+                def.LabelCap,
+                source,
+                packageId,
+                packageName,
+                IsHarType(def.GetType()),
+                LifeKindOf(def.race), ReferenceEquals(def, ThingDefOf.Human)));
+        }
+
+        // Publish identities in stable order. Each view chooses its own display order.
+        races.Sort((a, b) => string.CompareOrdinal(a.DefName, b.DefName));
+
+        var xenotypes = new List<UsXenotypeIdentity>();
+        foreach (XenotypeDef def in DefDatabase<XenotypeDef>.AllDefs)
+        {
+            if (def == null || string.IsNullOrEmpty(def.defName)) continue;
+            UsRaceSourceKind source = SourceOf(def.modContentPack, out string packageId, out string packageName);
+            string label = string.IsNullOrEmpty(def.label) ? def.defName : def.label;
+            xenotypes.Add(new UsXenotypeIdentity(def.defName, label, source, packageId, packageName));
+        }
+
+        xenotypes.Sort((a, b) => string.CompareOrdinal(a.DefName, b.DefName));
+        return new UsDefinitionSnapshot(races, xenotypes, XenotypeGroups(races, xenotypes));
+    }
+
+    /// <summary>Classify the declared source using the same identity as the pack directory.</summary>
+    private static UsRaceSourceKind SourceOf(ModContentPack pack, out string packageId, out string packageName)
+    {
+        packageId = UsPackageIdentity.Of(pack);
+        packageName = pack?.Name ?? "";
+        if (pack == null) return UsRaceSourceKind.Unknown;
+        if (pack.IsCoreMod || packageId == ModContentPack.CoreModPackageId) return UsRaceSourceKind.Core;
+        if (packageId == ModContentPack.RoyaltyModPackageId
+            || packageId == ModContentPack.IdeologyModPackageId
+            || packageId == ModContentPack.BiotechModPackageId
+            || packageId == ModContentPack.AnomalyModPackageId
+            || packageId == ModContentPack.OdysseyModPackageId)
+        {
+            return UsRaceSourceKind.OfficialDlc;
+        }
+
+        return UsRaceSourceKind.ThirdParty;
+    }
+
+    /// <summary>Life kind from the REAL RaceProperties flags, explicit precedence, Other is a
+    /// visible answer (never dropped). AnomalyEntity reads the game flag directly.</summary>
+    private static UsRaceLifeKind LifeKindOf(RaceProperties race)
+    {
+        if (race.IsAnomalyEntity) return UsRaceLifeKind.AnomalyEntity;
+        if (race.IsMechanoid) return UsRaceLifeKind.Mechanoid;
+        if (race.Animal) return UsRaceLifeKind.Animal;
+        if (race.Humanlike) return UsRaceLifeKind.Humanlike;
+        return UsRaceLifeKind.Other;
+    }
+
+    /// <summary>Type-chain recognition of the loaded framework, fed the DEF object's runtime type
+    /// (AlienRace.ThingDef_AlienRace extends ThingDef), cached per Type. The cache
+    /// is a pure function of the Type (the def graph is frozen after load), so a window reopen or a
+    /// second Collect never re-walks inheritance.</summary>
+    private static bool IsHarType(Type type)
+    {
+        lock (HarTypeCache)
+        {
+            if (HarTypeCache.TryGetValue(type, out bool known)) return known;
+        }
+
+        bool isHar = false;
+        for (Type? current = type; current != null && current != typeof(ThingDef); current = current.BaseType)
+        {
+            if (string.Equals(current.FullName, HarBaseTypeName, StringComparison.Ordinal))
+            {
+                isHar = true;
+                break;
+            }
+        }
+
+        lock (HarTypeCache)
+        {
+            HarTypeCache[type] = isHar;
+        }
+
+        return isHar;
+    }
+
+    /// <summary>Test seam for the isolated rawDef harness ONLY (production never calls it): drops
+    /// the per-Type HAR cache between fixture scenarios.</summary>
+    internal static void ResetHarCacheForTests()
+    {
+        lock (HarTypeCache)
+        {
+            HarTypeCache.Clear();
+        }
+    }
+}

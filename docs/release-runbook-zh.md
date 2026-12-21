@@ -1,82 +1,22 @@
-# Release Runbook（版本无关）
+# Universal Squeaker 发布流程
 
-> 唯一发布流程入口。版本相关事实以当次 `docs/release_review/release-<version>-review-zh.md`（Claim Pack）为准；本文只描述流程与门禁。
-> 本流程**继承自 Squeaky Ratkin 的 runbook**，并按 US 红线适配：无 `Extras/`、无内置音频/OGG 镜像、无 `codemap.md`；`version.txt` 首行产品名为 `UniversalSqueaker`；本地脚本已迁入 `scripts/`（`build-dev.ps1`/`pack-dev.ps1`/`stage-package.ps1`/`verify-local.ps1`）。
-> 每一步的 git/外部影响操作都需要维护者明确授权（见 `AGENTS.md`）。
+**0.8.1 正式包**的共享内核在启动日志中标记为 `release`，上传目录的 `version.txt` 标记为 `build=steam`。本批双包和工坊目录均出自 `dd86f64`。[GitHub RC2](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.0-rc2) 保留为预发布版。对照[批次记录](archive/0.8/evidence.md#rc2-预发布)区分实际交付与早期游戏验证。
 
-## 阶段 0 · dev 发布前准备
+## 首发候选交付核对
 
-1. **版本**：csproj `<Version>` bump（唯一主源；`About.xml <modVersion>` 跟随，发布前查两处一致）。
-2. **文档同步**（与代码同批 commit）：
-   - changelog（EN/SC）加 `Unreleased — X.Y.Z` 条目：开发者功能解锁细节模糊化、不写 change note、中英同步；
-   - README / MEMORY / 根 codemap 的版本引用同步；
-   - Workshop 页面文案（如页面内容有变）：中英对称、英文以中文版为准、页面专注模组本身（无音频统计/开发者排障/迁移说明/制作步骤，作者内容只留指南链接）、俏皮句不加解释、字符数刷新。
-3. **隐私审查**：跑 `scripts/privacy-audit.ps1`（规格自含于脚本头注释）；日常发版扫「工作树 + 提交信息 + 身份」，push 前追加 `-FullHistory` 全历史模式。
-4. **构建 + 打包核验**：
-   - Dev / Release 构建 0 errors；
-   - pack 后**包内容逐项核验**：文件数（含 `version.txt`）、排除项（`*.pdb`/`*.gitkeep`；US 无 `codemap.md`、无 OGG 镜像、无 `Extras/`）、关键文件内容（`LoadFolders.xml` 无门控、DLL 版本/flavor/身份、`About.xml <modVersion>` == csproj `<Version>`）、**包内 `version.txt` 三行与预期一致**（`UniversalSqueaker <版本>`/`build=<flavor>`/`commit=<sha>`）。
+1. 确认[首发范围](archive/0.8/design.md#首发边界)、目标游戏、编译引用和干净提交。RC2 不含 P2/P3。按[构建指南](build-and-debug.md)运行离线检查与原生打包，保存两个 ZIP 的 SHA-256。首发只带原版窗口，不传 Icespar SDK。
+2. [检查内容](mod-structure-reference-zh.md)。玩家包有四个 DLL、官方需求文件与清单。宿主包有三个 DLL 和嵌入清单。同一构建的 Authoring、Hosting 和 Kernel 应逐份相同。不要带上调试、Icespar 或旧目录文件。用实际交付的框架编译 [Worker](voice-packs-zh.md#组装-worker)。
+3. 在获准的客户端核对单装、同装、管理端不提供内核、移除管理端的读取与写权。区分原生发现、选举、实际声音与重启读回。先备份模组、配置与存档，升级时整目录替换，回退时一起恢复配套版本。对照[待办](../TODO.md)逐项记录哪些结论仍需人确认。
+4. 公开前核对[许可](../LICENSE)、对应源码和分发渠道。分别说明玩家 ZIP 与作者 ZIP 的用途、最低依赖、安装目录和退回方式。不要公开日志、存档、录音或个人路径。
 
-## 阶段 1 · PR 与 merge
+## Steam 本地上传
 
-5. 原子 commit → push dev → dev CI 通过。
-6. PR dev→main。
-7. **main/dev 分叉处理**：
-   - 若 main 的 squash tree 与 dev 的 merge tree 相同 → `git merge -s ours origin/main`（dev 纯增量，避免重复三方冲突）；
-   - 否则三方 merge → 注意 **auto-merged 文件不受 `git checkout --ours` 控制**（base 与 ours 相同时三方合并会采纳 theirs）；
-   - merge 后必须 **`git diff <修复commit> <mergecommit>` 全面核验**（重点关键行为文件：`LoadFolders.xml`/csproj/`About.xml`）→ 重新隐私审计 + build → push。
-8. PR CI 通过 → squash merge。
+按[同批打包命令](build-and-debug.md#stage-steam-and-the-matching-zips)构建。仅复制输出目录下的 `steam/UniversalSqueaker/` 到本地上传位置。用 Steam 版游戏上传时核对包名、版本和可见性。更新既有条目时仅在上传副本中保留其原有身份。未经确认不新建条目。构建脚本不操作工坊。
 
-## 阶段 2 · GitHub 发布
+## 对外发布前
 
-9. main 树 == dev 树核验（diff 0 行）+ main 树隐私审计。
-10. tag `vX.Y.Z`（严格 SemVer，基版本 = csproj `<Version>`）→ push → release CI → Release 资产核验（文件数/排除项/DLL 身份/哈希）。
-11. changelog 时间替换：`Unreleased` → 最终发布时间（UTC+8；**tag 重发后必须再更新**）。
+以 [GitHub Releases](https://github.com/Coahuilite/UniversalSqueaker/releases) 统一记录各版变化。正式版说明区分首发功能和相对上一候选版的改动，列出依赖、下载选择与升级注意事项。每次从同一份说明提炼中英文 Steam 更新日志，单独交付 BBCode，放在上传目录之外。工坊介绍保留上手步骤、作者主页、项目和问题反馈入口。
 
-## 阶段 3 · Steam 发布（人工 + 页面核验）
-
-12. Steam flavor 构建 + pack-steam → 包内容核验（同阶段 0 清单）。
-13. 维护者：复制 stage 到本地上传副本 → 把既有 item ID **只写入副本** `About/PublishedFileId.txt` → 以同一作者 Update（后续版本绝不用 `Initial Workshop Upload`）。
-14. 维护者：粘贴中英文案 → Steam 编辑器 + 实际页面双预览。
-15. **页面核对（可自动化，玩家视角只读）**：`read` filedetails 页面 URL 观察——同一 item URL/ID、描述版本、Updated、visibility、preview、文件大小、change notes 数，写入观察记录。**绝不尝试登录态或编辑界面**（Steam 编辑 = 维护者人工操作；自动化只读 filedetails 玩家可见视图）。
-
-## 阶段 4 · 收尾
-
-16. Release Claim Pack（模板见下）写入 `docs/release-<version>-review-zh.md`。
-17. dev 对账：merge main 回 dev，验证无意外树变化。
-18. MEMORY / TODO 更新。
-
-## 隐私审查门禁（每次 push 前，含临时暂存）
-
-- 审查**完整可达范围**，不只 HEAD。
-- **三个向量独立扫，结论不得互推**：工作树 / 提交信息 / 历史 blob——工作树干净不蕴含历史干净（首上云实测：前两向量 0 命中、历史 7 文件命中）。分诊方法见 `modding_documents/privacy-debt-vector-triage-zh.md`。
-- 扫描模式：凭据（`sk-…`/API key/token）、私钥、本地绝对路径、诊断日志摘录、`PublishedFileId.txt` 值。
-- 文档按**无隐私写法**编写：写作时不写入个人本地状态、展开路径、日志摘录、凭据或 ID 值，而非写后清理。
-- 一次性首上云事务已于 2026-09-06 执行完毕（历史重写、兄弟引用中性化、CI 依赖链、推送顺序）：持久决策见 `MEMORY.md`「First cloud upload: durable decisions」，PASS 台账见 `TODO.md`；指南文档本身按维护者裁决在 push 前删除，不再维护。
-
-## Release Claim Pack 固定模板
-
-```text
-## GitHub Release Claim Pack
-| 项 | 值 |
-|---|---|
-| 版本 | X.Y.Z |
-| 标签 | vX.Y.Z（严格 SemVer，基版本 = csproj <Version>） |
-| 源码提交 | <main squash 完整 SHA> |
-| 发布时间 | <UTC 时间>（UTC+8 <时间>） |
-| 构建 flavor | GitHub（CI tag 触发） |
-| DLL 身份 | FileVersion <V>；Informational v<V>+<sha12> |
-| CI | Release workflow run <id> success |
-| 资产 | <zip 名>（<字节数> B） |
-| DLL SHA256 | <hash> |
-| 包内容 | 文件数；0 PDB；0 PublishedFileId.txt；无 codemap/OGG 镜像（US 不含内置音频）；关键文件内容核验；包内 version.txt（版本/flavor/commit） |
-| 隐私审计 | 完整树扫描 0 命中；dev↔main 树一致 |
-
-## Steam staging / 发布观察
-- staging 包：文件数、排除项、DLL FileVersion、PublishedFileId=0、包内 version.txt（版本/flavor/commit 与预期一致）。
-- 页面观察：同一 item URL/ID、描述版本、Updated、visibility、preview、文件大小、change notes。
-- 二进制下载级验证边界如实记录（页面级核验 ≠ 玩家下载内容已验证）。
-
-## 渠道状态
-- GitHub：完整 / 待补。
-- Workshop：unverified / 页面级已核验 / 完整。
-```
+- 先检查完整历史和实际待推范围，见[隐私流程](push-privacy-gate.md)。对候选包分别检查 ZIP 目录、展开内容和原始扫描结果，保留所有告警及复核依据。
+- [CI](../.github/workflows/ci.yml)执行离线组。原生打包、外部示例编译和实机验收各自取证。若在 GitHub 按默认文件名发布两份 ZIP，获准后可运行 `node scripts/verify-release.mjs --tag <tag> --delivery-dir <目录>` 核对已发布的文件集合与服务端摘要。[核对工具](../scripts/verify-release.mjs)仍支持早期单资产命令。
+- 在推送、标签、发布和 Workshop 更新各自获准后执行对应操作。发布后从真实入口重新下载并比对双方摘要。

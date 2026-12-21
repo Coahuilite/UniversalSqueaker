@@ -1,0 +1,29 @@
+<Project>
+  <PropertyGroup Condition="'$(UsRimWorldTarget)' == 'RimWorld17'">
+    <BaseIntermediateOutputPath>obj/RimWorld17/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <PropertyGroup>
+    <AssemblyName>$(UsAuthoringAssembly)</AssemblyName>
+    <RootNamespace>UniversalSqueaker</RootNamespace>
+    <Version>$(UsApiEpoch).0</Version>
+    <DefineConstants>$(DefineConstants);US_DISCOVERY_CONTRACT</DefineConstants>
+    <OutputPath>../../dist/build/authoring/$(Configuration)/$(UsRimWorldTarget)/</OutputPath>
+  </PropertyGroup>
+  <Import Project="../UsNativeReferences.props"/>
+  <ItemGroup>
+    <!-- The declaration/value grammar is shared source, never a reference to the algorithm assembly. -->
+    <Compile Include="../UniversalSqueaker/Core/Audio/Domain.cs;../UniversalSqueaker/Core/Audio/SubjectDomain.cs;../UniversalSqueaker/Core/Audio/SubjectKeyCodec.cs;../UniversalSqueaker/Core/Audio/Pool.cs;../UniversalSqueaker/Core/Audio/CoreActions.cs"/>
+    <Compile Include="../UniversalSqueaker/Core/Configuration/BehaviorSources.cs;../UniversalSqueaker/Core/Configuration/BehaviorSourceXml.cs;../UniversalSqueaker/Core/Configuration/BehaviorScope.cs;../UniversalSqueaker/Core/Configuration/EatPolicy.cs"/>
+    <Compile Include="../UniversalSqueaker/Core/Definitions/DefinitionCatalog.cs;../UniversalSqueaker/Core/Definitions/BehaviorSourceDeclaration.cs;../UniversalSqueaker/Core/Definitions/NotificationContract.cs"/>
+    <Compile Include="../UniversalSqueaker/Core/Responses/ResponseDecision.cs;../UniversalSqueaker/Core/Responses/ResponseModulation.cs"/>
+    <!-- Verse discovers these shells alongside declarations before any Kernel is loaded. -->
+    <Compile Include="../UniversalSqueaker.RimWorld/NativeShells.cs" Link="RimWorld/NativeShells.cs" />
+    <Compile Include="../UniversalSqueaker/Game/SqueakerRuntime.cs;../UniversalSqueaker/Game/UsBehaviorPresetDef.cs;../UniversalSqueaker/Runtime/CompProperties_Squeaker.cs" />
+    <InternalsVisibleTo Include="UniversalSqueaker.Hosting" />
+    <InternalsVisibleTo Include="UniversalSqueaker.Kernel" />
+    <InternalsVisibleTo Include="UniversalSqueaker" />
+    <InternalsVisibleTo Include="UniversalSqueaker.UI.Icespar" />
+  </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

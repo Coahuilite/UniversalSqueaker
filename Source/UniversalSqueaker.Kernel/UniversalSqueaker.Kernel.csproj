@@ -1,0 +1,27 @@
+<Project>
+  <PropertyGroup Condition="'$(UsRimWorldTarget)' == 'RimWorld17'">
+    <BaseIntermediateOutputPath>obj/RimWorld17/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <PropertyGroup>
+    <AssemblyName>UniversalSqueaker.Kernel</AssemblyName>
+    <RootNamespace>UniversalSqueaker</RootNamespace>
+    <UsNeedsHarmony>true</UsNeedsHarmony>
+    <Version>$(UsVersion)</Version>
+    <DefineConstants>$(DefineConstants);US_SPLIT_KERNEL</DefineConstants>
+    <DefineConstants Condition="'$(Configuration)' == 'Release' and '$(UsReleasePackage)' == 'true'">$(DefineConstants);US_RELEASE</DefineConstants>
+    <OutputPath>../../dist/build/kernel/$(Configuration)/$(UsRimWorldTarget)/</OutputPath>
+  </PropertyGroup>
+  <Import Project="../UsNativeReferences.props" />
+  <ItemGroup>
+    <ProjectReference Include="../UniversalSqueaker.Authoring/UniversalSqueaker.Authoring.csproj" Aliases="author" />
+    <!-- The elected image includes the same Core tree compiled independently by the BCL-only project. -->
+    <Compile Include="../UniversalSqueaker/**/*.cs"
+             Exclude="../UniversalSqueaker/Fallback/**;../UniversalSqueaker/obj/**;../UniversalSqueaker/bin/**;
+                      ../UniversalSqueaker/Patches/Patch_SettingsEntries.cs;../UniversalSqueaker/Patches/Patch_RedirectModSettingsWindow.cs;
+                      ../UniversalSqueaker/Game/UsBehaviorPresetDef.cs;../UniversalSqueaker/Runtime/CompProperties_Squeaker.cs;
+                      ../UniversalSqueaker/Runtime/UniversalSqueakerFallbackProfileDef.cs" />
+    <EmbeddedResource Include="../UniversalSqueaker/Themes/Palettes.xml" LogicalName="UniversalSqueaker.Themes.Palettes.xml" />
+  </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

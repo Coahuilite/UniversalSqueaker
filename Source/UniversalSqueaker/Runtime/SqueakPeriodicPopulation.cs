@@ -29,8 +29,8 @@ internal static class SqueakPeriodicPopulation
         internal Snapshot(int candidateCount, int audibleCount, int tick, CellRect view, Vector3 listener, float maximumDistance, bool stale = false)
         {
             CandidateCount = Math.Max(0, candidateCount); AudibleCount = Math.Max(0, audibleCount); Tick = tick;
-            View = view; Listener = listener; MaximumDistance = Mathf.Max(0f, maximumDistance);
-            Scale = Mathf.Max(1f, AudibleCount / 10f); Stale = stale;
+            View = view; Listener = listener; MaximumDistance = Math.Max(0f, maximumDistance);
+            Scale = Math.Max(1f, AudibleCount / 10f); Stale = stale;
         }
         internal Snapshot AsStale() => new(CandidateCount, AudibleCount, Tick, View, Listener, MaximumDistance, true);
     }
@@ -42,7 +42,19 @@ internal static class SqueakPeriodicPopulation
     private static void EnsureOwner()
     {
         Game? game = Current.Game;
+        if (game != null && SqueakerRuntime.HasEnded(game)) game = null;
         if (ReferenceEquals(ownerGame, game)) return;
+        ResetOwner(game);
+    }
+
+    internal static void ReleaseEndedGame()
+    {
+        if (ownerGame != null && (SqueakerRuntime.HasEnded(ownerGame) || !ReferenceEquals(ownerGame, Current.Game)))
+            ResetOwner(null);
+    }
+
+    private static void ResetOwner(Game? game)
+    {
         ownerGame = game;
         MembersByMap.Clear(); snapshotMap = null; snapshotTick = int.MinValue; lastMaintenanceTick = int.MinValue;
         lastView = default; lastListener = default; lastMaximumDistance = 0f; snapshot = EmptySnapshot; dirty = true;
@@ -52,6 +64,7 @@ internal static class SqueakPeriodicPopulation
     {
         EnsureOwner();
         if (map == null) return;
+        if (ownerGame == null || map.Disposed || map.spawnedThings?.Contains(squeaker.RegisteredPawn) != true) return;
         if (!MembersByMap.TryGetValue(map, out HashSet<CompSqueaker>? members)) MembersByMap[map] = members = new();
         if (members.Add(squeaker)) dirty = true;
     }
@@ -80,6 +93,7 @@ internal static class SqueakPeriodicPopulation
     internal static Snapshot Maintain(FloatRange audibleDistance)
     {
         EnsureOwner();
+        if (ownerGame == null) return EmptySnapshot;
         Map? map = Find.CurrentMap;
         if (map == null) return EmptySnapshot;
         int now = Find.TickManager.TicksGame;
@@ -89,10 +103,10 @@ internal static class SqueakPeriodicPopulation
         if (lastMaintenanceTick == now && snapshotMap == map) return snapshot;
         lastMaintenanceTick = now;
         CellRect view = Find.CameraDriver.CurrentViewRect.ExpandedBy(10);
-        Vector3 listener = Find.Camera.transform.position;
-        float maximumDistance = Mathf.Max(0f, audibleDistance.max);
+        Vector3 listener = ListenerPosition(Find.CameraDriver);
+        float maximumDistance = Math.Max(0f, audibleDistance.max);
         bool observerChanged = snapshotMap != map || !SameRect(lastView, view)
-            || (lastListener - listener).sqrMagnitude > .0001f || Math.Abs(lastMaximumDistance - maximumDistance) > .001f;
+            || DistanceSquared(lastListener, listener) > .0001f || Math.Abs(lastMaximumDistance - maximumDistance) > .001f;
         if (dirty || observerChanged || now - snapshotTick >= MovementRefreshTicks) Rebuild(map, view, listener, maximumDistance, now);
         return snapshot;
     }
@@ -116,13 +130,22 @@ internal static class SqueakPeriodicPopulation
                 Pawn pawn = squeaker.RegisteredPawn;
                 if (!pawn.Spawned || pawn.MapHeld != map || !view.Contains(pawn.Position)) continue;
                 candidates++;
-                Vector3 delta = pawn.DrawPos - listener;
-                if (delta.sqrMagnitude <= limitSquared) count++;
+                if (DistanceSquared(pawn.DrawPos, listener) <= limitSquared) count++;
             }
         }
         snapshotMap = map; snapshotTick = now; lastView = view;
         lastListener = listener; lastMaximumDistance = maximumDistance; dirty = false;
         snapshot = new Snapshot(candidates, count, now, view, listener, maximumDistance);
+    }
+
+    // Read the same three coordinates Verse uses for CurrentViewRect. MapPosition drops height and rounds to cells.
+    [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.Method, Name = "get_CurrentRealPosition")]
+    private static extern Vector3 ListenerPosition(CameraDriver driver);
+
+    private static float DistanceSquared(Vector3 a, Vector3 b)
+    {
+        float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+        return x * x + y * y + z * z;
     }
 
     private static bool SameRect(CellRect a, CellRect b) => a.minX == b.minX && a.minZ == b.minZ && a.Width == b.Width && a.Height == b.Height;

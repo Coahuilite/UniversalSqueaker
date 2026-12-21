@@ -1,0 +1,18 @@
+<Defs>
+  <UniversalSqueaker.UsNotificationDef>
+    <defName>US_ExampleFinishedNotification</defName>
+    <actionId>example.worker/XmlFinished</actionId>
+    <intervalTicks>120</intervalTicks>
+  </UniversalSqueaker.UsNotificationDef>
+  <UniversalSqueaker.UsVoicePackDef>
+    <defName>US_ExampleFinishedVoice</defName>
+    <declaration>
+      <subject>Human</subject>
+      <sounds>
+        <li action="example.worker/XmlFinished">
+          <li><key>finished</key><sound>Pawn_Boomrat_Call</sound></li>
+        </li>
+      </sounds>
+    </declaration>
+  </UniversalSqueaker.UsVoicePackDef>
+</Defs>

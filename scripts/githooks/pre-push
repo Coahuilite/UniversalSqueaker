@@ -1,9 +1,16 @@
 #!/bin/sh
-# Install this clone's automatic full-history gate with install-hooks.ps1.
+# The privacy audit has one runtime, regardless of an old clone's settings.
+if ! command -v node >/dev/null 2>&1; then
+    echo 'pre-push: Node.js 20+ is required for the privacy audit; node was not found on PATH.' >&2
+    exit 1
+fi
 root=$(git rev-parse --show-toplevel) || exit 1
-pwsh -NoProfile -File "$root/scripts/privacy-audit.ps1" -FullHistory < /dev/null
+# Git already supplied the destination. Do not copy a potentially credentialed
+# URL to another command line. Node consumes these before invoking Git locally.
+US_PRIVACY_HOOK_REMOTE="$1" US_PRIVACY_HOOK_URL="$2" \
+    node "$root/scripts/privacy-audit.mjs" --full-history --git-hook
 code=$?
-if [ $code -ne 0 ]; then
+if [ "$code" -ne 0 ]; then
     echo "pre-push: privacy audit failed (exit $code); push blocked." >&2
 fi
-exit $code
+exit "$code"

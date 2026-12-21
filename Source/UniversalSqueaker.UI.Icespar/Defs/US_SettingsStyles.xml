@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <!-- This theme belongs only to the receiver window. No rules on Icespar's global defaults. -->
+  <Icespar.RimWorld.Defs.UIThemeDef MayRequire="coahuilite.icespar">
+    <defName>US_RadioTheme</defName>
+    <defaultScheme>dark</defaultScheme>
+    <defaultDensity>regular</defaultDensity>
+    <values>
+      <font><token>@font.body</token></font>
+      <textColor>@color.text</textColor>
+      <fill>#00000000</fill>
+    </values>
+    <environments>
+      <li>
+        <scheme>dark</scheme>
+        <density>regular</density>
+        <colors>
+          <li><name>@color.text</name><value>#F0F5FF</value></li>
+          <li><name>@color.muted</name><value>#ADC3DA</value></li>
+          <li><name>@color.sun</name><value>#FFD186</value></li>
+          <li><name>@color.mint</name><value>#82EFD4</value></li>
+          <li><name>@color.ink</name><value>#142137</value></li>
+          <li><name>@color.surface</name><value>#101F35</value></li>
+          <li><name>@color.line</name><value>#435E80</value></li>
+          <li><name>@color.hover</name><value>#365574</value></li>
+          <li><name>@color.press</name><value>#182C44</value></li>
+          <li><name>@color.chromeBorder</name><value>#415B79</value></li>
+          <li><name>@color.chromeTitle</name><value>#0B182DF5</value></li>
+          <li><name>@color.chromeTitleHover</name><value>#213654</value></li>
+          <li><name>@color.chromeTitleActive</name><value>#294064</value></li>
+          <li><name>@color.chromeClose</name><value>#273B53</value></li>
+          <li><name>@color.chromeCloseHover</name><value>#984856</value></li>
+          <li><name>@color.chromeCloseActive</name><value>#773643</value></li>
+        </colors>
+        <fonts>
+          <li><name>@font.body</name><value><fontIndex>1</fontIndex><fontSize>15</fontSize><fontStyle>Normal</fontStyle></value></li>
+          <li><name>@font.action</name><value><fontIndex>1</fontIndex><fontSize>16</fontSize><fontStyle>Bold</fontStyle></value></li>
+          <li><name>@font.label</name><value><fontIndex>1</fontIndex><fontSize>18</fontSize><fontStyle>Bold</fontStyle></value></li>
+          <li><name>@font.title</name><value><fontIndex>1</fontIndex><fontSize>26</fontSize><fontStyle>Bold</fontStyle></value></li>
+        </fonts>
+      </li>
+    </environments>
+  </Icespar.RimWorld.Defs.UIThemeDef>
+
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Cabin</defName>
+    <values><fill>#101F35</fill></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Divider</defName>
+    <values><fill>@color.line</fill></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Rail</defName>
+    <values><fill>#172337DA</fill><radius>12</radius></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Channel</defName>
+    <values><fill>#233349F2</fill><radius>10</radius></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Peek</defName>
+    <values><fill>#122841ED</fill><radius>8</radius><border>#8FB9E792</border><borderWidth>1</borderWidth></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_IceLine</defName>
+    <values><fill>#A2CFF1</fill><radius>2</radius></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Mixer</defName>
+    <values><fill>#09192EF7</fill><radius>12</radius><border>#4C6989</border><borderWidth>1</borderWidth></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Focus</defName>
+    <values><textColor>@color.sun</textColor></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Thumbnail</defName>
+    <values><fill>#A6C5D874</fill><radius>8</radius></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Tabs</defName>
+    <values><fill>#0A162ACC</fill><radius>8</radius><border>#314D6B</border><borderWidth>1</borderWidth></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Count</defName>
+    <values><textColor>@color.mint</textColor></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Signal</defName>
+    <values><fill>@color.sun</fill><radius>2</radius></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Track</defName>
+    <values><fill>#243C58</fill><radius>3</radius></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Title</defName>
+    <values><font><token>@font.title</token></font></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_MenuText</defName>
+    <values><font><token>@font.action</token></font></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Label</defName>
+    <values><font><token>@font.label</token></font></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Reading</defName>
+    <values><font><token>@font.label</token></font><textColor>@color.mint</textColor></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Detail</defName>
+    <values><textColor>@color.muted</textColor></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Notice</defName>
+    <values><textColor>@color.sun</textColor><fill>#3B3029F2</fill><radius>7</radius></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Field</defName>
+    <values><fill>#071427C9</fill><border>@color.line</border><borderWidth>1</borderWidth><radius>7</radius></values>
+    <states>
+      <li><state>Hovered</state><values><border>@color.sun</border></values></li>
+    </states>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef Name="US_RadioButton" Abstract="True" MayRequire="coahuilite.icespar">
+    <values><radius>7</radius><padding>8</padding></values>
+    <states>
+      <li><state>Hovered</state><values><fill>@color.hover</fill><textColor>@color.text</textColor></values></li>
+      <li><state>Pressed</state><values><fill>@color.press</fill><textColor>@color.sun</textColor></values></li>
+    </states>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="coahuilite.icespar">
+    <defName>US_Link</defName>
+    <values><textColor>#C5DBED</textColor></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="coahuilite.icespar">
+    <defName>US_Revert</defName>
+    <values><textColor>#D0E6FC</textColor><fill>#21406196</fill><border>#6386A9AA</border><borderWidth>1</borderWidth></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="coahuilite.icespar">
+    <defName>US_CurrentMenu</defName>
+    <values><font><token>@font.action</token></font><fill>#1869C6</fill><textColor>#FFFFFF</textColor><radius>8</radius></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="coahuilite.icespar">
+    <defName>US_ToggleOff</defName>
+    <values><fill>#34485E</fill><textColor>#EFF6FF</textColor><radius>16</radius></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="coahuilite.icespar">
+    <defName>US_ToggleOn</defName>
+    <values><fill>#14765F</fill><textColor>#FFFFFF</textColor><radius>16</radius></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="coahuilite.icespar">
+    <defName>US_Menu</defName>
+    <values><font><token>@font.action</token></font><textColor>#E4F0FF</textColor></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="coahuilite.icespar">
+    <defName>US_Level</defName>
+    <values><font><token>@font.label</token></font><textColor>@color.sun</textColor></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="coahuilite.icespar">
+    <defName>US_DefaultLevel</defName>
+    <values><font><token>@font.label</token></font><textColor>#D0E4F6</textColor></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="coahuilite.icespar">
+    <defName>US_Control</defName>
+    <values><fill>#354D69</fill><radius>7</radius></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="coahuilite.icespar">
+    <defName>US_Step</defName>
+    <values><fill>#3554776B</fill><textColor>#DBE9F8</textColor></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef ParentName="US_RadioButton" MayRequire="coahuilite.icespar">
+    <defName>US_Unassign</defName>
+    <values><textColor>#D5E5F1</textColor><border>#6886A3</border><borderWidth>1</borderWidth></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Selected</defName>
+    <values><fill>#133E48</fill><radius>6</radius><border>#40958D</border><borderWidth>1</borderWidth></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Primary</defName>
+    <values><font><token>@font.action</token></font><fill>@color.sun</fill><textColor>@color.ink</textColor><radius>7</radius><padding>6</padding></values>
+    <states>
+      <li><state>Hovered</state><values><fill>#FFE3AD</fill></values></li>
+      <li><state>Pressed</state><values><fill>#EFB46E</fill></values></li>
+    </states>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <!-- Flag the consequence at the heading. Keep the primary fill for Cancel. -->
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Warning</defName>
+    <values><fill>#DF7E80</fill><radius>2</radius></values>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Review</defName>
+    <values><textColor>#FFD7A3</textColor><fill>#3E3027</fill><border>#BF8959</border><borderWidth>1</borderWidth><radius>7</radius><padding>6</padding></values>
+    <states>
+      <li><state>Hovered</state><values><fill>#62452D</fill></values></li>
+      <li><state>Pressed</state><values><fill>#30261E</fill></values></li>
+    </states>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Risk</defName>
+    <values><textColor>#FFB9B2</textColor><fill>#32223291</fill><border>#AF6E78</border><borderWidth>1</borderWidth><radius>7</radius><padding>4</padding></values>
+    <states>
+      <li><state>Hovered</state><values><fill>#633142</fill></values></li>
+      <li><state>Pressed</state><values><fill>#301D27</fill></values></li>
+    </states>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+  <Icespar.RimWorld.Defs.UIStyleDef MayRequire="coahuilite.icespar">
+    <defName>US_Destructive</defName>
+    <values><textColor>#F5E5E6</textColor><fill>#1E2D42</fill><border>#A66F7B</border><borderWidth>1</borderWidth><radius>7</radius><padding>6</padding></values>
+    <states>
+      <li><state>Hovered</state><values><fill>#3A3243</fill><border>#CF8990</border></values></li>
+      <li><state>Pressed</state><values><fill>#281C2B</fill></values></li>
+    </states>
+  </Icespar.RimWorld.Defs.UIStyleDef>
+</Defs>

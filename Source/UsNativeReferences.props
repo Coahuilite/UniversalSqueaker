@@ -1,0 +1,33 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <!-- Each assembly chooses its version: product, author epoch, or locator protocol. -->
+    <VersionPrefix>$(Version)</VersionPrefix>
+    <VersionSuffix></VersionSuffix>
+    <AssemblyVersion>$(Version).0</AssemblyVersion>
+    <FileVersion>$(Version).0</FileVersion>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <NuGetAudit>false</NuGetAudit>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <DebugSymbols Condition="'$(Configuration)' == 'Release'">false</DebugSymbols>
+    <DefineConstants Condition="'$(Configuration)' == 'Dev'">$(DefineConstants);US_DEV</DefineConstants>
+    <DefineConstants>$(DefineConstants);US_RW17</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp"><HintPath>$(RimWorld17Dir)/Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityStubs"><HintPath>$(RimWorld17Dir)/UnityStubs.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="RimWorld"><HintPath>$(RimWorld17Dir)/RimWorld.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Waylith"><HintPath>$(RimWorld17Dir)/Waylith.dll</HintPath><Private>false</Private></Reference>
+    <PackageReference Condition="'$(UsNeedsHarmony)' == 'true' And '$(Harmony17ArtifactPath)' == ''" Include="Lib.Harmony" Version="2.4.2" ExcludeAssets="runtime"/>
+    <Reference Condition="'$(UsNeedsHarmony)' == 'true' And '$(Harmony17ArtifactPath)' != ''" Include="0Harmony"><HintPath>$(Harmony17ArtifactPath)</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <Target Name="RequireNativeTargetInputs" BeforeTargets="ResolveReferences">
+    <Error Condition="'$(Harmony17ArtifactPath)' != '' And !Exists('$(Harmony17ArtifactPath)')" Text="The explicitly selected Harmony17ArtifactPath does not exist." />
+    <Error Condition="'$(UsRimWorldTarget)' != 'RimWorld17'" Text="Universal Squeaker requires RimWorld17 (net10.0)." />
+    <Error Condition="(!Exists('$(RimWorld17Dir)/Assembly-CSharp.dll') Or !Exists('$(RimWorld17Dir)/UnityStubs.dll') Or !Exists('$(RimWorld17Dir)/RimWorld.dll') Or !Exists('$(RimWorld17Dir)/Waylith.dll'))" Text="Select the four exact native1.7 compiler references with RimWorld17Dir." />
+  </Target>
+</Project>

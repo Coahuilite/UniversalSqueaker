@@ -38,7 +38,7 @@ internal static class Program
         TestHelpCatalog();
         TestHelpPanelLogic();
         UiSourceInvariantTests.RunAll();
-        UsKernelContractInvariantTests.RunAll();
+        RaceBoardProjectionTests.RunAll();
         UsDiagnosticsLogicTests.RunAll();
     }
 
@@ -139,24 +139,11 @@ internal static class Program
             "535 body stacks: a dropdown would fall below label(80) + field(96)");
     }
 
-    // TestWindowChromeLayout is DELETED with the rule it pinned (TODO:15, closed 2026-09-20). It asserted
-    // US's own close-affordance formula - a 16px padding over a hardcoded VerseFerriteTextMetrics.Instance -
-    // which was the second definition of a rule the shell already derives as
-    // max(110, MeasureWidth(CloseText, CloseFont) + 2 x CloseButtonPadding) through its own Metrics seam.
-    // The consumer override is gone, so a US lane for it would now assert FL's arithmetic against a copy of
-    // itself; the shell's own harness owns that rule, and this repository asserting a second copy of it is
-    // exactly the seam defect the deletion closes.
-
     /// <summary>
-    /// Pure size policy of the settings window (task-10, re-cut by BH1 2026-10-05): the window opens at
-    /// half the screen width, clamped into the [800, 1600] floor/ceiling, and the height is that width at
-    /// 4:3 with vanilla's own 600 as the floor. BH1 removed the drawer's SECOND width: the help panel
-    /// reserves HEIGHT inside the page above the footer, so there is exactly one width per screen and no
-    /// help-state argument that could disagree with it. The floor is derived, not written down: 800x600 is
-    /// the smallest whole-pixel 4:3 box covering Dialog_Options.InitialSize = 650x600, so a US settings
-    /// window is never smaller than the dialog the game itself opens in the same place. This file is
-    /// compiled by the zero-Verse gate, so these are float helpers; the window composes them into its
-    /// UnityEngine.Vector2 at the Verse boundary.
+    /// Existing opening-size scenarios migrated to WO-US06-FILTER-COMPACT-20261027 r3:
+    /// W=min(1280,max(864,round(.8*Ws)),Ws-64); H=min(max(640,min(820,Hs-128)),Hs-64).
+    /// Expected boxes were calculated from that independent contract, not captured from the helpers.
+    /// Help still cannot change the outer size; the detailed page replaces the old bottom band.
     /// </summary>
     private static void TestSettingsWindowSizePolicy()
     {
@@ -166,15 +153,13 @@ internal static class Program
         // helpers: a gate that re-derives the answer from the code under test agrees with any change to it.
         foreach ((float screen, float screenHeight, float expectedWidth, float expectedHeight) in new[]
                  {
-                     (1024f, 768f, 800f, 600f),
-                     (1280f, 800f, 800f, 600f),
-                     (1920f, 1080f, 960f, 720f),
-                     (2560f, 1440f, 1280f, 960f),
-                     (3840f, 2160f, 1600f, 1200f),
-                     // A short, ultra-wide display: the 90%-of-screen-height rule shrinks the WIDTH (1080)
-                     // below half the screen (1280). This is the clause that keeps the old portrait shape
-                     // (614x950 at 2560x1440, which wrapped every long label) from coming back.
-                     (2560f, 900f, 1080f, 810f),
+                     (1024f, 768f, 864f, 640f),
+                     (1280f, 800f, 1024f, 672f),
+                     (1920f, 1080f, 1280f, 820f),
+                     (2560f, 1440f, 1280f, 820f),
+                     (3840f, 2160f, 1280f, 820f),
+                     // A short ultra-wide screen keeps independent width/height caps, not 4:3.
+                     (2560f, 900f, 1280f, 772f),
                  })
         {
             float width = WindowChromeLayout.SettingsWindowWidth(screen, screenHeight);
@@ -193,8 +178,9 @@ internal static class Program
                 "the width is a whole pixel count at screen " + screen + ": " + width);
             Assert(Math.Abs(height - Math.Round(height)) < tolerance,
                 "the height is a whole pixel count at " + screen + "x" + screenHeight + ": " + height);
-            Assert(Math.Abs(height * 4f - width * 3f) < tolerance,
-                "the window keeps 4:3 exactly at " + screen + "x" + screenHeight + ": " + width + "x" + height);
+            Assert(height <= 820f + tolerance && height <= screenHeight - 64f + tolerance,
+                "the height respects both the 820 cap and 64 logical-unit screen clearance at "
+                + screen + "x" + screenHeight + ": " + width + "x" + height);
         }
 
         // BH1.2's policy half: one width per screen, with no state to vary. The helper is a pure function
@@ -208,33 +194,30 @@ internal static class Program
             Assert(Math.Abs(first - second) < tolerance,
                 "the window width is a function of the screen alone at " + screen + "x" + screenHeight
                 + ": " + first + " vs " + second);
-            Assert(first <= Math.Max(screen, WindowChromeLayout.SettingsWidthFloor) + tolerance,
-                "the window is never wider than the screen it opens on (above the floor) at " + screen
+            Assert(first <= screen - 64f + tolerance,
+                "the window preserves 64 logical units of screen clearance at " + screen
                 + ": " + first);
         }
 
-        // The policy's floor is vanilla's OWN options window (Dialog_Options.InitialSize = 650x600, a fixed
-        // size): 800x600 is the smallest whole-pixel 4:3 box covering it, and the minimum canvas opens
-        // exactly there.
+        // Keep the native baseline fact separate from the newly approved US opening policy.
         Assert(Math.Abs(WindowChromeLayout.VanillaBaselineWidth - 650f) < tolerance
                 && Math.Abs(WindowChromeLayout.VanillaBaselineHeight - 600f) < tolerance,
             "the vanilla baseline is the game's own 650x600 dialog");
-        Assert(Math.Abs(WindowChromeLayout.SettingsWidthFloor - 800f) < tolerance
-                && Math.Abs(WindowChromeLayout.SettingsHeightFloor - 600f) < tolerance,
-            "the smallest allowed box is the whole-pixel 4:3 box that covers vanilla's 650x600: 800x600");
-        Assert(Math.Abs(WindowChromeLayout.SettingsWindowWidth(1024f, 768f) - 800f) < tolerance,
-            "1024x768 opens at the 800 floor (vanilla's 650x600 rounded up to whole-pixel 4:3)");
-        Assert(Math.Abs(WindowChromeLayout.SettingsWindowHeight(1024f, 768f) - 600f) < tolerance,
-            "1024x768 is 800x600 - 4:3 at vanilla's own height, both whole numbers");
+        Assert(Math.Abs(WindowChromeLayout.SettingsWidthFloor - 864f) < tolerance
+                && Math.Abs(WindowChromeLayout.SettingsHeightFloor - 640f) < tolerance,
+            "US uses the approved 864x640 preference, clamped by available screen space");
+        Assert(Math.Abs(WindowChromeLayout.SettingsWindowWidth(1024f, 768f) - 864f) < tolerance,
+            "1024x768 opens at the approved 864 width");
+        Assert(Math.Abs(WindowChromeLayout.SettingsWindowHeight(1024f, 768f) - 640f) < tolerance,
+            "1024x768 opens at the approved 640 height");
 
-        // Below the game's minimum logical resolution the floor still bites: the window never shrinks under
-        // vanilla's footprint, and its width stays a whole multiple of the step.
-        foreach ((float screen, float screenHeight) in new[] { (800f, 600f), (900f, 700f), (640f, 480f) })
+        // Existing below-minimum inputs remain defensive arithmetic, not supported game modes.
+        // The explicit screen-clearance term wins over the preferred floor there.
+        foreach ((float screen, float screenHeight, float expectedWidth) in new[] { (800f, 600f, 736f), (900f, 700f, 836f), (640f, 480f, 576f) })
         {
             float width = WindowChromeLayout.SettingsWindowWidth(screen, screenHeight);
-            Assert(Math.Abs(width - WindowChromeLayout.SettingsWidthFloor) < tolerance,
-                "a sub-minimum screen still opens at the floor (the game cannot select one, and the policy"
-                + " never shrinks below vanilla) at " + screen + "x" + screenHeight + ": " + width);
+            Assert(Math.Abs(width - expectedWidth) < tolerance,
+                "a sub-minimum input preserves the explicit screen clearance at " + screen + "x" + screenHeight + ": " + width);
             float step = width % WindowChromeLayout.SettingsWidthStep;
             Assert(step < tolerance || Math.Abs(step - WindowChromeLayout.SettingsWidthStep) < tolerance,
                 "the width is a whole multiple of the " + WindowChromeLayout.SettingsWidthStep
@@ -246,8 +229,8 @@ internal static class Program
     {
         Assert(UsHelpCatalog.TryGetSection("us/scope-tree", out HelpSection scopeTree),
             "TryGetSection finds us/scope-tree");
-        Assert(scopeTree.Title.Length > 0, "scope-tree section has a title");
-        Assert(scopeTree.Overview.Length > 0, "scope-tree section has an overview");
+        Assert(scopeTree.TitleKey.Length > 0, "scope-tree section has a title");
+        Assert(scopeTree.OverviewKey.Length > 0, "scope-tree section has an overview");
         Assert(scopeTree.Items.Count >= 1, "every section has at least one item");
 
         string[] sectionKeys =
@@ -264,7 +247,7 @@ internal static class Program
 
         Assert(UsHelpCatalog.TryGetItem("us/scope-tree", "us/scope-tree/action-scope", out HelpItem item),
             "TryGetItem finds an item by section and item key");
-        Assert(item.Label.Length > 0 && item.Text.Length > 0, "help item has label and text");
+        Assert(item.LabelKey.Length > 0 && item.TextKey.Length > 0, "help item has label and text");
 
         Assert(!UsHelpCatalog.TryGetSection("missing/section", out _), "missing section returns false");
         Assert(!UsHelpCatalog.TryGetItem("us/scope-tree", "us/scope-tree/not-real", out _),
@@ -280,9 +263,9 @@ internal static class Program
             foreach (HelpItem helpItem in s.Items)
             {
                 itemCount++;
-                Assert(seenKeys.Add(helpItem.Key), "item key is globally unique: " + helpItem.Key);
-                Assert(helpItem.Key.StartsWith(sectionKey + "/", StringComparison.Ordinal),
-                    "item key embeds its section prefix: " + helpItem.Key);
+                Assert(seenKeys.Add(helpItem.Ref), "item key is globally unique: " + helpItem.Ref);
+                Assert(helpItem.Ref.StartsWith(sectionKey + "/", StringComparison.Ordinal),
+                    "item key embeds its section prefix: " + helpItem.Ref);
             }
         }
 
@@ -299,11 +282,14 @@ internal static class Program
         // The baby-action opt-in adds its own help entry (46 -> 47).
         // R3-B adds four: the diagnosis status line and its capture, outline
         // and report controls (47 -> 51). The section overview is not an item. Each is claimed by a manifest
-        // HelpKey, which the bidirectional gate below checks in both directions.
+        // HelpRef, which the bidirectional gate below checks in both directions.
         // US-PACK1 re-cuts the Packs block: the two browse-layer sections retire (their row items leave),
         // the checklist keeps only its forget entry, the filter region gains keyword/race/xenotype/summary
         // and the new us/pack-cards section claims card/expand/row/enable (50 -> 54).
-        Assert(itemCount == 54, "catalog item count matches the shipped wiring table (54 items after US-PACK1's card re-cut): " + itemCount);
+        // r2 removes eleven retired timing/mood controls and adds four current explanation/reset
+        // claims. Bidirectional source wiring above still proves each surviving item has a consumer.
+        // Adopted global activity adds one explicit field explanation (Kernel ordinary-input slice).
+        Assert(itemCount == 49, "catalog item count includes the approved global-activity explanation: " + itemCount);
 
         // The dead-entry guard: every section still owns at least one claimable item, and the
         // removed distance entry must stay removed (its control lives in the Distance workspace now).
@@ -320,45 +306,58 @@ internal static class Program
 
         // No hover: the panel explains the active section's overview (the big-level fallback).
         UsHelpPanelLogic.HelpPanelDisplay overview = UsHelpPanelLogic.Resolve(scopeTree, "");
-        Assert(overview.Title == scopeTree.Title, "overview display uses section title");
-        Assert(overview.Label == UsHelpPanelLogic.OverviewLabel, "overview display uses the overview label");
-        Assert(overview.Text == scopeTree.Overview, "overview display uses section overview");
+        Assert(overview.TitleText == scopeTree.TitleKey, "overview display uses section title");
+        Assert(overview.LabelText == UsHelpPanelLogic.OverviewLabelKey, "overview display uses the overview label");
+        Assert(overview.BodyText == scopeTree.OverviewKey, "overview display uses section overview");
 
         // The zero-Verse seam is identity, so display strings are the catalog's Keyed entry names;
         // the action-scope label reuses the row's own caption key (US.Tuning.ActionScope).
         UsHelpPanelLogic.HelpPanelDisplay hover = UsHelpPanelLogic.Resolve(scopeTree, "us/scope-tree/action-scope");
-        Assert(hover.Label == "US.Tuning.ActionScope", "hover display uses the hovered item's label key");
-        Assert(hover.Text == "US.Help.ScopeTree.ActionScope.Text", "hover display uses the hovered item's body key");
-        Assert(hover.Title == scopeTree.Title, "in-section hover keeps the active section header");
+        Assert(hover.LabelText == "US.Tuning.ActionScope", "hover display uses the hovered item's label key");
+        Assert(hover.BodyText == "US.Help.ScopeTree.ActionScope.Text", "hover display uses the hovered item's body key");
+        Assert(hover.TitleText == scopeTree.TitleKey, "in-section hover keeps the active section header");
 
         // Global hover: the always-visible surfaces claim entries of other sections (nav claims
         // page-title/nav while any section is active); the header follows the claimed entry's section.
         Assert(UsHelpCatalog.TryFindItem("us/global-volume/slider", out HelpItem sliderItem, out _),
             "global-volume slider exists in the catalog");
         UsHelpPanelLogic.HelpPanelDisplay foreignHover = UsHelpPanelLogic.Resolve(scopeTree, "us/global-volume/slider");
-        Assert(foreignHover.Title == globalVolume.Title, "foreign hover header names the claimed entry's section");
-        Assert(foreignHover.Label == sliderItem.Label && foreignHover.Text == sliderItem.Text,
+        Assert(foreignHover.TitleText == globalVolume.TitleKey, "foreign hover header names the claimed entry's section");
+        Assert(foreignHover.LabelText == sliderItem.LabelKey && foreignHover.BodyText == sliderItem.TextKey,
             "foreign hover resolves across the whole catalog, not just the current section");
 
         // An unknown key is ignored, not fatal: the panel falls back to the section overview.
         UsHelpPanelLogic.HelpPanelDisplay unknown = UsHelpPanelLogic.Resolve(scopeTree, "us/nope/not-real");
-        Assert(unknown.Label == UsHelpPanelLogic.OverviewLabel && unknown.Text == scopeTree.Overview,
+        Assert(unknown.LabelText == UsHelpPanelLogic.OverviewLabelKey && unknown.BodyText == scopeTree.OverviewKey,
             "unknown hover key falls back to the section overview");
 
         UsHelpPanelLogic.HelpPanelDisplay noSection = UsHelpPanelLogic.Resolve(null, "");
-        Assert(noSection.Title == UsHelpPanelLogic.EmptyTitle, "missing section uses Help title");
-        Assert(noSection.Text == UsHelpPanelLogic.EmptyText, "missing section uses empty text");
+        Assert(noSection.TitleText == UsHelpPanelLogic.EmptyTitleKey, "missing section uses Help title");
+        Assert(noSection.BodyText == UsHelpPanelLogic.EmptyTextKey, "missing section uses empty text");
         UsHelpPanelLogic.HelpPanelDisplay noSectionHover = UsHelpPanelLogic.Resolve(null, "us/scope-tree/layer");
-        Assert(noSectionHover.Title == scopeTree.Title, "hover works even with no active section");
+        Assert(noSectionHover.TitleText == scopeTree.TitleKey, "hover works even with no active section");
 
         // Every returned string - the panel's own three AND the catalog's - resolves through the
         // one seam handed to Resolve, so measured and drawn text can never come from different passes.
         UsHelpPanelLogic.HelpPanelDisplay translated = UsHelpPanelLogic.Resolve(
             scopeTree, "us/scope-tree/action-scope", key => "[" + key + "]");
-        Assert(translated.Title == "[" + scopeTree.Title + "]"
-                && translated.Label == "[US.Tuning.ActionScope]"
-                && translated.Text == "[US.Help.ScopeTree.ActionScope.Text]",
+        Assert(translated.TitleText == "[" + scopeTree.TitleKey + "]"
+                && translated.LabelText == "[US.Tuning.ActionScope]"
+                && translated.BodyText == "[US.Help.ScopeTree.ActionScope.Text]",
             "the translation seam wraps title, label and body in one pass");
+        foreach (string notARef in new[] {"US.Help.ScopeTree.ActionScope.Text", "help-section-ref", "Translated body"})
+        {
+            var resolved = UsHelpPanelLogic.Resolve(scopeTree, notARef, key => "[" + key + "]");
+            Assert(resolved.BodyText == "[" + scopeTree.OverviewKey + "]",
+                "translation keys, binding addresses and display content are not guessed as help refs: " + notARef);
+        }
+        foreach (string mode in new[] {"vanilla", "fallback", "remix", "disabled"})
+        {
+            string reference = "us/mode-row/" + mode;
+            Assert(UsHelpCatalog.TryFindItem(reference, out HelpItem modeItem, out _), "explicit mode help exists: " + reference);
+            Assert(UsHelpPanelLogic.Resolve(scopeTree, reference, key => "[" + key + "]").BodyText == "[" + modeItem.TextKey + "]",
+                "each mode resolves its explicit reference then translates its body: " + reference);
+        }
     }
 
 
@@ -421,23 +420,21 @@ internal static class Program
         // SA1.2: the membership is SR's fixed semantic split, NOT derived from SupportedScopes. The two
         // rows that prove the difference are pinned by name: Select joins the player group although it
         // carries no command scope, Work joins the system group although it supports and defaults to one.
-        Assert(ActionScopeRules.GroupFor(SqueakAction.Draft) == ActionScopeGroup.PlayerTriggered,
+        Assert(ActionScopeRules.GroupFor(CoreActions.Draft) == ActionScopeGroup.PlayerTriggered,
             "Draft groups as player-triggered");
-        Assert(ActionScopeRules.GroupFor(SqueakAction.Attack) == ActionScopeGroup.PlayerTriggered,
+        Assert(ActionScopeRules.GroupFor(CoreActions.Attack) == ActionScopeGroup.PlayerTriggered,
             "Attack groups as player-triggered");
-        Assert(ActionScopeRules.GroupFor(SqueakAction.Select) == ActionScopeGroup.PlayerTriggered,
+        Assert(ActionScopeRules.GroupFor(CoreActions.Select) == ActionScopeGroup.PlayerTriggered,
             "Select groups as player-triggered even with no command scope (SR membership, not derivation)");
-        Assert(ActionScopeRules.GroupFor(SqueakAction.Call) == ActionScopeGroup.SystemOrEvent,
+        Assert(ActionScopeRules.GroupFor(CoreActions.Call) == ActionScopeGroup.SystemOrEvent,
             "Call groups as system/event-triggered");
-        Assert(ActionScopeRules.GroupFor(SqueakAction.Work) == ActionScopeGroup.SystemOrEvent,
+        Assert(ActionScopeRules.GroupFor(CoreActions.Work) == ActionScopeGroup.SystemOrEvent,
             "Work groups as system/event-triggered even though it supports ActiveCommand (SR membership)");
-        Assert(ActionScopeRules.GroupFor(SqueakAction.Crying) == ActionScopeGroup.SystemOrEvent,
-            "the US-only Crying joins the system group tail (ruling: optional, later group only)");
 
         // Two groups, no omission and no duplicate across the full built-in set (SA1.2 acceptance):
         // every known action appears in exactly one order list, and the lists agree with GroupFor.
-        var seen = new HashSet<SqueakAction>();
-        foreach (SqueakAction action in Enum.GetValues(typeof(SqueakAction)))
+        var seen = new HashSet<string>();
+        foreach (string action in CoreActions.All)
         {
             int inPlayer = ContainsAction(ActionScopeRules.PlayerGroupOrder, action) ? 1 : 0;
             int inSystem = ContainsAction(ActionScopeRules.SystemGroupOrder, action) ? 1 : 0;
@@ -452,35 +449,25 @@ internal static class Program
             seen.Add(action);
         }
 
-        // The SqueakAction enum IS the built-in set (all 17 are known); the two order lists must cover
+        // The complete-ID catalog IS the built-in set (all 15 are known); the two order lists must cover
         // every one of them exactly once.
-        Assert(seen.Count == Enum.GetValues(typeof(SqueakAction)).Length,
-            "the classification scan covered all " + Enum.GetValues(typeof(SqueakAction)).Length
+        Assert(seen.Count == CoreActions.All.Count,
+            "the classification scan covered all " + CoreActions.All.Count
             + " built-ins, got " + seen.Count);
 
         // SA1.2 captions: per-action keys exist only where SR ships a caption; everything else falls
         // back to the generic key, and Auto/Off never enter the per-action lookup.
-        Assert(ActionScopeRules.ScopeLabelKey(SqueakAction.Work, SqueakActionScope.ActiveCommand)
+        Assert(ActionScopeRules.ScopeLabelKey(CoreActions.Work, BehaviorScope.ActiveCommand)
                 == "US.Tuning.Scope.Work.Command",
             "Work's command caption is the SR per-action key (玩家强制工作 / Player-forced work)");
-        Assert(ActionScopeRules.ScopeLabelKey(SqueakAction.Crying, SqueakActionScope.AnyOccurrence)
-                == "US.Tuning.Scope.Any",
-            "Crying has no SR caption and keeps the generic Any key");
-        Assert(ActionScopeRules.ScopeLabelKey(SqueakAction.Draft, SqueakActionScope.Disabled)
+        Assert(ActionScopeRules.ScopeLabelKey(CoreActions.Draft, BehaviorScope.Disabled)
                 == "US.Tuning.Scope.Off",
             "Off keeps the generic key whatever the action");
 
-        Assert(ActionScopeRules.IsHiddenByDefault(SqueakAction.Crying),
-            "Crying is hidden from the Action Scope editor by default");
-        Assert(ActionScopeRules.IsHiddenByDefault(SqueakAction.Giggling),
-            "Giggling is hidden from the Action Scope editor by default");
-        Assert(!ActionScopeRules.IsHiddenByDefault(SqueakAction.Call),
-            "regular actions remain visible in the Action Scope editor");
-        Assert(!SqueakActionEligibility.IsEligible(SqueakAction.Crying, false),
-            "the Biotech defensive action UI switch defaults to hidden");
+        Assert(seen.Count == 15, "all fifteen official scope rows remain visible, with no retired opt-in rows");
     }
 
-    private static bool ContainsAction(System.Collections.Generic.IReadOnlyList<SqueakAction> order, SqueakAction action)
+    private static bool ContainsAction(System.Collections.Generic.IReadOnlyList<string> order, string action)
     {
         for (int i = 0; i < order.Count; i++)
         {

@@ -1,0 +1,71 @@
+using System;
+using System.Linq;
+using HarmonyLib;
+using Verse;
+
+namespace UniversalSqueaker;
+
+/// <summary>Ordered startup, ending at native audio readiness and a single configuration publication.</summary>
+internal static class GameBootstrap
+{
+    internal static void Start(Harmony Harmony, GameSettings Settings, GameSettingsPersistence persistence)
+    {
+        persistence.SetHostWriteAvailability(() => UnityData.IsInMainThread && !LongEventHandler.ShouldWaitForEvent);
+        persistence.PrimeTargetProof();
+        // Loading may run on LongEvent's worker thread. PostLoadInit validates/captures the new settings format;
+        // this constructor must not consume it, read the frame clock, initialize resolver/UI state, or publish runtime.
+        // SettingsOrigin (usdiag v2): LoadedFromFile = Scribe deserialization completed (ExposeData ran);
+        // FreshCreated = framework-created settings; unsupported new-format markers remain explicitly unreadable.
+        SqueakLog.SettingsOrigin(persistence.LoadedFromFile ? SqueakSettingsOrigin.LoadedFromFile : SqueakSettingsOrigin.FreshCreated);
+        SqueakLog.StartupIdentity();
+        Harmony.PatchAll(typeof(GameBootstrap).Assembly);
+        UsInstanceOutput.Initialize(Harmony);
+
+        // The first callback appends initialization after native ResolveReferences audio callbacks.
+        // Executing LongEventHandler consumes its growing queue; no time delay or polling is involved.
+        UsAudioBindings.InitializeAfterNativeAudioResolution(() =>
+        {
+            try
+            {
+                // ExecuteWhenFinished is the first main-thread operation in this startup path.
+                // Bind before catalog/settings code can call any resolver mutator.
+                GameRuntime.InitializeMainThread();
+                // OVT-001 (WO-US-OVERVIEW-THEMES-20261015): the BROWSE definition directory is collected
+                // and published ONCE here - the definition-ready main-thread entry - never at window
+                // creation or first GUI pass. It is independent of the sound catalog below: it answers
+                // "what did the game load" and feeds NO admission, NO comp mount, NO routing authority.
+                RaceDefinitionCatalog.CollectAndPublish();
+                UsAudioBindings.Publish();
+                SqueakerRuntime.Initialize();
+                KernelComposition.RecoverWorkshopSelections();
+                KernelComposition.MergeHostSettings();
+                if (!Settings.TryRefreshBehaviorSources(SqueakerRuntime.BehaviorSources, persistence.PersistBehaviorCandidate, out string sourceFailure))
+                    SqueakLog.BehaviorRefreshPaused(sourceFailure);
+                // Catalog and resolver share the same published snapshot source.
+                SqueakXenotypeCatalog.Refresh(Settings);
+                // A missing manager means no supplemental root source and no profile I/O.
+                if (KernelComposition.ProvidesManagement)
+                    DiscoveryRuntime.InitializeRootSource?.Invoke(new RootAudioHost());
+                VoicePackCompAttach.Apply(SqueakXenotypeCatalog.Current,
+                    RootAudioHost.Races.Concat(SqueakerRuntime.DeclaredRaces));
+                Settings.ApplyToRuntime();
+                // Definitions, final native audio, comp admission and the configuration snapshot are ready.
+                // Ordinary activation is process setup, never a side effect of selecting a pack or opening UI.
+                SqueakerRuntime.InstallOrdinaryPolicy(UsResponsePolicy.CreateOrdinary());
+                // Any new-format repair queued during loading is flushed only after main-thread binding.
+                if (Settings.ConsumeAppearanceRepair()) persistence.Queue();
+                persistence.Flush(true);
+                Settings.ApplySettingsRuntimeSideEffects(false);
+                GameSettingsMaintenance.Start(persistence);
+                SqueakLog.StartupReady(Harmony.GetPatchedMethods().Count());
+                KernelComposition.ReadyToServe();
+            }
+            catch (Exception error)
+            {
+                // A late native audio/definition initialization failure is still a failed
+                // binding, not an exception that the game's remaining startup must handle.
+                KernelComposition.Fail("KernelInitializationFailed:" + error.GetType().Name);
+            }
+        });
+    }
+}

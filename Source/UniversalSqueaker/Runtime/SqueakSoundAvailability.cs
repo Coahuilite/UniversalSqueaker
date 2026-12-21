@@ -47,6 +47,8 @@ public sealed class SqueakSoundAvailability
 public static class SqueakSoundAvailabilityCache
 {
     private static readonly Dictionary<SoundDef, SqueakSoundAvailability> cache = new();
+    private static long projectionRevision;
+    internal static long ProjectionRevision => System.Threading.Interlocked.Read(ref projectionRevision);
     private static readonly SqueakSoundAvailability Empty = new(SqueakSoundAvailabilityState.Empty, SqueakSoundContextKind.NoAudio, Array.Empty<SqueakResolvedClip>());
 
     public static SqueakSoundAvailabilityState PeekState(SoundDef? sound) => sound == null
@@ -66,63 +68,40 @@ public static class SqueakSoundAvailabilityCache
         if (cache.TryGetValue(sound, out SqueakSoundAvailability? cached)) return cached;
 
         List<SqueakResolvedClip> clips = new();
-        bool failed = false, unsupported = false;
+        bool failed = false;
         string failure = "";
         int subSoundIndex = -1;
         foreach (SubSoundDef? subSound in sound.subSounds ?? new List<SubSoundDef>())
         {
             subSoundIndex++;
-            if (subSound == null) continue;
-            int grainIndex = -1;
-            foreach (AudioGrain? grain in subSound.grains ?? new List<AudioGrain>())
+            try
             {
-                grainIndex++;
-                if (grain == null) continue;
-                try
+                var pool = UsNativeAudioPool.Read(subSound);
+                if (pool == null) { failed = true; failure = "native-pool-incomplete-or-unsafe"; continue; }
+                for (int index = 0; index < pool.Count; index++)
                 {
-                    string grainType = grain.GetType().Name;
-                    string clipPath = ReadStringMember(grain, "clipPath");
-                    string folderPath = ReadStringMember(grain, "clipFolderPath");
-                    bool yielded = false;
-                    foreach (object resolved in grain.GetResolvedGrains())
-                    {
-                        if (resolved is ResolvedGrain_Clip clip && clip.clip != null)
-                        {
-                            yielded = true;
-                            clips.Add(new SqueakResolvedClip(subSound, clip, subSoundIndex, grainIndex, grainType, clipPath, folderPath));
-                        }
-                    }
-                    if (!yielded && grainType.IndexOf("Clip", StringComparison.OrdinalIgnoreCase) < 0) unsupported = true;
+                    var grain = pool[index];
+                    // Read has checked the complete pool, including silence and each native resource.
+                    if (grain is ResolvedGrain_Clip clip)
+                        clips.Add(new SqueakResolvedClip(subSound!, clip, subSoundIndex, index, grain.GetType().Name, "", ""));
                 }
-                catch (Exception ex) { failed = true; if (failure.Length == 0) failure = ex.GetType().Name; }
             }
+            catch (Exception error) { failed = true; failure = error.GetType().Name; }
         }
-
-        SqueakSoundAvailabilityState state = clips.Count > 0 ? SqueakSoundAvailabilityState.Available
-            : failed ? SqueakSoundAvailabilityState.Failed : SqueakSoundAvailabilityState.Empty;
-        string diagnostic = clips.Count > 0 ? "available"
-            : failed ? "exception:" + failure : unsupported ? "unsupported-or-no-result" : "silence-or-no-result";
+        SqueakSoundAvailabilityState state = failed ? SqueakSoundAvailabilityState.Failed
+            : clips.Count > 0 ? SqueakSoundAvailabilityState.Available : SqueakSoundAvailabilityState.Empty;
+        string diagnostic = failed ? "unsafe:" + failure : clips.Count > 0 ? "native-pool-ready" : "silence-or-no-result";
         SqueakSoundAvailability result = new(state, GetContext(sound), clips.AsReadOnly(), diagnostic);
         cache[sound] = result;
+        System.Threading.Interlocked.Increment(ref projectionRevision);
         return result;
     }
 
-    public static void Clear() => cache.Clear();
-
-    private static string ReadStringMember(object owner, string name)
+    public static void Clear()
     {
-        try
-        {
-            Type? type = owner.GetType();
-            while (type != null)
-            {
-                System.Reflection.FieldInfo? field = type.GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
-                if (field != null) return field.GetValue(owner) as string ?? "";
-                type = type.BaseType;
-            }
-        }
-        catch { }
-        return "";
+        bool changed = cache.Count != 0;
+        cache.Clear();
+        if (changed) System.Threading.Interlocked.Increment(ref projectionRevision);
     }
 
     public static SqueakSoundPlayability GetNativePlayability(SoundDef? sound, Map? sourceMap, TargetInfo? sourceTarget)
@@ -152,7 +131,7 @@ public static class SqueakSoundAvailabilityCache
             return SqueakSoundPlayability.UnsafeSoundContext;
         }
         // S3：sustained SoundDef 的生产可播判定与一次性一致（pawn 存活、已生成、当前地图、Playing、MapOnly）；
-        // 具体播放形态（Sustainer vs PlayOneShot）由触发模式的 TryPlaySustained 决定。
+        // 具体播放形态由唯一播放session的已准备请求决定；这里只确认原生素材可用性。
         return pawn != null && !pawn.Dead && pawn.Spawned && pawn.MapHeld != null
             && pawn.MapHeld == Find.CurrentMap && Current.ProgramState == ProgramState.Playing && Find.CurrentMap != null
             ? SqueakSoundPlayability.Playable
@@ -163,7 +142,7 @@ public static class SqueakSoundAvailabilityCache
         out SoundInfo info, out SqueakSoundPlayability playability)
     {
         info = default;
-        if (clip == null || clip.Clip == null) { playability = SqueakSoundPlayability.NoAudio; return false; }
+        if (clip == null || !UsNativeAudioPool.HasClip(clip.Clip)) { playability = SqueakSoundPlayability.NoAudio; return false; }
         SqueakSoundContextKind context = clip.SubSound.onCamera ? SqueakSoundContextKind.CameraOnly : SqueakSoundContextKind.InMapOnly;
         playability = context == SqueakSoundContextKind.CameraOnly
             ? SqueakSoundPlayability.Playable
@@ -182,7 +161,7 @@ public static class SqueakSoundAvailabilityCache
         TargetInfo? sourceTarget, out SoundInfo info, out SqueakSoundPlayability playability)
     {
         info = default;
-        if (sound == null || clip == null || clip.Clip == null)
+        if (sound == null || clip == null || !UsNativeAudioPool.HasClip(clip.Clip))
         {
             playability = SqueakSoundPlayability.NoAudio;
             return false;

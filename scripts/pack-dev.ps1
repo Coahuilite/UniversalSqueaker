@@ -1,88 +1,31 @@
+# PowerShell 7 entry point for the native Mod and embeddable framework.
+# Omit -IcesparRoot for the native window. Passing it opts into the development sidebar.
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [string]$ProjectRoot = (Split-Path -Parent $PSScriptRoot),
-    # A dev rehearsal is a folder you drop into Mods/, not an archive. FL→US round 2 S2: the one zip this
-    # script used to produce was also the one a human was told to handle, and it was built from the
-    # CONTENTS of the stage dir, so unzipping into Mods/ scattered a loose LoadFolders.xml. The engine can
-    # still write a correctly shaped archive when someone asks for one; nothing on this path asks.
-    [string]$FerriteLibArtifactPath,
-    [switch]$Zip
+    [switch]$Zip,
+    [switch]$Steam,
+    [string]$OutputRoot,
+    [string]$RimWorld17Dir,
+    [string]$Harmony17ArtifactPath,
+    [string]$IcesparRoot
 )
 
-Set-StrictMode -Version Latest
+if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Use pwsh 7+.' }
 $ErrorActionPreference = 'Stop'
-
-function Resolve-NormalizedPath {
-    param([Parameter(Mandatory = $true)][string]$Path)
-
-    return [System.IO.Path]::GetFullPath($Path)
+$node = Get-Command node -CommandType Application -TotalCount 1 -ErrorAction SilentlyContinue
+if (!$node) {
+    [Console]::Error.WriteLine('pack-dev: Node.js 20+ is required; node was not found on PATH.')
+    exit 1
 }
 
-$root = Resolve-NormalizedPath -Path $ProjectRoot
-$carrierDll = & (Join-Path $PSScriptRoot 'resolve-carrier.ps1') -ProjectRoot $root -FerriteLibArtifactPath $FerriteLibArtifactPath
-$projectFile = Join-Path $root 'Source\UniversalSqueaker\UniversalSqueaker.csproj'
-$devDir = Join-Path $root 'dist\dev'
-$stageDir = Join-Path $devDir 'UniversalSqueaker'
-
-[xml]$projectXml = Get-Content -LiteralPath $projectFile -Raw
-$versionNode = $projectXml.SelectSingleNode('/Project/PropertyGroup/Version')
-if ($null -eq $versionNode -or [string]::IsNullOrWhiteSpace($versionNode.InnerText)) {
-    throw "Missing <Version> in project file: $projectFile"
-}
-
-# US version is the full release-axis label (the base the csproj currently carries);
-# About.xml must carry the same value exactly. One source for the number, so the folder and the DLL
-# inside it cannot disagree.
-$versionLabel = $versionNode.InnerText.Trim()
-
-# Build Dev into its own directory, against precisely the selected read-only carrier.
-& dotnet build $projectFile -c Dev --no-incremental "-p:FerriteLibArtifactPath=$carrierDll" --nologo -v minimal
-if ($LASTEXITCODE -ne 0) { throw 'Dev build failed.' }
-
-try {
-    $null = Get-Command -Name git -CommandType Application -ErrorAction Stop
-}
-catch {
-    throw 'Git is required to label the dev package, but was not found on PATH.'
-}
-
-$shortCommitOutput = @(& git -C $root rev-parse --short HEAD 2>$null)
-if ($LASTEXITCODE -ne 0 -or $shortCommitOutput.Count -ne 1) {
-    throw 'Failed to determine the current Git commit for dev package labeling.'
-}
-
-$shortCommit = ([string]$shortCommitOutput[0]).Trim()
-if ([string]::IsNullOrWhiteSpace($shortCommit)) {
-    throw 'Git returned an empty commit for dev package labeling.'
-}
-
-# A dirty rehearsal is still labelable, but it has to say so: this is the only place a dev folder can
-# tell you it does not correspond to a commit anybody else can check out.
-$statusOutput = @(& git -C $root status --porcelain --untracked-files=normal 2>$null)
-if ($LASTEXITCODE -ne 0) {
-    throw 'Failed to determine whether the Git working tree is dirty for dev package labeling.'
-}
-
-$dirtySuffix = if ($statusOutput.Count -gt 0) { '-dirty' } else { '' }
-
-# Named splatting, never positional: with @array the first element binds as the first PARAMETER, which is
-# how a stage directory once ended up inside -BuildFlavor and ValidateSet did the shouting.
-$stageArgs = @{
-    ProjectRoot  = $root
-    StageDir     = $stageDir
-    VersionLabel = $versionLabel
-    BuildFlavor  = 'dev'
-    FerriteLibArtifactPath = $carrierDll
-    CommitLabel  = "$shortCommit$dirtySuffix"
-}
-if ($Zip) { $stageArgs['CreateZip'] = $true }
-
-& (Join-Path $PSScriptRoot 'stage-package.ps1') @stageArgs
-
-# The old flow dropped an empty marker file beside the folder. It duplicated version.txt - which now
-# carries flavor, commit and the carrier it linked - and invited anyone to read the identity off the
-# marker instead of the package, so the leftovers are cleared.
-Get-ChildItem -LiteralPath $devDir -File -Filter 'UniversalSqueaker-dev-v*.txt' -ErrorAction SilentlyContinue |
-    Remove-Item -Force
-
-$fileCount = (Get-ChildItem -LiteralPath $stageDir -Recurse -File | Measure-Object).Count
-Write-Host "[pack-dev] dev rehearsal (folder, no archive) -> $stageDir ($fileCount files)"
+$nodeArgs = @((Join-Path $PSScriptRoot 'pack-dev.mjs'), ('--project-root=' + [IO.Path]::GetFullPath($ProjectRoot)))
+if ($OutputRoot) { $nodeArgs += '--output-root=' + $OutputRoot }
+if ($RimWorld17Dir) { $nodeArgs += '--rimworld17-dir=' + $RimWorld17Dir }
+if ($Harmony17ArtifactPath) { $nodeArgs += '--harmony17-artifact-path=' + $Harmony17ArtifactPath }
+if ($IcesparRoot) { $nodeArgs += '--icespar-root=' + $IcesparRoot }
+if ($Zip) { $nodeArgs += '--zip' }
+if ($Steam) { $nodeArgs += '--steam' }
+$PSNativeCommandUseErrorActionPreference = $false
+& $node.Source @nodeArgs
+exit $LASTEXITCODE
