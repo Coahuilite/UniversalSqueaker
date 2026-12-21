@@ -1,6 +1,6 @@
 # Universal Squeaker 发布流程
 
-**0.8.0 正式包**的共享内核在启动日志中标记为 `release`，上传目录的 `version.txt` 标记为 `build=steam`。[GitHub RC2](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.0-rc2) 保留为预发布版。对照[批次记录](archive/0.8/evidence.md#rc2-预发布)区分实际交付与早期游戏验证。
+**0.8.1 正式包**的共享内核在启动日志中标记为 `release`，上传目录的 `version.txt` 标记为 `build=steam`。本批双包和工坊目录均出自 `dd86f64`。[GitHub RC2](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.0-rc2) 保留为预发布版。对照[批次记录](archive/0.8/evidence.md#rc2-预发布)区分实际交付与早期游戏验证。
 
 ## 首发候选交付核对
 

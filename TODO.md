@@ -2,9 +2,10 @@
 
 ## 0.8.x embedded framework
 
-**0.8.1 · [Workshop identity (#6)](https://github.com/Coahuilite/UniversalSqueaker/issues/6).** The maintainer uploaded 0.8.0 to the Workshop. Keep the 0.8.1 player and embedded packages together.
+**0.8.1 · [Workshop identity (#6)](https://github.com/Coahuilite/UniversalSqueaker/issues/6).** Keep the player and embedded packages together from build `dd86f64`.
 
-- [ ] Verify an active Workshop installation alongside its disabled local copy in Steam. Check official attachment, embedded ownership, an ordinary XML pack and existing selections. Offline runs cannot reproduce Steam's installation suffix.
+- [x] With the local copy installed but disabled, Steam reproduced `NoValidCarrier` on the 0.8.0 test build. The same selection reached the menu with the official 0.8.1 kernel attached. The original subscription was restored after the check.
+- [ ] Check duplicate installations of an embedded host and XML pack on Steam, including recovery of existing selections. Isolated runs verified normal host ownership and saved assignments across load orders without Steam's installation suffix.
 
 - [x] **Visual assets.** Include the [Workshop preview](About/Preview.png) and [mod icon](About/ModIcon.png) in the player ZIP and Steam folder. Leave the embedded framework, RC2 tag and published RC2 ZIPs unchanged.
 
