@@ -6,7 +6,7 @@ Universal Squeaker (US) gives RimWorld objects a sound when something happens to
 
 ## Status
 
-**0.8.x development candidate for RimWorld 1.7 only (`net10.0`).** The first 0.8 package uses the native settings window only. Installing Icespar separately does not add a sidebar. See the [framework design](docs/openspec/changes/us08-embedded-framework/design.md) and [open checks](TODO.md) for the intended behavior and remaining native verification. The candidate is unpublished.
+**[0.8.0 RC2](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.0-rc2) is a prerelease for RimWorld 1.7 only (`net10.0`).** It uses the native settings window. Installing Icespar separately does not add a sidebar. See the [RC2 specification](docs/specification.md) and [open checks](TODO.md).
 
 **US includes no recordings or assignable voice packs.** The official mod can play built-in sounds for supported races. For example, selecting an awake adult Ratkin with no assigned pack can play a guinea pig sound in the default mode. For recorded voices, enable a compatible content mod and assign its pack.
 
@@ -64,7 +64,7 @@ US uses RimWorld’s `Config/Mod_<folder>_UniversalSqueakerMod.xml`. Keep the in
 
 ### Development only · Session voices and current tuning
 
-These controls are outside the first 0.8 package. To try a different voice, select the pawn in game. Open **Why no sound?**, refresh and search by short name or instance ID. For pawns with the same name, use the full ID (for example `Pawn/123`) and expand the matching record. Choose an available pack under **This pawn** or **Same name**. The latter matches the exact current short name within the displayed race and, where shown, xenotype. A personal choice takes priority.
+RC2 omits these RC1 experiments. The instructions below apply to development builds that include them. To try a different voice, select the pawn in game. Open **Why no sound?**, refresh and search by short name or instance ID. For pawns with the same name, use the full ID (for example `Pawn/123`) and expand the matching record. Choose an available pack under **This pawn** or **Same name**. The latter matches the exact current short name within the displayed race and, where shown, xenotype. A personal choice takes priority.
 
 **Inherit** removes that choice. **No packs** still allows fallback sounds. If a pawn changes names, you can remove the old rule under **Names in this game**. These choices last until you reload or leave the game. They leave ordinary assignments, tuning and playback mode intact.
 

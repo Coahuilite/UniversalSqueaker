@@ -1,10 +1,10 @@
 # Universal Squeaker 发布流程
 
-**0.8 尚未发布。** 当前分支产出本地开发包。新版的目录和程序集边界改变了加载路径，先前的[实机记录](development/specification/kernel-evolution.md#首发原版窗口)只覆盖当时的构建。
+**[0.8.0 RC2](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.0-rc2) 已在 GitHub 预发布。** 0.8 正式版和工坊发布另行决定。对照[批次记录](development/specification/kernel-evolution.md#rc2-预发布)区分实际交付与早期游戏验证。
 
 ## 首发候选交付核对
 
-1. 确认[首发范围](openspec/changes/us08-embedded-framework/design.md#首发边界)、目标游戏、编译引用和干净提交。分支上的 P2/P3 仍是开发功能。按[构建指南](build-and-debug.md)运行离线检查与原生打包，保存两个 ZIP 的 SHA-256。首发只带原版窗口，不传 Icespar SDK。
+1. 确认[首发范围](openspec/changes/us08-embedded-framework/design.md#首发边界)、目标游戏、编译引用和干净提交。RC2 不含 P2/P3。按[构建指南](build-and-debug.md)运行离线检查与原生打包，保存两个 ZIP 的 SHA-256。首发只带原版窗口，不传 Icespar SDK。
 2. [检查内容](mod-structure-reference-zh.md)。玩家包有四个 DLL、官方需求文件与清单。宿主包有三个 DLL 和嵌入清单。同一构建的 Authoring、Hosting 和 Kernel 应逐份相同。不要带上调试、Icespar 或旧目录文件。用实际交付的框架编译 [Worker](voice-packs-zh.md#组装-worker)。
 3. 在获准的客户端核对单装、同装、管理端不提供内核、移除管理端的读取与写权。区分原生发现、选举、实际声音与重启读回。先备份模组、配置与存档，升级时整目录替换，回退时一起恢复配套版本。对照[待办](../TODO.md)逐项记录哪些结论仍需人确认。
 4. 公开前核对[许可](../LICENSE)、对应源码和分发渠道。分别说明玩家 ZIP 与作者 ZIP 的用途、最低依赖、安装目录和退回方式。不要公开日志、存档、录音或个人路径。

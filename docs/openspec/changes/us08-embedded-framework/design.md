@@ -4,7 +4,7 @@
 
 ## 首发边界
 
-目标为 RimWorld 1.7 / .NET 10。0.8 是尚未发布的破坏性更新。[P0 决议](p0.md)约定行为，[运行记录](../../../development/specification/kernel-evolution.md)标明验证过的版本，[待办](../../../../TODO.md#08x-embedded-framework)跟踪缺口。
+目标为 RimWorld 1.7 / .NET 10。0.8 是破坏性更新，RC2 已预发布。本文保留设计依据，已采用的行为见[规格](../../../specification.md)。[P0 决议](p0.md)约定行为，[运行记录](../../../development/specification/kernel-evolution.md)标明验证过的版本，[待办](../../../../TODO.md#08x-embedded-framework)跟踪缺口。
 
 - **玩家。** 官方包为支持的 Ratkin 提供默认音。原版窗口支持选包、播放模式、全局调节、动作开关、行为来源、恢复单项回退音和查看历史判定。修改能保存，重启后能读回。首发不含完整 VF1 编辑器、预设导入和逐字段数值编辑。
 - **作者。** [XML 声音包](../../../voice-packs-zh.md)可以直接引用游戏加载后的 `SoundDef.defName`。普通作者无需注册宿主。C# 通知、事实与调制扩展沿用公开接口。嵌入宿主可独立运行，移走管理端后恢复自己的偏好。

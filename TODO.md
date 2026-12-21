@@ -2,9 +2,9 @@
 
 ## 0.8.x embedded framework
 
-**Engineering closed. Publication on hold.** RimWorld 1.7 / net10.0. [Frozen scope](docs/openspec/changes/us08-embedded-framework/design.md#首发边界) · [Decisions](docs/openspec/changes/us08-embedded-framework/p0.md) · [Implementation](docs/development/specification/implementation.md) · [Candidate evidence](docs/development/specification/kernel-evolution.md#原生-p1-候选收尾).
+**[0.8.0 RC2](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.0-rc2) is a GitHub prerelease.** [Adopted specification](docs/specification.md) · RimWorld 1.7 / net10.0. [Frozen scope](docs/openspec/changes/us08-embedded-framework/design.md#首发边界) · [Decisions](docs/openspec/changes/us08-embedded-framework/p0.md) · [Implementation](docs/development/specification/implementation.md) · [Candidate evidence](docs/development/specification/kernel-evolution.md#原生-p1-候选收尾).
 
-This branch isolates the native P1 release candidate at `5c8053a` from development work through `ec6c711`. Keep the same-build election and public contracts. Earlier development builds and [recorded playback](docs/development/specification/kernel-evolution.md#首发有声实机对照) retain their own evidence.
+The native P1 candidate `5c8053a` excludes development features from `ec6c711`. RC2 `c511dc2` includes the follow-up D4 repair. The client results below refer to `5c8053a` unless another build is identified. [RC2 evidence](docs/development/specification/kernel-evolution.md#rc2-预发布) covers the actual release pair.
 
 ### Release target and stopping point
 
@@ -33,8 +33,8 @@ Keep the [client plan](docs/openspec/changes/us08-embedded-framework/p0.md#快�
 - [ ] **P0 hosting and lifetime.** Distinct simultaneous embedded hosts, a live C# declaration, cancellation of a real departure and delayed callbacks still need affected callers. Preserve earlier held-item, view, WorldObject and sustained results. Recheck the original source under revocation and the exact-target backup with suitable material. Worker-only management was observed. Audible standalone output was not checked in this batch.
 - [ ] **P0 write authority.** A real revocation between queue and replacement, Scribe contention and publication failure after a successful commit need an actual caller or an existing failure record. Gate 35 covers publication-only repair without rewriting using doubles. The VF1 write has its own receipt.
 - [ ] **P1 player experience.** Reserve audible playback, suitability, repetition, physical input and unassisted discovery for a person. Check Talking and Easter egg effects with qualifying material. At 1024 × 768 a Chinese filter label and trailing punctuation sometimes wrapped. The controls were usable. Retain this for a future text pass.
-- [ ] **Independent acceptance.** Review the observed limits and the precise pair before adopting it. The example host belongs to this project. Independent product integration is outside this repository.
-- [ ] **Publication.** Keep the [matched ZIPs](docs/release-runbook-zh.md#首发候选交付核对) and corresponding source revision. The current raw ZIP scans passed, separate from the [older compressed-stream finding](docs/development/specification/kernel-evolution.md#版本目录和设置基线). Confirm the public source and license location, choose the distribution channel and obtain explicit authorization. Check outgoing history before pushing and actual downloads after publication.
+- [x] **Independent RC2 review.** The reviewer cleared the D4 blocker after rechecking the production paths and the new pair. Two live C# callers and independent third-party integration remain outside this evidence.
+- [x] **GitHub prerelease.** Published the source tag and both matched ZIPs after history review. Both downloads match their local and server digests. The stable release and Workshop distribution remain separate decisions.
 
 ### Recorded options outside this cycle
 

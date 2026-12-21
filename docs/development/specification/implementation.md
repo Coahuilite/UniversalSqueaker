@@ -19,6 +19,8 @@
 
 [通知声明](../../../Source/UniversalSqueaker/Core/Definitions/NotificationContract.cs) 在 Authoring 和 Kernel 共享值定义。[ContractAdapter](../../../Source/UniversalSqueaker.Kernel/ContractAdapter.cs) 按名称复制间隔和优先级，递归复制作者限制。`DefinitionCatalog.DeclareNotification` 注册通知事实时才把它和作者限制合成条件，保留事实在前的求值顺序。两程序集独立加载，提供者回调仍使用同一次判定对应的作者上下文。
 
+[原生声明入口](../../../Source/UniversalSqueaker.Authoring/NativeShells.cs)先校验每份 C# 声明。复用 ID 时，`ValidateCompetingNotification` 在副本中移除同名临时事实与动作，按相同规则重验。校验失败不记录声明。其余声明在 `SqueakerRuntime.Initialize` 与 XML 通知和动作按完整 ID 一起查重。对象重载还检查原引用，字符串重载查正式目录。仅检查离线外壳无法证明跨宿主冲突处理。
+
 1. [DefinitionCatalog](../../../Source/UniversalSqueaker/Core/Definitions/DefinitionCatalog.cs) 将 `sounds` 展开成 `VoiceEntry`。[ResolvePackSubject](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) 按游戏最终定义确认目标。[AudioInputBuilder](../../../Source/UniversalSqueaker/Core/Definitions/AudioInputBuilder.cs) 分开产出包和声音条目，空包仍可见。
 2. [GameBootstrap](../../../Source/UniversalSqueaker/Game/GameBootstrap.cs) 启动时由 [UsAudioBindings](../../../Source/UniversalSqueaker/Runtime/UsAudioBindings.cs) 按 `SoundDef.defName` 绑定实际引用。更新回退表时，已绑定名称不能悄悄换到另一个对象。普通选包只改变配置筛选，不重建音频目录。
 3. [官方管理端](../../../Source/UniversalSqueaker.RimWorld.Entry/OfficialProfiles.cs) 持有 VF1 类型、版本和文件。内核通过 [RootAudioHost](../../../Source/UniversalSqueaker.Kernel/RootAudioHost.cs) 接收供音快照。新增仅靠最终表准入的种族要完整重启，已准入者可刷新目录。作者挂上的组件保留。

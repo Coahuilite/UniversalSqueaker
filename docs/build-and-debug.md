@@ -1,6 +1,6 @@
 # Build and debug
 
-**US 0.8.x development candidate · RimWorld 1.7 / net10.0 only.** Start with [a local check](#select-the-checks-affected-by-a-local-change), [build both packages](#build-the-official-mod-and-the-embedded-payload) or [compile the author examples](#compile-against-the-dll-the-author-receives). [Release is paused](release-runbook-zh.md). These instructions describe the source and scripts. See [open work](../TODO.md) for outstanding acceptance.
+**US 0.8.x · RimWorld 1.7 / net10.0 only.** Start with [a local check](#select-the-checks-affected-by-a-local-change), [build both packages](#build-the-official-mod-and-the-embedded-payload) or [compile the author examples](#compile-against-the-dll-the-author-receives). [RC2 is a prerelease](release-runbook-zh.md). These instructions describe the source and scripts. See [open work](../TODO.md) for outstanding acceptance.
 
 Run from the repository root with Git, PowerShell 7, Node.js 20+ and the .NET 10 SDK. The [offline suite](#node-script-workflow) also runs .NET 8 and .NET Framework 4.7.2 tools on Windows. These tool targets do not add game versions. Keep local references, logs and packages out of Git.
 
