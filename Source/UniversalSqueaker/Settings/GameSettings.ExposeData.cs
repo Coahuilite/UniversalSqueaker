@@ -23,6 +23,7 @@ public partial class GameSettings
         if (Scribe.mode == LoadSaveMode.LoadingVars) settingsLoadedFromFile = true;
         Scribe_Values.Look(ref configurationFormat, UsConfigFormat.MarkerKey, Scribe.mode == LoadSaveMode.LoadingVars ? 0 : UsConfigFormat.Supported, forceSave: true);
         Scribe_Values.Look(ref voicePackMode, "audioMode", SqueakVoicePackMode.Fallback);
+        Scribe_Values.Look(ref useFallbackTable, "useFallbackTable", false);
         Scribe_Values.Look(ref globalVolumeFactor, "outputVolume", 1f);
         Scribe_Values.Look(ref activity, "activity", 1d);
         Scribe_Values.Look(ref scaleFrequencyWithTalking, "talkingFrequency", true);

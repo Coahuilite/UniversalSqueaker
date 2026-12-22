@@ -8,7 +8,7 @@ Enable the Workshop mod or extract the player download `UniversalSqueaker.zip` i
 
 ## Get your first response
 
-**US includes no recordings or assignable voice packs.** The official mod can play built-in sounds for supported races. For example, selecting an awake adult Ratkin with no assigned pack can play a guinea pig sound in the default mode. For recorded voices, enable a compatible content mod and assign its pack.
+**US includes no recordings or assignable voice packs.** By default, **Fallback** uses only assigned packs, including their backup sounds. For recorded voices, enable a compatible content mod and assign its pack.
 
 1. For official management, load **[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → Universal Squeaker → a compatible voice pack**. Enable the pack’s dependencies, such as its race mod.
 2. Open **US Voices** from the main menu or Options, or use Mod Settings. If you see **Packs to assign**, click it. **Installing a pack doesn't assign it.**
@@ -27,7 +27,9 @@ For a manual upgrade, quit the game, back up your settings and replace the entir
 
 `UniversalSqueaker.Framework` is for mod authors to include in a host. As a player, install the host mod as supplied. Both routes require Harmony.
 
-**Why might a Ratkin respond without an assigned pack?** The official Mod includes the [Ratkin fallback table](mod-structure-reference-zh.md#官方管理端与声音来源) and sound definitions that reuse RimWorld audio. The table applies only when the game loads `Ratkin` as a valid pawn race. In **Fallback** mode, US checks whether an assigned pack can supply any eligible action, including through a matching backup. It uses the race’s final table only if none can. When a pawn qualifies for both movement and work, a pack’s work sound takes priority over the table’s movement sound. The embedded framework alone has no such table.
+**Want your Ratkin to respond without a pack?** Open **US Voices → Output → Fallback**, click **Fallback table off · Show** and turn on **Use fallback table**. The row shows the current setting even when collapsed. This option starts off on fresh installs and upgrades from versions before 0.8.2. Changes apply to the next response and preserve your assignments and muted entries.
+
+When enabled, US tries the table only if no assigned pack can supply a sound for this response. For a pawn walking to work, a pack’s work sound still takes priority over the table’s movement sound. The official [Ratkin table](mod-structure-reference-zh.md#官方管理端与声音来源) uses animal sounds from the base game and requires a valid `Ratkin` race. The embedded framework alone has no such table. The switch affects only **Fallback**. **Vanilla** uses only the table and **Remix** can still draw from it.
 
 ## Manage your packs
 

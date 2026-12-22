@@ -10,6 +10,8 @@ public partial class GameSettings
     public string behaviorSourcesXml = "";
     // Independent positive activity. Invalid external/Config input is rejected by the opportunity owner.
     public double activity = 1;
+    // Opt in even on upgrade. The table and its per-action overrides stay intact.
+    internal bool useFallbackTable = false;
 
     public void SetActivity(double value)
     {
@@ -147,7 +149,10 @@ public partial class GameSettings
     {
         return new BehaviorConfiguration(behaviorSourcesXml, actionTuning.Select(CapturePlayerRecord),
             !IsConfigurationUnreadable && voicePackMode != SqueakVoicePackMode.Disabled, activity, globalVolumeFactor,
-            SqueakKernelAdapter.ToSelectionMode(voicePackMode), CaptureAudioSelection(), AllowEasterEggSounds, scaleFrequencyWithTalking, ++behaviorRevision, publishedBehavior);
+            SqueakKernelAdapter.ToSelectionMode(voicePackMode), CaptureAudioSelection(), AllowEasterEggSounds, scaleFrequencyWithTalking, ++behaviorRevision, publishedBehavior)
+        {
+            LimitToPacks = voicePackMode == SqueakVoicePackMode.Fallback && !useFallbackTable
+        };
     }
     private IEnumerable<Kernel.AudioPackSelection> CaptureAudioSelection()
     {

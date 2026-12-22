@@ -575,6 +575,7 @@ public sealed class DecisionInput
     public Kernel.AudioCatalog AudioCatalog = Kernel.AudioCatalog.Empty;
     public Func<Kernel.AudioDomain, string, bool>? SelectedPacks;
     public Kernel.SelectionMode SourceMode = Kernel.SelectionMode.Fallback;
+    internal bool LimitToPacks;
     public Kernel.SelectionContext? AudioContext;
     public Kernel.ISoundGate? SoundGate;
     public double Activity = 1;
@@ -827,7 +828,7 @@ public sealed class ResponseDecision
         out Kernel.AudioPass pass, out PlaybackReceipt? supplyFailure)
     {
         selection = default;
-        pass = input.AudioCatalog.FirstPass(input.SourceMode);
+        pass = input.LimitToPacks ? Kernel.AudioPass.PacksOnly : input.AudioCatalog.FirstPass(input.SourceMode);
         supplyFailure = null;
         rejectedAction = "";
         string? sourceRejection = null;
@@ -893,7 +894,10 @@ public sealed class ResponseDecision
                         return action;
                     }
                     if (pass == Kernel.AudioPass.PacksOnly && hasDomain)
-                        (deferred ??= new()).Add((action, supply));
+                    {
+                        if (input.LimitToPacks) Missing(action, supply, FactDiagnostic.AssignedPacks);
+                        else (deferred ??= new()).Add((action, supply));
+                    }
                     else
                         Missing(action, supply, "CandidateSource");
                 }

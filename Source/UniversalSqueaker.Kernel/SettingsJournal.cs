@@ -31,6 +31,7 @@ internal sealed class SettingsJournal
     internal readonly struct WindowOptions
     {
         private readonly SqueakVoicePackMode mode;
+        private readonly bool useFallbackTable;
         private readonly double activity;
         private readonly SqueakDistancePreset preset;
         private readonly Verse.FloatRange distance;
@@ -41,6 +42,7 @@ internal sealed class SettingsJournal
         internal WindowOptions(GameSettings s)
         {
             mode = s.voicePackMode; activity = s.activity; preset = s.distancePreset; distance = s.distanceRange;
+            useFallbackTable = s.useFallbackTable;
             logging = s.devLoggingMode; talking = s.scaleFrequencyWithTalking; eggs = s.allowEasterEggSounds;
             menu = s.showMainMenuEntry; options = s.showOptionsEntry; indicator = s.showCameraIndicator;
             moveWholeWindow = s.moveWholeWindow;
@@ -50,6 +52,7 @@ internal sealed class SettingsJournal
         internal void Restore(GameSettings s, WindowOptions? prior = null)
         {
             if (mode != prior?.mode) s.voicePackMode = mode;
+            if (useFallbackTable != prior?.useFallbackTable) s.useFallbackTable = useFallbackTable;
             if (activity != prior?.activity) s.activity = activity;
             if (preset != prior?.preset || distance.min != prior?.distance.min || distance.max != prior?.distance.max)
             { s.distancePreset = preset; s.distanceRange = distance; }

@@ -42,7 +42,7 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
             settings.activity, (A.SettingsDistance)settings.distancePreset, settings.distanceRange.min,
             settings.distanceRange.max, settings.scaleFrequencyWithTalking, settings.allowEasterEggSounds,
             settings.showMainMenuEntry, settings.showOptionsEntry, (A.SettingsLogging)settings.devLoggingMode)
-            { MoveWholeWindow = settings.moveWholeWindow };
+            { MoveWholeWindow = settings.moveWholeWindow, UseFallbackTable = settings.useFallbackTable };
         return new A.SettingsSnapshot(!closed && persistence.WindowWritable, output, Domains(), save,
             owner.PublicationPending, save == A.SettingsSave.Failed ? owner.Failure : "")
         {
@@ -87,6 +87,7 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
                 settings.SetDistanceRange(range.Start, range.End); break;
             case A.SetSwitch { Key: A.SettingsSwitch.Talking } s: settings.SetTalkingScaling(s.Value); break;
             case A.SetSwitch { Key: A.SettingsSwitch.EasterEggs } s: settings.SetAllowEasterEggSounds(s.Value); break;
+            case A.SetSwitch { Key: A.SettingsSwitch.UseFallbackTable } s: settings.SetUseFallbackTable(s.Value); break;
             case A.SetSwitch { Key: A.SettingsSwitch.MainMenu } s: settings.SetMainMenuEntry(s.Value); break;
             case A.SetSwitch { Key: A.SettingsSwitch.Options } s: settings.SetOptionsEntry(s.Value); break;
             case A.SetSwitch { Key: A.SettingsSwitch.MoveWholeWindow } s: settings.SetMoveWholeWindow(s.Value); break;

@@ -18,7 +18,7 @@ Paired with a voice pack, Universal Squeaker (US) lets every pawn, item, buildin
 
 **No sound?** Open **US Voices → Why no sound?**, refresh the records for this game, and search for the colonist’s name to inspect the latest decision.
 
-**Why did my Ratkin squeak without a voice pack?** Universal Squeaker includes a final fallback table for Ratkin that only reuses vanilla RimWorld sounds (the mod itself carries no audio files). The default **Fallback** mode tries assigned packs first; when no pack provides a usable response, selecting an awake adult Ratkin can play a vanilla guinea pig squeak.
+**Want your Ratkin to respond without a pack?** Open **US Voices → Output → Fallback**, click **Show** and turn on **Use fallback table**. This option starts off on fresh installs and upgrades from versions before 0.8.2. Once enabled, US tries the table when no assigned pack can supply a sound for the response. The official Ratkin table uses animal sounds from the base game.
 
 ## Give your mod a voice
 

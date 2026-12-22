@@ -8,6 +8,7 @@ public partial class GameSettings
     {
         var d = new GameSettings();
         bool changed = voicePackMode != d.voicePackMode || scaleFrequencyWithTalking != d.scaleFrequencyWithTalking
+            || useFallbackTable != d.useFallbackTable
             || globalVolumeFactor != d.globalVolumeFactor || activity != d.activity
             || distancePreset != d.distancePreset || !DistanceRangesEqual(distanceRange, d.distanceRange)
             || localizeDebugActions != d.localizeDebugActions || showCameraIndicator != d.showCameraIndicator
@@ -17,6 +18,7 @@ public partial class GameSettings
             || allowEasterEggSounds != d.allowEasterEggSounds || voicePackSelections.Count != 0 || actionTuning.Count != 0;
         if (!changed) return SqueakResetOutcome.NoChange;
         voicePackMode = d.voicePackMode; scaleFrequencyWithTalking = d.scaleFrequencyWithTalking;
+        useFallbackTable = d.useFallbackTable;
         globalVolumeFactor = d.globalVolumeFactor; activity = d.activity;
         distancePreset = d.distancePreset; distanceRange = d.distanceRange;
         localizeDebugActions = d.localizeDebugActions; showCameraIndicator = d.showCameraIndicator;
@@ -70,6 +72,7 @@ public partial class GameSettings
     {
         var d = new GameSettings();
         bool changed = allowEasterEggSounds != d.allowEasterEggSounds || activity != d.activity
+            || useFallbackTable != d.useFallbackTable
             || scaleFrequencyWithTalking != d.scaleFrequencyWithTalking || showCameraIndicator != d.showCameraIndicator;
         foreach (var row in actionTuning)
         {
@@ -85,6 +88,7 @@ public partial class GameSettings
         }
         if (!changed) return SqueakResetOutcome.NoChange;
         activity = d.activity;
+        useFallbackTable = d.useFallbackTable;
         allowEasterEggSounds = d.allowEasterEggSounds; scaleFrequencyWithTalking = d.scaleFrequencyWithTalking;
         showCameraIndicator = d.showCameraIndicator;
 #if !US_SPLIT_KERNEL

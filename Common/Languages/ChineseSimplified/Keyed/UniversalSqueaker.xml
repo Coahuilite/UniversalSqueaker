@@ -223,7 +223,7 @@
   <US.Tuning.CooldownMultiplier.Minus>−</US.Tuning.CooldownMultiplier.Minus>
   <US.Tuning.CooldownMultiplier.Plus>+</US.Tuning.CooldownMultiplier.Plus>
   <US.Tuning.Mode.Vanilla>原版</US.Tuning.Mode.Vanilla>
-  <US.Tuning.Mode.Fallback>回退</US.Tuning.Mode.Fallback>
+  <US.Tuning.Mode.Fallback>逐级回退</US.Tuning.Mode.Fallback>
   <US.Tuning.Mode.Remix>混音</US.Tuning.Mode.Remix>
   <US.Tuning.Mode.Disabled>禁用</US.Tuning.Mode.Disabled>
   <!-- SA1.3：等权混合双确认（SR 参考文案正本转录；确认流程为 US 自有）。对话框关闭按钮即取消，共用 Cancel 键。 -->
@@ -489,7 +489,7 @@
   <US.Reset.DistanceDefaults>恢复听取距离默认</US.Reset.DistanceDefaults>
   <US.Reset.Confirm>确认恢复</US.Reset.Confirm>
   <US.Reset.Area.Distance.Confirm>将总音量、距离预设和听取范围恢复为默认值？动作调音、声音包分配和回退表保持不变。</US.Reset.Area.Distance.Confirm>
-  <US.Reset.Area.Basics.Confirm>恢复回应频率、语言能力缩放、彩蛋音效和相机指示器的默认值，并重置角色通用的选中条件和进食参数？种族和异种的单独设置、行为来源和声音包分配保持不变。</US.Reset.Area.Basics.Confirm>
+  <US.Reset.Area.Basics.Confirm>关闭逐级回退中的「使用回退表」，恢复回应频率、语言能力缩放、彩蛋音效和相机指示器的默认值，并重置角色通用的选中条件和进食参数？种族和异种的单独设置、行为来源和声音包分配保持不变。</US.Reset.Area.Basics.Confirm>
   <US.Reset.Area.Timing.Confirm>这将把触发时机区域恢复为默认值:最小间隔与全局冷却乘数。其它区域与 fallback 表保持不变。</US.Reset.Area.Timing.Confirm>
   <US.Reset.Area.Diagnostics.Confirm>这将把诊断区域恢复为默认值:开发者日志模式与本地化调试动作菜单。每窗口的布局诊断开关不是设置,不受影响。</US.Reset.Area.Diagnostics.Confirm>
   <US.Reset.Area.Action.Confirm>移除下方所示层域的每一条玩家动作覆盖，包括 response 参数、参与开关和行预设锚点。数值重新继承已采用作者来源与服务默认值。保留其他层域、作者来源选择和最终回退表。</US.Reset.Area.Action.Confirm>

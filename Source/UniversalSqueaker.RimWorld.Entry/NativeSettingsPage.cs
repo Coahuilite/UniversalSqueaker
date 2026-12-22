@@ -247,10 +247,11 @@ internal sealed partial class NativeSettingsPage
             float start = Text.CalcSize(title).x + 12f;
             if (start < Width) Widgets.DrawLineHorizontal(start, row.center.y, Width - start, Rule);
         }
-        internal void Label(string text, Color? color = null)
+        internal void Label(string text, Color? color = null, float indent = 0f)
         {
             using var tint = new TextBlock(color ?? Color.white);
-            var row = Take(Text.CalcHeight(text, Width));
+            var row = Take(Text.CalcHeight(text, Width - indent));
+            row.xMin += indent;
             if (Visible(row)) Widgets.Label(row, text);
             y += 6f;
         }

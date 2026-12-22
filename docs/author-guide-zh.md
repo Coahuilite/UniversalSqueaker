@@ -11,7 +11,7 @@
 - **报告新事件**由知道实际对象的模组声明动作并[通知 US](examples/DeclaredNotification.cs)。C# 调用方请引用 1.7 的 `UniversalSqueaker.Authoring.dll` 重新编译。
 - **独立运行**可参考 [Worker 宿主示例](voice-packs-zh.md#把框架嵌入自己的模组)和[接入代码](examples/EmbeddedHost.cs)。将 `UniversalSqueaker.Framework/1.7/` 整体合入宿主的 `1.7/`，编译时另引 Hosting。宿主保留自己的模组身份、设置入口和内容。
 
-详见[作者指南](voice-packs-zh.md)、[示例](examples/)、[音频选择](archive/0.8/p0.md#回退与动作竞争)和[十五个官方动作](examples/OfficialFifteen.xml)。
+详见[作者指南](voice-packs-zh.md)、[示例](examples/)、[音频选择](voice-packs-zh.md#可选的最终回退表)和[十五个官方动作](examples/OfficialFifteen.xml)。
 
 ## 它是怎么工作的
 

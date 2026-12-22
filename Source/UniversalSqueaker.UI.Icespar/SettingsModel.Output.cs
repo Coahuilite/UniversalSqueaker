@@ -3,6 +3,7 @@ namespace UniversalSqueaker.UI.Icespar;
 internal sealed partial class SettingsModel
 {
     private bool moreOutput, showGlobal;
+    private bool showFallbackTable;
     private Action? Writable(Action action) => state.Readable ? action : null;
 
     private void Toggle(SettingsSwitch key, string label, bool current, string detail = "") =>
@@ -50,6 +51,14 @@ internal sealed partial class SettingsModel
         items.Add(new("mode", T("US.Ice.PlaybackMode"), T("US.Panel.Route." + o.Mode),
             FieldText.Value(o.Mode), Indicator: !state.Readable,
             Mode: state.Readable ? Array.IndexOf(Modes, o.Mode) : null));
+        if (o.Mode == SettingsMode.Fallback)
+        {
+            items.Add(new("fallback-details", T(o.UseFallbackTable ? "US.Panel.TableOn" : "US.Panel.TableOff"), "",
+                T(showFallbackTable ? "US.Panel.Less" : "US.Panel.More"), () => showFallbackTable = !showFallbackTable));
+            if (showFallbackTable)
+                Toggle(SettingsSwitch.UseFallbackTable, "US.Panel.UseFallbackTable", o.UseFallbackTable,
+                    T("US.Panel.UseFallbackTableHint") + " " + T("US.Panel.FallbackAnimals"));
+        }
 
         // Only the quick slider has a range. Custom positive multipliers stay editable.
         bool onScale = o.Activity is >= 0.1 and <= 3;

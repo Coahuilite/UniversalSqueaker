@@ -22,7 +22,7 @@
   <US.Native.FinishNumber>Enter or click elsewhere to save. Esc cancels.</US.Native.FinishNumber>
   <US.Native.FrequencyNote>1× is normal. Higher values encourage more responses without changing conditions or cooldowns.</US.Native.FrequencyNote>
   <US.Native.HasSounds>Has sounds</US.Native.HasSounds>
-  <US.Native.NoPacks>Supported races can still use official fallback sounds. For more voices, enable a pack in Mods.</US.Native.NoPacks>
+  <US.Native.NoPacks>Enable a sound pack in Mods. For races with fallback sounds, open Output → Fallback, choose Show and turn on “Use fallback table”.</US.Native.NoPacks>
   <US.Native.PacklessActions>Include packless targets, then choose Actions next to a race to turn responses on or off.</US.Native.PacklessActions>
   <US.Native.Muted>US volume is zero. Click + or drag the slider to the right to unmute.</US.Native.Muted>
   <US.Native.ActionsNote>Changes apply to all instances of this target. Inherit removes only the selected override.</US.Native.ActionsNote>
@@ -112,7 +112,12 @@
   <US.Panel.ResetActionNote>Remove this layer’s overrides for this action and inherit all fields again.</US.Panel.ResetActionNote>
   <US.Panel.RestoreTable>Remove this race’s overrides and restore the supplied sounds?</US.Panel.RestoreTable>
   <US.Panel.ReviewRemix>Remix gives each available layer equal weight. Consecutive responses may switch between packs and fallback sounds.</US.Panel.ReviewRemix>
-  <US.Panel.Route.Fallback>Try selected packs first, then use fallback sounds.</US.Panel.Route.Fallback>
+  <US.Panel.Route.Fallback>Try assigned packs’ regular sounds, then their backups.</US.Panel.Route.Fallback>
+  <US.Panel.UseFallbackTable>Use fallback table</US.Panel.UseFallbackTable>
+  <US.Panel.TableOn>Fallback table on</US.Panel.TableOn>
+  <US.Panel.TableOff>Fallback table off</US.Panel.TableOff>
+  <US.Panel.UseFallbackTableHint>If no assigned pack can supply a sound for this response, try the fallback table.</US.Panel.UseFallbackTableHint>
+  <US.Panel.FallbackAnimals>The official fallback table may use animal sounds from the base game.</US.Panel.FallbackAnimals>
   <US.Panel.Route.Remix>Give each available sound layer equal weight.</US.Panel.Route.Remix>
   <US.Panel.Route.Vanilla>Use only the final fallback table. Keep pack choices.</US.Panel.Route.Vanilla>
   <US.Panel.Route.Disabled>US responses are off. Volume and pack choices are kept.</US.Panel.Route.Disabled>

@@ -18,13 +18,14 @@ Start with the [XML sample pack](examples/ResourcePack/). Its [About.xml](exampl
 - **Add an event.** Declare it once and [report the actual subject](examples/DeclaredNotification.cs) through `UniversalSqueaker.Authoring.dll`. A successful notification means the input was processed. See the [author guide](voice-packs-zh.md) for action IDs, inheritance and timing.
 - **Embed US.** Follow the [Worker setup](voice-packs-zh.md#把框架嵌入自己的模组) and [host code](examples/EmbeddedHost.cs). Merge the complete `1.7/` folder into your host and reference Hosting as well as Authoring. Worker can enable its own Human pack. Providing the pack gives Worker no authority to change Human action settings.
 
-[More examples](examples/) · [Migrating earlier packs](voice-packs-zh.md#迁移已有声音包) · [Audio selection rules](archive/0.8/p0.md#回退与动作竞争) · [Fifteen official actions](examples/OfficialFifteen.xml)
+[More examples](examples/) · [Migrating earlier packs](voice-packs-zh.md#迁移已有声音包) · [Audio selection rules](voice-packs-zh.md#可选的最终回退表) · [Fifteen official actions](examples/OfficialFifteen.xml)
 
 ## How it works
 
 | Question | What decides it? |
 | --- | --- |
 | Which pack applies? | A pack names a Def. US resolves it against the actual loaded definitions. Pawns can also have a xenotype. |
+| Does Fallback still use pack backups? | Yes. In 0.8.2, **Use fallback table** is off by default. It controls only the final table in Fallback mode. When enabled, the table is considered after all eligible pack sounds and matching backups. |
 | Who is cooling down? | Each object has a `ResponseSession`. A carried item keeps its own cooldown. |
 | What triggers a response? | Map and world selectors report actual selections. Specialized adapters supply available facts. A mod that knows about a new event can report it. |
 | Where does the sound originate? | Map objects use their position or their holder's. A world selection uses camera feedback, never a borrowed colony map cell. |
