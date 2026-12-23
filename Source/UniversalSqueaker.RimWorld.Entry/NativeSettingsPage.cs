@@ -141,9 +141,11 @@ internal sealed partial class NativeSettingsPage
         float left;
         using (new TextBlock(GameFont.Medium, TextAnchor.MiddleLeft))
         {
-            rect.width = Math.Max(0f, Math.Min(rect.width - width - 18f, Text.CalcSize(title).x + 4f));
-            Widgets.LabelEllipses(rect, title);
-            left = rect.xMax + 8f;
+            rect.width = Math.Max(0f, rect.width - width - 18f);
+            float measured = Text.CalcSize(title).x;
+            if (measured <= rect.width) Widgets.Label(rect, title);
+            else Widgets.LabelEllipses(rect, title);
+            left = rect.x + Math.Min(measured, rect.width) + 8f;
         }
         var link = new Rect(left, rect.center.y - 14f, width, 28f);
         bool hover = Mouse.IsOver(link);
