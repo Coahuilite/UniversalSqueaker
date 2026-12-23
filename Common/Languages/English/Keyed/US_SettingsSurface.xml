@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
+  <US.About.Title>About Universal Squeaker</US.About.Title>
+  <US.About.Mod>Mod version</US.About.Mod>
+  <US.About.Build>Build commit</US.About.Build>
+  <US.About.Distribution>Distribution</US.About.Distribution>
+  <US.About.Kernel>Kernel version</US.About.Kernel>
+  <US.About.Status>Kernel status</US.About.Status>
+  <US.About.Ready>Ready</US.About.Ready>
+  <US.About.Starting>Starting</US.About.Starting>
+  <US.About.Unavailable>Unavailable</US.About.Unavailable>
+  <US.About.Provider>Kernel provider</US.About.Provider>
+  <US.About.Epoch>API epoch</US.About.Epoch>
+  <US.About.Game>RimWorld version</US.About.Game>
+  <US.About.Copy>Copy diagnostics</US.About.Copy>
+  <US.About.Copied>Diagnostics copied to the clipboard.</US.About.Copied>
+  <US.About.CopyFailed>Could not verify the copy. Please try again.</US.About.CopyFailed>
   <US.Panel.Basic>Changes save automatically. Assigning a pack keeps your playback mode.</US.Panel.Basic>
   <US.Panel.Recovered>Switched to the native window. Check your assignments and save status.</US.Panel.Recovered>
   <US.Panel.IcesparUnavailable>Using native settings. Check that only one compatible copy of Icespar is enabled.</US.Panel.IcesparUnavailable>

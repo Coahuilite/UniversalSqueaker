@@ -135,8 +135,22 @@ internal sealed partial class NativeSettingsPage
             rect.height = 30f;
             CenterLabel(new Rect(rect.x, rect.yMax, rect.width, 22f), badge, Gold);
         }
-        using var heading = new TextBlock(GameFont.Medium, TextAnchor.MiddleLeft);
-        Widgets.Label(rect, T("US.SettingsCategory"));
+        string version = "v" + AboutWindow.ModVersion;
+        float width = Text.CalcSize(version).x + 22f;
+        string title = T("US.SettingsCategory");
+        float left;
+        using (new TextBlock(GameFont.Medium, TextAnchor.MiddleLeft))
+        {
+            rect.width = Math.Max(0f, Math.Min(rect.width - width - 18f, Text.CalcSize(title).x + 4f));
+            Widgets.LabelEllipses(rect, title);
+            left = rect.xMax + 8f;
+        }
+        var link = new Rect(left, rect.center.y - 14f, width, 28f);
+        bool hover = Mouse.IsOver(link);
+        Widgets.DrawBoxSolidWithOutline(link, hover ? Chosen : Recess, hover ? Gold : Rule);
+        TooltipHandler.TipRegion(link, T("US.About.Title"));
+        if (Widgets.ButtonText(link, version, drawBackground: false, doMouseoverSound: true, textColor: hover ? Gold : Muted,
+                overrideTextAnchor: TextAnchor.MiddleCenter)) owner.ShowAbout();
     }
 
     private static void SearchBox(QuickSearchWidget widget, Rect field, string hintKey)

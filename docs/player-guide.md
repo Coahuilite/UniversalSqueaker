@@ -50,6 +50,12 @@ When enabled, US tries the table only if no assigned pack can supply a sound for
 - Removing a missing xenotype pack assignment leaves the xenotype’s tuning in place. If the race still has a pack or fallback table and the xenotype is loaded, search for the xenotype in **By target**. Check both names, open **Actions** and choose **Inherit** for the affected setting under **This target**.
 - To restore a silenced fallback, open **Actions → Muted fallbacks** on the race row. Confirming saves the fallback table immediately, separately from other settings.
 
+## Check versions and report an issue
+
+In the native **US Voices** window, click the version next to the title to open **About Universal Squeaker**. The mod and the loaded kernel have separate versions. Another mod can supply the kernel. Click **Close** or press Esc to return to the same page.
+
+Click **Copy diagnostics** to copy the build, kernel and game details plus the current playback mode and table preference. The `Fallback table` line refers only to the Fallback mode setting. Paste the English summary into your report if you choose to share it. US sends nothing automatically. If settings won’t open, check `version.txt` in the mod folder for build details.
+
 ## Fine-tune a response
 
 - In **Output**, drag the response frequency slider or enter a positive multiplier such as `1.375`. Use **Fade start** and **Maximum distance** to set the range for spatial sounds.

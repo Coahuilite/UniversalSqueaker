@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
+  <US.About.Title>关于 Universal Squeaker</US.About.Title>
+  <US.About.Mod>模组版本</US.About.Mod>
+  <US.About.Build>构建提交</US.About.Build>
+  <US.About.Distribution>构建渠道</US.About.Distribution>
+  <US.About.Kernel>内核版本</US.About.Kernel>
+  <US.About.Status>运行状态</US.About.Status>
+  <US.About.Ready>已就绪</US.About.Ready>
+  <US.About.Starting>启动中</US.About.Starting>
+  <US.About.Unavailable>不可用</US.About.Unavailable>
+  <US.About.Provider>内核提供者</US.About.Provider>
+  <US.About.Epoch>API 兼容代际</US.About.Epoch>
+  <US.About.Game>RimWorld 版本</US.About.Game>
+  <US.About.Copy>复制诊断信息</US.About.Copy>
+  <US.About.Copied>诊断信息已复制到剪贴板。</US.About.Copied>
+  <US.About.CopyFailed>无法确认复制成功，请重试。</US.About.CopyFailed>
   <US.Panel.Basic>修改会自动保存。分配声音包不会改变播放模式。</US.Panel.Basic>
   <US.Panel.Recovered>已切回原版界面，请核对当前选择和保存状态。</US.Panel.Recovered>
   <US.Panel.IcesparUnavailable>已切回原版设置。请确认只启用了一份兼容的 Icespar。</US.Panel.IcesparUnavailable>
