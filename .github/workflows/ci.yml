@@ -22,19 +22,19 @@ jobs:
       DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false'
       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Select the runner-local NuGet download cache
         shell: pwsh
         run: '"NUGET_PACKAGES=$env:RUNNER_TEMP/us-nuget" >> $env:GITHUB_ENV'
-      - uses: actions/cache@v4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.NUGET_PACKAGES }}
           key: ${{ runner.os }}-us-nuget-${{ hashFiles('**/*.csproj', 'Directory.Build.*') }}
           restore-keys: ${{ runner.os }}-us-nuget-
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
-      - uses: actions/setup-dotnet@v4
+          node-version: '24'
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
       - name: Verify offline groups only
@@ -52,7 +52,7 @@ jobs:
         run: node scripts/verify-local.mjs --check-ci-projection --ci-projection-dir dist/ci-artifacts/${{ github.run_id }}
       - name: Upload only the verified public receipts
         if: always() && steps.projection.outcome == 'success' && steps.projection.outputs.projection-verified == 'true' && steps.privacy.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: us-verification-${{ github.run_id }}-${{ github.run_attempt }}
           path: |

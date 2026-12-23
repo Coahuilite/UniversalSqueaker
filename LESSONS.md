@@ -6,6 +6,8 @@
 - **Reviewed at:** 2026-12-20T04:05:11.7446978+08:00 (Asia/Hong_Kong).
 - **Reviewed through:** `cf0b739` and the [D5 phase clarification](docs/archive/0.8/p0.md#作者能依赖哪些含义). Checked condition construction and inherited fields against the maintainer's decision. No new client run, stable specification adoption or publication.
 
+**Keep both alternatives eligible when defaults change.** In 0.8.2 the [moving worker](tools/UniversalSqueakerAudioBindingTests/WorkCoreTests.cs) still picked Work with the table disabled. That result alone could no longer show priority over a playable Move. Explicitly enable the table for the existing comparison and check the default separately through the [native window](TODO.md#after-08). **Seen:** 2026-12-22.
+
 **Trace a setting to its consumer before reopening inheritance.** At `cf0b739` I treated the eating phase as a possible family-wide setting even though [the action condition](Source/UniversalSqueaker/Core/Responses/RuntimeView.cs#L48) consumes it locally and [inherited values](Source/UniversalSqueaker/Core/Configuration/BehaviorSources.cs#L241) omit it. Check both paths before proposing an exception. **Seen:** 2026-12-20.
 
 **Read the failing expression before classifying a stopped check.** The [A4 report](docs/archive/0.8/evidence.md#离线结果和未覆盖范围) in `7796169` inferred missing patches from a message in checks 22 and 23. The expression compared a prefixed sound key. Separate what the comparison proves from earlier checks and the paths that never ran. **Seen:** 2026-12-20.

@@ -135,8 +135,24 @@ internal sealed partial class NativeSettingsPage
             rect.height = 30f;
             CenterLabel(new Rect(rect.x, rect.yMax, rect.width, 22f), badge, Gold);
         }
-        using var heading = new TextBlock(GameFont.Medium, TextAnchor.MiddleLeft);
-        Widgets.Label(rect, T("US.SettingsCategory"));
+        string version = "v" + AboutWindow.ModVersion;
+        float width = Text.CalcSize(version).x + 22f;
+        string title = T("US.SettingsCategory");
+        float left;
+        using (new TextBlock(GameFont.Medium, TextAnchor.MiddleLeft))
+        {
+            rect.width = Math.Max(0f, rect.width - width - 18f);
+            float measured = Text.CalcSize(title).x;
+            if (measured <= rect.width) Widgets.Label(rect, title);
+            else Widgets.LabelEllipses(rect, title);
+            left = rect.x + Math.Min(measured, rect.width) + 8f;
+        }
+        var link = new Rect(left, rect.center.y - 14f, width, 28f);
+        bool hover = Mouse.IsOver(link);
+        Widgets.DrawBoxSolidWithOutline(link, hover ? Chosen : Recess, hover ? Gold : Rule);
+        TooltipHandler.TipRegion(link, T("US.About.Title"));
+        if (Widgets.ButtonText(link, version, drawBackground: false, doMouseoverSound: true, textColor: hover ? Gold : Muted,
+                overrideTextAnchor: TextAnchor.MiddleCenter)) owner.ShowAbout();
     }
 
     private static void SearchBox(QuickSearchWidget widget, Rect field, string hintKey)
@@ -247,10 +263,11 @@ internal sealed partial class NativeSettingsPage
             float start = Text.CalcSize(title).x + 12f;
             if (start < Width) Widgets.DrawLineHorizontal(start, row.center.y, Width - start, Rule);
         }
-        internal void Label(string text, Color? color = null)
+        internal void Label(string text, Color? color = null, float indent = 0f)
         {
             using var tint = new TextBlock(color ?? Color.white);
-            var row = Take(Text.CalcHeight(text, Width));
+            var row = Take(Text.CalcHeight(text, Width - indent));
+            row.xMin += indent;
             if (Visible(row)) Widgets.Label(row, text);
             y += 6f;
         }

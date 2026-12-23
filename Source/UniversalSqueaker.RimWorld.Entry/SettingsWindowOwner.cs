@@ -11,8 +11,10 @@ using Verse;
 namespace UniversalSqueaker;
 
 /// <summary>One session, either a managed panel or a native editor, never one behind the other.</summary>
-internal sealed class SettingsWindowOwner(string root)
+internal sealed class SettingsWindowOwner(string root, UsHostBinding binding)
 {
+    internal void ShowAbout() => Find.WindowStack.Add(new AboutWindow(root, binding, session));
+
     private SettingsWindow? current;
     private IUsSettingsPage? panel;
     private WindowStack? transferTo;

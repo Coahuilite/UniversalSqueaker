@@ -2,7 +2,7 @@
 
 # Universal Squeaker
 
-[English](README.md) · **简体中文** · [**下载 0.8.1**](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.1) · 仅支持 RimWorld **1.7**
+[English](README.md) · **简体中文** · [**下载 0.8.2**](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.2) · 仅支持 RimWorld **1.7**
 
 想象一下……点击殖民者，听他一声招呼；点击钢材，听见一声脆响；点击聚落，回响一声钟鸣。搭配声音包后，Universal Squeaker（US）能让游戏里的每一个角色、物品、建筑乃至世界对象，皆有声音回应。
 

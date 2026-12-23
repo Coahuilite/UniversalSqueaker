@@ -46,7 +46,7 @@ internal static class UsConfigFormat
     /// </summary>
     private static readonly string[] V1Fields =
     {
-        MarkerKey, "audioMode", "outputVolume", "activity", "talkingFrequency", "distancePreset",
+        MarkerKey, "audioMode", "useFallbackTable", "outputVolume", "activity", "talkingFrequency", "distancePreset",
         "outputDistance", "eggParticipation", "behaviorSources", "audioSelections", "playerResponses",
         "localizedDebugMenu", "cameraIndicator", "diagnosticLogging", "appearanceSwatch",
         "overviewIntroCollapsed", "showMainMenuEntry", "showOptionsEntry", "moveWholeWindow",

@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <UsVersion>0.8.1</UsVersion>
+    <UsVersion>0.8.2</UsVersion>
     <!-- Author API identity is independent of patch releases. -->
     <UsApiEpoch>0.8</UsApiEpoch>
     <UsAuthoringAssembly>UniversalSqueaker.Authoring</UsAuthoringAssembly>

@@ -17,8 +17,8 @@ public sealed class UniversalSqueakerMod : Mod
     private int shellClosing;
     public UniversalSqueakerMod(ModContentPack content) : base(content)
     {
-        windows = new SettingsWindowOwner(content.RootDir);
         binding = UsHost.Attach(content);
+        windows = new SettingsWindowOwner(content.RootDir, binding);
         if (!binding.IsManaged)
         {
             // An accepted host may lack management rights while the kernel is still starting.

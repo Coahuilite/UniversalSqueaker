@@ -8,7 +8,7 @@ Enable the Workshop mod or extract the player download `UniversalSqueaker.zip` i
 
 ## Get your first response
 
-**US includes no recordings or assignable voice packs.** The official mod can play built-in sounds for supported races. For example, selecting an awake adult Ratkin with no assigned pack can play a guinea pig sound in the default mode. For recorded voices, enable a compatible content mod and assign its pack.
+**US includes no recordings or assignable voice packs.** By default, **Fallback** uses only assigned packs, including their backup sounds. For recorded voices, enable a compatible content mod and assign its pack.
 
 1. For official management, load **[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → Universal Squeaker → a compatible voice pack**. Enable the pack’s dependencies, such as its race mod.
 2. Open **US Voices** from the main menu or Options, or use Mod Settings. If you see **Packs to assign**, click it. **Installing a pack doesn't assign it.**
@@ -27,7 +27,9 @@ For a manual upgrade, quit the game, back up your settings and replace the entir
 
 `UniversalSqueaker.Framework` is for mod authors to include in a host. As a player, install the host mod as supplied. Both routes require Harmony.
 
-**Why might a Ratkin respond without an assigned pack?** The official Mod includes the [Ratkin fallback table](mod-structure-reference-zh.md#官方管理端与声音来源) and sound definitions that reuse RimWorld audio. The table applies only when the game loads `Ratkin` as a valid pawn race. In **Fallback** mode, US checks whether an assigned pack can supply any eligible action, including through a matching backup. It uses the race’s final table only if none can. When a pawn qualifies for both movement and work, a pack’s work sound takes priority over the table’s movement sound. The embedded framework alone has no such table.
+**Want your Ratkin to respond without a pack?** Open **US Voices → Output → Fallback**, click **Fallback table off · Show** and turn on **Use fallback table**. The row shows the current setting even when collapsed. This option starts off on fresh installs and upgrades from versions before 0.8.2. Changes apply to the next response and preserve your assignments and muted entries.
+
+When enabled, US tries the table only if no assigned pack can supply a sound for this response. For a pawn walking to work, a pack’s work sound still takes priority over the table’s movement sound. The official [Ratkin table](mod-structure-reference-zh.md#官方管理端与声音来源) uses animal sounds from the base game and requires a valid `Ratkin` race. The embedded framework alone has no such table. The switch affects only **Fallback**. **Vanilla** uses only the table and **Remix** can still draw from it.
 
 ## Manage your packs
 
@@ -47,6 +49,12 @@ For a manual upgrade, quit the game, back up your settings and replace the entir
 - Click **Find packs** and open **Actions** on the matching row. Check the switch. For actions such as Work, Attack and Equip, choose **Any** or **Command**. Command requires an active order for a player-controlled pawn. For **0× · Muted**, choose **1×** to set the action volume multiplier to 1. **Inherit** removes just that override. The inherited volume may also be zero.
 - Removing a missing xenotype pack assignment leaves the xenotype’s tuning in place. If the race still has a pack or fallback table and the xenotype is loaded, search for the xenotype in **By target**. Check both names, open **Actions** and choose **Inherit** for the affected setting under **This target**.
 - To restore a silenced fallback, open **Actions → Muted fallbacks** on the race row. Confirming saves the fallback table immediately, separately from other settings.
+
+## Check versions and report an issue
+
+In the native **US Voices** window, click the version next to the title to open **About Universal Squeaker**. The mod and the loaded kernel have separate versions. Another mod can supply the kernel. Click **Close** or press Esc to return to the same page.
+
+Click **Copy diagnostics** to copy the build, kernel and game details plus the current playback mode and table preference. The `Fallback table` line refers only to the Fallback mode setting. Paste the English summary into your report if you choose to share it. US sends nothing automatically. If settings won’t open, check `version.txt` in the mod folder for build details.
 
 ## Fine-tune a response
 

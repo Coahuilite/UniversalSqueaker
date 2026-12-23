@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
+  <US.About.Title>关于 Universal Squeaker</US.About.Title>
+  <US.About.Mod>模组版本</US.About.Mod>
+  <US.About.Build>构建提交</US.About.Build>
+  <US.About.Distribution>构建渠道</US.About.Distribution>
+  <US.About.Kernel>内核版本</US.About.Kernel>
+  <US.About.Status>运行状态</US.About.Status>
+  <US.About.Ready>已就绪</US.About.Ready>
+  <US.About.Starting>启动中</US.About.Starting>
+  <US.About.Unavailable>不可用</US.About.Unavailable>
+  <US.About.Provider>内核提供者</US.About.Provider>
+  <US.About.Epoch>API 兼容代际</US.About.Epoch>
+  <US.About.Game>RimWorld 版本</US.About.Game>
+  <US.About.Copy>复制诊断信息</US.About.Copy>
+  <US.About.Copied>诊断信息已复制到剪贴板。</US.About.Copied>
+  <US.About.CopyFailed>无法确认复制成功，请重试。</US.About.CopyFailed>
   <US.Panel.Basic>修改会自动保存。分配声音包不会改变播放模式。</US.Panel.Basic>
   <US.Panel.Recovered>已切回原版界面，请核对当前选择和保存状态。</US.Panel.Recovered>
   <US.Panel.IcesparUnavailable>已切回原版设置。请确认只启用了一份兼容的 Icespar。</US.Panel.IcesparUnavailable>
@@ -22,7 +37,7 @@
   <US.Native.FinishNumber>回车或点别处保存，Esc 取消</US.Native.FinishNumber>
   <US.Native.FrequencyNote>1× 为正常频率。调高后更容易触发回应，动作条件和冷却时间不变。</US.Native.FrequencyNote>
   <US.Native.HasSounds>有可用声音</US.Native.HasSounds>
-  <US.Native.NoPacks>支持的种族仍可播放官方回退音。想换声音，可在模组列表启用声音包。</US.Native.NoPacks>
+  <US.Native.NoPacks>可在模组列表启用声音包。有回退音的种族也可在「输出 → 逐级回退」下展开并勾选「使用回退表」。</US.Native.NoPacks>
   <US.Native.PacklessActions>显示无包对象后，点种族旁的「动作」可调整回应开关。</US.Native.PacklessActions>
   <US.Native.Muted>US 音量为零。点击上方的「+」或向右拖动滑块即可解除总静音。</US.Native.Muted>
   <US.Native.ActionsNote>所有符合该定义的对象都用这套设置。选「继承」只撤掉这一项的覆盖。</US.Native.ActionsNote>
@@ -112,7 +127,12 @@
   <US.Panel.ResetActionNote>清除此层的整行动作设置，让所有参数重新继承。</US.Panel.ResetActionNote>
   <US.Panel.RestoreTable>移除此种族的自定义映射，恢复随模组提供的声音？</US.Panel.RestoreTable>
   <US.Panel.ReviewRemix>混音会在有声音的各层之间等概率选择。相邻两次回应可能使用不同的声音包或回退音。</US.Panel.ReviewRemix>
-  <US.Panel.Route.Fallback>优先使用所选声音包，缺少声音时再回退。</US.Panel.Route.Fallback>
+  <US.Panel.Route.Fallback>优先使用已分配的声音包，依次查找常规音和包内备用音。</US.Panel.Route.Fallback>
+  <US.Panel.UseFallbackTable>使用回退表</US.Panel.UseFallbackTable>
+  <US.Panel.TableOn>回退表已开</US.Panel.TableOn>
+  <US.Panel.TableOff>回退表已关</US.Panel.TableOff>
+  <US.Panel.UseFallbackTableHint>当所有声音包均无法提供本次回应所需的声音时，尝试使用回退表。</US.Panel.UseFallbackTableHint>
+  <US.Panel.FallbackAnimals>官方回退表可能使用游戏原版动物音效。</US.Panel.FallbackAnimals>
   <US.Panel.Route.Remix>在有声音的各层中等概率选择。</US.Panel.Route.Remix>
   <US.Panel.Route.Vanilla>只使用最终回退表，保留声音包选择。</US.Panel.Route.Vanilla>
   <US.Panel.Route.Disabled>US 响应已关闭，当前音量和声音包选择已保留。</US.Panel.Route.Disabled>
@@ -165,7 +185,7 @@
   <US.Panel.Reason.Vocal>这个动作需要发声能力，角色目前无法发声。</US.Panel.Reason.Vocal>
   <US.Panel.Reason.Busy>该对象在这个游戏刻已经尝试过回应。</US.Panel.Reason.Busy>
   <US.Panel.NoBoundEntries>没有可用声音</US.Panel.NoBoundEntries>
-  <US.Panel.UsePacks>使用已分配的包（回退模式）</US.Panel.UsePacks>
+  <US.Panel.UsePacks>使用已分配的包（逐级回退）</US.Panel.UsePacks>
   <US.Ice.AssignTitle>分配声音包</US.Ice.AssignTitle>
   <US.Ice.Filters>筛选</US.Ice.Filters>
   <US.Ice.Info>详情</US.Ice.Info>

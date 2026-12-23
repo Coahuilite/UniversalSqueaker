@@ -151,6 +151,9 @@ internal static partial class Program
             var p = Actor(sow); p.CurJob!.def = new JobDef { defName = job }; p.CurJob.workGiverDef = new WorkGiverDef { defName = "Train" }; Current(p);
             Check(Fact(p) == Truth.Unknown, job + " is not inferred from an unrelated job/WorkGiver/name fragment");
         }
+        // Keep both sources eligible in the moving-worker comparison after the opt-in default.
+        SqueakerMod.Settings.useFallbackTable = true;
+        SqueakerMod.Settings.PublishBehaviorConfiguration();
         // Move still has no pack entry. Only the final table can supply it during preparation.
         SqueakerRuntime.PublishFallbackAudio(new BuiltInFallbackTable(new[] { new FallbackProfile(new RaceKey(race.defName), 1,
             new Dictionary<string, string> { [CoreActions.Move] = "Ratkin2" }) }));

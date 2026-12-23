@@ -364,6 +364,13 @@ public partial class GameSettings : ModSettings
         PublishResolverChange();
     }
 
+    internal void SetUseFallbackTable(bool enabled)
+    {
+        if (useFallbackTable == enabled) return;
+        useFallbackTable = enabled;
+        PublishResolverChange();
+    }
+
     /// <summary>Compatibility bridge: race is implied by a single-race catalog or, for Race scope, by targetDefName.</summary>
     public void SetVoicePackSelection(SqueakVoicePackScope scope, string targetDefName, IEnumerable<string> enabledKeys)
     {

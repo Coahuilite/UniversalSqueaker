@@ -62,6 +62,7 @@ public sealed class BehaviorConfiguration
     public readonly bool SystemEnabled;
     public readonly double Activity, SystemVolume;
     public readonly Kernel.SelectionMode SourceMode;
+    internal bool LimitToPacks { get; init; }
     public readonly bool AllowEggs, TalkingScaling;
     private readonly Dictionary<Kernel.AudioDomain, HashSet<string>>? selectedPacks;
     public bool IsPackSelected(Kernel.AudioDomain domain, string key) => selectedPacks == null
@@ -120,6 +121,7 @@ public sealed class BehaviorConfiguration
     {
         if (SystemEnabled != other.SystemEnabled || !Activity.Equals(other.Activity)
             || !SystemVolume.Equals(other.SystemVolume) || SourceMode != other.SourceMode
+            || LimitToPacks != other.LimitToPacks
             || AllowEggs != other.AllowEggs || TalkingScaling != other.TalkingScaling
             || sourcesXml != other.sourcesXml || failure != other.failure
             || !configuredDomains.SetEquals(other.configuredDomains)) return false;

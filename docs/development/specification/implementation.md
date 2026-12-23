@@ -61,7 +61,8 @@
 
 先看主体能否接收机会，再看 [AudioCatalog](../../../Source/UniversalSqueaker/Core/Audio/AudioCatalog.cs) 中的请求域、实际供音域、层和包键。异种可用所属种族的常规音，包内备用音只取精确目标。
 
-- `Fallback` 先比较所有合格动作能否用已分配包的常规音或备用音。全部落空才按原顺序查最终表，动作条件只评一次。
+- 0.8.2 候选的 `Fallback` 先比较所有合格动作能否用已分配包的常规音或备用音。仅在开启**使用回退表**且全部落空时，才按原顺序查最终表，动作条件只评一次。关闭时，持续音复核也排除 `BuiltInFallback`，已分配包的来源资格不变。
+- [输出页](../../../Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Playback.cs)只在窗口内记住展开状态。开关通过 `SetSwitch` 写入 v1 的 `useFallbackTable`，缺省为关闭，旧配置同样适用。恢复播放参数会关闭它。[配置快照](../../../Source/UniversalSqueaker/Settings/GameSettings.BehaviorSources.cs)按模式决定是否只允许声音包。这个开关不改动 VF1 文件或种族接入。见 [VF1 退役待办](../../../TODO.md#after-08)。
 - `Remix` 只在胜出动作的非空层间抽取。玩家的原版模式对应 `Off`，仍读最终表。`Disabled` 关闭派发。
 
 ### 持续音为什么还在，或为什么停了
