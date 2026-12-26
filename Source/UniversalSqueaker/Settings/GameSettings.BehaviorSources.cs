@@ -10,8 +10,6 @@ public partial class GameSettings
     public string behaviorSourcesXml = "";
     // Independent positive activity. Invalid external/Config input is rejected by the opportunity owner.
     public double activity = 1;
-    // Opt in even on upgrade. The table and its per-action overrides stay intact.
-    internal bool useFallbackTable = false;
 
     public void SetActivity(double value)
     {
@@ -144,21 +142,83 @@ public partial class GameSettings
     private BehaviorConfiguration? publishedBehavior;
     private long behaviorRevision;
     public BehaviorConfiguration CaptureBehaviorConfiguration() => publishedBehavior ??= BuildBehaviorConfiguration();
-    internal void PublishBehaviorConfiguration() => publishedBehavior = BuildBehaviorConfiguration();
+    internal void PublishBehaviorConfiguration()
+    {
+        var next = BuildBehaviorConfiguration();
+#if US_SPLIT_KERNEL
+        if (persistence != null)
+        {
+            if (!persistence.WindowWritable || RuntimeDomain is not { } runtime)
+                throw new InvalidOperationException("SettingsDomainUnavailable");
+            runtime.Publish(next, EffectiveDistance);
+        }
+#endif
+        publishedBehavior = next;
+    }
     private BehaviorConfiguration BuildBehaviorConfiguration()
     {
+#if US_SPLIT_KERNEL
+        // Never expose unfiltered deserialization state before the owning directory exists.
+        if (IsConfigurationUnreadable || RuntimeDomain is not { } runtime)
+            return new BehaviorConfiguration("", Array.Empty<BehaviorPlayerOverride>(), false, 1, 0,
+                Array.Empty<Kernel.AudioPackSelection>());
+        var players = actionTuning.Where(r => runtime.OwnsAction(r.actionKey) &&
+            (r.IsValidLayer(out int layer) && layer == 0 && r.targetNamespace == ""
+                || runtime.OwnsTarget(r.serviceFamily, r.targetNamespace,
+                    r.serviceFamily == "Pawn" ? r.raceDefName : r.objectTarget, r.xenotypeDefName)));
+        return new BehaviorConfiguration(ScopedSources(runtime), players.Select(CapturePlayerRecord),
+            enabled, activity, globalVolumeFactor, CaptureAudioSelection((domain, key) => HostPackSelection.Matches(runtime, domain, key)),
+            AllowEasterEggSounds, scaleFrequencyWithTalking, ++behaviorRevision, publishedBehavior);
+#else
         return new BehaviorConfiguration(behaviorSourcesXml, actionTuning.Select(CapturePlayerRecord),
-            !IsConfigurationUnreadable && voicePackMode != SqueakVoicePackMode.Disabled, activity, globalVolumeFactor,
-            SqueakKernelAdapter.ToSelectionMode(voicePackMode), CaptureAudioSelection(), AllowEasterEggSounds, scaleFrequencyWithTalking, ++behaviorRevision, publishedBehavior)
-        {
-            LimitToPacks = voicePackMode == SqueakVoicePackMode.Fallback && !useFallbackTable
-        };
+            !IsConfigurationUnreadable && enabled, activity, globalVolumeFactor, CaptureAudioSelection(),
+            AllowEasterEggSounds, scaleFrequencyWithTalking, ++behaviorRevision, publishedBehavior);
+#endif
     }
-    private IEnumerable<Kernel.AudioPackSelection> CaptureAudioSelection()
+#if US_SPLIT_KERNEL
+    internal void SuspendRuntime()
+    {
+        configurationUnreadable = true;
+        publishedBehavior = null;
+        if (RuntimeDomain is { Ready: true } runtime) runtime.Publish(CaptureBehaviorConfiguration(), EffectiveDistance);
+    }
+
+    // The original rows and captured sources remain in their owner's document.
+    // Only the runtime projection excludes a now-independent product's contributions.
+    private RuntimeDomain? scopedOwner;
+    private string? scopedInput;
+    private string scopedXml = "";
+    internal string ScopedSources(RuntimeDomain runtime)
+    {
+        if (runtime == scopedOwner && behaviorSourcesXml == scopedInput) return scopedXml;
+        var sources = BehaviorSourceState.FromXml(behaviorSourcesXml);
+        int removed = sources.Bindings.RemoveAll(b =>
+            !runtime.OwnsTarget(b.Domain.Family, b.Domain.Namespace, b.Domain.Target, b.Domain.Child)
+            || b.Intent == BehaviorSourceIntent.Bound && ForeignSource(b.SourceId));
+        scopedXml = removed == 0 ? behaviorSourcesXml : sources.ToXml();
+        scopedInput = behaviorSourcesXml;
+        scopedOwner = runtime;
+        return scopedXml;
+
+        bool ForeignSource(string id)
+        {
+            if (runtime.OwnsSource(id)) return false;
+            // A missing source can still supply its saved snapshot. An installed
+            // independent host stays private even when its own settings failed to load.
+            int separator = id.IndexOf('/');
+            if (separator < 1) return false;
+            string owner = id.Substring(0, separator);
+            return SqueakerRuntime.DomainFor(owner) is { } domain ? domain != runtime
+                : KernelComposition.IsHost(owner);
+        }
+    }
+#endif
+    private IEnumerable<Kernel.AudioPackSelection> CaptureAudioSelection(Func<Kernel.AudioDomain, string, bool>? owns = null)
     {
         foreach (var row in voicePackSelections)
             if (row != null && row.TryDomain(out var domain))
-                yield return new Kernel.AudioPackSelection(domain, row.enabledPackKeys);
+                yield return new Kernel.AudioPackSelection(domain, owns == null ? row.enabledPackKeys
+                    : row.enabledPackKeys.Where(key => owns(domain, key)));
     }
     private static BehaviorPlayerOverride CapturePlayerRecord(ActionTuningRecord record)
     {

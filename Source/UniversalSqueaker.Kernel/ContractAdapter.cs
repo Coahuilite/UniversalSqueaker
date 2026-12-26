@@ -53,7 +53,7 @@ internal static class ContractAdapter
         {
             Weight = value.Weight, FormatVersion = value.FormatVersion,
             Subject = value.Subject, SubjectKind = value.SubjectKind, Child = value.Child,
-            Fallbacks = new(value.Fallbacks, StringComparer.Ordinal), Participation = new(value.Participation, StringComparer.Ordinal),
+            IgnoredLegacyFallbacks = value.IgnoredLegacyFallbacks, Participation = new(value.Participation, StringComparer.Ordinal),
             ActionParticipation = value.ActionParticipation.ToDictionary(pair => pair.Key,
                 pair => new Dictionary<string, bool>(pair.Value, StringComparer.Ordinal), StringComparer.Ordinal),
         };

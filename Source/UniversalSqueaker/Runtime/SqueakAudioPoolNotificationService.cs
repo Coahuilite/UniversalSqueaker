@@ -14,8 +14,10 @@ public static class SqueakAudioPoolNotificationService
     public static IReadOnlyList<SqueakVoicePackDomainStatus> GetDomainStatuses(GameSettings settings, SqueakXenotypeCatalogSnapshot catalog)
     {
         List<SqueakVoicePackDomainStatus> result = new();
+        if (settings.RuntimeDomain is not { } runtime) return result;
         foreach (string race in catalog.RaceDefNames)
-            result.Add(settings.GetVoicePackSelectionStatus(SqueakVoicePackScope.Race, race));
+            if (runtime.OwnsTarget("Pawn", "", race, ""))
+                result.Add(settings.GetVoicePackSelectionStatus(SqueakVoicePackScope.Race, race));
         if (ModsConfig.BiotechActive)
         {
             HashSet<string> seen = new(StringComparer.Ordinal);
@@ -23,7 +25,8 @@ public static class SqueakAudioPoolNotificationService
             {
                 foreach (VoicePackInfo pack in pair.Value)
                 {
-                    if (pack == null || string.IsNullOrEmpty(pack.raceDefName) || string.IsNullOrEmpty(pair.Key)) continue;
+                    if (pack == null || string.IsNullOrEmpty(pack.raceDefName) || string.IsNullOrEmpty(pair.Key)
+                        || !pack.TryGetPackKey(out var key) || !runtime.OwnsPack(key)) continue;
                     string identity = pack.raceDefName + "\n" + pair.Key;
                     if (!seen.Add(identity)) continue;
                     result.Add(settings.GetVoicePackSelectionStatus(SqueakVoicePackScope.Xenotype, pack.raceDefName, pair.Key));
@@ -34,13 +37,15 @@ public static class SqueakAudioPoolNotificationService
     }
 
     internal static bool SuggestAssignment(GameSettings settings, SqueakXenotypeCatalogSnapshot catalog)
-        => settings.voicePackMode is SqueakVoicePackMode.Fallback or SqueakVoicePackMode.Remix
+        => settings.enabled
            && settings.globalVolumeFactor > 0f && Unassigned(settings, catalog).Any();
 
     private static IEnumerable<(SqueakVoicePackScope Scope, string Race, string Target)> Unassigned(
         GameSettings settings, SqueakXenotypeCatalogSnapshot catalog)
     {
-        var packs = VoicePackDirectory.ForAssignments(catalog);
+        if (settings.RuntimeDomain is not { } runtime) yield break;
+        var packs = VoicePackDirectory.ForAssignments(catalog)
+            .Where(p => p.TryGetPackKey(out var key) && runtime.OwnsPack(key));
         // This notice describes an unassigned target, not each unchecked alternative.
         foreach (var group in packs.GroupBy(p => (p.scope, p.raceDefName, p.targetDefName)))
         {

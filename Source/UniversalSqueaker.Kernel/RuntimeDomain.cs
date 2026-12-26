@@ -1,0 +1,112 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using RimWorld;
+using UniversalSqueaker.Authoring;
+using Verse;
+
+namespace UniversalSqueaker;
+
+/// <summary>One product's declarations and active snapshot. Native identities and the game clock
+/// are shared, but each adapter, request and sample retains the same domain until release.</summary>
+internal sealed class RuntimeDomain
+{
+    internal string Id { get; }
+    internal DefinitionCatalog Catalog { get; } = new(720, 216, fullDevCandidate: true);
+    internal AudioInputBuilder Inputs { get; }
+    internal BehaviorSourceDirectory BehaviorSources => Catalog.BehaviorSources;
+    internal Kernel.AudioCatalog Audio { get; private set; } = Kernel.AudioCatalog.Empty;
+    internal long AudioRevision { get; private set; }
+    internal BehaviorConfiguration Configuration { get; private set; } = null!;
+    internal FloatRange Distance { get; private set; }
+    internal bool Ready => Configuration != null;
+    private readonly HashSet<string> selections = new(StringComparer.Ordinal);
+    private readonly HashSet<string> sources = new(StringComparer.Ordinal);
+    private readonly HashSet<string> races = new(StringComparer.Ordinal);
+    private readonly HashSet<Def> objects = new();
+    private readonly Dictionary<string, string> notifications = new(StringComparer.Ordinal);
+    private BehaviorDomain[] targets = Array.Empty<BehaviorDomain>();
+
+    internal RuntimeDomain(string id)
+    {
+        Id = id;
+        Inputs = new AudioInputBuilder(Catalog);
+    }
+
+    internal void Publish(BehaviorConfiguration next, FloatRange distance)
+    {
+        bool stopping = Ready && Configuration.SystemEnabled && !next.SystemEnabled;
+        Configuration = next;
+        Distance = distance;
+        if (stopping) SqueakerRuntime.ReviewDisabledDomain(this);
+    }
+
+    internal void RegisterNotification(string package, NotificationContract contract)
+    {
+        if (Catalog.DeclareNotification(contract)) notifications.Add(contract.ActionId, package);
+    }
+
+    internal void RegisterSource(BehaviorSource source)
+    {
+        Catalog.AddBehaviorSource(source, source.Id);
+        sources.Add(source.Id);
+    }
+
+    internal void Complete()
+    {
+        targets = Inputs.Packs.Select(p => p.Domain).Distinct().ToArray();
+        foreach (var p in Inputs.Packs) selections.Add(p.SelectionKey);
+        foreach (var target in targets)
+        {
+            if (target.Family == "Pawn") races.Add(target.Target);
+            else if (target.Family == "Thing" && DefDatabase<ThingDef>.GetNamedSilentFail(target.Target) is { } thing)
+                objects.Add(thing);
+            else if (target.Family == "WorldObject" && DefDatabase<WorldObjectDef>.GetNamedSilentFail(target.Target) is { } world)
+                objects.Add(world);
+        }
+        Catalog.Issues.AddRange(Inputs.Issues);
+        Catalog.IssueRecords.AddRange(Inputs.IssueRecords);
+        Catalog.Publish();
+        RefreshAudio();
+    }
+
+    internal void RefreshAudio()
+    {
+        Audio = new Kernel.AudioCatalog(Inputs.Entries);
+        AudioRevision++;
+    }
+
+    internal bool OwnsPack(string key) => selections.Contains(key);
+    internal bool OwnsSource(string id) => sources.Contains(id);
+    internal bool OwnsAction(string id) => Catalog.HasAction(id);
+    internal bool OwnsNotification(string package, string action)
+        => notifications.TryGetValue(action, out var source) && source == package;
+    internal bool OwnsTarget(string family, string ns, string target, string child)
+        => targets.Any(d => d.Family == family && d.Namespace == ns && d.Target == target
+            && (child == "" || d.Child == "" || child == d.Child));
+    internal bool Accepts(Pawn pawn) => Ready && races.Contains(pawn.def.defName);
+    internal bool Accepts(Def def) => Ready && objects.Contains(def);
+}
+
+public static partial class SqueakerRuntime
+{
+    internal static RuntimeDomain[] Domains { get; private set; } = Array.Empty<RuntimeDomain>();
+    private static readonly Dictionary<string, RuntimeDomain> products = new(StringComparer.Ordinal);
+    internal static RuntimeDomain? DomainFor(string id) => products.TryGetValue(id, out var domain) ? domain : null;
+    private static RuntimeDomain? Contribution(string id)
+    {
+        if (id == "" || DiscoveryRuntime.AcceptsPackage?.Invoke(id) != true) return null;
+        if (products.TryGetValue(id, out var domain)) return domain;
+        // A host with an unusable configuration must never silently become public content.
+        if (KernelComposition.IsHost(id) || DomainFor(KernelComposition.PackageId) is not { } shared) return null;
+        products.Add(id, shared);
+        return shared;
+    }
+
+    internal static void ReviewDisabledDomain(RuntimeDomain domain)
+    {
+        // End callbacks may remove an owner or even unload the map.
+        foreach (var session in sessions.Values.Where(x => ReferenceEquals(x.Runtime, domain) && x.HasOwnedSlot).ToArray())
+            session.Maintain(true);
+    }
+}

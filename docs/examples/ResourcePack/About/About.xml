@@ -12,7 +12,7 @@
     </li>
   </modDependencies>
   <loadAfter><li>coahuilite.universalsqueaker</li></loadAfter>
-  <description>给人类角色添加两种选中回应：一声短鸣，或一阵吱吱声。征召动作使用原版爆炸鼠的叫声。启用后在「US 语音」搜索「短鸣」，为人类勾选「分配」。
+  <description>选中人类角色时播放短鸣或小鸡叫声。移动时使用小鸡叫声，征召时使用爆炸鼠叫声。在「US 语音」搜索「短鸣」，为人类勾选「分配」。
 
-Adds two selection responses for human pawns: a short chirp and a burst of chatter. Drafting uses the base game’s boomrat call. After enabling the mod, open US Voices, search for Pocket Chirps and tick Assign for humans.</description>
+Human pawns chirp or make a chick call when selected. Movement uses the chick call, and drafting uses the boomrat call. Open US Voices, search for Pocket Chirps and tick Assign for humans.</description>
 </ModMetaData>

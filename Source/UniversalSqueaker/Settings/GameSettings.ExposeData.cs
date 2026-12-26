@@ -4,7 +4,7 @@ using Verse;
 
 namespace UniversalSqueaker;
 
-/// <summary>Settings v1. Keep the Scribe defaults stable for omitted values and the field names in sync with UsConfigFormat.</summary>
+/// <summary>Read v1 and v2, always stage v2. Keep omitted defaults in sync with UsConfigFormat.</summary>
 public partial class GameSettings
 {
     private int configurationFormat = UsConfigFormat.Supported;
@@ -20,10 +20,26 @@ public partial class GameSettings
     public override void ExposeData()
     {
         base.ExposeData();
-        if (Scribe.mode == LoadSaveMode.LoadingVars) settingsLoadedFromFile = true;
-        Scribe_Values.Look(ref configurationFormat, UsConfigFormat.MarkerKey, Scribe.mode == LoadSaveMode.LoadingVars ? 0 : UsConfigFormat.Supported, forceSave: true);
-        Scribe_Values.Look(ref voicePackMode, "audioMode", SqueakVoicePackMode.Fallback);
-        Scribe_Values.Look(ref useFallbackTable, "useFallbackTable", false);
+        if (Scribe.mode == LoadSaveMode.Saving)
+        {
+            // Staging can fail. Never advance the loaded document's identity here.
+            int format = UsConfigFormat.Supported;
+            Scribe_Values.Look(ref format, UsConfigFormat.MarkerKey, 0, forceSave: true);
+            Scribe_Values.Look(ref enabled, "enabled", true, forceSave: true);
+        }
+        else if (Scribe.mode == LoadSaveMode.LoadingVars)
+        {
+            Scribe_Values.Look(ref configurationFormat, UsConfigFormat.MarkerKey, 0);
+            if (configurationFormat == UsConfigFormat.Legacy)
+            {
+                // Only omission meant the v1 default. Vanilla, Disabled and unknown
+                // values (including numeric text) must never activate assigned packs.
+                string? mode = Scribe.loader.curXmlParent["audioMode"]?.InnerText;
+                enabled = mode is null or "Fallback" or "Remix";
+            }
+            else
+                Scribe_Values.Look(ref enabled, "enabled", false);
+        }
         Scribe_Values.Look(ref globalVolumeFactor, "outputVolume", 1f);
         Scribe_Values.Look(ref activity, "activity", 1d);
         Scribe_Values.Look(ref scaleFrequencyWithTalking, "talkingFrequency", true);
@@ -58,20 +74,20 @@ public partial class GameSettings
         Scribe_Values.Look(ref showOptionsEntry, "showOptionsEntry", true);
         Scribe_Values.Look(ref moveWholeWindow, "moveWholeWindow", false);
         if (Scribe.mode != LoadSaveMode.PostLoadInit) return;
-        configurationUnreadable = configurationFormat != UsConfigFormat.Supported;
+        configurationUnreadable = configurationFormat is not (UsConfigFormat.Legacy or UsConfigFormat.Supported);
         if (configurationUnreadable) { SqueakLog.ConfigurationUnsupported(configurationFormat); return; }
         voicePackSelections ??= new List<VoicePackSelectionRecord>();
         actionTuning ??= new List<ActionTuningRecord>();
-        if (!Enum.IsDefined(typeof(SqueakVoicePackMode), voicePackMode)) voicePackMode = SqueakVoicePackMode.Disabled;
         if (!Enum.IsDefined(typeof(SqueakDevLoggingMode), devLoggingMode)) devLoggingMode = SqueakDevLoggingMode.Auto;
         // Stored as a string, not an enum: removed DLC IDs and unknown values remain readable.
         // Capture repair only: GetSettings runs before the native persistence owner exists and
         // may be off the Unity thread. Main-thread startup queues the existing save funnel once.
 #if !US_SPLIT_KERNEL
-        if (!UsSwatchIds.IsKnown(uiSwatchId)) { uiSwatchId = UsSwatchIds.Default; appearanceRepairPending = true; }
+        if (!UsSwatchIds.IsKnown(uiSwatchId)) { uiSwatchId = UsSwatchIds.Default; appearanceRepairPending = configurationFormat == UsConfigFormat.Supported; }
 #endif
         distanceRange = ClampDistanceRange(distanceRange);
         PublishBehaviorConfiguration();
+        settingsLoadedFromFile = true;
     }
 #if US_SPLIT_KERNEL
     // Our own concrete value rows have no native cross-references. Retain the Scribe list shape,

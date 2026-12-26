@@ -15,7 +15,7 @@
   <US.About.Copy>复制诊断信息</US.About.Copy>
   <US.About.Copied>诊断信息已复制到剪贴板。</US.About.Copied>
   <US.About.CopyFailed>无法确认复制成功，请重试。</US.About.CopyFailed>
-  <US.Panel.Basic>修改会自动保存。分配声音包不会改变播放模式。</US.Panel.Basic>
+  <US.Panel.Basic>修改会自动保存。分配声音包不会改变 US 播放开关。</US.Panel.Basic>
   <US.Panel.Recovered>已切回原版界面，请核对当前选择和保存状态。</US.Panel.Recovered>
   <US.Panel.IcesparUnavailable>已切回原版设置。请确认只启用了一份兼容的 Icespar。</US.Panel.IcesparUnavailable>
   <US.Panel.EntryAssign>US 语音 · 待分配</US.Panel.EntryAssign>
@@ -37,24 +37,20 @@
   <US.Native.FinishNumber>回车或点别处保存，Esc 取消</US.Native.FinishNumber>
   <US.Native.FrequencyNote>1× 为正常频率。调高后更容易触发回应，动作条件和冷却时间不变。</US.Native.FrequencyNote>
   <US.Native.HasSounds>有可用声音</US.Native.HasSounds>
-  <US.Native.NoPacks>可在模组列表启用声音包。有回退音的种族也可在「输出 → 逐级回退」下展开并勾选「使用回退表」。</US.Native.NoPacks>
-  <US.Native.PacklessActions>显示无包对象后，点种族旁的「动作」可调整回应开关。</US.Native.PacklessActions>
+  <US.Native.NoPacks>请先在模组列表启用声音包，再回到这里为目标分配声音包。</US.Native.NoPacks>
+  <US.Native.PacklessActions>显示无包目标后，可查看这些目标的动作设置。</US.Native.PacklessActions>
   <US.Native.Muted>US 音量为零。点击上方的「+」或向右拖动滑块即可解除总静音。</US.Native.Muted>
   <US.Native.ActionsNote>所有符合该定义的对象都用这套设置。选「继承」只撤掉这一项的覆盖。</US.Native.ActionsNote>
   <US.Native.CurrentSource>当前选择</US.Native.CurrentSource>
   <US.Native.MissingSource>当前行为来源未加载。此前保存的有效调音仍可生效。</US.Native.MissingSource>
   <US.Native.ConfirmSource>更改这个对象的行为来源将替换原有快照。选择继承将清除该绑定和快照。声音包分配和玩家覆盖保留。确认后立即保存当前设置，包括待保存的修改。</US.Native.ConfirmSource>
   <US.Native.DefaultsNote>正在调整这类对象的通用设置。单独设置过的对象仍按自己的设置回应。</US.Native.DefaultsNote>
-  <US.Native.MutedFallbacks>单独静音的回退音</US.Native.MutedFallbacks>
-  <US.Native.NoMutedFallbacks>这个种族没有被你单独静音的回退音。</US.Native.NoMutedFallbacks>
-  <US.Native.MutedNote>这些动作的最终回退音被设为无声。恢复继承只移除单项静音；如果上层没配音，仍需分配有对应声音的包。</US.Native.MutedNote>
-  <US.Native.UnmuteConfirm>移除这一项的静音，改用上层回退音？这会立即保存到该种族的回退表。放弃窗口修改不会撤销这次保存。</US.Native.UnmuteConfirm>
   <US.Native.Recent>本局最近的判定</US.Native.Recent>
   <US.Native.RecentSearch>搜索称呼、实例编号或动作 ID</US.Native.RecentSearch>
   <US.Panel.NoRecords>没有匹配的记录</US.Panel.NoRecords>
   <US.Native.FindPacks>查找声音包</US.Native.FindPacks>
   <US.Native.Hide>收起详情</US.Native.Hide>
-  <US.Native.Checks>请检查动作是否开启、音量是否为零，以及声音包或回退表有没有对应声音。「已派发」只表示当时请求了播放，游戏选中音另计。</US.Native.Checks>
+  <US.Native.Checks>请检查播放开关、音量、动作设置和已分配的声音。「已派发」只表示 US 当时请求了播放，游戏选中音另计。</US.Native.Checks>
   <US.Native.NoEventsTitle>还没有回应记录</US.Native.NoEventsTitle>
   <US.Native.NoEvents>开启 US 响应后，在游戏中选中一个支持的对象，再回来刷新列表。</US.Native.NoEvents>
   <US.Panel.Target>给哪个对象分配声音包？</US.Panel.Target>
@@ -71,7 +67,7 @@
   <US.Panel.AdvancedOutput>谈话能力、彩蛋和距离</US.Panel.AdvancedOutput>
   <US.Panel.AllKinds>所有对象</US.Panel.AllKinds>
   <US.Panel.AllTargets>所有对象与动作</US.Panel.AllTargets>
-  <US.Panel.AllTargetsNote>作者来源和最终回退表不会被重置。</US.Panel.AllTargetsNote>
+  <US.Panel.AllTargetsNote>保留作者来源及上次有效快照。</US.Panel.AllTargetsNote>
   <US.Panel.Apply>应用</US.Panel.Apply>
   <US.Panel.Packs>声音包</US.Panel.Packs>
   <US.Panel.Search>搜索</US.Panel.Search>
@@ -87,7 +83,6 @@
   <US.Panel.ClassDefaults>同类通用设置</US.Panel.ClassDefaults>
   <US.Panel.Committed>已写入</US.Panel.Committed>
   <US.Panel.Confirm>确认</US.Panel.Confirm>
-  <US.Panel.CreateNote>为该种族创建独立的空白回退表？此前没有接入的种族要重启游戏后才能使用。</US.Panel.CreateNote>
   <US.Panel.Details>查看详情</US.Panel.Details>
   <US.Panel.DistanceNote>相机高度：开始衰减 → 静音</US.Panel.DistanceNote>
   <US.Panel.Edit>调整</US.Panel.Edit>
@@ -103,13 +98,6 @@
   <US.Panel.More>展开</US.Panel.More>
   <US.Panel.NoPresets>没有适用于此对象的预设。</US.Panel.NoPresets>
   <US.Panel.PickTarget>选择要调整的对象</US.Panel.PickTarget>
-  <US.Panel.NewTable>新建回退表</US.Panel.NewTable>
-  <US.Panel.NoTables>还没有回退表</US.Panel.NoTables>
-  <US.Panel.NoRaces>没有匹配的种族</US.Panel.NoRaces>
-  <US.Panel.TableSource>来源模组</US.Panel.TableSource>
-  <US.Panel.AllSources>全部来源</US.Panel.AllSources>
-  <US.Panel.UnknownSource>来源未知</US.Panel.UnknownSource>
-  <US.Panel.TableStatus>回退表状态</US.Panel.TableStatus>
   <US.Panel.Presets>常用值</US.Panel.Presets>
   <US.Panel.DiscardField>取消本次输入</US.Panel.DiscardField>
   <US.Panel.ReviewField>请先应用或取消本次输入。</US.Panel.ReviewField>
@@ -125,20 +113,14 @@
   <US.Panel.Reset.Basics>播放参数和角色通用条件</US.Panel.Reset.Basics>
   <US.Panel.Reset.Diagnostics>诊断设置</US.Panel.Reset.Diagnostics>
   <US.Panel.ResetActionNote>清除此层的整行动作设置，让所有参数重新继承。</US.Panel.ResetActionNote>
-  <US.Panel.RestoreTable>移除此种族的自定义映射，恢复随模组提供的声音？</US.Panel.RestoreTable>
-  <US.Panel.ReviewRemix>混音会在有声音的各层之间等概率选择。相邻两次回应可能使用不同的声音包或回退音。</US.Panel.ReviewRemix>
-  <US.Panel.Route.Fallback>优先使用已分配的声音包，依次查找常规音和包内备用音。</US.Panel.Route.Fallback>
-  <US.Panel.UseFallbackTable>使用回退表</US.Panel.UseFallbackTable>
-  <US.Panel.TableOn>回退表已开</US.Panel.TableOn>
-  <US.Panel.TableOff>回退表已关</US.Panel.TableOff>
-  <US.Panel.UseFallbackTableHint>当所有声音包均无法提供本次回应所需的声音时，尝试使用回退表。</US.Panel.UseFallbackTableHint>
-  <US.Panel.FallbackAnimals>官方回退表可能使用游戏原版动物音效。</US.Panel.FallbackAnimals>
-  <US.Panel.Route.Remix>在有声音的各层中等概率选择。</US.Panel.Route.Remix>
-  <US.Panel.Route.Vanilla>只使用最终回退表，保留声音包选择。</US.Panel.Route.Vanilla>
-  <US.Panel.Route.Disabled>US 响应已关闭，当前音量和声音包选择已保留。</US.Panel.Route.Disabled>
-  <US.Panel.Now.Off>US 响应已关闭。切换播放模式可恢复响应。下方是本局历史。</US.Panel.Now.Off>
+  <US.Panel.Playback>US 播放</US.Panel.Playback>
+  <US.Panel.Enable>启用</US.Panel.Enable>
+  <US.Panel.Disable>禁用</US.Panel.Disable>
+  <US.Panel.Route.Enabled>使用已分配声音包中的常规音。没有可用声音时，US 保持静默。</US.Panel.Route.Enabled>
+  <US.Panel.Route.Disabled>US 停止播放，保留音量和声音包分配。</US.Panel.Route.Disabled>
+  <US.Panel.Now.Off>US 播放已关闭。启用播放后可恢复响应。下方是本局历史。</US.Panel.Now.Off>
   <US.Panel.Now.Muted>US 总音量为零。调高音量后再试。下方是本局历史。</US.Panel.Now.Muted>
-  <US.Panel.Now.OffMuted>US 响应已关闭，总音量为零。请切换播放模式并调高音量。下方是本局历史。</US.Panel.Now.OffMuted>
+  <US.Panel.Now.OffMuted>US 播放已关闭，音量为零。请启用播放并调高音量。下方是本局历史。</US.Panel.Now.OffMuted>
   <US.Panel.Now.Pending>设置正在等待应用。下方记录反映当时的判定。</US.Panel.Now.Pending>
   <US.Panel.Now.ReadOnly>设置只读。下方记录反映当时的判定。</US.Panel.Now.ReadOnly>
   <US.Panel.Muted>静音</US.Panel.Muted>
@@ -158,14 +140,13 @@
   <US.Panel.Remove>移除</US.Panel.Remove>
   <US.Panel.RemoveTitle>移除这条分配记录？</US.Panel.RemoveTitle>
   <US.Panel.RemoveNote>只移除下面这条分配记录，保留其他分配和所有声音包文件。</US.Panel.RemoveNote>
-  <US.Panel.ForgetNote>对象未加载。移除后，即使装回模组也要重新分配。其他分配、调音和回退表不变。</US.Panel.ForgetNote>
+  <US.Panel.ForgetNote>对象未加载。移除后，即使装回模组也要重新分配。其他分配和调音不变。</US.Panel.ForgetNote>
   <US.Panel.Removed>已移除这条分配</US.Panel.Removed>
   <US.Panel.Replacements>查看备选</US.Panel.Replacements>
   <US.Panel.Variants>+ 异种 · {0}</US.Panel.Variants>
   <US.Panel.Collapse>− 异种 · {0}</US.Panel.Collapse>
   <US.Panel.PacklessCount>无包对象 {0}</US.Panel.PacklessCount>
   <US.Panel.HumanRace>原版智人 · 种族</US.Panel.HumanRace>
-  <US.Panel.TableRestart>首次接入的种族需重启游戏。</US.Panel.TableRestart>
   <US.Panel.ThisTarget>仅此对象</US.Panel.ThisTarget>
   <US.Panel.VolumeNote>输入 0 到 100 之间的百分数，0 为静音。</US.Panel.VolumeNote>
   <US.Panel.Source.Default>默认值</US.Panel.Source.Default>
@@ -177,7 +158,7 @@
   <US.Panel.SoundEntry>声音条目</US.Panel.SoundEntry>
   <US.Panel.Remaining>本次判定后剩余冷却</US.Panel.Remaining>
   <US.Panel.Reason.Cooldown>冷却尚未结束，本次没有再次发声。</US.Panel.Reason.Cooldown>
-  <US.Panel.Reason.NoAudio>没有找到可用声音。请检查分配、声音包内容和回退设置。</US.Panel.Reason.NoAudio>
+  <US.Panel.Reason.NoAudio>没有找到可用声音。请检查已分配的声音包是否包含该动作的声音。</US.Panel.Reason.NoAudio>
   <US.Panel.Reason.NoAction>没有符合条件的动作。</US.Panel.Reason.NoAction>
   <US.Panel.Reason.Ineligible>对象当前不符合响应条件。</US.Panel.Reason.Ineligible>
   <US.Panel.Reason.Scope>动作已禁用或不在响应范围内。</US.Panel.Reason.Scope>
@@ -185,7 +166,7 @@
   <US.Panel.Reason.Vocal>这个动作需要发声能力，角色目前无法发声。</US.Panel.Reason.Vocal>
   <US.Panel.Reason.Busy>该对象在这个游戏刻已经尝试过回应。</US.Panel.Reason.Busy>
   <US.Panel.NoBoundEntries>没有可用声音</US.Panel.NoBoundEntries>
-  <US.Panel.UsePacks>使用已分配的包（逐级回退）</US.Panel.UsePacks>
+  <US.Panel.UsePacks>启用 US 播放</US.Panel.UsePacks>
   <US.Ice.AssignTitle>分配声音包</US.Ice.AssignTitle>
   <US.Ice.Filters>筛选</US.Ice.Filters>
   <US.Ice.Info>详情</US.Ice.Info>
@@ -211,13 +192,10 @@
   <US.Ice.Reset.Basics>重置常用设置</US.Ice.Reset.Basics>
   <US.Ice.Reset.Diagnostics>重置诊断设置</US.Ice.Reset.Diagnostics>
   <US.Ice.Reset.All>重置所有玩家设置</US.Ice.Reset.All>
-  <US.Ice.ResetAllNote>这会取消所有声音包分配，清除全部动作覆盖（含预设锚点）。本窗口无法撤销。\n\n播放模式、总音量、距离、回应频率、说话缩放、彩蛋、相机指示器、外观、拖窗方式、入口和诊断将恢复默认。\n\n保留作者来源选择及上次有效快照、最终回退表与映射、作者定义和迁移记录。</US.Ice.ResetAllNote>
+  <US.Ice.ResetAllNote>这会启用 US 播放，取消所有声音包分配，并清除全部动作覆盖（含预设锚点）。本窗口无法撤销。\n\n总音量、距离、回应频率、说话缩放、彩蛋、相机指示器、外观、拖窗方式、入口和诊断将恢复默认。\n\n保留作者来源选择及上次有效快照、作者定义和迁移记录。</US.Ice.ResetAllNote>
   <US.Ice.ActionOverrides>此动作的自定义设置</US.Ice.ActionOverrides>
   <US.Ice.Clear>清除覆盖</US.Ice.Clear>
   <US.Ice.ClearAction>清除此动作的覆盖</US.Ice.ClearAction>
-  <US.Ice.DeleteTable>删除玩家回退表</US.Ice.DeleteTable>
-  <US.Ice.ResetTable>清除自定义映射</US.Ice.ResetTable>
-  <US.Ice.TableSave>更改会立即保存到该种族的回退表。放弃窗口修改也无法撤销。</US.Ice.TableSave>
   <US.Ice.ImportPreset>导入预设</US.Ice.ImportPreset>
   <US.Ice.Author>作者</US.Ice.Author>
   <US.Ice.Source>来源</US.Ice.Source>
@@ -250,7 +228,6 @@
   <US.Ice.Creator>创作工具</US.Ice.Creator>
   <US.Ice.Global>全局声音</US.Ice.Global>
   <US.Ice.Settings>设置</US.Ice.Settings>
-  <US.Ice.PlaybackMode>播放模式</US.Ice.PlaybackMode>
   <US.Ice.Distance>听音距离与衰减</US.Ice.Distance>
   <US.Ice.FadeStart>开始衰减</US.Ice.FadeStart>
   <US.Ice.FadeEnd>最大距离</US.Ice.FadeEnd>

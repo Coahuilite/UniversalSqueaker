@@ -175,9 +175,8 @@ public sealed class ResponseSession
             HasVocalOrgans = frame.HasVocalOrgans, TalkingChance = frame.TalkingChance,
             Activity = view.Configuration.Activity, StateWaitFactor = selectedPolicy.StateWaitFactor * frame.StateWaitFactor,
             TargetSpeedFactor = frame.TargetSpeedFactor, AudioCatalog = view.Audio,
-            LimitToPacks = view.Configuration.LimitToPacks,
             AudioContext = new Kernel.SelectionContext(domain.Identity, "", frame.Age, true, view.Configuration.AllowEggs),
-            SoundGate = frame.SoundGate, SourceMode = view.Configuration.SourceMode, SelectedPacks = view.Configuration.IsPackSelected
+            SoundGate = frame.SoundGate, SelectedPacks = view.Configuration.IsPackSelected
         }, random, output);
     }
 
@@ -206,7 +205,7 @@ public sealed class ResponseSession
         UsResponsePolicy policy, EffectiveBehavior? current = null)
     {
         if (view.Definitions.FindAction(active.Action) is not { Sustained: true } action) return false;
-        if (view.Configuration.LimitToPacks && active.SourceTier == Kernel.ChainTier.BuiltInFallback) return false;
+        if (!view.Configuration.SystemEnabled) return false;
         // A zero local gain with a positive action gain is already silent independently
         // of this setting. Changing the action alone cannot make that handle audible.
         if (active.ActionMuted is bool muted && (muted || active.Volume != 0))
@@ -220,7 +219,7 @@ public sealed class ResponseSession
         }
         return view.Audio.Authorizes(active,
             new Kernel.SelectionContext(frame.Domain.Identity, active.Action, frame.Age, true, view.Configuration.AllowEggs, true),
-            view.Configuration.SourceMode, frame.SoundGate, view.Configuration.IsPackSelected);
+            frame.SoundGate, view.Configuration.IsPackSelected);
     }
 
     public PlaybackReceipt StartPrepared(PlaybackRequest request, bool sustainedMaterial, Func<SustainedStart> start)

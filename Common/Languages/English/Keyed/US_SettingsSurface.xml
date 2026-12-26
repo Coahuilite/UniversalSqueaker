@@ -15,7 +15,7 @@
   <US.About.Copy>Copy diagnostics</US.About.Copy>
   <US.About.Copied>Diagnostics copied to the clipboard.</US.About.Copied>
   <US.About.CopyFailed>Could not verify the copy. Please try again.</US.About.CopyFailed>
-  <US.Panel.Basic>Changes save automatically. Assigning a pack keeps your playback mode.</US.Panel.Basic>
+  <US.Panel.Basic>Changes save automatically. Assigning a pack leaves the US playback switch unchanged.</US.Panel.Basic>
   <US.Panel.Recovered>Switched to the native window. Check your assignments and save status.</US.Panel.Recovered>
   <US.Panel.IcesparUnavailable>Using native settings. Check that only one compatible copy of Icespar is enabled.</US.Panel.IcesparUnavailable>
   <US.Panel.EntryAssign>US Voices\nPacks to assign</US.Panel.EntryAssign>
@@ -37,24 +37,20 @@
   <US.Native.FinishNumber>Enter or click elsewhere to save. Esc cancels.</US.Native.FinishNumber>
   <US.Native.FrequencyNote>1× is normal. Higher values encourage more responses without changing conditions or cooldowns.</US.Native.FrequencyNote>
   <US.Native.HasSounds>Has sounds</US.Native.HasSounds>
-  <US.Native.NoPacks>Enable a sound pack in Mods. For races with fallback sounds, open Output → Fallback, choose Show and turn on “Use fallback table”.</US.Native.NoPacks>
-  <US.Native.PacklessActions>Include packless targets, then choose Actions next to a race to turn responses on or off.</US.Native.PacklessActions>
+  <US.Native.NoPacks>Enable a sound pack in Mods, then assign it to a target here.</US.Native.NoPacks>
+  <US.Native.PacklessActions>Include packless targets to review their action settings.</US.Native.PacklessActions>
   <US.Native.Muted>US volume is zero. Click + or drag the slider to the right to unmute.</US.Native.Muted>
   <US.Native.ActionsNote>Changes apply to all instances of this target. Inherit removes only the selected override.</US.Native.ActionsNote>
   <US.Native.CurrentSource>Current</US.Native.CurrentSource>
   <US.Native.MissingSource>The selected behaviour source is missing. Valid saved tuning can still apply.</US.Native.MissingSource>
   <US.Native.ConfirmSource>Changing the source replaces this target’s saved snapshot. Inherit clears the binding and snapshot. Pack choices and player overrides stay in place. Confirming saves the current settings immediately, including any pending edits.</US.Native.ConfirmSource>
   <US.Native.DefaultsNote>These defaults apply to the whole type. Individual target overrides still take priority.</US.Native.DefaultsNote>
-  <US.Native.MutedFallbacks>Muted fallbacks</US.Native.MutedFallbacks>
-  <US.Native.NoMutedFallbacks>You have not muted any individual fallback sounds for this race.</US.Native.NoMutedFallbacks>
-  <US.Native.MutedNote>These actions have an explicitly silent final fallback. Restore inheritance to remove just one mute. If there is no sound to inherit, assign a pack that covers the action.</US.Native.MutedNote>
-  <US.Native.UnmuteConfirm>Remove this mute and inherit the fallback sound? This saves the race’s fallback table immediately. Discarding window changes will not undo this save.</US.Native.UnmuteConfirm>
   <US.Native.Recent>Recent decisions in this game</US.Native.Recent>
   <US.Native.RecentSearch>Search by name, instance ID or action ID</US.Native.RecentSearch>
   <US.Panel.NoRecords>No matching records</US.Panel.NoRecords>
   <US.Native.FindPacks>Find packs</US.Native.FindPacks>
   <US.Native.Hide>Hide details</US.Native.Hide>
-  <US.Native.Checks>Check the action, volume and sounds in packs or fallback tables. Dispatched means US requested playback at the time. The game's selection click is separate.</US.Native.Checks>
+  <US.Native.Checks>Check playback, volume, action settings and assigned sounds. Dispatched means US requested playback at the time. The game’s selection click is separate.</US.Native.Checks>
   <US.Native.NoEventsTitle>No responses recorded yet</US.Native.NoEventsTitle>
   <US.Native.NoEvents>With US responses on, select a supported target in game, then refresh this list.</US.Native.NoEvents>
   <US.Panel.Target>Assign voice packs to</US.Panel.Target>
@@ -71,7 +67,7 @@
   <US.Panel.AdvancedOutput>Talking, Easter eggs and distance</US.Panel.AdvancedOutput>
   <US.Panel.AllKinds>All types</US.Panel.AllKinds>
   <US.Panel.AllTargets>All targets and actions</US.Panel.AllTargets>
-  <US.Panel.AllTargetsNote>Keeps author sources and final fallback tables.</US.Panel.AllTargetsNote>
+  <US.Panel.AllTargetsNote>Keeps author sources and their last working snapshots.</US.Panel.AllTargetsNote>
   <US.Panel.Apply>Apply</US.Panel.Apply>
   <US.Panel.Packs>Voice packs</US.Panel.Packs>
   <US.Panel.Search>Search</US.Panel.Search>
@@ -87,7 +83,6 @@
   <US.Panel.ClassDefaults>Type defaults</US.Panel.ClassDefaults>
   <US.Panel.Committed>Saved</US.Panel.Committed>
   <US.Panel.Confirm>Confirm</US.Panel.Confirm>
-  <US.Panel.CreateNote>Create a separate empty table for this race? Newly supported races require a full game restart.</US.Panel.CreateNote>
   <US.Panel.Details>Details</US.Panel.Details>
   <US.Panel.DistanceNote>Camera height: start fade → silent</US.Panel.DistanceNote>
   <US.Panel.Edit>Edit</US.Panel.Edit>
@@ -103,13 +98,6 @@
   <US.Panel.More>Show</US.Panel.More>
   <US.Panel.NoPresets>No presets apply to this target.</US.Panel.NoPresets>
   <US.Panel.PickTarget>Choose a target to edit</US.Panel.PickTarget>
-  <US.Panel.NewTable>Create a fallback table</US.Panel.NewTable>
-  <US.Panel.NoTables>No fallback tables yet</US.Panel.NoTables>
-  <US.Panel.NoRaces>No matching races</US.Panel.NoRaces>
-  <US.Panel.TableSource>Source mod</US.Panel.TableSource>
-  <US.Panel.AllSources>All sources</US.Panel.AllSources>
-  <US.Panel.UnknownSource>Unknown source</US.Panel.UnknownSource>
-  <US.Panel.TableStatus>Table status</US.Panel.TableStatus>
   <US.Panel.Presets>Common values</US.Panel.Presets>
   <US.Panel.DiscardField>Cancel this edit</US.Panel.DiscardField>
   <US.Panel.ReviewField>Apply or cancel this edit before leaving.</US.Panel.ReviewField>
@@ -125,20 +113,14 @@
   <US.Panel.Reset.Basics>Playback and Pawn defaults</US.Panel.Reset.Basics>
   <US.Panel.Reset.Diagnostics>Diagnostics settings</US.Panel.Reset.Diagnostics>
   <US.Panel.ResetActionNote>Remove this layer’s overrides for this action and inherit all fields again.</US.Panel.ResetActionNote>
-  <US.Panel.RestoreTable>Remove this race’s overrides and restore the supplied sounds?</US.Panel.RestoreTable>
-  <US.Panel.ReviewRemix>Remix gives each available layer equal weight. Consecutive responses may switch between packs and fallback sounds.</US.Panel.ReviewRemix>
-  <US.Panel.Route.Fallback>Try assigned packs’ regular sounds, then their backups.</US.Panel.Route.Fallback>
-  <US.Panel.UseFallbackTable>Use fallback table</US.Panel.UseFallbackTable>
-  <US.Panel.TableOn>Fallback table on</US.Panel.TableOn>
-  <US.Panel.TableOff>Fallback table off</US.Panel.TableOff>
-  <US.Panel.UseFallbackTableHint>If no assigned pack can supply a sound for this response, try the fallback table.</US.Panel.UseFallbackTableHint>
-  <US.Panel.FallbackAnimals>The official fallback table may use animal sounds from the base game.</US.Panel.FallbackAnimals>
-  <US.Panel.Route.Remix>Give each available sound layer equal weight.</US.Panel.Route.Remix>
-  <US.Panel.Route.Vanilla>Use only the final fallback table. Keep pack choices.</US.Panel.Route.Vanilla>
-  <US.Panel.Route.Disabled>US responses are off. Volume and pack choices are kept.</US.Panel.Route.Disabled>
-  <US.Panel.Now.Off>US responses are off. Change playback mode to resume. Records below show past decisions.</US.Panel.Now.Off>
+  <US.Panel.Playback>US playback</US.Panel.Playback>
+  <US.Panel.Enable>Enable</US.Panel.Enable>
+  <US.Panel.Disable>Disable</US.Panel.Disable>
+  <US.Panel.Route.Enabled>Play regular sounds from assigned packs. If none match, US stays silent.</US.Panel.Route.Enabled>
+  <US.Panel.Route.Disabled>US playback stops. Volume and pack assignments stay unchanged.</US.Panel.Route.Disabled>
+  <US.Panel.Now.Off>US playback is off. Enable it to resume. Records below show past decisions.</US.Panel.Now.Off>
   <US.Panel.Now.Muted>US volume is zero. Raise it and try again. Records below show past decisions.</US.Panel.Now.Muted>
-  <US.Panel.Now.OffMuted>US is off and volume is zero. Change mode and raise the volume. Records below are historical.</US.Panel.Now.OffMuted>
+  <US.Panel.Now.OffMuted>US playback is off and volume is zero. Enable playback and raise the volume. Records below show past decisions.</US.Panel.Now.OffMuted>
   <US.Panel.Now.Pending>Settings are waiting to apply. Records below show past decisions.</US.Panel.Now.Pending>
   <US.Panel.Now.ReadOnly>Settings are read-only. Records below show past decisions.</US.Panel.Now.ReadOnly>
   <US.Panel.Muted>Muted</US.Panel.Muted>
@@ -158,14 +140,13 @@
   <US.Panel.Remove>Remove</US.Panel.Remove>
   <US.Panel.RemoveTitle>Remove this assignment?</US.Panel.RemoveTitle>
   <US.Panel.RemoveNote>Only this saved assignment will be removed. Other choices and pack files stay as they are.</US.Panel.RemoveNote>
-  <US.Panel.ForgetNote>After reinstalling the mod, you’ll need to assign this pack again.\nOther assignments, tuning and fallback tables won’t change.</US.Panel.ForgetNote>
+  <US.Panel.ForgetNote>After reinstalling the mod, you’ll need to assign this pack again.\nOther assignments and tuning won’t change.</US.Panel.ForgetNote>
   <US.Panel.Removed>Assignment removed</US.Panel.Removed>
   <US.Panel.Replacements>See packs</US.Panel.Replacements>
   <US.Panel.Variants>+ Variants · {0}</US.Panel.Variants>
   <US.Panel.Collapse>− Variants · {0}</US.Panel.Collapse>
   <US.Panel.PacklessCount>{0} without packs</US.Panel.PacklessCount>
   <US.Panel.HumanRace>Human race</US.Panel.HumanRace>
-  <US.Panel.TableRestart>Newly supported races require a full game restart.</US.Panel.TableRestart>
   <US.Panel.ThisTarget>This target</US.Panel.ThisTarget>
   <US.Panel.VolumeNote>Enter a percentage from 0 to 100. Zero mutes US.</US.Panel.VolumeNote>
   <US.Panel.Source.Default>Default</US.Panel.Source.Default>
@@ -177,7 +158,7 @@
   <US.Panel.SoundEntry>Sound entry</US.Panel.SoundEntry>
   <US.Panel.Remaining>Cooldown left at decision</US.Panel.Remaining>
   <US.Panel.Reason.Cooldown>The cooldown blocked this response.</US.Panel.Reason.Cooldown>
-  <US.Panel.Reason.NoAudio>No playable sound. Check assignments, pack contents and fallback settings.</US.Panel.Reason.NoAudio>
+  <US.Panel.Reason.NoAudio>No playable sound. Check that an assigned pack has a sound for this action.</US.Panel.Reason.NoAudio>
   <US.Panel.Reason.NoAction>No action met its conditions.</US.Panel.Reason.NoAction>
   <US.Panel.Reason.Ineligible>The target was ineligible.</US.Panel.Reason.Ineligible>
   <US.Panel.Reason.Scope>The action was disabled or out of scope.</US.Panel.Reason.Scope>
@@ -185,7 +166,7 @@
   <US.Panel.Reason.Vocal>This action needs a voice, but the pawn cannot vocalize.</US.Panel.Reason.Vocal>
   <US.Panel.Reason.Busy>This target already tried to respond on the same game tick.</US.Panel.Reason.Busy>
   <US.Panel.NoBoundEntries>No usable sounds</US.Panel.NoBoundEntries>
-  <US.Panel.UsePacks>Use assigned packs (Fallback)</US.Panel.UsePacks>
+  <US.Panel.UsePacks>Enable US playback</US.Panel.UsePacks>
   <US.Ice.AssignTitle>Assign voice packs</US.Ice.AssignTitle>
   <US.Ice.Filters>Filters</US.Ice.Filters>
   <US.Ice.WindowBounds>Window size and position</US.Ice.WindowBounds>
@@ -224,13 +205,10 @@
   <US.Ice.Reset.Basics>Reset basic settings</US.Ice.Reset.Basics>
   <US.Ice.Reset.Diagnostics>Reset diagnostics</US.Ice.Reset.Diagnostics>
   <US.Ice.Reset.All>Reset all player settings</US.Ice.Reset.All>
-  <US.Ice.ResetAllNote>This removes all voice pack assignments and action overrides, including preset anchors. You cannot undo it here.\n\nResets playback mode, volume, distance, frequency, talking scaling, Easter eggs, camera indicator, appearance, window dragging, launchers and diagnostics.\n\nKeeps author sources and their last working snapshots, fallback tables and mappings, author definitions and migration records.</US.Ice.ResetAllNote>
+  <US.Ice.ResetAllNote>This enables US playback, removes all voice pack assignments and clears all action overrides, including preset anchors. You cannot undo it here.\n\nResets volume, distance, frequency, talking scaling, Easter eggs, camera indicator, appearance, window dragging, launchers and diagnostics.\n\nKeeps author sources and their last working snapshots, author definitions and migration records.</US.Ice.ResetAllNote>
   <US.Ice.ActionOverrides>Custom settings for this action</US.Ice.ActionOverrides>
   <US.Ice.Clear>Clear</US.Ice.Clear>
   <US.Ice.ClearAction>Clear action overrides</US.Ice.ClearAction>
-  <US.Ice.DeleteTable>Delete player table</US.Ice.DeleteTable>
-  <US.Ice.ResetTable>Clear custom mappings</US.Ice.ResetTable>
-  <US.Ice.TableSave>This saves the race’s fallback table immediately. Discarding other edits will not undo it.</US.Ice.TableSave>
   <US.Ice.ImportPreset>Import preset</US.Ice.ImportPreset>
   <US.Ice.Author>Author</US.Ice.Author>
   <US.Ice.Source>Source</US.Ice.Source>
@@ -250,7 +228,6 @@
   <US.Ice.Creator>Creator tools</US.Ice.Creator>
   <US.Ice.Global>Sound</US.Ice.Global>
   <US.Ice.Settings>Settings</US.Ice.Settings>
-  <US.Ice.PlaybackMode>Playback mode</US.Ice.PlaybackMode>
   <US.Ice.Distance>Sound falloff</US.Ice.Distance>
   <US.Ice.FadeStart>Fade start</US.Ice.FadeStart>
   <US.Ice.FadeEnd>Maximum distance</US.Ice.FadeEnd>

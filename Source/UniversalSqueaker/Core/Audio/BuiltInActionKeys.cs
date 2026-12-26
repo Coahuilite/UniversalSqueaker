@@ -3,10 +3,7 @@ using System.Collections.Generic;
 
 namespace UniversalSqueaker.Kernel;
 
-/// <summary>
-/// The fifteen official package keys, in the same order as <c>string</c>.
-/// 内置 fallback 只能使用此清单内的键；外部动作键永远不进入内置表。
-/// </summary>
+/// <summary>Built-in action IDs in declaration order.</summary>
 public static class BuiltInActionKeys
 {
     private static readonly string[] keys = new List<string>(CoreActions.All).ToArray();

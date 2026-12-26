@@ -11,13 +11,9 @@ internal sealed partial class SettingsModel
     private void TuningPage()
     {
         bool actions = screen is Screen.Targets or Screen.Actions or Screen.Fields or Screen.FieldChoices or Screen.Sources;
-        bool fallback = screen is Screen.FallbackTargets or Screen.CreateTargets or Screen.TableSources
-            or Screen.CreateSources or Screen.Fallback or Screen.Sounds;
-        Tabs(actions ? 0 : fallback ? 1 : 2,
+        Tabs(actions ? 0 : 1,
             T("US.Panel.Actions"), () => Navigate(target == null ? Screen.Targets : Screen.Actions),
-            T("US.UI.Nav.Fallback"), OpenFallback,
             T("US.UI.Nav.Presets"), () => Navigate(target == null ? Screen.PresetTargets : Screen.Presets));
-        if (fallback) { FallbackPage(); return; }
         if (screen is Screen.Targets or Screen.PresetTargets || target == null || Domain == null) { Targets(); return; }
 
         var d = Domain;

@@ -64,14 +64,14 @@ internal sealed partial class NativeSettingsPage
         search.noResultsMatched = lines.Count == 0;
         area.yMin += 78f;
 
-        if (state.Output.Mode is SettingsMode.Disabled or SettingsMode.Vanilla)
+        if (!state.Output.Enabled)
         {
-            string note = T("US.Panel.Route." + state.Output.Mode);
+            string note = T("US.Panel.Route.Disabled");
             float w = state.Readable ? Math.Min(300f, area.width * .45f) : 0f;
             float h = Math.Max(38f, Text.CalcHeight(note, area.width - w - 12f));
             CenterLabel(new Rect(0f, area.y, area.width - w - 12f, h), note, Gold);
             if (state.Readable && Widgets.ButtonText(new Rect(area.width - w, area.y, w, h), T("US.Panel.UsePacks")))
-                return new SetMode(SettingsMode.Fallback);
+                return new SetSwitch(SettingsSwitch.Enabled, true);
             area.yMin += h + 8f;
         }
         if (state.Output.Status.Muted) Note(ref area, T("US.Native.Muted"), Gold);
@@ -81,8 +81,7 @@ internal sealed partial class NativeSettingsPage
             bool filtered = f.Searching || f.Narrowed;
             string title = T(filtered ? "US.Panel.NoMatches" : "US.Native.NoPack");
             string help = filtered ? "" : T("US.Native.NoPacks");
-            // A race admitted by a final table can have editable actions even
-            // when there is no pack. Reuse the directory and its edit checks.
+            // An editable child can retain tuning after its last pack is removed.
             bool browse = !filtered && state.Domains.Any(d => d.Editable && d.Packs.Count == 0);
             string? action = browse ? T("US.Panel.ShowPackless")
                 : filtered || f.ByPack ? T("US.Panel.ClearFilters") : null;

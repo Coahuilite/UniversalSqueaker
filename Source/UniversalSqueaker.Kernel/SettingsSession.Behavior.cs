@@ -45,7 +45,7 @@ internal sealed partial class SettingsSession
 
     public A.SettingsBehavior Behavior(A.SettingsTarget target)
     {
-        if (!HasTarget(target)) return noBehavior;
+        if (!HasTarget(target) || settings.RuntimeDomain is not { } runtime) return noBehavior;
         var config = settings.CaptureBehaviorConfiguration();
         var current = (target, config, SqueakerRuntime.Definitions, SqueakerRuntime.CurrentPolicy, LanguageDatabase.activeLanguage);
         if (behavior != null && behaviorKey == current) return behavior;
@@ -55,7 +55,7 @@ internal sealed partial class SettingsSession
         var actions = new List<A.SettingsAction>();
         foreach (var action in SqueakerRuntime.Definitions.Actions.OrderByDescending(a => a.Key == CoreActions.Select))
         {
-            if (!Supports(target, action)) continue;
+            if (!runtime.OwnsAction(action.Key) || !Supports(target, action)) continue;
             var value = SqueakerRuntime.ExplainSubject(config, action, family, target.DefName, target.Child, Available);
             try
             {
@@ -76,11 +76,11 @@ internal sealed partial class SettingsSession
         if (target.DefName != "")
         {
             var domain = Domain(target);
-            foreach (var source in SqueakerRuntime.BehaviorSources.Candidates(domain))
+            foreach (var source in runtime.BehaviorSources.Candidates(domain))
                 sources.Add(new(source.Id, source.Id));
             try
             {
-                var binding = BehaviorSourceState.FromXml(settings.behaviorSourcesXml).Read(domain);
+                var binding = BehaviorSourceState.FromXml(settings.ScopedSources(runtime)).Read(domain);
                 if (binding.Intent == BehaviorSourceIntent.Bound) sourceId = binding.SourceId;
                 canBind = sourceId != null || sources.Count > 0;
                 if (sourceId != null && !sources.Any(x => x.Key == sourceId)) status = "MissingBehaviorSource";
@@ -166,7 +166,8 @@ internal sealed partial class SettingsSession
             A.SetAction<A.EatDrugScope> c => (c.Target, c.Action),
             _ => default
         };
-        if (key == null || !HasTarget(target) || SqueakerRuntime.Definitions.FindAction(key) is not { } action
+        if (key == null || !HasTarget(target) || settings.RuntimeDomain?.OwnsAction(key) != true
+            || SqueakerRuntime.Definitions.FindAction(key) is not { } action
             || !Supports(target, action)) return Rejected("UnavailableAction");
         if (command is A.ResetAction)
         {
@@ -205,12 +206,17 @@ internal sealed partial class SettingsSession
         return persistence.TryCommitBehaviorSource(domain, change.SourceId, out string detail) ? Committed(detail) : Rejected(detail);
     }
 
-    private static bool Applicable(UsBehaviorPresetDef preset, A.SettingsTarget target)
+    private bool Applicable(UsBehaviorPresetDef preset, A.SettingsTarget target)
     {
         try
         {
+            if (settings.RuntimeDomain is not { } runtime) return false;
+            string id = UsPackageIdentity.Of(preset.modContentPack);
+            // A template-only XML pack may have no audio or actions to register.
+            if (SqueakerRuntime.DomainFor(id) is { } owner ? owner != runtime
+                : KernelComposition.IsHost(id) || runtime.Id != KernelComposition.PackageId) return false;
             var entries = BehaviorPresetImporter.ValuesFor(preset, target.DefName, target.Child);
-            return entries.Count != 0 && entries.All(x => SqueakerRuntime.Definitions.FindAction(x.Key) is { } action
+            return entries.Count != 0 && entries.All(x => runtime.OwnsAction(x.Key) && SqueakerRuntime.Definitions.FindAction(x.Key) is { } action
                 && BehaviorContract.InvalidParameters(action, x.Value) == "");
         }
         catch (Exception error) when (SqueakLog.IsOrdinary(error)) { return false; }

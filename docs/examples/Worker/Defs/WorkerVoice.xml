@@ -11,6 +11,7 @@
       <subject>Human</subject>
       <sounds>
         <Select>Pawn_Boomrat_Call</Select>
+        <Move>Pawn_Boomrat_Call</Move>
         <li action="example.worker/ColonyReady">
           <li><key>arrival</key><sound>Pawn_Boomrat_Call</sound></li>
         </li>

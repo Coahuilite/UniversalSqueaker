@@ -9,26 +9,26 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
 {
     private enum Caption
     {
-        Voices, Tuning, Mode, System, Volume, Level, First, Second, Third, Filters, Kind, Only,
+        Voices, Tuning, Output, System, Volume, Level, First, Second, Third, Filters, Kind, Only,
         Back, Heading, Subject, Scope, Count, Notice, Search, Query, Clear, EmptyTitle, Hint, Reset,
         Prompt, Description, Value, Cancel, Accept, Status, Retry, Why, ResetWindow, SearchNote,
         MixTitle, MixNote, Done, FullTuning, MixAction, Packless, Unassigned, Missing, ClearKind, Discard, OutputBadge,
-        Unloaded, TableSource, ClearSource
+        Unloaded, Enable
     }
     private enum Flag
     {
-        Browsing, OnVoices, OnTuning, OnMode, OnSystem, CanAdjust, FirstActive, SecondActive, ThirdActive,
+        Browsing, OnVoices, OnTuning, OnOutput, OnSystem, CanAdjust, FirstActive, SecondActive, ThirdActive,
         HasThird, FiltersOpen, HasNotice, HasBack, Searchable, HasQuery, HasRows,
         Empty, CanReset, Message, HasInput, Confirmation, CanRetry, ShowStation, ShowRail, ShowMixer, Summary,
         AcceptPrimary, AcceptReview, AcceptDanger, ShowHeading, ShowSubject, QuietCancel, CanShowPackless, ShowConditions, ShowAssigned,
         ShowUnassigned, ShowIssues, ShowKind, HasKind, ShowLevel, EditVolume, CanDiscard, ShowWhy, ShowOutputBadge,
-        OffVoices, OffTuning, OffMode, OffSystem, ShowWork, CompactMix, ShowTableSource, HasTableSource, RetryLevel
+        OffVoices, OffTuning, OffOutput, OffSystem, ShowWork, CompactMix, ShowSections, CanEnable, RetryLevel
     }
     private enum Click
     {
-        Voices, Tuning, Mode, System, Level, Lower, Raise, First, Second, Third, Filters, Kind, Only,
+        Voices, Tuning, Output, System, Level, Lower, Raise, First, Second, Third, Filters, Kind, Only,
         Back, Clear, Reset, Cancel, Accept, Retry, Why, ResetWindow, Done, FullTuning, Packless,
-        Unassigned, Missing, ClearKind, Discard, Unloaded, TableSource, ClearSource
+        Unassigned, Missing, ClearKind, Discard, Unloaded, Enable
     }
     private enum Picture { Station, Packs, Faders, Speaker, Settings, Ruler, MixTarget }
     private enum Write { SetQuery, SetValue }
@@ -46,7 +46,6 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         Enum.GetNames<Click>().Select(k => new BindingActionDeclaration("Go" + k, [])),
         Enum.GetNames<Write>().Select(k => new BindingTextWriteDeclaration(k)));
 
-    // Translate named choices once per window, not once per process.
     internal readonly IReadOnlyDictionary<string, BindingSchema> RowSchemas =
         new Dictionary<string, BindingSchema>
         {
@@ -79,13 +78,9 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 new("ShowMatch", BindingValueType.Boolean),
                 new("TreeRow", BindingValueType.Boolean), new("RecordRow", BindingValueType.Boolean),
                 new("SwitchOn", BindingValueType.Boolean), new("SwitchOff", BindingValueType.Boolean),
-                new("HasMode", BindingValueType.Boolean),
                 new("RetryEdit", BindingValueType.Boolean),
                 new("Rate", BindingValueType.Number) { Slider = UiSliderScale.Continuous(.1f, 3f).WithoutReadout()
                     .WithCapturedDrag().WithPreviewText("primary", value => FrequencyLabel((double)(decimal)value)) },
-                new("PlaybackMode", BindingValueType.Number) { Slider = UiSliderScale.Choices(
-                    FieldText.Value(SettingsMode.Fallback), FieldText.Value(SettingsMode.Remix),
-                    FieldText.Value(SettingsMode.Vanilla), FieldText.Value(SettingsMode.Disabled)) },
                 new("Glyph", BindingValueType.Image), new("Connection", BindingValueType.Image)],
                 [new("Choose", []), new("Other", []), new("Inspect", []), new("ToggleVariants", []),
                     new("PickLow", []), new("PickMiddle", []), new("PickHigh", []), new("SwitchInfo", []),
@@ -93,7 +88,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         };
 
     private static readonly BindingSlot<float> VolumeSlot = Schema.ResolveRead<float>("VolumeBar");
-    private readonly BindingSlot<float> rateSlot, modeSlot;
+    private readonly BindingSlot<float> rateSlot;
     private readonly Dictionary<Caption, string> captions = new();
     private readonly Dictionary<Flag, bool> flags = new();
     private readonly Dictionary<Click, Action> actions = new();
@@ -242,7 +237,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         Channel? Patch = null, Parameter? Dial = null, bool Indicator = false, Impact Tone = Impact.Normal,
         string InfoContext = "", SettingsDefinition? Definition = null, Assignments.Disclosure? Fold = null,
         bool Nested = false, Segments? Options = null, float? Rate = null,
-        string InfoSwitch = "", float Height = 82, bool? Switch = null, int? Mode = null);
+        string InfoSwitch = "", float Height = 82, bool? Switch = null);
 
     private sealed class Row(SettingsModel model, Item item) : IBindingSource, ITextWriteSource, ISliderSource,
         IValueReader<UiImageSource>, IValueReader<float>
@@ -258,7 +253,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         {
             string? text = model.TextFor(next.Key);
             bool review = text != null && model.Draft?.RequiresDecision == true;
-            if (edit != text || retry != review || value.Switch != next.Switch || value.Mode != next.Mode ||
+            if (edit != text || retry != review || value.Switch != next.Switch ||
                 value.Options != next.Options || value.Rate != next.Rate ||
                 narrow != model.Narrow || value.Label != next.Label || value.Detail != next.Detail || value.Primary != next.Primary ||
                 value.Secondary != next.Secondary || value.Selected != next.Selected ||
@@ -314,13 +309,12 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 27 => value.Patch is { Match.Length: > 0 },
                 28 => value.Patch != null || value.Definition != null,
                 29 => value.Patch == null && value.Definition == null,
-                30 => value.Switch == true, 31 => value.Switch == false, 32 => value.Mode.HasValue,
-                33 => retry,
+                30 => value.Switch == true, 31 => value.Switch == false, 32 => retry,
                 _ => false
             });
 
         public BindingReadResult<float> Read(BindingSlot<float> slot) =>
-            BindingReadResult<float>.Success(slot == model.rateSlot ? value.Rate ?? 1f : value.Mode ?? 0);
+            BindingReadResult<float>.Success(value.Rate ?? 1f);
 
         public BindingProviderOutcome Request(in BindingSliderRequest request)
         {
@@ -329,11 +323,6 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
                 return BindingProviderOutcome.Rejected;
             if (value.Rate.HasValue && request.Port == model.rateSlot && request.Value is >= .1f and <= 3f)
                 return model.Slide(new SetActivity((double)(decimal)request.Value));
-            if (value.Mode.HasValue && request.Port == model.modeSlot && request.Value is 0f or 1f or 2f or 3f)
-            {
-                var mode = Modes[(int)request.Value];
-                return model.Run(() => model.PickMode(mode));
-            }
             return BindingProviderOutcome.Rejected;
         }
 
@@ -395,13 +384,9 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
         return screen switch
         {
             Screen.Voices => new(screen, assignments.Current),
-            Screen.FallbackTargets or Screen.CreateTargets => new(screen,
-                filter with { Assigned = TableFilter.Assigned }, Detail: TableFilter.SourceId),
             Screen.Actions or Screen.Sources or Screen.Presets => new(screen, filter, target, Profile: profile),
             Screen.Fields or Screen.FieldChoices => new(screen, filter, target,
                 screen == Screen.Fields ? actionId : actionId + "/" + selectedField, profile),
-            Screen.Fallback or Screen.Sounds => new(screen, filter,
-                Detail: screen == Screen.Sounds ? table?.Key + "/" + fallbackAction : table?.Key),
             _ => new(screen, filter)
         };
     }
@@ -438,7 +423,7 @@ internal sealed partial class SettingsModel : IListBindingSource, ITextWriteSour
             if (rows.TryGetValue(item.Key, out var row)) row.Update(item);
             else row = new Row(this, item);
             next.Add(item.Key, row);
-            heights.Add(item.Height + (item.Rate.HasValue || item.Mode.HasValue ? 42 : 0));
+            heights.Add(item.Height + (item.Rate.HasValue ? 42 : 0));
         }
         rows = next;
         UiScrollAnchor? restore = null;

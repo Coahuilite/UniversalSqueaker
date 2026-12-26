@@ -17,7 +17,7 @@ internal static class DecisionText
             { Off: true, Muted: true } => T("US.Panel.Now.OffMuted"),
             { Off: true } => T("US.Panel.Now.Off"),
             { Muted: true } => T("US.Panel.Now.Muted"),
-            _ => T("US.Panel.Route." + state.Output.Mode)
+            _ => T("US.Panel.Route.Enabled")
         };
     }
 

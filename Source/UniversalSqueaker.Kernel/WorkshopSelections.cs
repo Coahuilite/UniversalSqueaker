@@ -30,17 +30,19 @@ internal sealed partial class KernelComposition
             string old = def.modContentPack.PackageId + "/" + def.defName;
             string key = owner + "/" + def.defName;
             // Explicit action IDs are author-owned, even when they resemble a generated ID.
-            if (def.declaration.ForDef(old).Key == old && def.declaration.ForDef(key).Key == key
-                && SqueakerRuntime.Definitions.FindAction(old) == null && SqueakerRuntime.Definitions.FindAction(key) != null)
+            if (def.declaration.ForDef(old).Key == old && def.declaration.ForDef(key).Key == key)
                 actions.Add(old, key);
         }
 
-        if (managed) Recover(Instance!.persistence, null);
-        else foreach (var pair in locals) Recover(pair.Value, pair.Key);
-
-        void Recover(GameSettingsPersistence writer, string? host)
+        foreach (var writer in locals.Values)
         {
-            if (!writer.WindowWritable) return;
+            try { Recover(writer); }
+            catch (Exception error) when (SqueakLog.IsOrdinary(error)) { DeclineSettings(writer, error); }
+        }
+
+        void Recover(GameSettingsPersistence writer)
+        {
+            if (!writer.WindowWritable || writer.LocalSettings.RuntimeDomain is not { } runtime) return;
             var settings = writer.LocalSettings;
             bool changed = false;
             foreach (var row in settings.voicePackSelections)
@@ -50,8 +52,8 @@ internal sealed partial class KernelComposition
                 for (int i = keys.Count - 1; i >= 0; i--)
                 {
                     if (string.IsNullOrEmpty(keys[i]) || !packs.TryGetValue(keys[i], out var pack)
-                        || host != null && pack.OwnerId != host || HostPackSelection.Domain(pack) != domain
-                        || !pack.TryGetPackKey(out var key)) continue;
+                        || HostPackSelection.Domain(pack) != domain || !pack.TryGetPackKey(out var key)
+                        || !runtime.OwnsPack(key)) continue;
                     if (keys.Contains(key)) keys.RemoveAt(i);
                     else keys[i] = key;
                     changed = true;
@@ -64,12 +66,13 @@ internal sealed partial class KernelComposition
                 foreach (var row in settings.actionTuning)
                 {
                     if (string.IsNullOrEmpty(row.actionKey) || !actions.TryGetValue(row.actionKey, out var key)
+                        || runtime.OwnsAction(row.actionKey) || !runtime.OwnsAction(key)
                         || saved.Contains(SettingsJournal.ActionKey(row) with { Action = key })) continue;
                     row.actionKey = key;
                     changed = true;
                 }
             }
-            if (changed) writer.Queue();
+            if (changed) writer.QueueStartupRepair();
         }
     }
 

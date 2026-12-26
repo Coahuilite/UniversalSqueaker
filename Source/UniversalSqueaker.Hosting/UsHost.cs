@@ -41,10 +41,23 @@ public sealed class UsHostBinding
     public string PackageId { get; }
     public string CarrierPackageId => authority?.Carrier ?? "";
     public bool IsAccepted => authority?.Active == true;
-    public bool IsReady => IsAccepted && authority!.Ready();
-    public bool IsManaged => IsAccepted && authority!.Manager != null;
-    public string Failure => authority?.Failure() ?? rejection;
-    public bool CanWriteSettings => IsReady && authority!.ReadSettings(PackageId).Writable;
+    public bool IsReady => IsAccepted && authority!.Ready() && authority.ReadSettings(PackageId).Writable;
+    public bool IsManaged => IsAccepted && PackageId == UsBootstrapLayer.OfficialStandalonePackageId
+        && authority!.Manager != null;
+    public string Failure
+    {
+        get
+        {
+            if (authority == null) return rejection;
+            if (authority.Active && authority.Ready())
+            {
+                var local = authority.ReadSettings(PackageId);
+                if (!local.Writable) return local.Failure;
+            }
+            return authority.Failure();
+        }
+    }
+    public bool CanWriteSettings => IsReady;
     public bool SavePending => IsReady && authority!.ReadSettings(PackageId).Pending;
     public bool PublicationPending => IsReady && authority!.ReadSettings(PackageId).PublicationPending;
     public long PhysicalSaveCount => IsReady ? authority!.ReadSettings(PackageId).Writes : 0;
@@ -108,7 +121,7 @@ internal sealed class HostAuthority
     internal bool OwnsSettings(string id)
     {
         if (!Active || !Hosts.TryGetValue(id, out var host)) return false;
-        if (Manager == null ? id == UsBootstrapLayer.OfficialStandalonePackageId : !ReferenceEquals(host, Manager))
+        if (id == UsBootstrapLayer.OfficialStandalonePackageId && !ReferenceEquals(host, Manager))
             return false;
         // A teardown or roster replacement invalidates an outstanding write even when a new
         // package reuses the same folder and packageId. The normal path is a single slot lookup.
@@ -116,14 +129,18 @@ internal sealed class HostAuthority
         int index = slots[id];
         return (index < running.Count && ReferenceEquals(running[index], host)) || running.Contains(host);
     }
-    internal void DeclineManagement() => Manager = null;
+    internal void DeclineManagement()
+    {
+        Manager = null;
+        try { ReleaseManagement?.Invoke(); }
+        catch (Exception error) { UsLocatorEntry.Report(2, "ManagementUnpatchFailed:" + error.GetType().Name); }
+        ReleaseManagement = null;
+    }
     internal Action? ReleaseManagement;
     internal void Stop()
     {
         if (!Active) return;
         Active = false;
-        try { ReleaseManagement?.Invoke(); }
-        catch (Exception error) { UsLocatorEntry.Report(2, "ManagementUnpatchFailed:" + error.GetType().Name); }
-        ReleaseManagement = null;
+        DeclineManagement();
     }
 }

@@ -41,6 +41,7 @@ public abstract partial class NativeResponseAdapter
         SqueakLog.TryKernelResponse(() =>
         {
             var data = CaptureResponseLog();
+            data.Details = "runtimeDomain=" + Runtime.Id + " " + data.Details;
             data.RateSuppressed = previous;
             data.RateWindowUntil = until;
             return data;
@@ -93,7 +94,15 @@ public abstract partial class NativeResponseAdapter
 
 public static partial class SqueakerRuntime
 {
-    internal static bool WantsDetails(Pawn pawn) => FindSession(pawn)?.WantsDetails ?? SqueakLog.ShouldEmitDev;
+    internal static bool WantsDetails(Pawn pawn)
+    {
+        if (!SqueakLog.ShouldEmitDev) return false;
+        var subject = new NativeSubject(pawn);
+        foreach (var runtime in Domains)
+            if (runtime.Accepts(pawn) && FindNativeSession(runtime, subject, false)?.WantsDetails != false)
+                return true;
+        return false;
+    }
 
     internal static A.SettingsInstances ObservedInstances(string query)
     {
@@ -101,7 +110,7 @@ public static partial class SqueakerRuntime
         var rows = new List<A.SettingsInstance>();
         if (!GameRuntime.IsOwnerThread || resetting || !InCurrentGame) return new(rows.AsReadOnly(), false);
         query = query?.Trim() ?? "";
-        var observed = sessions.Values.Where(s => s.HasEvaluation);
+        var observed = sessions.Values.Where(s => s.Runtime.Id == KernelComposition.PackageId && s.HasEvaluation);
         // The full displayed ID still finds an older Pawn/1 among many newer Pawn/1… rows.
         var ordered = query.Length == 0 ? observed.OrderByDescending(s => s.EvaluationOrder)
             : observed.OrderByDescending(s => s.InstanceId.Equals(query, StringComparison.OrdinalIgnoreCase))

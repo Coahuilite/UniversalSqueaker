@@ -14,11 +14,11 @@ internal sealed class AboutWindow : Window
     private static readonly Assembly Entry = typeof(UniversalSqueakerMod).Assembly;
     internal static readonly string ModVersion = Entry.GetName().Version!.ToString(3);
     private readonly UsHostBinding binding;
-    private readonly IUsSettingsSession? session;
+    private readonly IUsRuntimeSettings? session;
     private readonly string? build, distribution, providerId, providerName;
     private bool? copied;
 
-    internal AboutWindow(string root, UsHostBinding binding, IUsSettingsSession? session)
+    internal AboutWindow(string root, UsHostBinding binding, IUsRuntimeSettings? session)
     {
         this.binding = binding;
         this.session = session;
@@ -108,13 +108,13 @@ internal sealed class AboutWindow : Window
         if (Widgets.ButtonText(new Rect(0f, bottom, 260f, 38f), "US.About.Copy".Translate()))
         {
             var output = binding.IsReady && session?.Read() is { Readable: true } state ? state.Output : null;
-            var table = output == null ? "Unknown" : output.UseFallbackTable ? "Enabled" : "Disabled";
+            var playback = output == null ? "Unknown" : output.Enabled ? "Enabled" : "Disabled";
             copied = Copy(string.Join("\n",
                 $"Universal Squeaker: {ModVersion}", $"Build: {build ?? "Unknown"}",
                 $"Distribution: {distribution ?? "Unknown"}", $"Kernel: {version ?? "Unknown"}",
                 $"Kernel provider: {(kernel == null ? null : providerId) ?? "Unknown"}",
                 $"Kernel status: {status}", $"API epoch: {epoch ?? "Unknown"}", $"RimWorld: {game}",
-                $"Playback mode: {output?.Mode.ToString() ?? "Unknown"}", $"Fallback table: {table}"));
+                $"US playback: {playback}"));
         }
         if (Widgets.ButtonText(new Rect(inRect.xMax - 140f, bottom, 140f, 38f), "US.Basic.Close".Translate()))
             Close();

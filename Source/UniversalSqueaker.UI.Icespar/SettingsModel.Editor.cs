@@ -146,12 +146,6 @@ internal sealed partial class SettingsModel
     {
         var (entry, confirm, tone) = command switch
         {
-            ChangeFallback { Operation: FallbackOperation.Create } =>
-                ("US.VF1.Create", "US.VF1.Create", Impact.Normal),
-            ChangeFallback { Operation: FallbackOperation.Delete } =>
-                ("US.VF1.Delete", "US.Ice.DeleteTable", Impact.Destructive),
-            ChangeFallback { Operation: FallbackOperation.Restore } =>
-                ("US.VF1.RestoreDefault", "US.Ice.ResetTable", Impact.Destructive),
             ImportPreset => ("US.Panel.Import", "US.Ice.ImportPreset", Impact.Review),
             ResetAction => ("US.Ice.Clear", "US.Ice.ClearAction", Impact.Destructive),
             ResetSettings reset => ("US.Ice.Reset", "US.Ice.Reset." + reset.Area, Impact.Destructive),

@@ -31,7 +31,7 @@ public sealed class VoicePackDeclaration
     public string? SubjectKind;
     public string Child = "";
     public readonly List<VoiceEntry> Entries = new();
-    public Dictionary<string, string> Fallbacks = new(StringComparer.Ordinal);
+    internal bool IgnoredLegacyFallbacks;
     public Dictionary<string, bool> Participation = new(StringComparer.Ordinal);
     public Dictionary<string, Dictionary<string, bool>> ActionParticipation = new(StringComparer.Ordinal);
 
@@ -75,15 +75,8 @@ public sealed class VoicePackDeclaration
         }
         FormatVersion = AuthorXml.Version(node);
         Entries.Clear();
-        Fallbacks.Clear();
-        foreach (XmlNode fallback in AuthorXml.Elements(node.SelectSingleNode("fallbacks")))
-        {
-            string action = fallback.Attributes?["action"]?.Value ?? "";
-            if (fallback.Name != "li" || fallback.Attributes?.Count != 1 || !AuthorXml.ActionId(action)
-                || fallback.ChildNodes.OfType<XmlElement>().Any() || !AuthorXml.ExactKey(fallback.InnerText))
-                throw new ArgumentException("Expected exact fallback action and sound");
-            Fallbacks.Add(action, fallback.InnerText);
-        }
+        // Retain only presence for a pack-level migration notice. Never bind legacy references.
+        IgnoredLegacyFallbacks = node.SelectSingleNode("fallbacks") != null;
         foreach (XmlNode entry in AuthorXml.Elements(node.SelectSingleNode("entries")))
         {
             if (entry.Name != "li")
@@ -565,7 +558,8 @@ public sealed class DefinitionCatalog
     public bool AddProvider(IUsDefinitionProvider provider) =>
         AddProvider(provider, provider?.GetType().FullName ?? provider?.GetType().Name ?? "Provider");
 
-    internal bool AddProvider(IUsDefinitionProvider provider, string providerId)
+    internal bool AddProvider(IUsDefinitionProvider provider, string providerId,
+        ISet<string>? admittedFacts = null, ISet<string>? admittedResponses = null)
     {
         RequireBuilding();
         try
@@ -578,7 +572,7 @@ public sealed class DefinitionCatalog
             {
                 // Key is author code: read exactly once before publishing any fact.
                 string key = fact.Key;
-                if (!AuthorXml.ExactKey(key) || facts.ContainsKey(key) || pending.ContainsKey(key))
+                if (!AuthorXml.ExactKey(key) || facts.ContainsKey(key) || admittedFacts?.Contains(key) == true || pending.ContainsKey(key))
                 {
                     throw new ArgumentException("Duplicate/invalid fact " + key);
                 }
@@ -590,7 +584,7 @@ public sealed class DefinitionCatalog
             {
                 string key = response.Key;
                 var stage = response.Stage;
-                if (!AuthorXml.ExactKey(key) || responses.ContainsKey(key) || pendingResponses.ContainsKey(key)
+                if (!AuthorXml.ExactKey(key) || responses.ContainsKey(key) || admittedResponses?.Contains(key) == true || pendingResponses.ContainsKey(key)
                     || !Enum.IsDefined(typeof(ResponseStage), stage))
                 {
                     throw new ArgumentException("Duplicate/invalid response " + key);
@@ -600,10 +594,12 @@ public sealed class DefinitionCatalog
             foreach (var entry in pending)
             {
                 facts.Add(entry.Key, entry.Value);
+                admittedFacts?.Add(entry.Key);
             }
             foreach (var entry in pendingResponses)
             {
                 responses.Add(entry.Key, entry.Value);
+                admittedResponses?.Add(entry.Key);
             }
 
             return true;

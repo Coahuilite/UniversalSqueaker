@@ -1,22 +1,20 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
 using Verse;
 
 namespace UniversalSqueaker;
 
-/// <summary>Ordered startup, ending at native audio readiness and a single configuration publication.</summary>
+/// <summary>Bind shared game facts once, then publish each product's own settings.</summary>
 internal static class GameBootstrap
 {
-    internal static void Start(Harmony Harmony, GameSettings Settings, GameSettingsPersistence persistence)
+    internal static void Start(Harmony Harmony, IReadOnlyDictionary<string, GameSettingsPersistence> writers)
     {
-        persistence.SetHostWriteAvailability(() => UnityData.IsInMainThread && !LongEventHandler.ShouldWaitForEvent);
-        persistence.PrimeTargetProof();
-        // Loading may run on LongEvent's worker thread. PostLoadInit validates/captures the new settings format;
-        // this constructor must not consume it, read the frame clock, initialize resolver/UI state, or publish runtime.
-        // SettingsOrigin (usdiag v2): LoadedFromFile = Scribe deserialization completed (ExposeData ran);
-        // FreshCreated = framework-created settings; unsupported new-format markers remain explicitly unreadable.
-        SqueakLog.SettingsOrigin(persistence.LoadedFromFile ? SqueakSettingsOrigin.LoadedFromFile : SqueakSettingsOrigin.FreshCreated);
+        foreach (var writer in writers.Values)
+            writer.SetHostWriteAvailability(static () => UnityData.IsInMainThread && !LongEventHandler.ShouldWaitForEvent);
+        if (writers.TryGetValue(KernelComposition.PackageId, out var official))
+            SqueakLog.SettingsOrigin(official.LoadedFromFile ? SqueakSettingsOrigin.LoadedFromFile : SqueakSettingsOrigin.FreshCreated);
         SqueakLog.StartupIdentity();
         Harmony.PatchAll(typeof(GameBootstrap).Assembly);
         UsInstanceOutput.Initialize(Harmony);
@@ -34,29 +32,34 @@ internal static class GameBootstrap
                 // and published ONCE here - the definition-ready main-thread entry - never at window
                 // creation or first GUI pass. It is independent of the sound catalog below: it answers
                 // "what did the game load" and feeds NO admission, NO comp mount, NO routing authority.
-                RaceDefinitionCatalog.CollectAndPublish();
+                if (official != null) RaceDefinitionCatalog.CollectAndPublish();
                 UsAudioBindings.Publish();
                 SqueakerRuntime.Initialize();
                 KernelComposition.RecoverWorkshopSelections();
-                KernelComposition.MergeHostSettings();
-                if (!Settings.TryRefreshBehaviorSources(SqueakerRuntime.BehaviorSources, persistence.PersistBehaviorCandidate, out string sourceFailure))
-                    SqueakLog.BehaviorRefreshPaused(sourceFailure);
-                // Catalog and resolver share the same published snapshot source.
-                SqueakXenotypeCatalog.Refresh(Settings);
-                // A missing manager means no supplemental root source and no profile I/O.
-                if (KernelComposition.ProvidesManagement)
-                    DiscoveryRuntime.InitializeRootSource?.Invoke(new RootAudioHost());
-                VoicePackCompAttach.Apply(SqueakXenotypeCatalog.Current,
-                    RootAudioHost.Races.Concat(SqueakerRuntime.DeclaredRaces));
-                Settings.ApplyToRuntime();
+                SqueakXenotypeCatalog.Refresh();
+                VoicePackCompAttach.Apply(SqueakXenotypeCatalog.Current, SqueakerRuntime.DeclaredRaces);
+                foreach (var writer in writers.Values)
+                {
+                    try
+                    {
+                        var settings = writer.LocalSettings;
+                        if (!writer.WindowWritable || settings.RuntimeDomain is not { } runtime) continue;
+                        if (!settings.TryRefreshBehaviorSources(runtime.BehaviorSources, writer.AcceptStartupBehaviorCandidate, out string failure))
+                            SqueakLog.BehaviorRefreshPaused(writer.PackageId + ":" + failure);
+                        settings.ApplyToRuntime();
+                        if (settings.ConsumeAppearanceRepair()) writer.QueueStartupRepair();
+                        writer.Flush(true);
+                        if (writer == official) settings.ApplySettingsRuntimeSideEffects(false);
+                    }
+                    catch (Exception error) when (SqueakLog.IsOrdinary(error))
+                    {
+                        KernelComposition.DeclineSettings(writer, error);
+                    }
+                }
                 // Definitions, final native audio, comp admission and the configuration snapshot are ready.
                 // Ordinary activation is process setup, never a side effect of selecting a pack or opening UI.
                 SqueakerRuntime.InstallOrdinaryPolicy(UsResponsePolicy.CreateOrdinary());
-                // Any new-format repair queued during loading is flushed only after main-thread binding.
-                if (Settings.ConsumeAppearanceRepair()) persistence.Queue();
-                persistence.Flush(true);
-                Settings.ApplySettingsRuntimeSideEffects(false);
-                GameSettingsMaintenance.Start(persistence);
+                GameSettingsMaintenance.Start(writers.Values.Where(w => w.WindowWritable).ToArray());
                 SqueakLog.StartupReady(Harmony.GetPatchedMethods().Count());
                 KernelComposition.ReadyToServe();
             }

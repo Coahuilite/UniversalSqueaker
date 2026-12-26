@@ -14,7 +14,6 @@ internal sealed partial class KernelComposition
     {
         if (!GameRuntime.IsOwnerThread) return Result.Unavailable;
         if (ownerOf(caller) is not { } id || !hosts.ContainsKey(id)) return Result.NotAuthorized;
-        if (managed) return Result.ManagedByOfficial;
         if (LocalSettingsFor(caller) is not { } writer) return Result.NotAuthorized;
         return HostPackSelection.Access(writer, id, defName, enabled);
     }
@@ -39,8 +38,13 @@ internal static class HostPackSelection
         }
     }
 
-    private static bool OwnedBy(VoicePackInfo pack, string id)
-        => string.Equals(pack.OwnerId, id, StringComparison.OrdinalIgnoreCase);
+    internal static bool Matches(RuntimeDomain runtime, AudioDomain domain, string key)
+        => !string.IsNullOrEmpty(key) && runtime.OwnsPack(key)
+            && packsByKey.TryGetValue(key, out var pack) && Domain(pack) == domain;
+
+    // Retain missing selections for recovery without advertising another active product's packs.
+    internal static bool Visible(RuntimeDomain runtime, string key)
+        => !string.IsNullOrEmpty(key) && (runtime.OwnsPack(key) || !packsByKey.ContainsKey(key));
 
     internal static AudioDomain Domain(VoicePackInfo pack) => pack.scope switch
     {
@@ -55,24 +59,12 @@ internal static class HostPackSelection
     private static VoicePackSelectionRecord? Row(GameSettings settings, AudioDomain domain)
         => settings.voicePackSelections.LastOrDefault(r => r != null && r.TryDomain(out var d) && d == domain);
 
-    private static VoicePackSelectionRecord Append(GameSettings settings, VoicePackInfo pack)
-    {
-        var row = new VoicePackSelectionRecord
-        {
-            scope = pack.scope, raceDefName = pack.raceDefName,
-            xenotypeDefName = pack.scope == SqueakVoicePackScope.Xenotype ? pack.targetDefName : "",
-            objectDefName = pack.scope is SqueakVoicePackScope.Thing or SqueakVoicePackScope.WorldObject
-                ? pack.targetDefName : ""
-        };
-        settings.voicePackSelections.Add(row);
-        return row;
-    }
-
     internal static Result Access(GameSettingsPersistence writer, string id, string defName, bool? enabled)
     {
         if (string.IsNullOrEmpty(defName) || !packsByOwner.TryGetValue((id, defName), out var pack)
             || !pack.TryGetPackKey(out var key)) return Result.UnknownPack;
         var local = writer.LocalSettings;
+        if (local.RuntimeDomain is not { } runtime || !runtime.OwnsPack(key)) return Result.NotAuthorized;
         var domain = Domain(pack);
         var row = Row(local, domain);
         bool selected = row?.enabledPackKeys.Contains(key) == true;
@@ -85,28 +77,5 @@ internal static class HostPackSelection
         local.ReplaceSelection(domain, keys);
         writer.QueueHostSelection();
         return Result.Queued;
-    }
-
-    internal static void Merge(GameSettings destination, Dictionary<AudioDomain, VoicePackSelectionRecord> output,
-        string packageId, GameSettings local)
-    {
-        if (local.voicePackSelections.Count == 0) return;
-        // Last row per domain wins within a host. Look up only its selected keys,
-        // without rescanning every other host’s definitions for each row.
-        var rows = new Dictionary<AudioDomain, VoicePackSelectionRecord>();
-        foreach (var row in local.voicePackSelections)
-            if (row != null && row.TryDomain(out var domain)) rows[domain] = row;
-        foreach (var (domain, row) in rows)
-        {
-            var seen = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var key in row.enabledPackKeys)
-            {
-                if (string.IsNullOrEmpty(key) || !seen.Add(key) || !packsByKey.TryGetValue(key, out var pack)
-                    || !OwnedBy(pack, packageId) || Domain(pack) != domain) continue;
-                if (!output.TryGetValue(domain, out var result))
-                    output.Add(domain, result = Append(destination, pack));
-                result.enabledPackKeys.Add(key);
-            }
-        }
     }
 }

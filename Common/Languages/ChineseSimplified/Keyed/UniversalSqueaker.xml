@@ -49,8 +49,6 @@
   <US.Diagnostics.Gate.Dispatch>派发结果</US.Diagnostics.Gate.Dispatch>
   <US.Diagnostics.Tier.XenotypePack>异种包</US.Diagnostics.Tier.XenotypePack>
   <US.Diagnostics.Tier.RacePack>种族包</US.Diagnostics.Tier.RacePack>
-  <US.Diagnostics.Tier.PackFallback>包回退</US.Diagnostics.Tier.PackFallback>
-  <US.Diagnostics.Tier.Vanilla>原版</US.Diagnostics.Tier.Vanilla>
   <US.Diagnostics.Logging.Label>开发者日志</US.Diagnostics.Logging.Label>
   <US.Diagnostics.Logging.Auto>自动</US.Diagnostics.Logging.Auto>
   <US.Diagnostics.Logging.Enabled>开启</US.Diagnostics.Logging.Enabled>
@@ -164,41 +162,11 @@
   <US.Diagnostics.DevPanel.Open>打开开发面板</US.Diagnostics.DevPanel.Open>
   <US.Tuning.Area.Actions>动作规则</US.Tuning.Area.Actions>
   <US.Tuning.Area.Mood>响应详情</US.Tuning.Area.Mood>
-  <US.Tuning.Area.Fallback>原生回退</US.Tuning.Area.Fallback>
   <US.Tuning.Interval>间隔</US.Tuning.Interval>
   <US.Tuning.Probability>概率</US.Tuning.Probability>
   <US.Tuning.RestoreInherit>恢复继承</US.Tuning.RestoreInherit>
   <US.Tuning.ResetPresetUnavailable>预设无此条目</US.Tuning.ResetPresetUnavailable>
   <US.Tuning.ResetPresetNoAnchor>无预设来源</US.Tuning.ResetPresetNoAnchor>
-  <US.VF1.Source.Global>全局</US.VF1.Source.Global>
-  <US.VF1.Source.Race>种族</US.VF1.Source.Race>
-  <US.VF1.Source.Xenotype>异种</US.VF1.Source.Xenotype>
-  <US.VF1.Source.Default>默认</US.VF1.Source.Default>
-  <US.VF1.Race>种族</US.VF1.Race>
-  <US.VF1.Create>新建表</US.VF1.Create>
-  <US.VF1.NoTable>尚无回退表。在上方选择种族即可新建；新种族从下次完整启动游戏时生效。</US.VF1.NoTable>
-  <US.VF1.Unset>未设置（无声）</US.VF1.Unset>
-  <US.VF1.SoundSearch>搜索声音</US.VF1.SoundSearch>
-  <US.VF1.RestoreInherit>恢复继承</US.VF1.RestoreInherit>
-  <US.VF1.RestoreDefault>恢复默认</US.VF1.RestoreDefault>
-  <US.VF1.Delete>删除表</US.VF1.Delete>
-  <US.VF1.DeleteQuestion>确定删除这张玩家表？删除后可重新创建；随包声音不受影响。</US.VF1.DeleteQuestion>
-  <US.VF1.DeleteConfirm>确认删除</US.VF1.DeleteConfirm>
-  <US.VF1.State.Unset>未设置</US.VF1.State.Unset>
-  <US.VF1.State.Override>玩家覆盖</US.VF1.State.Override>
-  <US.VF1.State.Maintainer>随包数据</US.VF1.State.Maintainer>
-  <US.VF1.State.NoSound>缺声</US.VF1.State.NoSound>
-  <US.VF1.Status.Saved>已保存；该种族将在下次合法选音时使用新映射。</US.VF1.Status.Saved>
-  <US.VF1.Status.SavedRestart>已保存。新接入的种族需完整重启游戏后才生效。</US.VF1.Status.SavedRestart>
-  <US.VF1.Status.CreatedRestart>表已创建；从下次完整启动游戏时开始路由。</US.VF1.Status.CreatedRestart>
-  <US.VF1.Status.Restored>已清除玩家覆盖，恢复随包数据。</US.VF1.Status.Restored>
-  <US.VF1.Status.NoMaintainerData>这是玩家自建表——请删除而不是恢复。</US.VF1.Status.NoMaintainerData>
-  <US.VF1.Status.Deleted>玩家表已删除，运行映射已更新；仅由表提供的组件准入在下次完整启动时撤除。</US.VF1.Status.Deleted>
-  <US.VF1.Status.DeleteRefusedMaintainer>随包表不可删除；请使用恢复默认。</US.VF1.Status.DeleteRefusedMaintainer>
-  <US.VF1.Status.Created>表已创建；已准入种族将在下次合法选音时使用它。</US.VF1.Status.Created>
-  <US.VF1.Status.SavedNotAdopted>文件已保存，但运行音频目录未能采用；当前回应保留最近可用目录。原因见日志，完整重启游戏会重新加载已保存文件。</US.VF1.Status.SavedNotAdopted>
-  <US.VF1.Status.DeletedNotAdopted>文件已删除，但运行音频目录未能采用；当前回应保留最近可用目录。原因见日志，完整重启游戏会重新加载文件。</US.VF1.Status.DeletedNotAdopted>
-  <US.VF1.Status.SaveFailed>保存失败——磁盘上的表未改动，原因见日志。</US.VF1.Status.SaveFailed>
   <US.Section.OutputLevel>输出音量</US.Section.OutputLevel>
   <US.Section.PlaybackBehaviour>发声规则</US.Section.PlaybackBehaviour>
   <US.Section.InWorldIndicator>世界内指示器</US.Section.InWorldIndicator>
@@ -222,19 +190,7 @@
   <US.Tuning.CooldownMultiplier>冷却倍率</US.Tuning.CooldownMultiplier>
   <US.Tuning.CooldownMultiplier.Minus>−</US.Tuning.CooldownMultiplier.Minus>
   <US.Tuning.CooldownMultiplier.Plus>+</US.Tuning.CooldownMultiplier.Plus>
-  <US.Tuning.Mode.Vanilla>原版</US.Tuning.Mode.Vanilla>
-  <US.Tuning.Mode.Fallback>逐级回退</US.Tuning.Mode.Fallback>
-  <US.Tuning.Mode.Remix>混音</US.Tuning.Mode.Remix>
-  <US.Tuning.Mode.Disabled>禁用</US.Tuning.Mode.Disabled>
-  <!-- SA1.3：等权混合双确认（SR 参考文案正本转录；确认流程为 US 自有）。对话框关闭按钮即取消，共用 Cancel 键。 -->
   <US.Common.Cancel>取消</US.Common.Cancel>
-  <US.Remix.Confirm.Title>启用混音？</US.Remix.Confirm.Title>
-  <US.Remix.Confirm1.Body>混音会在当前可播放的各层之间等概率选择，包括包内备用音和最终回退表。</US.Remix.Confirm1.Body>
-  <US.Remix.Confirm.Continue>继续确认</US.Remix.Confirm.Continue>
-  <US.Remix.Confirm2.Body>相邻回应可能在已分配的声音包和最终回退表之间切换。只有当前可播放的层参与混音。已保存的分配保持不变。</US.Remix.Confirm2.Body>
-  <US.Remix.Confirm.Enable>启用混音</US.Remix.Confirm.Enable>
-  <US.Remix.Notice.Prerequisite>该确认窗口当前无法打开。</US.Remix.Notice.Prerequisite>
-  <US.Remix.Notice.Unavailable>确认页加载失败；模式未改变。</US.Remix.Notice.Unavailable>
   <US.Packs.Filter.All>全部</US.Packs.Filter.All>
   <US.Packs.Filter.EnabledOnly>仅已启用</US.Packs.Filter.EnabledOnly>
   <US.Packs.Filter.Conflicts>仅冲突</US.Packs.Filter.Conflicts>
@@ -260,7 +216,6 @@
   <US.Packs.Checklist.PackActions>映射动作 {0}；本页未验证声音可用性。</US.Packs.Checklist.PackActions>
   <US.Packs.Banner.NoDomains>当前未安装任何语音包域。请添加声明 raceDefName 的语音包以配置音频。</US.Packs.Banner.NoDomains>
   <US.Packs.Banner.DormantBiotech>Biotech 未启用。异种语音包选择处于休眠，不会路由到 pawn。</US.Packs.Banner.DormantBiotech>
-  <US.Packs.Banner.VanillaMode>语音包模式为原版。已启用的包会保留，但不路由语音包音频。</US.Packs.Banner.VanillaMode>
   <US.Preset.List.Empty>未安装基线预设。此功能读取由 Def 提供的预设。</US.Preset.List.Empty>
   <US.Preset.List.Import>导入</US.Preset.List.Import>
   <US.Preset.List.Selection>{0} 个种族 · {1} 个异种</US.Preset.List.Selection>
@@ -336,17 +291,11 @@
   <US.Help.PageTitle.Title>本窗口的用法</US.Help.PageTitle.Title>
   <US.Help.PageTitle.Overview>语音管理首页选择准确包目标。“设置与工具”直接打开本窗口上次工具（首次为行为与来源）。同级等宽标签可直接切换；返回保留包、搜索、目标与滚动位置。</US.Help.PageTitle.Overview>
   <US.Help.PageTitle.Nav.Label>页面与工具</US.Help.PageTitle.Nav.Label>
-  <US.Help.PageTitle.Nav.Text>语音管理先呈现对象或语音包目录。配置与路由摘要可直达输出页编辑模式和音量；行为、预设、回退、外观、诊断和恢复位于二级工具。</US.Help.PageTitle.Nav.Text>
+  <US.Help.PageTitle.Nav.Text>在声音管理中查找目标或声音包，到输出页启用播放或调节音量。也可查看动作设置和近期判定。</US.Help.PageTitle.Nav.Text>
   <US.Help.PageTitle.Apply.Label>修改与保存</US.Help.PageTitle.Apply.Label>
   <US.Help.PageTitle.Apply.Text>普通设置修改立即生效，并稍后自动保存。来源和逐动作字段会先尝试保存：未能保存时保留原配置；已保存但无法应用时可查看诊断，不必重复保存相同修改。关闭窗口会保存已生效的修改，放弃尚未确认的草稿。</US.Help.PageTitle.Apply.Text>
   <US.Help.PageTitle.HelpDrawer.Label>详细帮助与返回</US.Help.PageTitle.HelpDrawer.Label>
   <US.Help.PageTitle.HelpDrawer.Text>“本页帮助”可展开或收起。打开后先给本页总览，悬浮字段会说明该字段和准确目标；移入帮助阅读时保留最近内容，下个有效悬浮才替换。关闭后悬浮不会弹开。同页同对象重开保适用位置，新对象回顶部。Esc 先取消内层菜单或编辑，再收帮助，最后业务返回。</US.Help.PageTitle.HelpDrawer.Text>
-  <US.Help.ModeRow.Title>路由模式</US.Help.ModeRow.Title>
-  <US.Help.ModeRow.Overview>选择语音包音频的路由方式：原版仅保留内置兜底档；回退优先使用已启用语音包并逐级回落；混音将候选等权混合；禁用则完全旁路本 Mod。</US.Help.ModeRow.Overview>
-  <US.Help.ModeRow.Vanilla.Text>仅使用当前种族、当前动作的最终回退表，不路由语音包音频。有可用映射且满足正常回应条件时，US 才会派发；无可用映射时不派发。</US.Help.ModeRow.Vanilla.Text>
-  <US.Help.ModeRow.Fallback.Text>按级短路取声：异种包、种族包、包内回退，最后是当前种族、当前动作的最终回退表。前三层无可用候选时才尝试最终表；各层都无可用映射时，US 不派发。</US.Help.ModeRow.Fallback.Text>
-  <US.Help.ModeRow.Remix.Text>把该域各级候选（异种包、种族包、包内回退、内置档）折叠为一个等权池共同抽签。</US.Help.ModeRow.Remix.Text>
-  <US.Help.ModeRow.Disabled.Text>完全旁路本 Mod 的发声管线：不路由语音包，也不落到内置档；殖民者回到游戏自身的语音表现，已有存档与设置不受影响。</US.Help.ModeRow.Disabled.Text>
   <US.Help.GlobalVolume.Overview>全局音量把每条语音的最终响度统一缩放于 0% 至 100%。0% 不等同于禁用：选取与调制照常执行，只是结果听不见。</US.Help.GlobalVolume.Overview>
   <US.Help.GlobalVolume.Slider.Label>音量滑条</US.Help.GlobalVolume.Slider.Label>
   <US.Help.GlobalVolume.Slider.Text>拖动滑条即在 0% 至 100% 间连续缩放全部最终音频，即时生效。</US.Help.GlobalVolume.Slider.Text>
@@ -412,7 +361,7 @@
   <US.Help.PackCards.Card.Text>包标题打开详情，作者与来源用于识别包；短包直接显示每个准确目标及独立开关。DefName和完整映射留在详情。目录映射不证明原生声音可用或实际听见。</US.Help.PackCards.Card.Text>
   <US.Help.PackCards.Expand.Text>只查看点名包，不暗选首域。宽布局保列表与详情，紧凑布局可返回原列表；返回与该层Esc均保查看身份、查询和位置。过滤隐藏包仍保真实详情，明确选域才切编辑目标。</US.Help.PackCards.Expand.Text>
   <US.Help.PackCards.Row.Label>域行</US.Help.PackCards.Row.Label>
-  <US.Help.PackCards.Row.Text>选定准确域作为行为或回退工具的上下文；行开关只在该域选用此包。标签只负责展示，身份仍为包键加准确域。</US.Help.PackCards.Row.Text>
+  <US.Help.PackCards.Row.Text>选定目标后可编辑其行为。行开关只为该目标分配当前声音包。</US.Help.PackCards.Row.Text>
   <US.Help.PackCards.Enable.Label>启用开关</US.Help.PackCards.Enable.Label>
   <US.Help.PackCards.Enable.Text>只对本行的域启用或停用这个包。同一包的两行是两个独立的选择；筛选与展开从不写入它们。</US.Help.PackCards.Enable.Text>
   <US.Help.Checklist.Overview>操作域的状态横幅：休眠、目标未加载与冲突提示，以及带“清除失效”按钮的失效选择横幅。</US.Help.Checklist.Overview>
@@ -482,24 +431,24 @@
        并由恢复 harness 钉住)。 -->
   <US.Section.RestoreDefaults>恢复默认</US.Section.RestoreDefaults>
   <US.Reset.RestoreAll>恢复所有 US 设置</US.Reset.RestoreAll>
-  <US.Reset.RestoreAll.Caption>恢复玩家设置、声音包选择和全部动作覆盖。保留显式作者来源选择、其 last-good 快照及最终回退表。</US.Reset.RestoreAll.Caption>
-  <US.Reset.RestoreAll.Confirm>恢复玩家设置默认值：输出音量与距离、活跃度、说话缩放、彩蛋、相机指示器、外观与入口偏好、诊断、声音包选择，以及含预设锚点的全部动作覆盖。保留：显式作者来源选择及 last-good 快照、最终回退玩家表及声音映射、作者/Def 内容、schema/迁移诊断。此窗口无法撤销这次恢复。</US.Reset.RestoreAll.Confirm>
+  <US.Reset.RestoreAll.Caption>启用播放，重置玩家设置、声音包分配和动作覆盖。保留作者来源及上次有效快照。</US.Reset.RestoreAll.Caption>
+  <US.Reset.RestoreAll.Confirm>启用 US 播放，并重置音量、距离、回应频率、说话缩放、彩蛋、相机指示器、外观、拖窗方式、入口和诊断？这会清除所有声音包分配和动作覆盖（含预设锚点）。保留作者来源及上次有效快照、作者定义和迁移记录。本窗口无法撤销。</US.Reset.RestoreAll.Confirm>
   <US.Reset.Area>恢复此区域默认</US.Reset.Area>
   <US.Reset.Row>恢复此行默认</US.Reset.Row>
   <US.Reset.DistanceDefaults>恢复听取距离默认</US.Reset.DistanceDefaults>
   <US.Reset.Confirm>确认恢复</US.Reset.Confirm>
-  <US.Reset.Area.Distance.Confirm>将总音量、距离预设和听取范围恢复为默认值？动作调音、声音包分配和回退表保持不变。</US.Reset.Area.Distance.Confirm>
-  <US.Reset.Area.Basics.Confirm>关闭逐级回退中的「使用回退表」，恢复回应频率、语言能力缩放、彩蛋音效和相机指示器的默认值，并重置角色通用的选中条件和进食参数？种族和异种的单独设置、行为来源和声音包分配保持不变。</US.Reset.Area.Basics.Confirm>
-  <US.Reset.Area.Timing.Confirm>这将把触发时机区域恢复为默认值:最小间隔与全局冷却乘数。其它区域与 fallback 表保持不变。</US.Reset.Area.Timing.Confirm>
+  <US.Reset.Area.Distance.Confirm>将总音量、距离预设和听取范围恢复为默认值？播放开关、动作调音和声音包分配保持不变。</US.Reset.Area.Distance.Confirm>
+  <US.Reset.Area.Basics.Confirm>启用 US 播放，恢复回应频率、语言能力缩放、彩蛋音效和相机指示器的默认值，并重置角色通用的选中条件和进食参数？种族和异种的单独设置、行为来源和声音包分配保持不变。</US.Reset.Area.Basics.Confirm>
+  <US.Reset.Area.Timing.Confirm>重置最小间隔与全局冷却乘数？其他设置保持不变。</US.Reset.Area.Timing.Confirm>
   <US.Reset.Area.Diagnostics.Confirm>这将把诊断区域恢复为默认值:开发者日志模式与本地化调试动作菜单。每窗口的布局诊断开关不是设置,不受影响。</US.Reset.Area.Diagnostics.Confirm>
-  <US.Reset.Area.Action.Confirm>移除下方所示层域的每一条玩家动作覆盖，包括 response 参数、参与开关和行预设锚点。数值重新继承已采用作者来源与服务默认值。保留其他层域、作者来源选择和最终回退表。</US.Reset.Area.Action.Confirm>
+  <US.Reset.Area.Action.Confirm>清除当前层的全部玩家动作覆盖，包括回应参数、动作开关和行预设锚点？数值将重新继承已选的作者来源和服务默认值。其他层域和作者来源选择保持不变。</US.Reset.Area.Action.Confirm>
   <US.Reset.Area.Mood.Confirm>这将把下方所示当前层域的每条心情行恢复为默认值(音高、音量与抖动及其预设锚点)。其它层、域和区域保持不变。</US.Reset.Area.Mood.Confirm>
-  <US.Help.ResetCenter.Overview>全局恢复可一起重置玩家设置、声音包选择与动作覆盖。显式作者来源选择、其 last-good 快照及最终回退玩家表保持不变。</US.Help.ResetCenter.Overview>
-  <US.Help.ResetCenter.RestoreAll.Text>全局恢复重置普通玩家设置，移除每条动作覆盖及其预设锚点。保留显式作者来源选择与 last-good 快照、最终回退表、作者/Def 内容及 schema/迁移诊断。沿用现有 owner 发布并排队持久化；取消不写入。</US.Help.ResetCenter.RestoreAll.Text>
+  <US.Help.ResetCenter.Overview>恢复全部设置会启用 US 播放，清除声音包分配和动作覆盖，并保留作者来源及上次有效快照。</US.Help.ResetCenter.Overview>
+  <US.Help.ResetCenter.RestoreAll.Text>恢复全部设置会启用 US 播放，重置其他玩家偏好，清除声音包分配和动作覆盖（含预设锚点）。保留作者来源及上次有效快照、作者定义和迁移记录。确认后将排队保存。</US.Help.ResetCenter.RestoreAll.Text>
   <US.Help.ResetArea.Overview>每个区域自带恢复入口:确认窗口逐条列出该区域将写入的字段,并说明哪些保持不变。简单恢复(距离预设与范围、单条动作行)直接执行,不再提问。</US.Help.ResetArea.Overview>
-  <US.Help.ResetArea.Button.Text>每个确认窗口说明现有 owner 实际恢复的字段。播放行为还包含相机指示器和 Pawn 服务对象级 Select/Eat 字段。动作区域恢复移除指定层域的全部玩家动作覆盖，不移除显式作者来源选择。距离默认仅恢复预设与范围；距离区域恢复还包含输出音量。最终回退表保留。</US.Help.ResetArea.Button.Text>
+  <US.Help.ResetArea.Button.Text>确认窗口会列出受影响的设置。恢复播放行为会启用 US 播放，并重置相机指示器和角色通用的选中条件与进食参数。恢复动作设置时保留作者来源。恢复距离区域时也会重置总音量。</US.Help.ResetArea.Button.Text>
   <!-- UIR-001/002/003/006(WO-US-UI-REFACTOR-20261014):五页导航、总览教学与全部已加载种族看板、
-       主题选择器与 fallback 编辑器独立分区。看板词组由 UsRaceBoardWidget 用这些条目拼装;
+       主题选择器独立分区。看板词组由 UsRaceBoardWidget 用这些条目拼装;
        {0}/{1}/{2} 只是机器槽位。调色板名称是 US 消费者内容,不是库默认值。 -->
   <US.Nav.Advanced.Label>高级</US.Nav.Advanced.Label>
   <US.Nav.Advanced.Description>诊断、恢复默认、主题</US.Nav.Advanced.Description>
@@ -513,21 +462,12 @@
   <US.Board.Summary>已加载种族 {0} · 有包 {1} · 已启用 {2}</US.Board.Summary>
   <US.Board.Packs>已启用 {0}/{1}</US.Board.Packs>
   <US.Board.Enabled>已启用</US.Board.Enabled>
-  <US.Board.Fallback>最终 fallback 就绪</US.Board.Fallback>
-  <US.Board.FallbackPlayer>最终 fallback(玩家表)</US.Board.FallbackPlayer>
-  <US.Board.NoFallback>无最终 fallback</US.Board.NoFallback>
   <US.Board.NoSupply>无声音包供给</US.Board.NoSupply>
   <US.Board.XenoOnly>仅有异种声音包</US.Board.XenoOnly>
   <US.Board.SavedMissing>保存选择缺失：{0}</US.Board.SavedMissing>
-  <US.Board.ModeVanilla>US：仅最终回退</US.Board.ModeVanilla>
   <US.Board.ModeOff>US 旁路（选择保留）</US.Board.ModeOff>
   <US.Board.Open>打开</US.Board.Open>
-  <US.Board.AxisUses>US：包+回退</US.Board.AxisUses>
   <US.Board.ChipXeno>异种包 {0}/{1}</US.Board.ChipXeno>
-  <US.Board.ChipFallback>回退 {0} 音</US.Board.ChipFallback>
-  <US.Board.StFallbackEmpty>回退尚未映射声音</US.Board.StFallbackEmpty>
-  <US.Board.StFallbackPlayer>玩家自建表</US.Board.StFallbackPlayer>
-  <US.Board.StNoFallback>无最终回退</US.Board.StNoFallback>
   <US.Board.StDormant>休眠</US.Board.StDormant>
   <US.Board.StTargetUnloaded>目标未加载</US.Board.StTargetUnloaded>
   <US.Board.StSavedMissing>已保存的选择缺失</US.Board.StSavedMissing>
@@ -566,18 +506,14 @@
   <US.Theme.Status>当前调色板:{0}</US.Theme.Status>
   <US.Theme.Core.Label>原版深色</US.Theme.Core.Label>
   <US.Theme.Royalty.Label>Royalty</US.Theme.Royalty.Label>
-  <US.Section.FallbackTable>最终原生 fallback</US.Section.FallbackTable>
   <US.Theme.Core.Note>深炭灰底、清楚浅色正文与克制金色交互。配色只作用于 US；警告、错误与禁用保留独立角色。</US.Theme.Core.Note>
   <US.Theme.Royalty.Note>夜蓝空间承托金色动作与暗酒红选中面；系列的暖金识别保留，由冷蓝衬托。</US.Theme.Royalty.Note>
   <US.Help.Intro.Overview>一次性的入门说明。收起后不再打扰,一键即可回到。</US.Help.Intro.Overview>
   <US.Help.Intro.Collapse.Text>收起只折叠本教学条,下方看板保持可见。该偏好随设置保存,不改变任何声音,全局恢复会将其还原为展开默认。</US.Help.Intro.Collapse.Text>
-  <US.Help.RaceBoard.Overview>全部已加载种族的只读看板——音源包供给、已启用选择、最终 fallback,以及每项缺失的准确原因。它绝不声称声音已经播放过。</US.Help.RaceBoard.Overview>
+  <US.Help.RaceBoard.Overview>查看已加载种族、可用声音包和当前分配。此处不显示播放记录。</US.Help.RaceBoard.Overview>
   <US.Help.RaceBoard.Row.Label>种族卡片</US.Help.RaceBoard.Row.Label>
   <US.Help.RaceBoard.Row.Text>"打开"会跳到音频包页,指定该种族并清掉可能遮挡它的筛选;不写入任何选择。只有一个明确包时,卡片提供"启用",与包页行开关走同一份逐域写入。</US.Help.RaceBoard.Row.Text>
-  <US.Help.RaceBoard.Enable.Text>只有一个"恰好一个尚未启用包"的种族会出现此按钮,按钮上写明那个明确的包(异种作用域时并写明异种目标)。按下与音频包页该行的开关是同一个动作、同一个域身份;绝不改变音源模式。其它情况只提供"打开"。</US.Help.RaceBoard.Enable.Text>
-  <US.Help.FallbackEditor.Overview>逐种族的最终 fallback 表:维护者行与你的覆盖、显式"无音"标记和恢复继承是三种不同状态,界面上分开展示。</US.Help.FallbackEditor.Overview>
-  <US.Help.FallbackEditor.States.Label>条目状态</US.Help.FallbackEditor.States.Label>
-  <US.Help.FallbackEditor.States.Text>覆盖=你设定的声音;维护者=随包出厂行;无音=你选择的静音;未设=跟随未来更新。Escape 先清除所选条目,再释放所选种族表——绝不写入设置。</US.Help.FallbackEditor.States.Text>
+  <US.Help.RaceBoard.Enable.Text>当种族只有一个未分配的包时，可通过快捷按钮为指定目标分配该包。US 播放开关保持原状。</US.Help.RaceBoard.Enable.Text>
   <US.Help.Theme.Overview>从下拉框选择原版深色（默认）、Royalty 或黑金。三套配色共用一份嵌入的命名角色颜色数据，只作用于 US。</US.Help.Theme.Overview>
   <US.Help.Theme.Switch.Label>调色板</US.Help.Theme.Switch.Label>
   <US.Help.Theme.Switch.Text>切换只改颜色，不移动控件、焦点、滚动或草稿。选择随设置保存，恢复默认返回原版深色；旧版已移除的 DLC 选择在加载时修复到原版深色。</US.Help.Theme.Switch.Text>
@@ -615,7 +551,7 @@
 固定／所选依赖：{6}{7}
 字段来源：{8}
 配置／政策：{9}</US.Response.Details>
-  <US.Response.Profile>有效系统配置：音量 {0}；活跃度 {1}；音源 {2}；政策 {3}。在动作页选中一个合同，可查看同运行核心的参数、依赖与字段来源。</US.Response.Profile>
+  <US.Response.Profile>有效系统配置：音量 {0}；活跃度 {1}；播放开关 {2}；政策 {3}。在动作页选中一个合同，可查看同运行核心的参数、依赖与字段来源。</US.Response.Profile>
   <US.Response.PolicyPending>政策未选定</US.Response.PolicyPending>
   <US.Preset.Invalid>此预设无效，未更改设置。请查看包含预设名称的诊断。</US.Preset.Invalid>
   <US.Help.ScopeTree.ResponseDetails.Text>查看所选动作当前合成的值、响应参与、参数、来源与依赖。这些是配置事实，不是保证发声的预测。</US.Help.ScopeTree.ResponseDetails.Text>
@@ -627,7 +563,6 @@
   <US.UI.Behavior>行为与来源</US.UI.Behavior>
   <US.UI.Presets>预设导入</US.UI.Presets>
   <US.UI.Output>声音选取与输出</US.UI.Output>
-  <US.UI.Fallback>最终回退表</US.UI.Fallback>
   <US.UI.Appearance>外观与入口</US.UI.Appearance>
   <US.UI.Diagnostics>诊断与依赖</US.UI.Diagnostics>
   <US.UI.Restore>恢复设置</US.UI.Restore>
@@ -717,14 +652,13 @@
   <US.UI.Nav.Presets>预设</US.UI.Nav.Presets>
   <US.UI.Nav.Appearance>外观与入口</US.UI.Nav.Appearance>
   <US.UI.Nav.Behavior>行为与来源</US.UI.Nav.Behavior>
-  <US.UI.Nav.Fallback>回退表</US.UI.Nav.Fallback>
   <US.UI.Nav.Diagnostics>诊断</US.UI.Nav.Diagnostics>
   <US.Activity.Help>全局活跃度A只作用一次：后续状态软等待除以A；事件接纳率乘以A且最高为1。动作与共用硬间隔、资格和声音供给不变。修改A不重抽当前等待、不重建owner或清除保护。基础等待为600游戏tick（1倍速10秒），人口和速度因子另在这一软等待点合成。0不是关闭值。确认输入正的有限数；已有合法值不会被滑块范围夹断。恢复播放默认会将A还原为1。</US.Activity.Help>
   <US.Activity.Invalid>请输入大于0的有限数，例如0.5、1或2。关闭US请使用“禁用”，不要填0。</US.Activity.Invalid>
   <US.Activity.Note>1为中性。调高会缩短后续状态等待、提高事件接纳率；硬间隔和回应条件仍然有效。</US.Activity.Note>
   <US.Activity.Title>全局活跃度</US.Activity.Title>
   <US.Kernel.ExplicitDevelopmentCandidate>当前使用显式选定的开发方案，实际发声仍取决于回应条件。</US.Kernel.ExplicitDevelopmentCandidate>
-  <US.Kernel.OrdinaryActive>普通回应已接通；能否发声仍由当前模式、所选音频包与回应条件决定。</US.Kernel.OrdinaryActive>
+  <US.Kernel.OrdinaryActive>普通响应已就绪。能否发声取决于 US 播放开关、已分配的声音包和响应条件。</US.Kernel.OrdinaryActive>
   <US.Kernel.AuthorPreview>内存预览</US.Kernel.AuthorPreview>
   <US.Kernel.PolicySelectionRequired>回应运行时尚未就绪。包选择仍保留，请在诊断中查看缺失的前置条件。</US.Kernel.PolicySelectionRequired>
   <US.UI.CloseHelp>收起帮助</US.UI.CloseHelp>
@@ -744,9 +678,6 @@
   <US.Browse.Editing>正在编辑</US.Browse.Editing>
   <US.Browse.HiddenSelection>不在本页结果内；编辑目标保留</US.Browse.HiddenSelection>
   <US.Browse.List.directory>定义目录</US.Browse.List.directory>
-  <US.Browse.List.table>已有回退表</US.Browse.List.table>
-  <US.Browse.List.candidate>新建表候选</US.Browse.List.candidate>
-  <US.Browse.List.sound>Core 声音</US.Browse.List.sound>
   <US.Browse.OffPage>不在本页结果内</US.Browse.OffPage>
   <US.Diagnostics.Capture.Open>打开回应诊断</US.Diagnostics.Capture.Open>
   <US.Diagnostics.Capture.NoMap>进入地图后可观察回应。</US.Diagnostics.Capture.NoMap>
@@ -793,7 +724,6 @@
   <US.UI.TargetNoPacks>该准确目标暂无语音包。当前编辑和已保存选择保留。</US.UI.TargetNoPacks>
   <US.UI.TargetFiltered>该目标有供给，当前条件未匹配。可清除本页筛选。</US.UI.TargetFiltered>
   <US.UI.BiotechOff>Biotech 未启用；异种选择保留，当前不可用。</US.UI.BiotechOff>
-  <US.VF1.TargetNeedsTable>此目标尚无回退表。请在下方明确选择候选并创建；声音选择暂不可用。</US.VF1.TargetNeedsTable>
   <US.Diagnostics.Search.Viewport>当前视口追踪对象</US.Diagnostics.Search.Viewport>
   <US.Diagnostics.Search.Map>当前地图搜索（最多返回 64 个匹配）</US.Diagnostics.Search.Map>
   <US.Diagnostics.Search.Returned>返回 {0} 个对象</US.Diagnostics.Search.Returned>
@@ -849,14 +779,9 @@
   <US.B.ReadOnlyTarget>只读目标</US.B.ReadOnlyTarget>
   <US.B.ConfiguredSupply>已配置供给</US.B.ConfiguredSupply>
   <US.B.SupplyCounts>{0} 个声明包 · {1} 个已选 · {2} 个已选动作映射</US.B.SupplyCounts>
-  <US.B.SupplyRoute.Fallback>使用首个可用层：准确常规 → 同种族常规 → 准确域包后备 → 最终表。</US.B.SupplyRoute.Fallback>
-  <US.B.SupplyRoute.Remix>在下列非空供给层间等权混合。</US.B.SupplyRoute.Remix>
-  <US.B.SupplyRoute.Vanilla>仅路由最终表；保留语音包选择。</US.B.SupplyRoute.Vanilla>
-  <US.B.SupplyRoute.Disabled>不派发；保留选择。</US.B.SupplyRoute.Disabled>
   <US.B.NoDeclarations>未声明</US.B.NoDeclarations>
   <US.B.Selected>已选用</US.B.Selected>
   <US.B.NotSelected>未选用</US.B.NotSelected>
-  <US.B.OpenCreateTable>打开／创建最终表…</US.B.OpenCreateTable>
   <US.B.Forget>清除失效选择</US.B.Forget>
   <US.B.ViewPack>查看语音包</US.B.ViewPack>
   <US.B.BackToPack>返回语音包</US.B.BackToPack>
@@ -868,15 +793,11 @@
   <US.B.NoTarget>尚无编辑目标</US.B.NoTarget>
   <US.B.Exact>准确异种常规供给</US.B.Exact>
   <US.B.RaceRegular>同种族常规供给</US.B.RaceRegular>
-  <US.B.PackFallback>准确域包后备</US.B.PackFallback>
-  <US.B.FinalTable>种族最终表</US.B.FinalTable>
-  <US.B.NoTable>尚无表</US.B.NoTable>
   <US.B.Mapped>个已映射声音</US.B.Mapped>
   <US.B.NoneDeclared>未选用／未声明</US.B.NoneDeclared>
   <US.B.ConfiguredOnly>仅显示配置与映射；回应资格及原生声音就绪状态在使用时判定。</US.B.ConfiguredOnly>
   <US.B.DisabledPath>不派发；保留选择。</US.B.DisabledPath>
-  <US.B.VanillaPath>只路由最终表；保留语音包选择。</US.B.VanillaPath>
-  <US.B.RaceRegularOnly>合法异种只能借用同种族常规供给，不能借用种族包的 PackFallback。</US.B.RaceRegularOnly>
+  <US.B.RaceRegularOnly>异种优先使用自身分配的常规音，其次查找同种族分配的常规音。</US.B.RaceRegularOnly>
   <US.B.Info>i</US.B.Info>
   <US.B.BackActions>返回动作列表</US.B.BackActions>
   <US.B.ChooseAction>选择动作</US.B.ChooseAction>
@@ -890,11 +811,6 @@
   <US.B.SourceCandidates>个候选；不会自动采用</US.B.SourceCandidates>
   <US.B.PublicationPending>已保存，等待运行时发布。现有所有者会自动重试；请勿重复保存同一更改。</US.B.PublicationPending>
   <US.B.PublicationPendingShort>已保存 · 应用中…</US.B.PublicationPendingShort>
-  <US.B.ExistingTables>已有表</US.B.ExistingTables>
-  <US.B.NewTable>新建表</US.B.NewTable>
-  <US.B.CreateExplicit>先选择候选，再点击创建。搜索与选择不会写入表。</US.B.CreateExplicit>
-  <US.B.AdmissionNote>仅由新表准入的种族需完整重启游戏。已准入种族在下一次合法选择时使用已提交映射。</US.B.AdmissionNote>
-  <US.B.ClosePicker>关闭声音选择</US.B.ClosePicker>
   <US.B.DeveloperTools>开发者工具 · 展开／收起</US.B.DeveloperTools>
   <US.B.Imported>已导入 {0} 个动作行／{1} 个字段。现已应用，磁盘保存已排队。来源与语音包选择未变。</US.B.Imported>
   <US.B.Tier.0>HAR 种族</US.B.Tier.0>
@@ -965,7 +881,7 @@
   <US.Diagnostics.Technical.Open>技术全文</US.Diagnostics.Technical.Open>
   <US.B.Help.RosterSearch>按名称或身份搜索当前对象／语音包列表，类别、来源和供给筛选仍共同生效。搜索不会选择对象、启用语音包或改变编辑域。</US.B.Help.RosterSearch>
   <US.B.Help.RosterTargets>浏览已加载的对象，包括没有语音包的对象。打开对象查看其配置供给；只有明确点击开关才修改该准确域。编辑仍受 Biotech 与合法 Race／Xenotype 身份约束。</US.B.Help.RosterTargets>
-  <US.B.Help.RosterPacks>按包名浏览语音包。一到两个域的包可直接操作准确行，更多域则打开可搜索的目标列表。查看包不会选择编辑目标、批量启用内容或改变路由模式。</US.B.Help.RosterPacks>
+  <US.B.Help.RosterPacks>按包名浏览语音包。一到两个域的包可直接操作准确行，更多域则打开可搜索的目标列表。查看包不会选择编辑目标、批量启用内容或改变播放开关。</US.B.Help.RosterPacks>
   <US.Basic.Mode>原版设置窗口</US.Basic.Mode>
   <US.Basic.Unavailable>声音服务不可用</US.Basic.Unavailable>
   <US.Basic.ReadOnly>配置只读，不会覆盖已有数据。</US.Basic.ReadOnly>

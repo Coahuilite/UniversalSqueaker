@@ -16,8 +16,8 @@ internal interface INativeKernel
     void Destroy(ThingComp comp, Map map);
     void Tick(ThingComp comp);
     bool Declare(NotificationContract contract);
-    bool Notify(Thing subject, string action);
-    bool Notify(WorldObject subject, string action);
+    bool Notify(Assembly caller, Thing subject, string action);
+    bool Notify(Assembly caller, WorldObject subject, string action);
     BehaviorOverrideResult QueueOverride(Assembly caller, string family, string targetNamespace, string target, string child,
         string action, BehaviorValues values, out string diagnostic);
     BehaviorOverrideResult CommitOverride(Assembly caller, string family, string targetNamespace, string target, string child,
@@ -51,7 +51,6 @@ internal static class DiscoveryRuntime
     internal static Func<string, bool>? AcceptsPackage = null;
     internal static Func<Assembly, bool>? AcceptsCaller = null;
     internal static bool Admits(Assembly caller) => AcceptsCaller?.Invoke(caller) == true;
-    internal static Action<IRootAudioHost>? InitializeRootSource = null;
     internal static INativeKernel? Kernel { get; set; }
     internal static bool Ready { get; set; }
     internal static string Failure { get; set; } = "KernelNotReady";
@@ -63,13 +62,13 @@ public static class SqueakerNotifications
 {
     // Preserve every claim for the Kernel's joint XML/C# conflict pass. Only a
     // unique ID can identify a contract for the object overloads of TryProcess.
-    private static readonly List<NotificationContract> claims = new();
+    private static readonly List<(Assembly Caller, NotificationContract Contract)> claims = new();
     private static readonly Dictionary<string, NotificationContract?> declarations = new(StringComparer.Ordinal);
     private static bool declarationsClosed;
 
     // Action IDs and sound mappings are collected together, once per process. A return
     // to the main menu does not open another definition phase.
-    internal static IEnumerable<NotificationContract> CloseDeclarations()
+    internal static IEnumerable<(Assembly Caller, NotificationContract Contract)> CloseDeclarations()
     {
         lock (declarations)
         {
@@ -92,7 +91,8 @@ public static class SqueakerNotifications
     public static void Declare(NotificationContract contract)
     {
         if (contract == null) throw new ArgumentNullException(nameof(contract));
-        if (!DiscoveryRuntime.Admits(Assembly.GetCallingAssembly()))
+        var caller = Assembly.GetCallingAssembly();
+        if (!DiscoveryRuntime.Admits(caller))
             throw new InvalidOperationException("US caller unavailable");
         lock (declarations)
         {
@@ -101,7 +101,7 @@ public static class SqueakerNotifications
             if (!kernel.Declare(contract)) throw new ArgumentException("Notification declaration rejected: " + contract.ActionId);
             // A failed declaration must not reserve or invalidate an ID.
             if (!declarations.TryAdd(contract.ActionId, contract)) declarations[contract.ActionId] = null;
-            claims.Add(contract);
+            claims.Add((caller, contract));
         }
     }
 
@@ -133,7 +133,7 @@ public static class SqueakerNotifications
     private static bool Process(Thing subject, string actionId, Assembly caller)
     {
         if (subject == null) throw new ArgumentNullException(nameof(subject));
-        return DiscoveryRuntime.Ready && DiscoveryRuntime.Admits(caller) && AuthorXml.ActionId(actionId) && DiscoveryRuntime.Kernel?.Notify(subject, actionId) == true;
+        return DiscoveryRuntime.Ready && DiscoveryRuntime.Admits(caller) && AuthorXml.ActionId(actionId) && DiscoveryRuntime.Kernel?.Notify(caller, subject, actionId) == true;
     }
 
     // Keep untyped null calls to the original Pawn overloads unambiguous.
@@ -151,6 +151,6 @@ public static class SqueakerNotifications
     private static bool ProcessWorldObject(WorldObject subject, string actionId, Assembly caller)
     {
         if (subject == null) throw new ArgumentNullException(nameof(subject));
-        return DiscoveryRuntime.Ready && DiscoveryRuntime.Admits(caller) && AuthorXml.ActionId(actionId) && DiscoveryRuntime.Kernel?.Notify(subject, actionId) == true;
+        return DiscoveryRuntime.Ready && DiscoveryRuntime.Admits(caller) && AuthorXml.ActionId(actionId) && DiscoveryRuntime.Kernel?.Notify(caller, subject, actionId) == true;
     }
 }

@@ -96,10 +96,6 @@ public static class SqueakLog
     public static void AudioRouteSelected(string actionKey, string race, string? xenotype, string target, string sound, string tier, string? pack = null, bool isEgg = false, int suppressed = 0, string? pawnName = null, string? pawnId = null, bool? pawnControlled = null, string? pawnFaction = null) { if (!ShouldEmitDev) return; Emit(SqueakLogEvent.AudioRouteSelected, new SqueakLogData(action: actionKey, race: race, xenotype: xenotype, target: target, sound: sound, tier: tier, pack: pack, egg: isEgg, suppressedDetail: suppressed, pawnName: pawnName, pawnId: pawnId, pawnControlled: pawnControlled, pawnFaction: pawnFaction), false); }
     /// <summary>MVP: a dispatch that fell back to vanilla audio is a warning-level route record, not a normal
     /// info route. Every detected vanilla fallback emits one line while detailed logging is effective.</summary>
-    public static void AudioVanillaFallback(string actionKey, string race, string? xenotype, string target, string sound, string tier = "vanilla", string? pack = null, bool isEgg = false, string? pawnName = null, string? pawnId = null, bool? pawnControlled = null, string? pawnFaction = null) { if (!ShouldEmitDev) return; Emit(SqueakLogEvent.AudioVanillaFallback, new SqueakLogData(action: actionKey, race: race, xenotype: xenotype, target: target, sound: sound, tier: tier, pack: pack, egg: isEgg, pawnName: pawnName, pawnId: pawnId, pawnControlled: pawnControlled, pawnFaction: pawnFaction), false); }
-    public static void FallbackProfileStoreFailed(string race, Exception ex) => FallbackProfileStoreFailed(race, ex, "store");
-    public static void FallbackProfileStoreFailed(string race, Exception ex, string stage)
-        => Emit(SqueakLogEvent.FallbackProfileStoreFailed, new SqueakLogData(race: race, exception: ex, stage: stage), true);
     public static void AudioDisabled(string action) => Emit(SqueakLogEvent.AudioDisabled, new SqueakLogData(action: action), true);
     public static void CompAutoAttached(string race) => Emit(SqueakLogEvent.VoicePackCompAutoAttached, new SqueakLogData(race: race), false);
     public static void CompAttachSkipped(string race, string reason) => Emit(SqueakLogEvent.VoicePackCompAttachSkipped, new SqueakLogData(race: race, reason: reason), false);
@@ -198,7 +194,6 @@ public static class SqueakLog
     public static void SaveStatusUnknown(string token) => Production(SqueakProductionEvent.SaveStatusUnknown, new(target: token));
     public static void ThemeFallback(string resource, Exception error) => Production(SqueakProductionEvent.ThemeFallback, new(target: resource, exception: error));
     public static void CanonicalIdentityFailed(Exception error) => Production(SqueakProductionEvent.CanonicalIdentityFailed, new(exception: error));
-    public static void FallbackAudioPublishFailed(string race, Exception error) => Production(SqueakProductionEvent.FallbackAudioPublishFailed, new(race: race, exception: error));
 
     public static void KernelResponse(Func<SqueakResponseLogData> capture, bool exhausted)
         => TryKernelResponse(capture, exhausted);

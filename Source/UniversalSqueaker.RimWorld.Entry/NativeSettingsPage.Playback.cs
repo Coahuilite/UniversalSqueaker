@@ -7,11 +7,8 @@ namespace UniversalSqueaker;
 
 internal sealed partial class NativeSettingsPage
 {
-    private static readonly SettingsMode[] modes =
-        { SettingsMode.Fallback, SettingsMode.Remix, SettingsMode.Vanilla, SettingsMode.Disabled };
     private bool editingEnd;
-    private bool showFallbackTable;
-    private sealed record Confirmation(string Title, string Text, string Accept, SettingsCommand Command, bool Review = false)
+    private sealed record Confirmation(string Title, string Text, string Accept, SettingsCommand Command)
     {
         internal readonly ScrollList Message = new();
     }
@@ -77,37 +74,20 @@ internal sealed partial class NativeSettingsPage
         SettingsCommand? edit = null;
         using var list = Details.Begin(area);
         list.Section(T("US.UI.Output"));
-        foreach (var mode in modes)
+        PlaybackOption(true);
+        PlaybackOption(false);
+        void PlaybackOption(bool enabled)
         {
-            bool active = output.Mode == mode;
-            string help = T("US.Panel.Route." + mode);
-            bool fallback = active && mode == SettingsMode.Fallback;
-            string disclosure = fallback ? T(output.UseFallbackTable ? "US.Panel.TableOn" : "US.Panel.TableOff")
-                + " · " + T(showFallbackTable ? "US.Panel.Less" : "US.Panel.More") : "";
-            float buttonWidth = fallback ? Text.CalcSize(disclosure).x + 24f : 0f;
-            float helpWidth = list.Width - 174f - (fallback ? buttonWidth + 12f : 0f);
+            bool active = output.Enabled == enabled;
+            string help = T(enabled ? "US.Panel.Route.Enabled" : "US.Panel.Route.Disabled");
+            float helpWidth = list.Width - 174f;
             var row = list.Take(Math.Max(40f, Text.CalcHeight(help, helpWidth) + 10f));
             if (active) Widgets.DrawBoxSolid(row, Chosen);
             var radio = new Rect(8f, row.y, 140f, row.height);
             if (!active && state.Readable) Widgets.DrawHighlightIfMouseover(radio);
             CenterLabel(new Rect(166f, row.y, helpWidth, row.height), help, active ? Color.white : Muted);
-            bool picked = Widgets.RadioButtonLabeled(radio, FieldText.Value(mode), active, !state.Readable);
-            if (fallback && Option(new Rect(row.xMax - buttonWidth - 8f, row.center.y - 16f, buttonWidth, 32f), disclosure))
-                showFallbackTable = !showFallbackTable;
-            if (fallback && showFallbackTable)
-            {
-                var option = list.Take(36f);
-                option.xMin += 24f;
-                Toggle(option, SettingsSwitch.UseFallbackTable, "US.Panel.UseFallbackTable", output.UseFallbackTable);
-                list.Label(T("US.Panel.UseFallbackTableHint"), Muted, 58f);
-                list.Label(T("US.Panel.FallbackAnimals"), Muted, 58f);
-                list.Take(6f);
-            }
-            if (!picked || !state.Readable || active) continue;
-            if (mode == SettingsMode.Remix)
-                confirmation = new(T("US.Remix.Confirm.Title"), T("US.Panel.ReviewRemix"),
-                    T("US.Remix.Confirm.Continue"), new SetMode(mode), Review: true);
-            else edit = new SetMode(mode);
+            if (Widgets.RadioButtonLabeled(radio, T(enabled ? "US.Panel.Enable" : "US.Panel.Disable"), active, !state.Readable)
+                && state.Readable && !active) edit = new SetSwitch(SettingsSwitch.Enabled, enabled);
         }
 
         list.Take(12f);
@@ -222,13 +202,8 @@ internal sealed partial class NativeSettingsPage
             confirmation = null;
         else if (writable && (removing ? Option(accept, prompt.Accept) : Widgets.ButtonText(accept, prompt.Accept)))
         {
-            if (prompt.Review)
-                confirmation = new(prompt.Title, T("US.Remix.Confirm2.Body"), T("US.Remix.Confirm.Enable"), prompt.Command);
-            else
-            {
-                confirmation = null;
-                return prompt.Command;
-            }
+            confirmation = null;
+            return prompt.Command;
         }
         return null;
     }

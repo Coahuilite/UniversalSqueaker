@@ -9,7 +9,7 @@ namespace UniversalSqueaker;
 
 internal enum SqueakLogVisibility { Daily, DevOnly }
 internal enum SqueakLogLevel { Info, Warning, Error }
-internal enum SqueakLogEvent { ModStartIdentity, ModStartReady, LoggingModeEnabled, LoggingModeDisabled, LoggingModeAutoEnabled, LoggingModeAutoDisabled, SettingsOpenApiUnavailable, SettingsOpenFailed, CatalogRefreshFailed, PackRejected, ResolverRebuildFailed, TargetRejected, XenotypeDiscoveryUnavailable, XenotypeDiscoveryFailed, XenotypeDiscoveryCandidate, TriggerAttemptFailed, AudioNoSound, AudioDispatchFailed, AudioDispatchOk, TriggerOutcomeSummary, HookAttackUnavailable, HookAttackTargetSkipped, HookMentalBreakUnavailable, DiagnosticsHookUnavailable, DiagnosticsStartFailed, DiagnosticsMarkDrawFailed, OverlayChanged, CameraChanged, WorkbenchOpenFailed, SettingsOrigin, AudioRouteSelected, AudioVanillaFallback, FallbackProfileStoreFailed, AudioDisabled, VoicePackCompAutoAttached, VoicePackCompAttachSkipped, VoicePackCompAttachFailed, LabelOverflow }
+internal enum SqueakLogEvent { ModStartIdentity, ModStartReady, LoggingModeEnabled, LoggingModeDisabled, LoggingModeAutoEnabled, LoggingModeAutoDisabled, SettingsOpenApiUnavailable, SettingsOpenFailed, CatalogRefreshFailed, PackRejected, ResolverRebuildFailed, TargetRejected, XenotypeDiscoveryUnavailable, XenotypeDiscoveryFailed, XenotypeDiscoveryCandidate, TriggerAttemptFailed, AudioNoSound, AudioDispatchFailed, AudioDispatchOk, TriggerOutcomeSummary, HookAttackUnavailable, HookAttackTargetSkipped, HookMentalBreakUnavailable, DiagnosticsHookUnavailable, DiagnosticsStartFailed, DiagnosticsMarkDrawFailed, OverlayChanged, CameraChanged, WorkbenchOpenFailed, SettingsOrigin, AudioRouteSelected, AudioDisabled, VoicePackCompAutoAttached, VoicePackCompAttachSkipped, VoicePackCompAttachFailed, LabelOverflow }
 
 internal readonly struct SqueakLogData
 {
@@ -64,7 +64,7 @@ internal static class SqueakLogRegistry
         SqueakLogEvent.XenotypeDiscoveryFailed => new(SqueakLogVisibility.DevOnly, SqueakLogLevel.Warning, "Xenotype display discovery failed."),
         SqueakLogEvent.XenotypeDiscoveryCandidate => new(SqueakLogVisibility.DevOnly, SqueakLogLevel.Info, "A HAR Xenotype discovery candidate was evaluated."),
         SqueakLogEvent.TriggerAttemptFailed => new(SqueakLogVisibility.Daily, SqueakLogLevel.Error, "Squeak trigger attempt failed."),
-        SqueakLogEvent.AudioNoSound => new(SqueakLogVisibility.Daily, SqueakLogLevel.Info, "No fallback SoundDef was found."),
+        SqueakLogEvent.AudioNoSound => new(SqueakLogVisibility.Daily, SqueakLogLevel.Info, "No assigned playable sound was found."),
         SqueakLogEvent.AudioDispatchFailed => new(SqueakLogVisibility.Daily, SqueakLogLevel.Error, "Squeak audio dispatch failed."),
         SqueakLogEvent.AudioDispatchOk => new(SqueakLogVisibility.DevOnly, SqueakLogLevel.Info, "Squeak audio dispatched."),
         SqueakLogEvent.TriggerOutcomeSummary => new(SqueakLogVisibility.DevOnly, SqueakLogLevel.Info, "Squeak trigger outcome summary was recorded."),
@@ -79,8 +79,6 @@ internal static class SqueakLogRegistry
         SqueakLogEvent.WorkbenchOpenFailed => new(SqueakLogVisibility.Daily, SqueakLogLevel.Warning, "Animal Voice Workbench could not be opened."),
         SqueakLogEvent.SettingsOrigin => new(SqueakLogVisibility.Daily, SqueakLogLevel.Info, "Mod settings origin was recorded.", 2),
         SqueakLogEvent.AudioRouteSelected => new(SqueakLogVisibility.DevOnly, SqueakLogLevel.Info, "Audio route: <action> -> <sound> (<tier>[, egg]).", 2),
-        SqueakLogEvent.AudioVanillaFallback => new(SqueakLogVisibility.DevOnly, SqueakLogLevel.Info, "Audio dispatch fell back to vanilla: <action> -> <sound> (<tier>[, egg]).", 2),
-        SqueakLogEvent.FallbackProfileStoreFailed => new(SqueakLogVisibility.Daily, SqueakLogLevel.Warning, "Fallback profile store operation failed (target <race>, stage <stage>, <ex_type>): <ex_msg>.", 2),
         SqueakLogEvent.AudioDisabled => new(SqueakLogVisibility.Daily, SqueakLogLevel.Info, "Squeak audio is disabled (true bypass): <action> not intercepted.", 2),
         SqueakLogEvent.VoicePackCompAutoAttached => new(SqueakLogVisibility.Daily, SqueakLogLevel.Info, "VoicePack comp auto-attached to race <race>.", 2),
         SqueakLogEvent.VoicePackCompAttachSkipped => new(SqueakLogVisibility.Daily, SqueakLogLevel.Warning, "VoicePack comp auto-attach skipped for race <race> (<reason>).", 2),
@@ -103,26 +101,6 @@ internal static class SqueakLogRegistry
             string tierText = string.IsNullOrEmpty(data.Tier) ? "-" : data.Tier!;
             string marker = (data.Egg == true ? ", egg" : "") + (data.PawnControlled == false ? ", nonplayer" : "");
             return "Audio route: " + actionText + " -> " + soundText + " (" + tierText + marker + ").";
-        }
-        if (e == SqueakLogEvent.AudioVanillaFallback)
-        {
-            string actionText = string.IsNullOrEmpty(data.Action) ? "-" : data.Action!;
-            string soundText = string.IsNullOrEmpty(data.Sound) ? "-" : data.Sound!;
-            string tierText = string.IsNullOrEmpty(data.Tier) ? "-" : data.Tier!;
-            string marker = (data.Egg == true ? ", egg" : "") + (data.PawnControlled == false ? ", nonplayer" : "");
-            return "Audio dispatch fell back to vanilla: " + actionText + " -> " + soundText + " (" + tierText + marker + ").";
-        }
-        if (e == SqueakLogEvent.FallbackProfileStoreFailed)
-        {
-            // Daily human text is the complete necessary failure record when the detailed suffix
-            // is off. Prepare it inside Emit's protected boundary, using the same path/control
-            // cleaning as exception metadata rather than exposing a Config path to players.
-            string target = SqueakLogText.SanitizeExceptionMessage(data.Race);
-            string stage = SqueakLogText.SanitizeExceptionMessage(data.Stage);
-            string type = data.Exception?.GetType().FullName ?? "UnknownException";
-            string reason = SqueakLogText.SanitizeExceptionMessage(data.Exception?.Message);
-            return "Fallback profile store operation failed (target " + target + ", stage " + stage
-                + ", " + type + "): " + reason + ".";
         }
         if (e == SqueakLogEvent.AudioDisabled)
         {
@@ -203,13 +181,11 @@ internal static class SqueakLogRegistry
         SqueakLogEvent.DiagnosticsHookUnavailable => "diagnostics.hook.unavailable",
         SqueakLogEvent.DiagnosticsStartFailed => "diagnostics.start.failed",
         SqueakLogEvent.DiagnosticsMarkDrawFailed => "diagnostics.mark.draw_failed",
-        SqueakLogEvent.FallbackProfileStoreFailed => "fallback.profile.store_failed",
         SqueakLogEvent.OverlayChanged => "devtools.overlay.changed",
         SqueakLogEvent.CameraChanged => "devtools.camera_indicator.changed",
         SqueakLogEvent.WorkbenchOpenFailed => "devtools.workbench.open_failed",
         SqueakLogEvent.SettingsOrigin => "settings.origin",
         SqueakLogEvent.AudioRouteSelected => "audio.route.selected",
-        SqueakLogEvent.AudioVanillaFallback => "audio.dispatch.vanilla_fallback",
         SqueakLogEvent.AudioDisabled => "audio.disabled",
         SqueakLogEvent.VoicePackCompAutoAttached => "voicepack.comp.auto_attached",
         SqueakLogEvent.VoicePackCompAttachSkipped => "voicepack.comp.attach_skipped",
@@ -238,7 +214,6 @@ internal static class SqueakLogOnce
         // Per-domain/per-sound events include their domain/sound dimensions in the claim key so one race or
         // sound failure does not suppress the same failure for a different race/sound.
         string key = "coahuilite.universalsqueaker|log-v" + version + "|" + evt + "|" + SqueakLogFormatter.Value(data.Action) + "|" + SqueakLogFormatter.Value(data.Target) + "|" + SqueakLogFormatter.Value(data.Pack) + "|" + SqueakLogFormatter.Value(data.Reason) + "|" + SqueakLogFormatter.Value(data.Race) + "|" + SqueakLogFormatter.Value(data.Xenotype) + "|" + SqueakLogFormatter.Value(data.Sound) + "|" + (data.Exception?.GetType().FullName ?? "-");
-        if (evt == SqueakLogEvent.FallbackProfileStoreFailed) key += "|stage=" + SqueakLogFormatter.Value(data.Stage);
         lock (sync)
         {
             if (keys.Contains(key)) return false;
@@ -303,26 +278,6 @@ internal static class SqueakLogFormatter
                 Add(builder, "pawn_id", data.PawnId);
                 Add(builder, "pawn_faction", data.PawnFaction);
                 Add(builder, "pawn_ctrl", data.PawnControlled == null ? null : (data.PawnControlled.Value ? "player" : "nonplayer"));
-                break;
-            case SqueakLogEvent.AudioVanillaFallback:
-                Add(builder, "sound", data.Sound);
-                Add(builder, "tier", data.Tier);
-                Add(builder, "egg", data.Egg);
-                Add(builder, "pawn", data.PawnName);
-                Add(builder, "pawn_id", data.PawnId);
-                Add(builder, "pawn_faction", data.PawnFaction);
-                Add(builder, "pawn_ctrl", data.PawnControlled == null ? null : (data.PawnControlled.Value ? "player" : "nonplayer"));
-                break;
-            case SqueakLogEvent.FallbackProfileStoreFailed:
-                Add(builder, "stage", SqueakLogText.SanitizeExceptionMessage(data.Stage));
-                if (data.Exception != null)
-                {
-                    var site = data.Exception.TargetSite;
-                    Add(builder, "ex_type", data.Exception.GetType().FullName);
-                    Add(builder, "ex_inner", data.Exception.InnerException?.GetType().FullName);
-                    Add(builder, "ex_site", site == null ? null : site.DeclaringType?.FullName + "." + site.Name);
-                    Add(builder, "ex_msg", SqueakLogText.SanitizeExceptionMessage(data.Exception.Message));
-                }
                 break;
             case SqueakLogEvent.VoicePackCompAttachSkipped:
                 Add(builder, "reason", data.Reason);
@@ -412,7 +367,7 @@ internal enum SqueakProductionEvent
     AudioBindingRejected, OutputVolumeInvalid, CapabilityUnavailable, PrerequisiteUnverified,
     BehaviorRefreshPaused, SettingsSaveFailed, PublicationRepairFailed, BehaviorCandidateFailed,
     ConfigurationUnsupported, PresetImportRejected, DiagnosticsUiFailed, NativeEntryUnavailable,
-    OverlayFallback, SaveStatusUnknown, ThemeFallback, FallbackAudioPublishFailed, CanonicalIdentityFailed
+    OverlayFallback, SaveStatusUnknown, ThemeFallback, CanonicalIdentityFailed
 }
 
 /// <summary>Already captured response facts. No native object, fact query or random source enters logging.</summary>
@@ -495,7 +450,6 @@ internal static class SqueakProductionProtocol
         SqueakProductionEvent.OverlayFallback => "ui.overlay.fallback",
         SqueakProductionEvent.SaveStatusUnknown => "ui.save_status.unknown",
         SqueakProductionEvent.ThemeFallback => "ui.theme.fallback",
-        SqueakProductionEvent.FallbackAudioPublishFailed => "fallback.audio.publish_failed",
         SqueakProductionEvent.CanonicalIdentityFailed => "game.canonical_identity.failed",
         _ => throw new ArgumentOutOfRangeException(nameof(evt))
     };

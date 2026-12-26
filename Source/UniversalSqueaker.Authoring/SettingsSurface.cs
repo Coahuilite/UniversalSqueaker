@@ -13,8 +13,6 @@ namespace UniversalSqueaker
 
     internal interface IUsRuntimeSettings : IUsRuntimeQueries
     {
-        bool CanEdit { get; }
-        IReadOnlyList<SettingsDefinition> Races();
         bool HasPendingEdits { get; }
         SettingsResult Execute(SettingsCommand command);
         string? PrepareClose(SettingsClose intent);
@@ -38,23 +36,21 @@ namespace UniversalSqueaker
     internal sealed record SettingsDefinition(string DefName, string Label, string Source, string PackageId,
         bool IsXenotype, bool IsHuman = false, bool IsHar = false, string? RaceGroup = null, bool IsBaseliner = false);
 
-    internal enum SettingsMode { Vanilla, Fallback, Remix, Disabled }
     internal enum SettingsDistance { Conservative, Balanced, Strong, Custom }
     internal enum SettingsLogging { Auto, Enabled, Disabled }
     // The output route and the stored level are independent, including while off.
     internal readonly record struct OutputStatus(bool Off, bool Muted)
     {
-        internal static OutputStatus From(SettingsMode mode, float volume) =>
-            new(mode == SettingsMode.Disabled, volume == 0f);
+        internal static OutputStatus From(bool enabled, float volume) =>
+            new(!enabled, volume == 0f);
     }
 
-    internal sealed record SettingsOutput(float Volume, SettingsMode Mode, double Activity,
+    internal sealed record SettingsOutput(float Volume, bool Enabled, double Activity,
         SettingsDistance Distance, float Start, float End, bool Talking, bool EasterEggs,
         bool MainMenu, bool Options, SettingsLogging Logging)
     {
         internal bool MoveWholeWindow { get; init; }
-        internal bool UseFallbackTable { get; init; }
-        internal OutputStatus Status => OutputStatus.From(Mode, Volume);
+        internal OutputStatus Status => OutputStatus.From(Enabled, Volume);
     }
 
     internal enum SettingsSave { Idle, Dirty, Saving, Saved, Failed }
@@ -78,11 +74,10 @@ namespace UniversalSqueaker
     internal sealed record RemoveMissingPack(SettingsTarget Target, string Key) : SettingsCommand;
     internal sealed record ForgetUnloadedAssignment(SettingsTarget Target, string Key) : SettingsCommand;
     internal sealed record SetVolume(float Value) : SettingsCommand;
-    internal sealed record SetMode(SettingsMode Value) : SettingsCommand;
     internal sealed record SetActivity(double Value) : SettingsCommand;
     internal sealed record SetDistancePreset(SettingsDistance Value) : SettingsCommand;
     internal sealed record SetDistanceRange(float Start, float End) : SettingsCommand;
-    internal enum SettingsSwitch { Talking, EasterEggs, MainMenu, Options, MoveWholeWindow, UseFallbackTable }
+    internal enum SettingsSwitch { Talking, EasterEggs, MainMenu, Options, MoveWholeWindow, Enabled }
     internal sealed record SetSwitch(SettingsSwitch Key, bool Value) : SettingsCommand;
     internal sealed record SetLogging(SettingsLogging Value) : SettingsCommand;
     internal sealed record RetrySave : SettingsCommand;

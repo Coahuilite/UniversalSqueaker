@@ -8,5 +8,5 @@
     <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077</steamWorkshopUrl></li>
   </modDependencies>
   <loadAfter><li>brrainz.harmony</li></loadAfter>
-  <description>Worker voice pack with a host-managed preference.</description>
+  <description>Adds a voice for new arrivals, selection and movement. Use Worker Voices in Mod options to enable the pack for humans.</description>
 </ModMetaData>

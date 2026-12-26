@@ -18,7 +18,7 @@ internal sealed class SettingsWindowOwner(string root, UsHostBinding binding)
     private SettingsWindow? current;
     private IUsSettingsPage? panel;
     private WindowStack? transferTo;
-    private IUsSettingsSession? session;
+    private IUsRuntimeSettings? session;
     internal NumberEditor Numbers { get; } = new();
     private string? closeFailure;
     private bool? suggestAssignment;
@@ -28,9 +28,9 @@ internal sealed class SettingsWindowOwner(string root, UsHostBinding binding)
     // One quiet invitation on the existing launchers. Don't create a session to draw a menu.
     internal bool SuggestAssignment => DiscoveryRuntime.Ready && !IsOpen &&
         (suggestAssignment ??= DiscoveryRuntime.Kernel?.SuggestPackAssignment == true);
-    internal IUsSettingsSession? Session => session ??= DiscoveryRuntime.Ready
+    internal IUsRuntimeSettings? Session => session ??= DiscoveryRuntime.Ready
         && DiscoveryRuntime.Kernel is { } kernel
-        ? new OfficialSettingsSession(kernel.OpenSettings(Guid.NewGuid())) : null;
+        ? kernel.OpenSettings(Guid.NewGuid()) : null;
     internal string? ReadCloseFailure()
     {
         // Maintenance may have completed the write after Close was refused. Another

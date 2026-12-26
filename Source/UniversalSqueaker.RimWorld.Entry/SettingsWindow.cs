@@ -116,9 +116,7 @@ internal sealed class SettingsWindow : Window
             state = session.Read();
             if (edit is RemoveMissingPack removed && result.Outcome == SettingsOutcome.Queued)
                 page.Removed(removed, state);
-            // The snapshot tracks ordinary settings. VF1 has a separate commit and receipt.
-            awaitingPublication = result.Outcome == SettingsOutcome.CommittedPending
-                && edit is not (SetFallback or ChangeFallback);
+            awaitingPublication = result.Outcome == SettingsOutcome.CommittedPending;
             notice = result.Outcome switch
             {
                 SettingsOutcome.Rejected => "US.Panel.Rejected".Translate() + " " + result.Detail,

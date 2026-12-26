@@ -18,26 +18,15 @@ public sealed class DomainPool
     }
 }
 
-/// <summary>
-/// 不可变选择注册表。语义规范（锚定历史等价评审）：
-///   Off       → 仅内置表
-///   Fallback  → XenotypePack → RacePack → PackFallback → BuiltInFallback 四级短路
-///   Remix     → 四级（非 None）等权折叠，固定序 [xeno, race, pack fallback, builtin]
-///   entry 级过滤 = 年龄变体候选集 → egg 资格 → gate；variant 级带权 = ActionSoundSet.Weight 累计权重；
-///   sound 级过滤 = 旧 pack.Choose 内过滤；等权抽取 = floor(rolls.Next01() * N) 的分布等价。
-///   带权 = entry.Weight 累计权重 + ActionSoundSet.Weight 累计权重；ageTag 未声明、egg 关闭、无 PackFallback 时严格保留 0.3.0 行为。
-/// </summary>
+/// <summary>按精确域索引普通包。可用性预检和持续音复核与抽取共用资格判定。</summary>
 public sealed class SqueakPoolRegistry
 {
     private readonly IReadOnlyDictionary<AudioDomain, DomainPool> poolsByDomain;
-    private readonly IRootAudioSource builtIn;
-    internal bool HasFinalSource => builtIn is not RootAudioIndex { IsEmpty: true };
 
-    public static SqueakPoolRegistry Empty => new(Array.Empty<VoicePackEntry>(), RootAudioIndex.Empty);
+    public static SqueakPoolRegistry Empty => new(Array.Empty<VoicePackEntry>());
 
-    public SqueakPoolRegistry(IReadOnlyList<VoicePackEntry> entries, IRootAudioSource builtIn)
+    public SqueakPoolRegistry(IReadOnlyList<VoicePackEntry> entries)
     {
-        this.builtIn = builtIn ?? throw new ArgumentNullException(nameof(builtIn));
         Dictionary<AudioDomain, List<VoicePackEntry>> grouped = new();
         foreach (VoicePackEntry entry in entries ?? Array.Empty<VoicePackEntry>())
         {
@@ -55,82 +44,49 @@ public sealed class SqueakPoolRegistry
         poolsByDomain = pools;
     }
 
-    /// <summary>选择链求值。<see cref="SelectionMode"/> 是内核 API，适配层负责从设置枚举映射。
-    /// 空/空白 ActionKey 与未知 SelectionMode 均显式返回 None，绝不落入 Remix 或字典异常路径。</summary>
-    public ChainResult Select(SelectionContext ctx, SelectionMode mode, ISoundGate gate, IRollSource rolls, Func<AudioDomain, string, bool>? selectedPacks = null)
-        => Select(ctx, mode, AudioPass.ByMode, gate, rolls, selectedPacks);
-
-    internal ChainResult Select(SelectionContext ctx, SelectionMode mode, AudioPass pass,
-        ISoundGate gate, IRollSource rolls, Func<AudioDomain, string, bool>? selectedPacks)
+    public ChainResult Select(SelectionContext ctx, ISoundGate gate, IRollSource rolls,
+        Func<AudioDomain, string, bool>? selectedPacks = null)
     {
         if (gate == null) throw new ArgumentNullException(nameof(gate));
         if (rolls == null) throw new ArgumentNullException(nameof(rolls));
-        return Evaluate(ctx, mode, pass, gate, selectedPacks, rolls, null, out _);
+        return Evaluate(ctx, gate, selectedPacks, rolls, null, out _);
     }
 
-    internal AudioSupply Supply(SelectionContext ctx, SelectionMode mode, AudioPass pass, ISoundGate? gate,
-        Func<AudioDomain, string, bool>? selectedPacks)
+    internal AudioSupply Supply(SelectionContext ctx, ISoundGate? gate, Func<AudioDomain, string, bool>? selectedPacks)
     {
-        Evaluate(ctx, mode, pass, gate, selectedPacks, null, null, out var supply);
+        Evaluate(ctx, gate, selectedPacks, null, null, out var supply);
         return supply;
     }
 
-    internal bool Authorizes(Responses.AudioCandidate active, SelectionContext ctx, SelectionMode mode,
+    internal bool Authorizes(Responses.AudioCandidate active, SelectionContext ctx,
         ISoundGate? gate, Func<AudioDomain, string, bool>? selectedPacks)
     {
         if (active.Action != ctx.ActionKey ||
             !ctx.Domain.MatchesResponse(active.Family, active.TargetNamespace, active.Domain, active.ChildDomain))
             return false;
 
-        Evaluate(ctx, mode, AudioPass.ByMode, gate, selectedPacks, null, active, out var supply);
+        Evaluate(ctx, gate, selectedPacks, null, active, out var supply);
         return supply == AudioSupply.Playable;
     }
 
     // A read without rolls only checks availability. For an active sound, restrict every tier
     // to its original source. A newly available higher tier cannot displace or renew that sound.
-    private ChainResult Evaluate(SelectionContext ctx, SelectionMode mode, AudioPass pass, ISoundGate? gate,
+    private ChainResult Evaluate(SelectionContext ctx, ISoundGate? gate,
         Func<AudioDomain, string, bool>? selectedPacks, IRollSource? rolls,
         Responses.AudioCandidate? active, out AudioSupply supply)
     {
         supply = AudioSupply.None;
-        if (string.IsNullOrWhiteSpace(ctx.ActionKey) ||
-            mode is not (SelectionMode.Off or SelectionMode.Fallback or SelectionMode.Remix)) return ChainResult.None;
+        if (string.IsNullOrWhiteSpace(ctx.ActionKey)) return ChainResult.None;
 
-        var exact = ctx.Domain;
-        var root = exact.TargetRoot;
         var query = new SupplyQuery(ctx, gate, selectedPacks, active);
-        ChainResult vanilla = ChainResult.None;
-        if (pass != AudioPass.PacksOnly && query.Allows(root, ChainTier.BuiltInFallback) && (active == null || active.PackKey == "")
-            && builtIn.TryGetRootSound(root, ctx.ActionKey, out var sound))
+        if (ctx.Domain.HasSeparateTargetRoot)
         {
-            supply = AudioSupply.Unavailable;
-            if ((active == null || active.EntryKey == FinalKey(root, ctx.ActionKey)) && query.Playable(sound))
-            {
-                supply = AudioSupply.Playable;
-                if (rolls == null) return ChainResult.None;
-                vanilla = new ChainResult(sound, ChainTier.BuiltInFallback, null, false, query.Source(root),
-                    entryKey: FinalKey(root, ctx.ActionKey));
-            }
+            var exact = EvaluateTier(PoolFor(ctx.Domain), ChainTier.XenotypePack, query, rolls, ref supply);
+            if (supply == AudioSupply.Playable) return exact;
         }
-        if (mode == SelectionMode.Off || pass == AudioPass.FinalOnly) return vanilla;
-
-        ChainResult x = exact.HasSeparateTargetRoot
-            ? EvaluateTier(PoolFor(exact), ChainTier.XenotypePack, query, rolls, ref supply)
-            : ChainResult.None;
-        if (rolls == null && supply == AudioSupply.Playable) return ChainResult.None;
-        // Preserve the established draw order even when the exact layer wins Fallback.
-        var r = EvaluateTier(PoolFor(root), root.RootPackTier, query, rolls, ref supply);
-        if (rolls == null && supply == AudioSupply.Playable) return ChainResult.None;
-        if (mode == SelectionMode.Fallback && (!x.IsNone || !r.IsNone)) return !x.IsNone ? x : r;
-
-        var p = EvaluateTier(PoolFor(exact), ChainTier.PackFallback, query, rolls, ref supply);
-        if (rolls == null) return ChainResult.None;
-        return mode == SelectionMode.Fallback
-            ? (!p.IsNone ? p : vanilla)
-            : SelectRemixFour(x, r, p, vanilla, rolls);
+        var root = ctx.Domain.TargetRoot;
+        return EvaluateTier(PoolFor(root), root.RootPackTier, query, rolls, ref supply);
     }
-
-    private static string FinalKey(AudioDomain root, string action) => "final/" + root + "/" + action;
 
     private readonly struct SupplyQuery
     {
@@ -170,28 +126,6 @@ public sealed class SqueakPoolRegistry
         }
     }
 
-    private static ChainResult SelectRemixFour(ChainResult x, ChainResult r, ChainResult p, ChainResult vanilla, IRollSource rolls)
-    {
-        ChainResult tier0 = x, tier1 = r, tier2 = p, tier3 = vanilla;
-        int count = 0;
-        if (!tier0.IsNone) count++;
-        if (!tier1.IsNone) count++;
-        if (!tier2.IsNone) count++;
-        if (!tier3.IsNone) count++;
-        if (count == 0) return ChainResult.None;
-        if (count == 1)
-        {
-            if (!tier0.IsNone) return tier0;
-            if (!tier1.IsNone) return tier1;
-            return !tier2.IsNone ? tier2 : tier3;
-        }
-        int index = RollIndex(count, rolls, SelectionRollPurpose.Tier);
-        if (!tier0.IsNone && index-- == 0) return tier0;
-        if (!tier1.IsNone && index-- == 0) return tier1;
-        if (!tier2.IsNone && index-- == 0) return tier2;
-        return tier3;
-    }
-
     public DomainPool? PoolFor(AudioDomain domain) => poolsByDomain.TryGetValue(domain, out DomainPool? pool) ? pool : null;
 
     /// <summary>诊断/编辑器枚举。</summary>
@@ -214,54 +148,30 @@ public sealed class SqueakPoolRegistry
         IRollSource? rolls, ref AudioSupply supply)
     {
         if (pool == null || !query.Allows(pool.Domain, tier)) return ChainResult.None;
-        bool fallback = tier == ChainTier.PackFallback;
         var ctx = query.Context;
         var active = query.Active;
-        List<VoicePackEntry>? valid = null;
-        Dictionary<VoicePackEntry, List<ActionSoundSet>>? selectedVariants = null;
+        List<(VoicePackEntry Pack, List<ActionSoundSet> Variants)>? valid = null;
         foreach (var pack in pool.Entries)
         {
-            if (!query.Selected(pack)) continue;
-            if (fallback)
+            if (!query.Selected(pack) || !pack.TryGetAction(ctx.ActionKey, out var variants)) continue;
+            AgeBucket? age = ApplicableAge(variants, ctx);
+            List<ActionSoundSet>? available = null;
+            foreach (var set in variants)
             {
-                if (pack.PackFallback == null || !pack.PackFallback.TryGetValue(ctx.ActionKey, out var key)) continue;
-                if (active != null && active.EntryKey != pack.FallbackKey(ctx.ActionKey)) continue;
+                if (set == null || set.AgeTag != age || set.IsEgg && !ctx.AllowEggs) continue;
+                if (active != null && active.EntryKey != VariantKey(pack, ctx.ActionKey, set)) continue;
                 if (supply == AudioSupply.None) supply = AudioSupply.Unavailable;
-                if (!query.Playable(key)) continue;
+                if (!query.HasPlayableKey(set)) continue;
+                supply = AudioSupply.Playable;
+                if (rolls == null) return ChainResult.None;
+                (available ??= new()).Add(set);
             }
-            else
-            {
-                if (!pack.TryGetAction(ctx.ActionKey, out var variants)) continue;
-                AgeBucket? age = ApplicableAge(variants, ctx);
-                List<ActionSoundSet>? available = null;
-                foreach (var set in variants)
-                {
-                    if (set == null || set.AgeTag != age || set.IsEgg && !ctx.AllowEggs) continue;
-                    if (active != null && active.EntryKey != VariantKey(pack, ctx.ActionKey, set)) continue;
-                    if (supply == AudioSupply.None) supply = AudioSupply.Unavailable;
-                    if (!query.HasPlayableKey(set)) continue;
-                    if (rolls == null)
-                    {
-                        supply = AudioSupply.Playable;
-                        return ChainResult.None;
-                    }
-                    (available ??= new()).Add(set);
-                }
-                if (available == null) continue;
-                (selectedVariants ??= new()).Add(pack, available);
-            }
-            supply = AudioSupply.Playable;
-            if (rolls == null) return ChainResult.None;
-            (valid ??= new()).Add(pack);
+            if (available != null) (valid ??= new()).Add((pack, available));
         }
         if (valid == null || rolls == null) return ChainResult.None;
-        VoicePackEntry chosen = DrawEntry(valid, rolls);
+        var (chosen, chosenVariants) = DrawEntry(valid, rolls);
         var source = query.Source(chosen.Domain);
-        if (fallback)
-            return new ChainResult(chosen.PackFallback![ctx.ActionKey], tier, chosen.PackKey, false, source,
-                entryKey: chosen.FallbackKey(ctx.ActionKey));
-
-        ActionSoundSet chosenSet = DrawVariant(selectedVariants![chosen], rolls);
+        ActionSoundSet chosenSet = DrawVariant(chosenVariants, rolls);
         string? sound = DrawSoundKey(chosenSet, query, rolls);
         return sound == null ? ChainResult.None : new ChainResult(sound, tier, chosen.PackKey, chosenSet.IsEgg,
             source, chosenSet, VariantKey(chosen, ctx.ActionKey, chosenSet));
@@ -295,17 +205,18 @@ public sealed class SqueakPoolRegistry
 
     private static double EffectiveVariantWeight(float weight) => IsPositiveFinite(weight) ? weight : 1.0;
 
-    private static VoicePackEntry DrawEntry(List<VoicePackEntry> valid, IRollSource rolls)
+    private static (VoicePackEntry Pack, List<ActionSoundSet> Variants) DrawEntry(
+        List<(VoicePackEntry Pack, List<ActionSoundSet> Variants)> valid, IRollSource rolls)
     {
         if (valid.Count == 1) return valid[0];
         // 构造期已过滤无效 Weight，此处权重恒为有限正数。
         double total = 0;
-        foreach (VoicePackEntry entry in valid) total += entry.Weight;
+        foreach (var entry in valid) total += entry.Pack.Weight;
         double roll = Roll(rolls, SelectionRollPurpose.Pack) * total;
         double cumulative = 0;
-        foreach (VoicePackEntry entry in valid)
+        foreach (var entry in valid)
         {
-            cumulative += entry.Weight;
+            cumulative += entry.Pack.Weight;
             if (roll < cumulative) return entry;
         }
         return valid[valid.Count - 1];

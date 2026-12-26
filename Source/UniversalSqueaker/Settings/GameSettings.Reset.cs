@@ -1,14 +1,13 @@
 using System;
 using Verse;
 namespace UniversalSqueaker;
-/// <summary>Exact player-owned resets. Author definitions and separate final-fallback files are never reset here.</summary>
+/// <summary>Exact player-owned resets. Author definitions are never reset here.</summary>
 public partial class GameSettings
 {
     internal SqueakResetOutcome ResetAllSettings()
     {
         var d = new GameSettings();
-        bool changed = voicePackMode != d.voicePackMode || scaleFrequencyWithTalking != d.scaleFrequencyWithTalking
-            || useFallbackTable != d.useFallbackTable
+        bool changed = enabled != d.enabled || scaleFrequencyWithTalking != d.scaleFrequencyWithTalking
             || globalVolumeFactor != d.globalVolumeFactor || activity != d.activity
             || distancePreset != d.distancePreset || !DistanceRangesEqual(distanceRange, d.distanceRange)
             || localizeDebugActions != d.localizeDebugActions || showCameraIndicator != d.showCameraIndicator
@@ -17,8 +16,7 @@ public partial class GameSettings
             || moveWholeWindow != d.moveWholeWindow
             || allowEasterEggSounds != d.allowEasterEggSounds || voicePackSelections.Count != 0 || actionTuning.Count != 0;
         if (!changed) return SqueakResetOutcome.NoChange;
-        voicePackMode = d.voicePackMode; scaleFrequencyWithTalking = d.scaleFrequencyWithTalking;
-        useFallbackTable = d.useFallbackTable;
+        enabled = d.enabled; scaleFrequencyWithTalking = d.scaleFrequencyWithTalking;
         globalVolumeFactor = d.globalVolumeFactor; activity = d.activity;
         distancePreset = d.distancePreset; distanceRange = d.distanceRange;
         localizeDebugActions = d.localizeDebugActions; showCameraIndicator = d.showCameraIndicator;
@@ -72,7 +70,7 @@ public partial class GameSettings
     {
         var d = new GameSettings();
         bool changed = allowEasterEggSounds != d.allowEasterEggSounds || activity != d.activity
-            || useFallbackTable != d.useFallbackTable
+            || enabled != d.enabled
             || scaleFrequencyWithTalking != d.scaleFrequencyWithTalking || showCameraIndicator != d.showCameraIndicator;
         foreach (var row in actionTuning)
         {
@@ -88,13 +86,13 @@ public partial class GameSettings
         }
         if (!changed) return SqueakResetOutcome.NoChange;
         activity = d.activity;
-        useFallbackTable = d.useFallbackTable;
+        enabled = d.enabled;
         allowEasterEggSounds = d.allowEasterEggSounds; scaleFrequencyWithTalking = d.scaleFrequencyWithTalking;
         showCameraIndicator = d.showCameraIndicator;
 #if !US_SPLIT_KERNEL
         SqueakDebug.ShowCameraIndicator = showCameraIndicator;
 #endif
-        PublishBehaviorConfiguration(); QueuePersistence(); return SqueakResetOutcome.Applied;
+        PublishResolverChange(); return SqueakResetOutcome.Applied;
     }
     private static bool IsValidTuningDomain(string? race, string? child) => race != null && child != null
         && race == race.Trim() && child == child.Trim() && (race != "" || child == "");

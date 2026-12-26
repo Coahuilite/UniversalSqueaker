@@ -30,8 +30,7 @@ internal sealed class SettingsJournal
 
     internal readonly struct WindowOptions
     {
-        private readonly SqueakVoicePackMode mode;
-        private readonly bool useFallbackTable;
+        internal readonly bool Enabled;
         private readonly double activity;
         private readonly SqueakDistancePreset preset;
         private readonly Verse.FloatRange distance;
@@ -41,8 +40,7 @@ internal sealed class SettingsJournal
 
         internal WindowOptions(GameSettings s)
         {
-            mode = s.voicePackMode; activity = s.activity; preset = s.distancePreset; distance = s.distanceRange;
-            useFallbackTable = s.useFallbackTable;
+            Enabled = s.enabled; activity = s.activity; preset = s.distancePreset; distance = s.distanceRange;
             logging = s.devLoggingMode; talking = s.scaleFrequencyWithTalking; eggs = s.allowEasterEggSounds;
             menu = s.showMainMenuEntry; options = s.showOptionsEntry; indicator = s.showCameraIndicator;
             moveWholeWindow = s.moveWholeWindow;
@@ -51,8 +49,7 @@ internal sealed class SettingsJournal
 
         internal void Restore(GameSettings s, WindowOptions? prior = null)
         {
-            if (mode != prior?.mode) s.voicePackMode = mode;
-            if (useFallbackTable != prior?.useFallbackTable) s.useFallbackTable = useFallbackTable;
+            if (Enabled != prior?.Enabled) s.enabled = Enabled;
             if (activity != prior?.activity) s.activity = activity;
             if (preset != prior?.preset || distance.min != prior?.distance.min || distance.max != prior?.distance.max)
             { s.distancePreset = preset; s.distanceRange = distance; }
@@ -163,13 +160,20 @@ internal sealed class SettingsJournal
         var current = Read(actual).DocumentElement![UsConfigFormat.SettingsKey]!;
         // The shared in-memory basic baseline must still denote the complete committed basic
         // values; an externally changed basic row cannot be silently adopted on discard.
-        return old["outputVolume"]?.OuterXml == current["outputVolume"]?.OuterXml
+        return old.GetAttribute("Class") == current.GetAttribute("Class")
+            && old[UsConfigFormat.MarkerKey]?.OuterXml == current[UsConfigFormat.MarkerKey]?.OuterXml
+            && old["audioMode"]?.OuterXml == current["audioMode"]?.OuterXml
+            && old["useFallbackTable"]?.OuterXml == current["useFallbackTable"]?.OuterXml
+            && old["enabled"]?.OuterXml == current["enabled"]?.OuterXml
+            && old["outputVolume"]?.OuterXml == current["outputVolume"]?.OuterXml
             && old["audioSelections"]?.OuterXml == current["audioSelections"]?.OuterXml;
     }
 
     internal static XmlElement RequireWrittenBasic(byte[] bytes, Snapshot expected)
     {
         var written = Read(bytes).DocumentElement![UsConfigFormat.SettingsKey]!;
+        if (!bool.TryParse(written["enabled"]?.InnerText, out bool enabled) || enabled != expected.Options.Enabled)
+            throw new InvalidDataException("ConfigStagedEnabledMismatch");
         float volume = 1f;
         if (written["outputVolume"] is XmlElement field
             && !float.TryParse(field.InnerText, NumberStyles.Float, CultureInfo.CurrentCulture, out volume)
@@ -224,10 +228,19 @@ internal sealed class SettingsJournal
     // A basic edit must not reserialize unrelated advanced data. Transfer the exact original
     // fields/rows untouched; the complete Scribe candidate supplies only the changed parts.
     // A row with unknown content that would have to be removed/merged ambiguously is refused.
-    internal void PreserveUnedited(string staging, byte[] original, XmlElement written, long generation)
+    internal void PreserveUnedited(string staging, UsConfigFormat.Snapshot original, XmlElement written, long generation)
     {
-        XmlDocument before = Read(original);
+        XmlDocument before = Read(original.Bytes!);
         XmlElement settings = before.DocumentElement![UsConfigFormat.SettingsKey]!;
+        if (original.State == UsConfigFormat.DiskState.Legacy)
+        {
+            // A first edit of just volume or one selection still upgrades the wrapper.
+            // Preserve all unrelated settings, including any advanced rows verbatim.
+            ReplaceField(settings, written, UsConfigFormat.MarkerKey);
+            ReplaceField(settings, written, "audioMode");
+            ReplaceField(settings, written, "useFallbackTable");
+            ReplaceField(settings, written, "enabled");
+        }
         if (pending.Any(change => change.Generation <= generation && change.Volume.HasValue))
         {
             var old = settings["outputVolume"];

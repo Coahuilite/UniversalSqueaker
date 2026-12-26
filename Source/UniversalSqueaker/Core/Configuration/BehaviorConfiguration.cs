@@ -61,8 +61,6 @@ public sealed class BehaviorConfiguration
     public readonly long Id;
     public readonly bool SystemEnabled;
     public readonly double Activity, SystemVolume;
-    public readonly Kernel.SelectionMode SourceMode;
-    internal bool LimitToPacks { get; init; }
     public readonly bool AllowEggs, TalkingScaling;
     private readonly Dictionary<Kernel.AudioDomain, HashSet<string>>? selectedPacks;
     public bool IsPackSelected(Kernel.AudioDomain domain, string key) => selectedPacks == null
@@ -79,12 +77,12 @@ public sealed class BehaviorConfiguration
         || selectedPacks != null && selectedPacks.TryGetValue(domain, out var keys) && keys.Count != 0;
     private readonly string failure = "";
     public BehaviorConfiguration(string sourcesXml, IEnumerable<BehaviorPlayerOverride> players, bool enabled, double activity, double systemVolume,
-        Kernel.SelectionMode sourceMode = Kernel.SelectionMode.Fallback, IEnumerable<Kernel.AudioPackSelection>? selection = null,
+        IEnumerable<Kernel.AudioPackSelection>? selection = null,
         bool allowEggs = false, bool talkingScaling = true, long revision = 0)
-        : this(sourcesXml, players, enabled, activity, systemVolume, sourceMode, selection, allowEggs, talkingScaling, revision, null) { }
+        : this(sourcesXml, players, enabled, activity, systemVolume, selection, allowEggs, talkingScaling, revision, null) { }
 
     internal BehaviorConfiguration(string sourcesXml, IEnumerable<BehaviorPlayerOverride> players, bool enabled, double activity, double systemVolume,
-        Kernel.SelectionMode sourceMode, IEnumerable<Kernel.AudioPackSelection>? selection,
+        IEnumerable<Kernel.AudioPackSelection>? selection,
         bool allowEggs, bool talkingScaling, long revision, BehaviorConfiguration? previous)
     {
         Id = revision;
@@ -94,7 +92,7 @@ public sealed class BehaviorConfiguration
         playersByAction = this.players.OrderBy(x => x.Layer).ToLookup(x => x.Action, StringComparer.Ordinal);
         this.sourcesXml = sourcesXml;
         SystemEnabled = enabled; Activity = activity; SystemVolume = systemVolume;
-        SourceMode = sourceMode; AllowEggs = allowEggs; TalkingScaling = talkingScaling;
+        AllowEggs = allowEggs; TalkingScaling = talkingScaling;
         if (selection != null)
         {
             selectedPacks = new Dictionary<Kernel.AudioDomain, HashSet<string>>();
@@ -120,8 +118,7 @@ public sealed class BehaviorConfiguration
     internal bool SameDisplayOutsideAction(BehaviorConfiguration other, string action)
     {
         if (SystemEnabled != other.SystemEnabled || !Activity.Equals(other.Activity)
-            || !SystemVolume.Equals(other.SystemVolume) || SourceMode != other.SourceMode
-            || LimitToPacks != other.LimitToPacks
+            || !SystemVolume.Equals(other.SystemVolume)
             || AllowEggs != other.AllowEggs || TalkingScaling != other.TalkingScaling
             || sourcesXml != other.sourcesXml || failure != other.failure
             || !configuredDomains.SetEquals(other.configuredDomains)) return false;

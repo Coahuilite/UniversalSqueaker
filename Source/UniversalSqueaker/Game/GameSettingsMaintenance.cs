@@ -6,29 +6,27 @@ namespace UniversalSqueaker;
 /// <summary>Process/Mod-lifetime main-thread pump, independent of maps, simulation and windows.</summary>
 internal static class GameSettingsMaintenance
 {
-    private static GameSettingsPersistence? persistence;
+    private static GameSettingsPersistence[]? writers;
     private static int lastFrame = -1;
 
-    // Startup publishes one ready owner, not a multicast subscription. Scene/window replacement
-    // neither unregisters it nor creates another queue; repeated attachment is idempotent.
-    internal static void Start(GameSettingsPersistence owner)
+    // A single native callback services independent queues even after every window has closed.
+    internal static void Start(GameSettingsPersistence[] owners)
     {
-        if (ReferenceEquals(persistence, owner)) return;
-        persistence = owner;
+        if (ReferenceEquals(writers, owners)) return;
+        writers = owners;
         lastFrame = -1;
-        owner.PrimeTargetProof();
     }
 
     internal static void Update(bool rootDestroyed)
     {
-        if (persistence == null || rootDestroyed || !UnityData.IsInMainThread
+        if (writers == null || rootDestroyed || !UnityData.IsInMainThread
             || LongEventHandler.ShouldWaitForEvent || Scribe.mode != LoadSaveMode.Inactive) return;
         // A scene handover or duplicate callback in one frame gets one periodic pass,
         // including while paused or without a map.
         int frame = Waylith.Time.FrameCount;
         if (lastFrame == frame) return;
         lastFrame = frame;
-        persistence.Tick();
+        foreach (var writer in writers) writer.Tick();
     }
 }
 

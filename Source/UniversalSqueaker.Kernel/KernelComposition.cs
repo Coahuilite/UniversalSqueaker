@@ -11,17 +11,16 @@ using A = author::UniversalSqueaker;
 
 namespace UniversalSqueaker;
 
-// Hosting proves which package can manage settings. The Kernel alone selects the file for
-// that role, independent of which package supplied the implementation.
+// Each admitted product has an independent settings identity and lifetime. The elected
+// implementation and the official settings window do not confer control of another product.
 internal sealed partial class KernelComposition : A.INativeKernel
 {
     internal const string PackageId = "coahuilite.universalsqueaker";
     internal static KernelComposition? Instance { get; private set; }
-    internal static GameSettings Settings { get; private set; } = null!;
-    private readonly GameSettingsPersistence persistence;
+    internal static IReadOnlyDictionary<string, GameSettings> RuntimeSettings { get; private set; } = null!;
     private static Harmony? harmony;
     private static volatile bool resolvingKnownExposables;
-    private KernelComposition(GameSettingsPersistence persistence) { this.persistence = persistence; }
+    private KernelComposition() { }
 
     // Injected by Hosting before Attach. The elected assembly and the settings manager can
     // belong to different packages. Sharing only BCL and native types avoids a dependency cycle.
@@ -31,7 +30,10 @@ internal sealed partial class KernelComposition : A.INativeKernel
     private static Action declineManagement = null!;
     private static Action? stop;
     private static readonly SortedDictionary<string, GameSettingsPersistence> locals = new(StringComparer.Ordinal);
-    private static bool managed;
+    private static readonly Dictionary<string, string> unavailable = new(StringComparer.Ordinal);
+    private static GameSettingsPersistence? Official => locals.GetValueOrDefault(PackageId);
+    internal static string? CallerId(Assembly caller) => ownerOf(caller);
+    internal static bool IsHost(string id) => hosts.ContainsKey(id);
 
     internal static void ConfigureHosts(IReadOnlyDictionary<string, ModContentPack> clients, Func<Assembly, string?> owner,
         Func<string, bool> canWrite, Action decline, Action revoke)
@@ -44,63 +46,77 @@ internal sealed partial class KernelComposition : A.INativeKernel
         stop = revoke;
     }
 
-    private static GameSettingsPersistence? LoadSettings(string id, string folder, string handle)
+    private static void Unavailable(string id, string reason)
+    {
+        unavailable[id] = reason;
+        if (id == PackageId) declineManagement();
+        ReportFailure(id + ":" + reason);
+    }
+
+    internal static void DeclineSettings(GameSettingsPersistence writer, Exception error)
+    {
+        writer.LocalSettings.SuspendRuntime();
+        Unavailable(writer.PackageId, "SettingsStartupFailed:" + error.GetType().Name);
+    }
+
+    private static void LoadSettings(string id, string folder, string handle)
     {
         try
         {
             var proof = UsConfigFormat.ProveForCommit(GameSettingsPersistence.TargetFileFor(folder, handle));
             if (!UsConfigFormat.AllowsRewrite(proof.State))
             {
-                ReportFailure(id + ":" + UsConfigFormat.Reason(proof.State, proof.Format));
-                return null;
+                Unavailable(id, UsConfigFormat.Reason(proof.State, proof.Format));
+                return;
             }
             var loaded = proof.State == UsConfigFormat.DiskState.NewFile ? new GameSettings()
                 : LoadedModManager.ReadModSettings<GameSettings>(folder, handle);
-            var writer = new GameSettingsPersistence(loaded, folder, handle, () => authorized(id));
+            if (!double.IsFinite(loaded.activity) || loaded.activity <= 0
+                || !float.IsFinite(loaded.globalVolumeFactor) || loaded.globalVolumeFactor is < 0 or > 1)
+            {
+                Unavailable(id, "InvalidSystemProfile");
+                return;
+            }
+            var writer = new GameSettingsPersistence(loaded, folder, handle, () => authorized(id), id);
             writer.InitializeLoadedProof(proof);
-            if (writer.WindowWritable) return writer;
-            ReportFailure(id + ":ConfigLoadedDocumentNotProven");
+            if (writer.WindowWritable) locals.Add(id, writer);
+            else Unavailable(id, "ConfigLoadedDocumentNotProven");
         }
         catch (Exception error)
         {
-            ReportFailure(id + ":KernelSettingsLoadFailed:" + error.GetType().Name);
+            Unavailable(id, "KernelSettingsLoadFailed:" + error.GetType().Name);
         }
-        return null;
     }
 
-    private static GameSettingsPersistence StartSettings()
+    private static void StartSettings()
     {
         // These are persistent storage identities, not type names or authorization tokens.
         // Keep the roles distinct even if two owners have the same final directory name.
         const string officialHandle = "UniversalSqueakerMod";
         const string localHandle = "UniversalSqueaker";
-        if (authorized(PackageId) && LoadSettings(PackageId, hosts[PackageId].FolderName, officialHandle) is { } official)
+        var candidates = new List<(string Id, string Folder, string Handle, string Target)>();
+        foreach (var (id, host) in hosts)
         {
-            managed = true;
-            return official;
+            if (!authorized(id)) continue;
+            string handle = id == PackageId ? officialHandle : localHandle;
+            try
+            {
+                string folder = host.FolderName;
+                candidates.Add((id, folder, handle, GameSettingsPersistence.TargetFileFor(folder, handle)));
+            }
+            catch (Exception error) { Unavailable(id, "SettingsIdentityUnavailable:" + error.GetType().Name); }
         }
-        // An unavailable manager is never a reason to overwrite its file. A healthy management
-        // installation returns above and never even opens a host’s private US settings.
-        declineManagement();
-        var candidates = hosts.Where(h => authorized(h.Key)).ToArray();
-        var groups = candidates.GroupBy(h =>
-            GameSettingsPersistence.TargetFileFor(h.Value.FolderName, localHandle), StringComparer.OrdinalIgnoreCase);
-        foreach (var group in groups)
+        foreach (var group in candidates.GroupBy(c => c.Target, StringComparer.OrdinalIgnoreCase))
         {
-            if (group.Count() != 1) { ReportFailure("HostSettingsIdentityConflict"); continue; }
+            if (group.Count() != 1)
+            {
+                foreach (var conflict in group) Unavailable(conflict.Id, "HostSettingsIdentityConflict");
+                continue;
+            }
             var client = group.Single();
-            var local = LoadSettings(client.Key, client.Value.FolderName, localHandle);
-            if (local != null) locals.Add(client.Key, local);
+            LoadSettings(client.Id, client.Folder, client.Handle);
         }
-        // The runtime consumes one composite snapshot. It has no physical identity or writer.
-        var composite = new GameSettings();
-        // Process-wide diagnostics require unanimous opt-in. An explicit opt-out always wins.
-        if (locals.Values.Any(x => x.LocalSettings.devLoggingMode == SqueakDevLoggingMode.Disabled))
-            composite.devLoggingMode = SqueakDevLoggingMode.Disabled;
-        else if (locals.Count == candidates.Length && locals.Count != 0
-            && locals.Values.All(x => x.LocalSettings.devLoggingMode == SqueakDevLoggingMode.Enabled))
-            composite.devLoggingMode = SqueakDevLoggingMode.Enabled;
-        return new GameSettingsPersistence(composite, locals.Values.ToArray());
+        RuntimeSettings = locals.ToDictionary(p => p.Key, p => p.Value.LocalSettings, StringComparer.Ordinal);
     }
 
     internal static string? LocalPackageFor(Assembly caller)
@@ -115,43 +131,12 @@ internal sealed partial class KernelComposition : A.INativeKernel
 
     internal static (bool, bool, bool, long, string) ReadSettings(string id)
     {
-        var writer = managed && id == PackageId ? Instance?.persistence : locals.GetValueOrDefault(id);
-        if (writer == null) return (false, false, false, 0, managed ? "ManagedByOfficial" : "LocalSettingsUnavailable");
+        if (!locals.TryGetValue(id, out var writer) || unavailable.ContainsKey(id))
+            return (false, false, false, 0, unavailable.GetValueOrDefault(id, "LocalSettingsUnavailable"));
         var owner = writer.Owner;
-        return (writer.WindowWritable, owner.Dirty, owner.PublicationPending, owner.PhysicalSaveCount, owner.Failure);
-    }
-
-    internal static void MergeHostSettings()
-    {
-        if (managed) return;
-        // Stage the union away from the live settings so a failed merge cannot expose half a set.
-        var combined = new GameSettings();
-        var output = new Dictionary<Kernel.AudioDomain, VoicePackSelectionRecord>();
-        foreach (var pair in locals)
-        {
-            if (!pair.Value.WindowWritable) continue;
-            var local = pair.Value.LocalSettings;
-            HostPackSelection.Merge(combined, output, pair.Key, local);
-            foreach (var row in local.actionTuning)
-                if (row != null && row.IsValidLayer(out _) && OwnsTarget(pair.Key, row.serviceFamily, row.targetNamespace,
-                    row.serviceFamily == "Pawn" ? row.raceDefName : row.objectTarget))
-                    combined.actionTuning.Add(ActionTuningRecord.Clone(row));
-        }
-        Settings.actionTuning = combined.actionTuning;
-        Settings.voicePackSelections = combined.voicePackSelections;
-    }
-
-    private static bool OwnsTarget(string id, string family, string targetNamespace, string target)
-    {
-        if (string.IsNullOrWhiteSpace(target)) return false;
-        if (family == "NonPawn") return targetNamespace == id;
-        Def? definition = family switch
-        {
-            "Pawn" or "Thing" => DefDatabase<ThingDef>.GetNamedSilentFail(target),
-            "WorldObject" => DefDatabase<WorldObjectDef>.GetNamedSilentFail(target),
-            _ => null
-        };
-        return definition != null && ReferenceEquals(definition.modContentPack, hosts[id]);
+        bool ready = writer.WindowWritable && writer.LocalSettings.RuntimeDomain?.Ready == true;
+        return (ready, owner.Dirty, owner.PublicationPending, owner.PhysicalSaveCount,
+            ready ? owner.Failure : "SettingsDomainUnavailable");
     }
 
     // Exactly one entry verified by the trusted preflight. K cannot infer configuration identity
@@ -167,11 +152,11 @@ internal sealed partial class KernelComposition : A.INativeKernel
         {
             harmony = new Harmony(PackageId + ".kernel");
             InstallKnownExposableResolution(harmony);
-            instance = new KernelComposition(StartSettings());
-            Settings = instance.persistence.LocalSettings;
+            StartSettings();
+            instance = new KernelComposition();
             Instance = instance;
             A.DiscoveryRuntime.Kernel = instance;
-            GameBootstrap.Start(harmony, Settings, instance.persistence);
+            GameBootstrap.Start(harmony, locals);
         }
         catch { Fail("KernelAttachFailed"); throw; }
         if (A.DiscoveryRuntime.Kernel == null) throw new InvalidOperationException(A.DiscoveryRuntime.Failure);
@@ -180,7 +165,7 @@ internal sealed partial class KernelComposition : A.INativeKernel
 
     // The native deep reader resolves even an omitted Class through GenTypes, whose active
     // assembly list does not include the authenticated, non-scanned Kernel. Keep this resolution
-    // available for its entire lifetime, including VF1 reads after settings and native startup.
+    // available while reading nested settings records.
     private static void InstallKnownExposableResolution(Harmony owner)
     {
         var original = AccessTools.Method(typeof(BackCompatibility), nameof(BackCompatibility.GetBackCompatibleType),
@@ -203,7 +188,7 @@ internal sealed partial class KernelComposition : A.INativeKernel
         __result = baseType;
     }
 
-    internal static bool ProvidesManagement => managed && authorized(PackageId);
+    internal static bool ProvidesManagement => Official?.WindowWritable == true;
 
     internal static void ReadyToServe() { A.DiscoveryRuntime.Failure = ""; A.DiscoveryRuntime.Ready = true; }
     internal static void Fail(string reason)
@@ -226,15 +211,15 @@ internal sealed partial class KernelComposition : A.INativeKernel
         try { A.DiscoveryRuntime.LogEmit?.Invoke(2, "usdiag US Kernel: " + reason); }
         catch (Exception) { /* A failed diagnostic must not re-enter startup. */ }
     }
-    internal void QueueSettingsSave() => persistence.Queue();
-    internal void PublishQueuedSettings() => persistence.PublishQueuedSettings();
 
     public void Spawn(ThingComp comp) => PawnCompRuntime.For((NativeCompSqueaker)comp).PostSpawnSetup(false);
     public void Destroy(ThingComp comp, Map map) => PawnCompRuntime.For((NativeCompSqueaker)comp).PostDestroy(DestroyMode.Vanish, map);
     public void Tick(ThingComp comp) => PawnCompRuntime.For((NativeCompSqueaker)comp).CompTick();
     public bool Declare(A.Authoring.NotificationContract contract) => SqueakerRuntime.DeclareNotification(ContractAdapter.Notification(contract));
-    public bool Notify(Thing subject, string action) => SqueakerRuntime.NotifyObject(new NativeSubject(subject), action);
-    public bool Notify(RimWorld.Planet.WorldObject subject, string action) => SqueakerRuntime.NotifyObject(new NativeSubject(subject), action);
+    public bool Notify(Assembly caller, Thing subject, string action)
+        => CallerId(caller) is { } id && SqueakerRuntime.NotifyObject(id, new NativeSubject(subject), action);
+    public bool Notify(Assembly caller, RimWorld.Planet.WorldObject subject, string action)
+        => CallerId(caller) is { } id && SqueakerRuntime.NotifyObject(id, new NativeSubject(subject), action);
 
     public A.BehaviorOverrideResult QueueOverride(Assembly caller, string family, string targetNamespace, string target, string child,
         string action, A.BehaviorValues values, out string diagnostic)
@@ -259,7 +244,6 @@ internal sealed partial class KernelComposition : A.INativeKernel
             return A.BehaviorOverrideResult.Rejected;
         }
         var id = ownerOf(caller);
-        var writer = persistence;
         if (id == null || !A.DiscoveryRuntime.Admits(caller))
         {
             diagnostic = "IncompatibleClient";
@@ -267,22 +251,15 @@ internal sealed partial class KernelComposition : A.INativeKernel
         }
         // An admitted definition or notification provider has no settings writer of its own.
         // In particular it must never fall through to the official player's document.
-        if (!hosts.ContainsKey(id))
+        if (!hosts.ContainsKey(id) || !locals.TryGetValue(id, out var writer) || !writer.WindowWritable)
         {
             diagnostic = "SettingsAuthorityUnavailable";
             return A.BehaviorOverrideResult.Rejected;
         }
-        if (id != PackageId)
+        if (writer.LocalSettings.RuntimeDomain is not { } domain || !domain.OwnsAction(action)
+            || !domain.OwnsTarget(family, targetNamespace, target, child))
         {
-            if (managed || !locals.TryGetValue(id, out writer) || !OwnsTarget(id, family, targetNamespace, target))
-            {
-                diagnostic = managed ? "ManagedByOfficial" : "OutsideHostScope";
-                return A.BehaviorOverrideResult.Rejected;
-            }
-        }
-        if (!writer.WindowWritable)
-        {
-            diagnostic = "SettingsAuthorityUnavailable";
+            diagnostic = "OutsideHostScope";
             return A.BehaviorOverrideResult.Rejected;
         }
         var adapted = ContractAdapter.Values(values);
@@ -293,13 +270,15 @@ internal sealed partial class KernelComposition : A.INativeKernel
             ? A.BehaviorOverrideResult.Queued : A.BehaviorOverrideResult.Rejected;
     }
 
-    public bool MainMenuEntry => Settings.showMainMenuEntry;
-    public bool OptionsEntry => Settings.showOptionsEntry;
-    public A.OutputStatus EntryStatus => A.OutputStatus.From((A.SettingsMode)Settings.voicePackMode, Settings.globalVolumeFactor);
-    public bool SuggestPackAssignment => persistence.WindowWritable &&
-        SqueakAudioPoolNotificationService.SuggestAssignment(Settings, SqueakXenotypeCatalog.Current);
-    public A.IUsRuntimeSettings OpenSettings(Guid session) => new SettingsSession(session, Settings, persistence);
-    public void Flush() => persistence.Flush(true);
+    public bool MainMenuEntry => Official?.LocalSettings.showMainMenuEntry == true;
+    public bool OptionsEntry => Official?.LocalSettings.showOptionsEntry == true;
+    public A.OutputStatus EntryStatus => Official?.LocalSettings is { } settings
+        ? A.OutputStatus.From(settings.enabled, settings.globalVolumeFactor) : A.OutputStatus.From(false, 0);
+    public bool SuggestPackAssignment => Official is { WindowWritable: true } writer &&
+        SqueakAudioPoolNotificationService.SuggestAssignment(writer.LocalSettings, SqueakXenotypeCatalog.Current);
+    public A.IUsRuntimeSettings OpenSettings(Guid session) => Official is { WindowWritable: true } writer
+        ? new SettingsSession(session, writer.LocalSettings, writer) : throw new InvalidOperationException("ManagementUnavailable");
+    public void Flush() => Official?.Flush(true);
 #if US_DEV
     public void SelectDevelopmentCandidate() => ResponseDebugActions.SelectCandidate();
 #endif

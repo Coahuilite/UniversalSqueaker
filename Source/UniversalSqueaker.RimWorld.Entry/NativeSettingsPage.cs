@@ -80,7 +80,7 @@ internal sealed partial class NativeSettingsPage
         expanded = null;
     }
 
-    internal SettingsCommand? Draw(Rect body, Rect mixer, SettingsSnapshot state, IUsSettingsQueries queries)
+    internal SettingsCommand? Draw(Rect body, Rect mixer, SettingsSnapshot state, IUsRuntimeQueries queries)
     {
         if (confirmation != null)
         {
@@ -91,7 +91,7 @@ internal sealed partial class NativeSettingsPage
         var volume = Volume(mixer, state);
         body.yMin += TabDrawer.TabHeight;
         Widgets.DrawMenuSection(body);
-        tabs[(int)Page.Playback].label = T("US.UI.Nav.Output") + " · " + FieldText.Value(state.Output.Mode);
+        tabs[(int)Page.Playback].label = T("US.UI.Nav.Output") + " · " + FieldText.Value(state.Output.Enabled);
         for (int i = 0; i < tabs.Count; i++)
         {
             tabs[i].selected = i == (int)page;

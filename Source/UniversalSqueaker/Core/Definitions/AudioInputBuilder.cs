@@ -163,23 +163,9 @@ public sealed class AudioInputBuilder
                     packKey: resolvedSelectionKey, packWeight: declaration.Weight, childDomain: domain.Child,
                     sourceDomain: domain.Identity, sounds: sounds, age: entry.Age, egg: entry.Egg));
             }
-            foreach (var fallback in declaration.Fallbacks)
-            {
-                if (!definitions.HasAction(fallback.Key))
-                {
-                    MissingReference("Missing fallback action " + fallback.Key, "MissingFallbackAction", fallback.Key);
-                    continue;
-                }
-                string? bound = bindSound(fallback.Value);
-                if (bound == null)
-                {
-                    MissingReference("Unbound fallback " + fallback.Value, "UnboundFallback", fallback.Value, definitions.KnownAction(fallback.Key));
-                    bound = ""; // Keep the mapping distinct from an undeclared fallback.
-                }
-                batch.Add(new AudioCandidate(key + "/fallback/" + fallback.Key, bound, fallback.Key, domain.Target, 1,
-                    family: domain.Identity.ResponseFamily, targetNamespace: domain.Namespace, sourceDomain: domain.Identity,
-                    packKey: resolvedSelectionKey, packWeight: declaration.Weight, childDomain: domain.Child, fallback: true));
-            }
+            if (declaration.IgnoredLegacyFallbacks)
+                AddIssue(key + ":Ignored retired <fallbacks>. Declare ordinary sounds or entries to play them.",
+                    diagnosticOwner, "IgnoredLegacyFallbacks", key);
 
             // An empty sound list still represents an exact-age entry. It does not prove any audio bound.
             if (firstFailure != null && !batch.Any(entry => entry.SoundIds.Count > 0))

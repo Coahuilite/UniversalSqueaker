@@ -44,12 +44,4 @@ internal static partial class SqueakKernelAdapter
 
     public static IRollSource Rolls => new RandRollSource();
 
-    public static SelectionMode ToSelectionMode(SqueakVoicePackMode mode) => mode switch
-    {
-        SqueakVoicePackMode.Fallback => SelectionMode.Fallback,
-        SqueakVoicePackMode.Remix => SelectionMode.Remix,
-        SqueakVoicePackMode.Vanilla => SelectionMode.Off,
-        SqueakVoicePackMode.Disabled => SelectionMode.Disabled,
-        _ => SelectionMode.Off,
-    };
 }

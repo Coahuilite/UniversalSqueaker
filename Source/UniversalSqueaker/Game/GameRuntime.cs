@@ -25,7 +25,11 @@ internal sealed class GameRuntimeView
     private readonly SqueakXenotypeCatalogSnapshot definitions;
     internal GameRuntimeView(SqueakXenotypeCatalogSnapshot definitions) { this.definitions = definitions; }
 
+#if US_SPLIT_KERNEL
+    internal NativeSubjectContext ResolveContext(Pawn pawn, BehaviorConfiguration configuration, RuntimeDomain runtime)
+#else
     internal NativeSubjectContext ResolveContext(Pawn pawn, BehaviorConfiguration configuration)
+#endif
     {
         if (!ModsConfig.BiotechActive) return new NativeSubjectContext(null);
         var actual = pawn.genes?.Xenotype;
@@ -36,7 +40,11 @@ internal sealed class GameRuntimeView
         // canonical XenotypeDef.defName), through the one legacy-key construction origin. No package id
         // of either def enters the domain key; source identity stays on the directory records.
         var domain = Kernel.AudioDomain.LegacyRaceForm(pawn.def.defName, canonical.defName);
+#if US_SPLIT_KERNEL
+        if (!configuration.HasDomain(domain) && !runtime.Audio.HasDomain(domain) && !runtime.BehaviorSources.HasDomain(domain))
+#else
         if (!configuration.HasDomain(domain) && !SqueakerRuntime.Audio.HasDomain(domain) && !SqueakerRuntime.BehaviorSources.HasDomain(domain))
+#endif
             return new NativeSubjectContext(null);
         return new NativeSubjectContext(canonical);
     }
@@ -48,4 +56,4 @@ internal readonly struct NativeSubjectContext
     internal NativeSubjectContext(XenotypeDef? xenotype) { Xenotype = xenotype; }
 }
 
-public enum SqueakSoundSource { None, XenotypePack, RacePack, Vanilla }
+public enum SqueakSoundSource { None, XenotypePack, RacePack }

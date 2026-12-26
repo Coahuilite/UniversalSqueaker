@@ -18,7 +18,6 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
     private readonly GameSettings settings;
     private readonly GameSettingsPersistence persistence;
     private bool closed;
-    public bool CanEdit => !closed && GameRuntime.IsOwnerThread && !persistence.Owner.Writing && persistence.WindowWritable;
 
     internal SettingsSession(Guid token, GameSettings settings, GameSettingsPersistence persistence)
     {
@@ -38,11 +37,11 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
         var owner = persistence.Owner;
         var save = owner.Writing ? A.SettingsSave.Saving : owner.State == SettingsSaveState.Failed ? A.SettingsSave.Failed
             : owner.Dirty ? A.SettingsSave.Dirty : owner.State == SettingsSaveState.Saved ? A.SettingsSave.Saved : A.SettingsSave.Idle;
-        var output = new A.SettingsOutput(settings.globalVolumeFactor, (A.SettingsMode)settings.voicePackMode,
+        var output = new A.SettingsOutput(settings.globalVolumeFactor, settings.enabled,
             settings.activity, (A.SettingsDistance)settings.distancePreset, settings.distanceRange.min,
             settings.distanceRange.max, settings.scaleFrequencyWithTalking, settings.allowEasterEggSounds,
             settings.showMainMenuEntry, settings.showOptionsEntry, (A.SettingsLogging)settings.devLoggingMode)
-            { MoveWholeWindow = settings.moveWholeWindow, UseFallbackTable = settings.useFallbackTable };
+            { MoveWholeWindow = settings.moveWholeWindow };
         return new A.SettingsSnapshot(!closed && persistence.WindowWritable, output, Domains(), save,
             owner.PublicationPending, save == A.SettingsSave.Failed ? owner.Failure : "")
         {
@@ -62,7 +61,7 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
             return persistence.Owner.Dirty ? Queued : Committed();
         }
 
-        // Persist-first and separate-file operations never enter the debounce journal.
+        // Persist-first changes never enter the debounce journal.
         if (command is A.SetSource source) return ChangeSource(source);
         var before = persistence.Owner.Generation;
         var result = Unchanged;
@@ -78,7 +77,6 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
             case A.RemoveMissingPack remove: return RemoveMissing(remove);
             case A.ForgetUnloadedAssignment forget: return ForgetUnloaded(forget);
             case A.SetVolume volume when float.IsFinite(volume.Value): settings.SetGlobalVolume(volume.Value); break;
-            case A.SetMode mode when Enum.IsDefined(mode.Value): settings.CommitVoicePackMode((SqueakVoicePackMode)mode.Value); break;
             case A.SetActivity activity when double.IsFinite(activity.Value) && activity.Value > 0:
                 settings.SetActivity(activity.Value); break;
             case A.SetDistancePreset preset when Enum.IsDefined(preset.Value) && preset.Value != A.SettingsDistance.Custom:
@@ -87,7 +85,7 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
                 settings.SetDistanceRange(range.Start, range.End); break;
             case A.SetSwitch { Key: A.SettingsSwitch.Talking } s: settings.SetTalkingScaling(s.Value); break;
             case A.SetSwitch { Key: A.SettingsSwitch.EasterEggs } s: settings.SetAllowEasterEggSounds(s.Value); break;
-            case A.SetSwitch { Key: A.SettingsSwitch.UseFallbackTable } s: settings.SetUseFallbackTable(s.Value); break;
+            case A.SetSwitch { Key: A.SettingsSwitch.Enabled } s: settings.SetEnabled(s.Value); break;
             case A.SetSwitch { Key: A.SettingsSwitch.MainMenu } s: settings.SetMainMenuEntry(s.Value); break;
             case A.SetSwitch { Key: A.SettingsSwitch.Options } s: settings.SetOptionsEntry(s.Value); break;
             case A.SetSwitch { Key: A.SettingsSwitch.MoveWholeWindow } s: settings.SetMoveWholeWindow(s.Value); break;
@@ -124,20 +122,6 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
         return new(closed, persistence.Owner.PublicationPending, failure ?? "");
     }
 
-    private object? raceDirectory;
-    private IReadOnlyList<A.SettingsDefinition> races = Array.Empty<A.SettingsDefinition>();
-    public IReadOnlyList<A.SettingsDefinition> Races()
-    {
-        var current = RaceDefinitionCatalog.Current;
-        if (!ReferenceEquals(current, raceDirectory))
-        {
-            races = Array.AsReadOnly(current.Races.Select(r => new A.SettingsDefinition(r.DefName, r.Label,
-                r.SourcePackageName, r.SourcePackageId, false, r.IsHuman, r.IsHar)).ToArray());
-            raceDirectory = current;
-        }
-        return races;
-    }
-
     private (object? Definitions, object? Language, bool Biotech) definitionKey;
     private IReadOnlyList<A.SettingsDefinition> definitions = Array.Empty<A.SettingsDefinition>();
 
@@ -172,7 +156,7 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
         return definitions;
     }
 
-    private (object? Directory, object? Catalog, object? Fallback, object? Language, long Generation, bool Biotech) projected;
+    private (object? Directory, object? Catalog, object? Language, long Generation, bool Biotech) projected;
     private IReadOnlyList<A.SettingsDomain> domains = Array.Empty<A.SettingsDomain>();
 
     private static A.SettingsTarget Target(VoicePackInfo pack) => pack.scope switch
@@ -194,33 +178,31 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
 
     private IReadOnlyList<A.SettingsDomain> Domains()
     {
+        if (settings.RuntimeDomain is not { } runtime) return Array.Empty<A.SettingsDomain>();
         var catalog = SqueakXenotypeCatalog.Current;
         // Selection checkmarks belong to the editor's generation, not the last successful
         // publication. During a repair a second click must edit the actual pending selection.
-        var key = (VoicePackDirectory.Directory, catalog, RootAudioHost.Races,
+        var key = (VoicePackDirectory.Directory, catalog,
             LanguageDatabase.activeLanguage, persistence.Owner.Generation, ModsConfig.BiotechActive);
         if (projected == key) return domains;
-        var packs = VoicePackDirectory.ForAssignments(catalog).ToLookup(Target);
+        var packs = VoicePackDirectory.ForAssignments(catalog)
+            .Where(p => p.TryGetPackKey(out var id) && runtime.OwnsPack(id)).ToLookup(Target);
         var selections = new Dictionary<A.SettingsTarget, List<string>>();
         foreach (var row in settings.voicePackSelections)
-            if (row.TryDomain(out var id)) selections[Target(id)] = row.enabledPackKeys;
+            if (row.TryDomain(out var id))
+                selections[Target(id)] = row.enabledPackKeys.Where(k => HostPackSelection.Visible(runtime, k)).ToList();
         var targets = new HashSet<A.SettingsTarget>(packs.Select(g => g.Key));
         // An empty preference survives a missing mod but cannot create an orphan assignment.
         targets.UnionWith(selections.Where(x => x.Value.Count != 0).Select(x => x.Key));
-        foreach (string race in RootAudioHost.Races)
-            targets.Add(new(A.SettingsKind.Pawn, race));
         // Removing the last child pack leaves its tuning in force for race audio.
         // Keep that exact address reachable without promoting browse-only definitions.
         if (ModsConfig.BiotechActive)
         {
-            HashSet<string>? supported = null;
             foreach (var domain in settings.CaptureBehaviorConfiguration().ConfiguredXenotypes)
             {
                 var child = Target(domain);
                 if (targets.Contains(child) || !catalog.XenotypeByDefName.ContainsKey(child.Child)) continue;
-                supported ??= catalog.RaceDefNames.Concat(RootAudioHost.Races)
-                    .Concat(SqueakerRuntime.DeclaredRaces).ToHashSet(StringComparer.Ordinal);
-                if (supported.Contains(child.DefName)) targets.Add(child);
+                if (runtime.OwnsTarget("Pawn", "", child.DefName, child.Child)) targets.Add(child);
             }
         }
         foreach (var child in targets.Where(x => x.Child.Length != 0).ToArray()) targets.Add(child with { Child = "" });
@@ -266,7 +248,8 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
             loaded &= !dormant;
             label += " / " + (child?.LabelCap.ToString() ?? target.Child);
         }
-        bool available = loaded && (target.Kind == A.SettingsKind.Pawn || candidates.Any());
+        bool available = loaded && (target.Kind == A.SettingsKind.Pawn || candidates.Any())
+            && settings.RuntimeDomain?.OwnsTarget(target.Kind.ToString(), "", target.DefName, target.Child) == true;
         var packs = new List<A.SettingsPack>();
         var missing = new HashSet<string>(keys ?? Enumerable.Empty<string>(), StringComparer.Ordinal);
         foreach (var pack in candidates)
@@ -290,7 +273,7 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
             : packs.Count > 0 && packs.All(p => !p.HasBoundSounds)
                 ? "US.Panel.NoBoundEntries" : "US.Basic.Available").Translate().ToString();
         if (keys == null || keys.Count == 0) status += " · " + "US.Basic.NoSelection".Translate();
-        status += " · " + ("US.Tuning.Mode." + settings.voicePackMode).Translate();
+        status += " · " + (settings.enabled ? "US.B.SwitchOn" : "US.B.SwitchOff").Translate();
         return new(target, label, status, available && persistence.WindowWritable, packs.AsReadOnly())
         {
             TargetUnloaded = !loaded && Unloaded(target, definition),
@@ -305,7 +288,7 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
     {
         var row = Domains().FirstOrDefault(r => r.Target == change.Target && r.Editable);
         var pack = row?.Packs.FirstOrDefault(p => p.Key == change.Key && p.Available);
-        if (pack == null) return Rejected("UnavailablePack");
+        if (pack == null || settings.RuntimeDomain?.OwnsPack(pack.Key) != true) return Rejected("UnavailablePack");
         if (pack.Selected == change.Enabled) return Unchanged;
         return Select(change.Target, pack.Key, change.Enabled);
     }
