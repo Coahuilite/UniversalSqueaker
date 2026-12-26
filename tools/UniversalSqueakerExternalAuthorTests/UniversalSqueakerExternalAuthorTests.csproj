@@ -9,7 +9,7 @@
     <AssemblyName>Example.Worker</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <!-- External consumers see the shipped DLLs only. -->
+    <!-- These are the external caller's sources. US inputs come from the selected package. -->
     <Compile Include="../../docs/examples/DeclaredNotification.cs;../../docs/examples/CommittedOverride.cs;../../docs/examples/EmbeddedHost.cs" />
     <PackageReference Condition="'$(Harmony17ArtifactPath)' == ''" Include="Lib.Harmony" Version="2.4.2" ExcludeAssets="runtime" />
     <Reference Condition="'$(Harmony17ArtifactPath)' != ''" Include="0Harmony" HintPath="$(Harmony17ArtifactPath)" Private="false" />
@@ -18,20 +18,18 @@
     <Reference Include="UnityStubs" HintPath="$(RimWorld17Dir)/UnityStubs.dll" Private="false" />
     <Reference Include="Waylith" HintPath="$(RimWorld17Dir)/Waylith.dll" Private="false" />
   </ItemGroup>
+  <ItemGroup Condition="'$(UniversalSqueakerArtifactPath)' != ''">
+    <Reference Include="UniversalSqueaker.Bootstrap" HintPath="$(UniversalSqueakerArtifactPath)" Private="false" />
+    <_UsSdkSource Include="$([System.IO.Path]::GetDirectoryName('$(UniversalSqueakerArtifactPath)'))/../../SDK/*.cs" />
+    <Compile Include="@(_UsSdkSource)" Link="SDK/%(Filename)%(Extension)" />
+  </ItemGroup>
   <Target Name="RequireProductCandidate" BeforeTargets="PrepareForBuild">
-    <Error Condition="!Exists('$(UniversalSqueakerArtifactPath)')" Text="Select the delivered Authoring assembly explicitly." />
-    <PropertyGroup>
-      <_HostDll>$([System.IO.Path]::GetDirectoryName($(UniversalSqueakerArtifactPath)))/UniversalSqueaker.Hosting.dll</_HostDll>
-    </PropertyGroup>
+    <Error Condition="!Exists('$(UniversalSqueakerArtifactPath)')" Text="Select the delivered 1.7/Assemblies/UniversalSqueaker.Bootstrap.dll explicitly." />
     <GetAssemblyIdentity AssemblyFiles="$(UniversalSqueakerArtifactPath)">
-      <Output TaskParameter="Assemblies" ItemName="_AuthorAssembly" />
+      <Output TaskParameter="Assemblies" ItemName="_BootstrapAssembly" />
     </GetAssemblyIdentity>
-    <Error Condition="'@(_AuthorAssembly->'%(Name)')' != '$(UsAuthoringAssembly)'" Text="Expected $(UsAuthoringAssembly), got @(_AuthorAssembly)." />
-    <Error Condition="'@(_AuthorAssembly->'%(Version)')' != '$(UsApiEpoch).0.0'" Text="The selected Authoring API epoch does not match." />
-    <Error Condition="!Exists('$(_HostDll)')" Text="Missing Hosting in the selected framework." />
-    <ItemGroup>
-      <Reference Include="$(UsAuthoringAssembly)" HintPath="$(UniversalSqueakerArtifactPath)" Private="false" />
-      <Reference Include="UniversalSqueaker.Hosting" HintPath="$(_HostDll)" Private="false" />
-    </ItemGroup>
+    <Error Condition="'@(_BootstrapAssembly->'%(Name)')' != 'UniversalSqueaker.Bootstrap'" Text="Expected UniversalSqueaker.Bootstrap, got @(_BootstrapAssembly)." />
+    <Error Condition="'@(_BootstrapAssembly->'%(Version)')' != '1.0.0.0'" Text="The selected Bootstrap does not match protocol 1." />
+    <Error Condition="'@(_UsSdkSource)' == ''" Text="Missing SDK/*.cs beside the delivered 1.7 directory." />
   </Target>
 </Project>

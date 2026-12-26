@@ -5,7 +5,7 @@ import { formatEvidenceFooter, VerifyRunner } from './engine/verify-runner.mjs';
 import { checkFrozenInputs, historicalRestorePath, playbackBase, removePlaybackBase,
   replayGates, stagePlaybackBase } from './engine/playback-history.mjs';
 import { checkLicense } from './verify-license.mjs';
-import { gameVersion, packDev } from './pack-dev.mjs';
+import { bootstrapPath, checkExternalAuthor, entryPath, imagePath, manifestPath, packDev } from './pack-dev.mjs';
 import { appendOutput, args, assertPlainPath, cli, command, dotnet, git, hosted,
   repoRoot, scriptsDir, value, xml } from './us-script-support.mjs';
 
@@ -46,7 +46,7 @@ for (const id of replayGates) {
 }
 
 const offlineIds = [...activeNames.keys()].filter(id => id !== 37);
-const nativeInputs = ['rimworld17-dir', 'harmony17-artifact-path', 'icespar-root', 'output-root'];
+const nativeInputs = ['rimworld17-dir', 'harmony17-artifact-path', 'icespar-root', 'output-root', 'framework-version'];
 
 function exactKeys(obj, keys) {
   return obj && typeof obj === 'object' && !Array.isArray(obj) &&
@@ -127,7 +127,7 @@ async function verify(f) {
   const logs = runner.logsDir;
   const localLog = (name) => (line) => fs.appendFileSync(path.join(logs, name), line + '\n');
   const rootFile = (rel) => path.join(root, rel);
-  let authorDll;
+  const artifactPaths = [];
   let phase = 'setup';
   let exit = 1;
   let taskTempDir;
@@ -247,13 +247,26 @@ async function verify(f) {
       phase = 'pack';
       const inputs = Object.fromEntries(nativeInputs.filter(key => f[key]).map(key => [key, f[key]]));
       const delivery = await packDev(root, { ...inputs, zip: f.zip, steam: f.steam });
-      authorDll = path.join(delivery.framework.deliveryDir, gameVersion, 'Assemblies/UniversalSqueaker.Authoring.dll');
+      const bootstrapDll = path.join(delivery.framework.deliveryDir, bootstrapPath);
+      const record = file => artifactPaths.push(path.relative(root, file));
+      for (const p of [entryPath, bootstrapPath, imagePath, manifestPath])
+        record(path.join(delivery.deliveryDir, p));
+      for (const p of delivery.framework.stagedFiles) record(path.join(delivery.framework.deliveryDir, p));
+      for (const item of [delivery, delivery.framework]) if (item.zip) record(item.zip.zipPath);
       phase = 'gates';
-      await gate(37, 'Compile external authors against the staged Authoring assembly for RimWorld 1.7.',
-        run => run(dotnet, ['build', rootFile('tools/UniversalSqueakerExternalAuthorTests'), '-c', 'Release',
-          '-f', 'net10.0', '--no-incremental', '--nologo', '--disable-build-servers', '-p:RimWorld17Dir=' + path.resolve(root, f['rimworld17-dir']),
-          ...(f['harmony17-artifact-path'] ? ['-p:Harmony17ArtifactPath=' + path.resolve(root, f['harmony17-artifact-path'])] : []),
-          '-p:UniversalSqueakerArtifactPath=' + authorDll]), 'Release');
+      await gate(37, 'Compile external authors against the staged Bootstrap and SDK for RimWorld 1.7.',
+        async (run, log) => {
+          const project = rootFile('tools/UniversalSqueakerExternalAuthorTests');
+          await run(dotnet, ['build', project, '-c', 'Release', '-f', 'net10.0', '--no-incremental', '--nologo',
+            '--disable-build-servers', '-p:RimWorld17Dir=' + path.resolve(root, f['rimworld17-dir']),
+            ...(f['harmony17-artifact-path'] ? ['-p:Harmony17ArtifactPath=' + path.resolve(root, f['harmony17-artifact-path'])] : []),
+            '-p:UniversalSqueakerArtifactPath=' + bootstrapDll]);
+          delivery.verifyConsumerInputs();
+          const worker = path.join(project, 'bin/Release/net10.0/Example.Worker.dll');
+          const image = checkExternalAuthor(worker);
+          record(worker);
+          log('Example.Worker ' + image.version + ' sha256=' + image.hash + ' references=' + image.refs.join(', '));
+        }, 'Release');
       if (runner.failed || notRun().length) throw new Error('External author verification failed or was incomplete.');
     }
     phase = 'complete';
@@ -273,7 +286,7 @@ async function verify(f) {
       fs.writeFileSync(path.join(logs, 'evidence-footer.txt'), formatEvidenceFooter({
         repoRoot: root, generatorPath: path.join(scriptsDir, 'verify-local.mjs'), configuration: 'Release + Dev', subject: 'US verification ' + scope,
         command: [process.execPath, ...process.argv.slice(1)].join(' '), exitCode: exit, gates: runner.gateResults,
-        artifactPaths: authorDll ? [path.relative(root, authorDll)] : [],
+        artifactPaths,
       }) + '\n', { flag: 'wx' });
     }
     if (projection) {

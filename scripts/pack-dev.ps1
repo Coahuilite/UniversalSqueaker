@@ -6,6 +6,7 @@ param(
     [switch]$Zip,
     [switch]$Steam,
     [string]$OutputRoot,
+    [string]$FrameworkVersion,
     [string]$RimWorld17Dir,
     [string]$Harmony17ArtifactPath,
     [string]$IcesparRoot
@@ -21,6 +22,7 @@ if (!$node) {
 
 $nodeArgs = @((Join-Path $PSScriptRoot 'pack-dev.mjs'), ('--project-root=' + [IO.Path]::GetFullPath($ProjectRoot)))
 if ($OutputRoot) { $nodeArgs += '--output-root=' + $OutputRoot }
+if ($FrameworkVersion) { $nodeArgs += '--framework-version=' + $FrameworkVersion }
 if ($RimWorld17Dir) { $nodeArgs += '--rimworld17-dir=' + $RimWorld17Dir }
 if ($Harmony17ArtifactPath) { $nodeArgs += '--harmony17-artifact-path=' + $Harmony17ArtifactPath }
 if ($IcesparRoot) { $nodeArgs += '--icespar-root=' + $IcesparRoot }

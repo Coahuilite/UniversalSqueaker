@@ -1,8 +1,8 @@
 # Build and debug
 
-**US 0.8.x · RimWorld 1.7 / net10.0 only.** Start with [a local check](#select-the-checks-affected-by-a-local-change), [build both packages](#build-the-official-mod-and-the-embedded-payload) or [compile the author examples](#compile-against-the-dll-the-author-receives). [RC2 is a prerelease](release-runbook-zh.md). These instructions describe the source and scripts. See [open work](../TODO.md) for outstanding acceptance.
+**US 0.8.x · RimWorld 1.7 / net10.0 only.** Start with [a local check](#select-the-checks-affected-by-a-local-change), [build both packages](#build-the-official-mod-and-the-embedded-payload) or [compile the author examples](#compile-against-the-dll-the-author-receives). The Bootstrap and Framework instructions describe the development tree. For a released version use the scripts and instructions from its own checkout. See [open work](../TODO.md) for outstanding acceptance.
 
-Run from the repository root with Git, PowerShell 7, Node.js 20+ and the .NET 10 SDK. The [offline suite](#node-script-workflow) and the native projects target `net10.0`. Offline tools run with `dotnet` and use their existing fixtures. Only native packaging and the external author build require local RimWorld 1.7 references. Keep local references, logs and packages out of Git.
+Run from the repository root with Git, `tar`, PowerShell 7, Node.js 20+ and the .NET 10 SDK. The [offline suite](#node-script-workflow) and the native projects target `net10.0`. Offline tools run with `dotnet` and use their existing fixtures. Only native packaging and the external author build require local RimWorld 1.7 references. Keep local references, logs and packages out of Git.
 
 ## Build the official Mod and the embedded payload
 
@@ -15,26 +15,52 @@ node scripts/pack-dev.mjs --output-root $out --rimworld17-dir $rw17 --zip
 
 The [PowerShell 7 entry](../scripts/pack-dev.ps1) accepts `-OutputRoot $out -RimWorld17Dir $rw17 -Zip`. Choose a new output directory under `dist/`. Check the exit code before using either output. A failed build can leave partial files.
 
-- **Player Mod.** Install `UniversalSqueaker/` with `About/`, `Common/` and `1.7/` side by side. Replace the whole folder. Stale DLLs in a root-level Assemblies directory can break discovery. Check `version.txt` for the commit, dirty flag and `build=development-native`. The native label alone says nothing about P2 or P3.
-- **Embedded payload.** Merge `UniversalSqueaker.Framework/1.7/` into the host’s `1.7/`. The framework has no Mod entry. Use the [Worker](voice-packs-zh.md#组装-worker) to see where to attach. Keep each package’s own manifest. The official client's separate requirement lets it use an embedded service.
-- **Both.** Compare the three shared DLLs by hash. Authoring includes the native discovery shells. Hosting validates the elected Kernel before loading it. Kernel includes the independently compiled domain sources. The official entry and VF1 content stay out of the framework. The packer compiles Core independently to enforce its BCL boundary. Never install the contents of `dist/build/` directly.
+| Relative path | Player Mod | Embedded payload |
+| --- | --- | --- |
+| `1.7/Assemblies/UniversalSqueaker.Bootstrap.dll` | Native discovery contracts, selection and binding | Same file |
+| `1.7/UsFramework/UniversalSqueaker.Framework.dll` | Signed candidate, kept outside automatic discovery | Same file |
+| `1.7/UsFramework/Manifest.xml` | Official `Requirement` and signed `Candidate` | Signed `Candidate` only |
+| `1.7/Assemblies/UniversalSqueaker.dll`, `About/`, `Common/`, `version.txt` | Official player entry, assets and provenance | Omitted |
+| `LICENSE` | Repository license | Same file |
+| `SDK/*.cs`, `framework-sdk-zh.md` | Omitted | Consumer sources and integration guide |
+
+Install the entire `UniversalSqueaker/` folder for players. Preserve Config and saves. Remove the previous build from the active load path before installing its replacement. Mixing a legacy Hosting, Authoring or Kernel DLL with this layout can break discovery. Check the commit, dirty flag and channel in `version.txt`. Keep `dist/build/` outside the game.
+
+For a host, compile the [delivered SDK](#compile-against-the-dll-the-author-receives) into its own entry assembly. Merge `UniversalSqueaker.Framework/1.7/` into the host's effective version directory. Add its own `Requirement` to the manifest using its real package ID and supported interval. Preserve the signed candidate and DLL together. The [protocol guide](development/specification/p0-2.md#目录和清单) explains demand-only clients and candidates.
+
+### Development signing and version selection
+
+The [packer](../scripts/pack-dev.mjs) checks the BCL-only Core separately. It builds Bootstrap once with assembly version `1.0.0.0`, compiles Framework and the client against it and checks the entry signature and assembly references. A development signature binds the candidate record to the final Framework SHA-256. Each staged copy and each requested ZIP entry must match the original file digest, including the manifests and SDK sources.
+
+The [metadata reader](../scripts/engine/identity-bridge.mjs) reports resources, friend assemblies, direct native base types, member references and Harmony patch owners. The packer assigns discovery shells to Bootstrap, playback patches to Framework, and settings windows, palettes and menu patches to the official entry. The optional Icespar adapter owns its images. Review changes to these lists against the project's intended role. Static metadata cannot establish which targets a dynamic patch selects at runtime.
+
+The first development build creates two local P-256 keys in `%LOCALAPPDATA%/UniversalSqueaker/Signing/development-v1/` on Windows or `~/.local/share/UniversalSqueaker/Signing/development-v1/` elsewhere. Keep this private directory outside Git, logs and deliveries. Later builds reuse the same keys. For a mixed-version check, build both candidates under the same profile and use separate output roots. The development Bootstrap trusts those local public keys. Development artifacts cannot be used for a release.
+
+The [build properties](../Directory.Build.props) set the product version (`UsVersion`, 0.8.3) and Framework version (`UsFrameworkVersion`, 0.8.4) independently. To change only the version label of a development candidate, override the Framework version. This leaves the protocol, product and official requirement unchanged. For compatibility work, retain a real earlier build and its compiled caller. Changing the version on newer code cannot reproduce the old implementation.
+
+```powershell
+$alternate = "dist/us08-alternate-$([guid]::NewGuid())"
+node scripts/pack-dev.mjs --framework-version 0.8.5 --output-root $alternate --rimworld17-dir $rw17 --zip
+```
+
+The PowerShell option is `-FrameworkVersion`. A candidate outside the supported interval can be built for local inspection. Admission still depends on each client's requirement.
 
 ## Stage Steam and the matching ZIPs
 
-For a reviewed stable delivery, use [release prepare](release-runbook-zh.md#本地准备).
-It adds `--steam` to the existing local `--pack-dev --zip` verification pass.
+For a reviewed stable delivery, first follow the [release trust and offline signing procedure](release-runbook-zh.md#正式信任与离线签名), then use [release prepare](release-runbook-zh.md#本地准备). Without both reviewed release public keys and a matching external signed manifest, Steam packaging stops.
+Release preparation adds `--steam` to the existing local `--pack-dev --zip` verification pass.
 Gate 37 consumes the same staged framework as the release. Only the Markdown
 renderer needs `npm ci --prefix scripts --ignore-scripts`. Both CI workflows
 run Node 24 and continue to use the offline entry points without npm installs.
 The commands below are still available for packaging alone.
 
-Run `pwsh -File scripts/build-steam.ps1 -RimWorld17Dir $rw17 -OutputRoot dist/delivery` on a clean checkout. The Node equivalent is `node scripts/pack-dev.mjs --steam --zip --rimworld17-dir $rw17 --output-root dist/delivery`. Choose a fresh output directory each time.
+Set `US_RELEASE_FRAMEWORK_MANIFEST` to the absolute path of the signed candidate-only XML outside this checkout. Run `pwsh -File scripts/build-steam.ps1 -RimWorld17Dir $rw17 -OutputRoot dist/delivery` on a clean checkout. The Node equivalent is `node scripts/pack-dev.mjs --steam --zip --rimworld17-dir $rw17 --output-root dist/delivery`. Choose a fresh output directory each time.
 
-Use only `steam/UniversalSqueaker/` for the local Workshop copy. The two ZIPs at the output root share its Release DLLs. The player labels distinguish `steam` and `github`. Keep any existing Workshop ID in a separate local upload copy. Staging does not log in, publish, or remove development features from the selected revision.
+Use only `steam/UniversalSqueaker/` for the local Workshop copy. The two ZIPs at the output root share its Release DLLs. The player labels distinguish `steam` and `github`. Keep any existing Workshop ID in a separate local upload copy. Staging never logs in or publishes. The release Framework uses `UsReleasePackage=true`.
 
 ## Include the optional Icespar window
 
-The native package has no sidebar or SDK dependency. For development, set `$icespar` to the compatible Icespar Mod directory containing the paired 1.7 Release assemblies.
+The native package runs without Icespar. For development, set `$icespar` to the compatible Icespar Mod directory containing the paired 1.7 Release assemblies.
 
 ```powershell
 $out = "dist/us08-ui-$([guid]::NewGuid())"
@@ -45,16 +71,16 @@ The PowerShell equivalent adds `-IcesparRoot $icespar`. The [adapter project](..
 
 ## Read the pack list in game
 
-When authorized, try assignment, a missing pack and a long translated name. Reopen the same target via the other launcher. Compare the active selection, the recorded decision and what was audible separately. For upgrade failures check the first US diagnostic before changing settings. Preserve any rejected file. See [settings v1](specification.md#玩家设置与升级).
+When authorized, try assignment, a missing pack and a long translated name. Reopen the same target via the other launcher. Compare the active selection, the recorded decision and what was audible separately. For upgrade failures check the first US diagnostic before changing settings. Preserve any rejected file. Compare the [shipped v1 baseline](specification.md#玩家设置与升级) and [migration rules](development/specification/p0-2.md#迁移方案).
 
 ## Compile against the DLL the author receives
 
 ```powershell
-$author = (Resolve-Path -LiteralPath "$out/UniversalSqueaker.Framework/1.7/Assemblies/UniversalSqueaker.Authoring.dll" -ErrorAction Stop).Path
-dotnet build tools/UniversalSqueakerExternalAuthorTests -c Release -f net10.0 --no-incremental "-p:RimWorld17Dir=$rw17" "-p:UniversalSqueakerArtifactPath=$author"
+$bootstrap = (Resolve-Path -LiteralPath "$out/UniversalSqueaker.Framework/1.7/Assemblies/UniversalSqueaker.Bootstrap.dll" -ErrorAction Stop).Path
+dotnet build tools/UniversalSqueakerExternalAuthorTests -c Release -f net10.0 --no-incremental "-p:RimWorld17Dir=$rw17" "-p:UniversalSqueakerArtifactPath=$bootstrap"
 ```
 
-Use the same Harmony override as the packer, if any. Copy only `Example.Worker.dll` from the example output into the host's `1.7/Assemblies/`. Authoring and Hosting come from the framework. A successful build does not establish in-game registration or playback.
+Use the same Harmony override as the packer, if any. Copy only `Example.Worker.dll` from the example output into the host's `1.7/Assemblies/`. Keep the delivered `SDK/` directory beside `1.7/` while compiling. The project finds it relative to the selected Bootstrap DLL. Include `UsConfigFormat.cs` and `UsAtomicConfigFile.cs` with the rest of the SDK sources. Only Bootstrap is statically referenced across the service boundary. A successful build does not establish in-game registration or playback.
 
 ## Select the checks affected by a local change
 
@@ -111,9 +137,11 @@ $out = "dist/verified-$([guid]::NewGuid())"
 node scripts/verify-local.mjs --pack-dev --zip --rimworld17-dir $rw17 --output-root $out --task-temp-dir "dist/fixtures-$([guid]::NewGuid())"
 ```
 
-In the verifier, only `--pack-dev` accepts the native inputs, including optional `--harmony17-artifact-path` and `--icespar-root`. It requires restore and excludes CI mode and CI projection. Gate 37 compiles the [external project](#compile-against-the-dll-the-author-receives) against the newly staged framework after offline success. Add `--zip` to keep the ZIPs from that same build. Wait for exit 0 before using them. The [PowerShell 7 wrapper](../scripts/verify-local.ps1) also requires Node and forwards `-PackDev`, `-Zip`, `-RimWorld17Dir`, `-OutputRoot`, `-TaskTempDir`, `-Harmony17ArtifactPath`, `-IcesparRoot`, `-LogDirectory` and `-NoRestore` where applicable.
+In the verifier, only `--pack-dev` accepts the native inputs, including optional `--harmony17-artifact-path`, `--framework-version` and `--icespar-root`. It requires restore and excludes CI mode and CI projection. Gate 37 compiles the [external project](#compile-against-the-dll-the-author-receives) against the newly staged framework after offline success. Add `--zip` to keep the ZIPs from that same build. Wait for exit 0 before using them. The [PowerShell 7 wrapper](../scripts/verify-local.ps1) also requires Node and forwards `-PackDev`, `-Zip`, `-RimWorld17Dir`, `-OutputRoot`, `-TaskTempDir`, `-Harmony17ArtifactPath`, `-IcesparRoot`, `-FrameworkVersion`, `-LogDirectory` and `-NoRestore` where applicable.
 
 Inspect `dist/verify/<run>/summary.json`, `gate-NN.log` and, on failure, `verification-error.log`. Compare `scope`, `phase`, `verificationExit` and `notRunGateIds` before reporting a result. Use `--log-directory` for a fresh directory under `dist/`. Raw logs, optional local `--evidence-footer` output and recovery files stay local.
+
+After compilation, Gate 37 checks the delivered inputs again and reads the actual `Example.Worker.dll`. Its US dependency must be Bootstrap `1.0.0.0`. The gate log records the worker version, SHA-256 and dependencies. On a successful native run, `--evidence-footer` fingerprints the player DLLs and manifest, the embedded delivery including SDK sources, the worker and any requested ZIPs. Preserve an older worker separately before rebuilding. The compiler writes to the same output directory on each run.
 
 ### Development CI
 
@@ -121,4 +149,4 @@ Inspect `dist/verify/<run>/summary.json`, `gate-NN.log` and, on failure, `verifi
 
 ## Focused game verification
 
-See the [short client plan](archive/0.8/p0.md#快测计划) and [results by revision](archive/0.8/evidence.md). Preserve backups and use an isolated copy for destructive scenarios. The archived Gate 16 and its original inputs can be run together in a checkout of `5377bc7` with `pwsh -File scripts/verify-historical-inputs.ps1`. They are outside the current verification groups.
+For previous releases, run `release.mjs replay` from the matching historical checkout with its original scripts and artifacts. See the [short client plan](archive/0.8/p0.md#快测计划) and [results by revision](archive/0.8/evidence.md). Preserve backups and use an isolated copy for destructive scenarios. The archived Gate 16 and its original inputs can be run together in a checkout of `5377bc7` with `pwsh -File scripts/verify-historical-inputs.ps1`. They are outside the current verification groups.
