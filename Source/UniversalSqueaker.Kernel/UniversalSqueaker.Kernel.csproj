@@ -16,8 +16,7 @@
   <ItemGroup>
     <ProjectReference Include="../UniversalSqueaker.Hosting/UniversalSqueaker.Hosting.csproj" Aliases="author" />
     <!-- Only the elected image contains the runtime. Keep the file and view layers out of its inputs. -->
-    <Compile Include="../UniversalSqueaker/Core/**/*.cs"
-             Exclude="../UniversalSqueaker/Core/Definitions/ControlledExampleProvider.cs;../UniversalSqueaker/Core/Configuration/SettingsSaveOwner.cs" />
+    <Compile Include="../UniversalSqueaker/Core/**/*.cs" />
     <Compile Include="../UniversalSqueaker/CompSqueaker.cs;../UniversalSqueaker/Diagnostics/*.cs;../UniversalSqueaker/Logging/*.cs" />
     <Compile Include="../UniversalSqueaker/Catalog/SqueakXenotypeCatalog.cs;../UniversalSqueaker/Catalog/VoicePackCompAttach.cs" />
     <Compile Include="../UniversalSqueaker/Models/UsPackageIdentity.cs;../UniversalSqueaker/Models/SqueakVoicePack*.cs" />
