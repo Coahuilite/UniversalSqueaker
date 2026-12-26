@@ -31,7 +31,7 @@ public sealed class WorkerMod : Mod
     private readonly bool requestedDelegation;
     private bool Delegated => requestedDelegation && client?.CanWrite == false;
     private bool preferenceChanged;
-    private bool loggingRejected;
+    private string editFailure = "";
 
     public WorkerMod(ModContentPack content) : base(content)
     {
@@ -88,25 +88,25 @@ public sealed class WorkerMod : Mod
             {
                 bool enabled = settings.Enabled;
                 layout.CheckboxLabeled("Enable Worker playback", ref enabled);
-                if (enabled != settings.Enabled) settings.SetEnabled(enabled);
+                if (enabled != settings.Enabled) ReportEdit(settings.SetEnabled(enabled), "Worker playback");
                 if (PackState is bool selected)
                 {
                     bool value = selected;
                     layout.CheckboxLabeled("Worker voice for humans", ref value);
-                    if (value != selected) SetPack(value);
+                    if (value != selected) ReportEdit(SetPack(value), "the human voice pack");
                 }
                 else layout.Label("WorkerVoice is unavailable.");
                 if (settings.ReadPack("WorkerSettlement") is bool settlements)
                 {
                     bool value = settlements;
                     layout.CheckboxLabeled("Signal when selecting a settlement", ref value);
-                    if (value != settlements) settings.SetPack("WorkerSettlement", value);
+                    if (value != settlements) ReportEdit(settings.SetPack("WorkerSettlement", value), "the settlement signal");
                 }
                 string mode = settings.Logging;
                 if (layout.ButtonText($"Worker diagnostics · {mode} (click to change)"))
                 {
                     string next = mode switch { "Auto" => "Enabled", "Enabled" => "Disabled", _ => "Auto" };
-                    loggingRejected = !settings.SetLogging(next);
+                    ReportEdit(settings.SetLogging(next), "diagnostics");
                 }
                 layout.Label(settings.Logging switch
                 {
@@ -114,8 +114,8 @@ public sealed class WorkerMod : Mod
                     "Disabled" => "Skip playback diagnostics for Worker Voices.",
                     _ => "Auto logs Worker Voices playback decisions in development builds only."
                 });
-                if (loggingRejected) layout.Label("Could not change diagnostics. The previous setting is still active.");
             }
+            if (editFailure.Length != 0) layout.Label(editFailure);
             if (!Service.IsReady) layout.Label("Playback unavailable. " + Service.Failure);
             layout.Label($"Settings saved this session: {settings.PhysicalSaveCount}");
             if (settings.SavePending) layout.Label("Unsaved changes");
@@ -126,6 +126,9 @@ public sealed class WorkerMod : Mod
         }
         finally { layout.End(); }
     }
+
+    private void ReportEdit(bool accepted, string setting)
+        => editFailure = accepted ? "" : $"Could not change {setting}. Your previous choice is still in use.";
 
     public override void WriteSettings()
     {
