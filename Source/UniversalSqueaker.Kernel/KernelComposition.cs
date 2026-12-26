@@ -92,7 +92,11 @@ internal sealed partial class KernelComposition : Hosting.IFrameworkService
                 && !delegated.ContainsValue(product) && delegated.TryAdd(product, target)),
             "us.configuration.catalog" => new Action<Action<string>>(receive =>
             {
-                if (!Owns() || receive == null) throw new InvalidOperationException("ConfigurationNotAuthorized");
+                // Pending delegates may register their own reader. A completed transfer never
+                // invokes it. If the designated mod fails to attach, isolation is restored
+                // before any product is allowed to read or publish its settings.
+                if (!Authorized(caller, product) || receive == null || sealedRoutes && !Owns())
+                    throw new InvalidOperationException("ConfigurationNotAuthorized");
                 if (published && Domain() is { } domain) receive(domain.Describe());
                 else if (sealedRoutes || !readers.TryAdd(product, receive))
                     throw new InvalidOperationException("CatalogRegistrationClosed");
@@ -116,8 +120,13 @@ internal sealed partial class KernelComposition : Hosting.IFrameworkService
         {
             if (!authority.Active(id)) continue;
             string recipient = delegated.GetValueOrDefault(id) ?? id;
-            if (authority.Active(recipient)) yield return (id, recipient);
-            else failures[id] = "DelegationUnavailable";
+            if (!authority.Active(recipient))
+            {
+                delegated.Remove(id);
+                Report(1, $"product={id} delegation={recipient} reason=RecipientNotAttached");
+                recipient = id;
+            }
+            yield return (id, recipient);
         }
     }
 

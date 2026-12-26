@@ -57,7 +57,7 @@ Worker/
 1. 在宿主自己的 `Verse.Mod` 构造函数中直接调用 `UniversalSqueaker.Hosting.UsHost.Attach(content)`，保留返回的 `UsHostBinding`。引导器核对真实调用程序集和活动包的唯一归属。不要让其他程序集代调。
 2. 检查 `IsAccepted`。拒绝时显示 `Failure`，跳过本产品的声音注册和补丁，其余功能照常运行。获准后可读取 `PackageId`、`CarrierPackageId` 和 `FrameworkVersion`。
 3. 在获准的构造函数中、定义收集开始前调用 `SqueakerNotifications.Declare(contract)`。Worker 的 `FinishedNotification.Register()` 在接入成功后立即执行。对象通知复用原始 `NotificationContract` 实例，XML 通知使用如 `example.worker/ColonyReady` 的完整动作 ID。
-4. 用 `new UniversalSqueaker.Sdk.UsClient(binding)` 接入能力。先决定委托，再为自治产品创建并保留 `new EmbeddedSettings(client, content)`。它在目录回调中加载设置、验证并发布首次快照。此阶段等待 `IsReady` 会错过注册时机。
+4. 用 `new UniversalSqueaker.Sdk.UsClient(binding)` 接入能力。先决定是否申请委托，再创建并保留 `new EmbeddedSettings(client, content)`。它只在自治目录回调中打开设置、验证并发布首次快照。委托目标也许还未执行构造函数。若最终没有接入，Framework 会在分域时恢复自治。委托成功则不触发本地目录回调。此阶段等待 `IsReady` 会错过注册时机。
 5. 运行时查看 `IsReady` 和 `Failure`。由声明通知的模组在游戏主线程向 `SqueakerNotifications.TryProcess` 传入实际主体。返回 `true` 表示输入已处理，播放资格、供音、派发结果和实际听感仍需分别判断。
 
 **把后注册的条件放进动作。** 纯 XML 声音包无需接入。C# 登记、事件上报、提供者回调和能力调用都要求所属模组已通过 `Attach`。通知的登记窗口只开一次，进入主菜单、读档或退局都不会重开。创建 `NotificationContract` 时，`restriction` 只能使用声明时已经登记的事实，不能引用稍后才由 `UsProviderDef` 提供的事实。

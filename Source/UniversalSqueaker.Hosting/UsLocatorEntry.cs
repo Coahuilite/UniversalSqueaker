@@ -218,27 +218,34 @@ internal static class UsLocatorEntry
     {
         try
         {
-            string affected;
-            lock (warnings) affected = string.Join(", ", warnings.Select(kv => $"{kv.Key} ({Describe(kv.Value)})"));
-            var status = current is { Service: not null, Failure: null }
-                ? $"Universal Squeaker {current.Version} is running for compatible mods."
-                : "Universal Squeaker could not start.";
-            Messages.Message($"{status} US is unavailable for {affected}. Update the affected mods and restart.",
+            // Message.Draw measures one line. Keep the result and recovery ahead of the
+            // package list, group identical reasons and retain every package in the log.
+            bool zh = LanguageDatabase.activeLanguage?.folderName == "ChineseSimplified";
+            bool running = current is { Service: not null, Failure: null };
+            string status = running
+                ? (zh ? $"US {current!.Version} 已为兼容模组启动。" : $"US {current!.Version} active for compatible mods.")
+                : (zh ? "US 未启动。" : "US did not start.");
+            string action = zh ? "请更新下列模组并重启" : "Update and restart";
+            string[] affected;
+            lock (warnings) affected = warnings.OrderBy(kv => kv.Key, StringComparer.Ordinal)
+                .GroupBy(kv => Describe(kv.Value, zh))
+                .Select(g => $"{string.Join(", ", g.Select(kv => kv.Key))} ({g.Key})").ToArray();
+            Messages.Message($"{status} {action}: {string.Join(", ", affected)}",
                 MessageTypeDefOf.SilentInput, false);
         }
         catch (Exception error) { Report(1, "NoticeUnavailable:" + error.GetType().Name); }
     }
 
-    private static string Describe(string reason) => reason switch
+    private static string Describe(string reason, bool zh) => reason switch
     {
-        "NoTrustedCandidate" => "no verified Framework available",
-        "NoCompatibleHost" => "no compatible host",
-        "MissingRequirement" => "missing version requirement",
-        "MissingClientAssembly" => "missing host entry",
-        "ProcessOwnerConflict" => "another loader is already active",
+        "NoTrustedCandidate" => zh ? "无可信框架" : "no verified Framework",
+        "NoCompatibleHost" => zh ? "没有兼容宿主" : "no compatible host",
+        "MissingRequirement" => zh ? "未声明版本范围" : "missing version range",
+        "MissingClientAssembly" => zh ? "无宿主入口" : "missing host entry",
+        "ProcessOwnerConflict" => zh ? "引导器冲突" : "loader conflict",
         _ when reason.StartsWith("IncompatibleRange", StringComparison.Ordinal) =>
-            "requires " + reason["IncompatibleRange".Length..],
-        _ when reason.Contains("Conflict", StringComparison.Ordinal) => "conflicting loader or assembly",
+            (zh ? "需要 " : "requires ") + reason["IncompatibleRange".Length..],
+        _ when reason.Contains("Conflict", StringComparison.Ordinal) => zh ? "加载器或程序集冲突" : "loader or assembly conflict",
         _ => reason
     };
 }

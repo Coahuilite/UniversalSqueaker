@@ -57,6 +57,8 @@ internal sealed class PlaybackWindow : Window
 {
     private Playback? edit;
     private string? error;
+    private bool closeRefused;
+    private bool saveOutstanding;
 
     internal PlaybackWindow()
     {
@@ -75,13 +77,16 @@ internal sealed class PlaybackWindow : Window
 
     public override Vector2 InitialSize => new(466f, 222f);
 
-    public override bool OnCloseRequest()
+    public override bool OnCloseRequest() => ConfirmClose();
+
+    private bool ConfirmClose()
     {
         if (edit == null) return true;
         var receipt = edit("close", null);
         if (receipt.Status != "Closed" && receipt.Detail != "PresentationExpired")
         {
             error = receipt.Detail;
+            closeRefused = true;
             return false;
         }
         edit = null;
@@ -95,8 +100,23 @@ internal sealed class PlaybackWindow : Window
         Widgets.Label(new Rect(0, 0, rect.width - 32f, 32f), "US.SettingsCategory".Translate());
         if (state.Enabled is not { } enabled)
         {
-            Widgets.Label(new Rect(0, 44f, rect.width, 68f), state.Detail);
+            string reason = error == null || error == state.Detail ? state.Detail : state.Detail + "\n" + error;
+            Widgets.Label(new Rect(0, 44f, rect.width, 88f), reason);
+            if (Widgets.ButtonText(new Rect(0, 140f, 142f, 34f), "US.Basic.Close".Translate()))
+            {
+                if (ConfirmClose()) Close();
+                return;
+            }
+            // Only a refused close establishes that this unreadable editor still owes
+            // a save decision. Losing read access alone is not an unsaved change.
+            if (closeRefused && state.Detail != "PresentationExpired") DrawDiscard(rect);
             return;
+        }
+        if ((saveOutstanding || closeRefused) && state.Status is ("Saved" or "Idle"))
+        {
+            // A maintenance retry may have committed the edit since the last GUI pass.
+            closeRefused = false;
+            error = null;
         }
         var row = new Rect(0, 40f, rect.width, 36f);
         Widgets.Label(row, "US.Panel.Playback".Translate());
@@ -104,13 +124,15 @@ internal sealed class PlaybackWindow : Window
         if (Widgets.ButtonInvisible(row))
         {
             var change = edit("set", !enabled);
-            state = change.Status == "Queued" ? edit("save", null) : change;
-            error = state.Status == "Rejected" ? state.Detail : null;
+            var receipt = change.Status == "Queued" ? edit("save", null) : change;
+            error = receipt.Status == "Rejected" ? receipt.Detail : null;
+            state = edit("read", null);
         }
 
+        saveOutstanding = state.Status is "Dirty" or "Saving" or "Failed";
         bool failed = error != null || state.Status == "Failed";
         bool pending = state.Detail == "PublicationPending";
-        string note = failed ? error ?? state.Detail : pending
+        string note = failed ? error ?? (pending ? "US.Basic.CloseFailed".Translate().ToString() : state.Detail) : pending
             ? "US.Panel.Applying".Translate().ToString() : "US.Native.Autosave".Translate().ToString();
         Widgets.Label(new Rect(0, 84f, rect.width, 46f), note);
         if (!failed && !pending) return;
@@ -118,12 +140,23 @@ internal sealed class PlaybackWindow : Window
         {
             var result = edit("retry", null);
             error = result.Status == "Rejected" ? result.Detail : null;
+            return;
         }
-        if (failed && !pending && Widgets.ButtonText(new Rect(rect.width - 248f, 140f, 248f, 34f), "US.Basic.Discard".Translate()))
+        // Publication can be pending with either a failed save or a committed file.
+        if (failed && state.Status is ("Dirty" or "Failed")) DrawDiscard(rect);
+    }
+
+    private void DrawDiscard(Rect rect)
+    {
+        if (edit == null || !Widgets.ButtonText(new Rect(rect.width - 248f, 140f, 248f, 34f), "US.Basic.Discard".Translate())) return;
+        var result = edit("discard", null);
+        // A discard can succeed in memory while the following read is still denied.
+        // Ask the owner to confirm closure instead of inferring it from that read.
+        if (result.Status == "Rejected" && result.Detail is not ("ConfigurationUnreadable" or "PresentationExpired"))
         {
-            var result = edit("discard", null);
-            if (result.Status == "Rejected") error = result.Detail;
-            else Close();
+            error = result.Detail;
+            return;
         }
+        if (ConfirmClose()) Close();
     }
 }

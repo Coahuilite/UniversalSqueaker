@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Verse;
@@ -22,10 +21,22 @@ internal sealed partial class SettingsWindowOwner
     {
         if (!UnityData.IsInMainThread || !ActiveProduct || manager != null || !Idle ||
             show == null || show.GetInvocationList().Length != 1 || show.Method.Module.Assembly != caller ||
-            LoadedModManager.RunningMods.Count(m => m.assemblies.loadedAssemblies.Contains(caller)) != 1)
+            Provider(caller) is not { } provider)
             return null;
-        manager = new Manager(this, caller, show);
+        manager = new Manager(this, caller, provider, show);
         return (manager.Open, manager.Release);
+    }
+
+    private static ModContentPack? Provider(Assembly caller)
+    {
+        ModContentPack? provider = null;
+        foreach (var mod in LoadedModManager.RunningModsListForReading)
+        {
+            if (!mod.assemblies.loadedAssemblies.Contains(caller)) continue;
+            if (provider != null) return null;
+            provider = mod;
+        }
+        return provider;
     }
 
     // Also protect an interrupted view: its pending journal or transferred draft
@@ -45,12 +56,23 @@ internal sealed partial class SettingsWindowOwner
         return OpenNative("US.Panel.Recovered");
     }
 
-    private sealed class Manager(SettingsWindowOwner owner, Assembly caller, Action show)
+    private sealed class Manager(SettingsWindowOwner owner, Assembly caller, ModContentPack provider, Action show)
     {
-        internal void Show() => show();
+        internal void Show()
+        {
+            if (Authorized(caller)) show();
+        }
 
-        private bool Authorized(Assembly source) => UnityData.IsInMainThread && caller == source &&
-            owner.ActiveProduct && ReferenceEquals(this, owner.manager);
+        internal bool Authorized(Assembly source)
+        {
+            if (!UnityData.IsInMainThread || source != caller || !owner.ActiveProduct ||
+                !ReferenceEquals(this, owner.manager)) return false;
+            if (ReferenceEquals(Provider(caller), provider)) return true;
+            // Leave pending edits with the product for recovery in the native editor.
+            owner.manager = null;
+            owner.replacement = null;
+            return false;
+        }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal Playback? Open(Window window)
@@ -59,7 +81,7 @@ internal sealed partial class SettingsWindowOwner
                 window.GetType().Assembly != caller || Find.WindowStack is not { } stack || !stack.IsOpen(window) ||
                 owner.Session is not { } session) return null;
             if (owner.current != null) owner.Closed(owner.current);
-            var editor = new Editor(owner, caller, stack, window, session);
+            var editor = new Editor(owner, this, stack, window, session);
             owner.replacement = editor;
             return editor.Access;
         }
@@ -74,7 +96,7 @@ internal sealed partial class SettingsWindowOwner
         }
     }
 
-    private sealed class Editor(SettingsWindowOwner owner, Assembly caller, WindowStack stack, Window window, IUsRuntimeSettings session)
+    private sealed class Editor(SettingsWindowOwner owner, Manager manager, WindowStack stack, Window window, IUsRuntimeSettings session)
     {
         internal Window Window => window;
         internal bool IsOpen => ReferenceEquals(stack, Find.WindowStack) && stack.IsOpen(window);
@@ -83,7 +105,7 @@ internal sealed partial class SettingsWindowOwner
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal (string Status, bool? Enabled, string Detail) Access(string command, bool? value)
         {
-            if (!UnityData.IsInMainThread || Assembly.GetCallingAssembly() != caller || !owner.ActiveProduct ||
+            if (!manager.Authorized(Assembly.GetCallingAssembly()) ||
                 !ReferenceEquals(this, owner.replacement) || !ReferenceEquals(session, owner.session) ||
                 !owner.ReplacementOpen) return ("Rejected", null, "PresentationExpired");
             if (busy) return ("Rejected", null, "SettingsWriterBusy");

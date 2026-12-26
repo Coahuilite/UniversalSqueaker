@@ -28,7 +28,8 @@ public sealed class WorkerMod : Mod
     internal static EmbeddedSettings? Voices { get; private set; }
     private readonly UsClient? client;
     private readonly WorkerPreferences? preferences;
-    private readonly bool delegated;
+    private readonly bool requestedDelegation;
+    private bool Delegated => requestedDelegation && client?.CanWrite == false;
     private bool preferenceChanged;
     private bool loggingRejected;
 
@@ -39,13 +40,14 @@ public sealed class WorkerMod : Mod
         FinishedNotification.Register();
         client = new UsClient(Service);
         preferences = GetSettings<WorkerPreferences>();
-        delegated = preferences.delegateToUs && client.DelegateTo("coahuilite.universalsqueaker");
-        if (!delegated) Voices = new EmbeddedSettings(client, content);
+        requestedDelegation = preferences.delegateToUs && client.DelegateTo("coahuilite.universalsqueaker");
+        // Only an autonomous route receives this catalog callback and opens the file.
+        Voices = new EmbeddedSettings(client, content);
 
         var harmony = new Harmony(content.PackageId);
         harmony.CreateClassProcessor(typeof(WorkerArrival)).Patch();
         harmony.CreateClassProcessor(typeof(WorkerFinished)).Patch();
-        if (!delegated) harmony.CreateClassProcessor(typeof(WorkerUpdates)).Patch();
+        harmony.CreateClassProcessor(typeof(WorkerUpdates)).Patch();
     }
 
     public override string SettingsCategory() => "Worker Voices";
@@ -61,7 +63,7 @@ public sealed class WorkerMod : Mod
                 layout.Label("Worker audio unavailable. " + Service.Failure);
                 return;
             }
-            layout.Label(delegated ? "Managed by Universal Squeaker" : "Managed by Worker Voices");
+            layout.Label(Delegated ? "Managed by Universal Squeaker" : "Managed by Worker Voices");
             if (client?.PackVolume("WorkerVoice") is { } volume)
                 layout.Label($"Worker voice pack default volume: {volume * 100:0.#}%");
             else layout.Label("Worker voice pack default unavailable.");
@@ -72,7 +74,7 @@ public sealed class WorkerMod : Mod
                 preferences.delegateToUs = request;
                 preferenceChanged = true;
             }
-            if (delegated)
+            if (Delegated)
             {
                 layout.Label(request
                     ? "Change playback and diagnostics in Universal Squeaker. Worker Voices keeps its own settings for later."
@@ -128,7 +130,7 @@ public sealed class WorkerMod : Mod
     public override void WriteSettings()
     {
         if (!Service.IsAccepted) return;
-        if (!delegated) Voices?.Flush();
+        if (!Delegated) Voices?.Flush();
         if (preferenceChanged)
         {
             base.WriteSettings();

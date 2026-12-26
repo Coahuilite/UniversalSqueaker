@@ -39,7 +39,11 @@ internal sealed partial class RuntimeDomain
         bool stopping = Ready && Configuration.SystemEnabled && !next.SystemEnabled;
         Configuration = next;
         Distance = distance;
-        if (stopping) SqueakerRuntime.ReviewDisabledDomain(this);
+        if (!stopping) return;
+        // Late grains must not regain volume when the product is enabled again.
+        // Retain the sessions and their cooldowns. Only new requests get a new binding.
+        UsInstanceOutput.ReleaseDomain(this);
+        SqueakerRuntime.ReviewDisabledDomain(this);
     }
 
     internal void RegisterNotification(string package, NotificationContract contract)
