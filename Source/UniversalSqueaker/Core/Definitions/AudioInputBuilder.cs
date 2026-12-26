@@ -30,8 +30,13 @@ public sealed class AudioInputBuilder
         public readonly string SelectionKey;
         public readonly BehaviorDomain Domain;
         public readonly double Weight;
+        public readonly double DefaultVolume;
         public AdmittedVoicePack(string key, string selectionKey, BehaviorDomain domain, double weight)
+            : this(key, selectionKey, domain, weight, 1) { }
+
+        internal AdmittedVoicePack(string key, string selectionKey, BehaviorDomain domain, double weight, double defaultVolume)
         {
+            DefaultVolume = defaultVolume;
             Key = key;
             SelectionKey = selectionKey;
             Domain = domain;
@@ -68,6 +73,9 @@ public sealed class AudioInputBuilder
             {
                 throw new ArgumentException("Invalid/duplicate pack identity");
             }
+            if (double.IsNaN(declaration.DefaultVolume) || double.IsInfinity(declaration.DefaultVolume)
+                || declaration.DefaultVolume < 0 || declaration.DefaultVolume > float.MaxValue)
+                throw new ArgumentException("Invalid pack default volume");
             if (double.IsNaN(declaration.Weight) || double.IsInfinity(declaration.Weight)
                 || declaration.Weight <= 0 || declaration.Weight > float.MaxValue)
             {
@@ -159,7 +167,7 @@ public sealed class AudioInputBuilder
                     throw new ArgumentException("Invalid entry participation identity");
                 }
                 batch.Add(new AudioCandidate(key + "/" + entry.Key, sounds.FirstOrDefault() ?? "", entry.Action, domain.Target,
-                    entry.Weight, entry.Volume ?? 1, domain.Identity.ResponseFamily, domain.Namespace, pitch: entry.Pitch, participation: participation,
+                    entry.Weight, entry.Volume ?? declaration.DefaultVolume, domain.Identity.ResponseFamily, domain.Namespace, pitch: entry.Pitch, participation: participation,
                     packKey: resolvedSelectionKey, packWeight: declaration.Weight, childDomain: domain.Child,
                     sourceDomain: domain.Identity, sounds: sounds, age: entry.Age, egg: entry.Egg));
             }
@@ -171,7 +179,7 @@ public sealed class AudioInputBuilder
             if (firstFailure != null && !batch.Any(entry => entry.SoundIds.Count > 0))
                 AddIssue(key + ":No usable audio; first failure: " + firstFailure, diagnosticOwner, "PackAudioUnavailable", key);
             audio.AddRange(batch);
-            admittedPacks.Add(new AdmittedVoicePack(key, resolvedSelectionKey, domain, declaration.Weight));
+            admittedPacks.Add(new AdmittedVoicePack(key, resolvedSelectionKey, domain, declaration.Weight, declaration.DefaultVolume));
             return true;
         }
         catch (Exception error)

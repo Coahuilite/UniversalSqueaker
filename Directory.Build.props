@@ -2,7 +2,7 @@
   <PropertyGroup>
     <UsVersion>0.8.3</UsVersion>
     <UsBootstrapProtocol>1</UsBootstrapProtocol>
-    <UsFrameworkVersion Condition="'$(UsFrameworkVersion)' == ''">$(UsVersion)</UsFrameworkVersion>
+    <UsFrameworkVersion Condition="'$(UsFrameworkVersion)' == ''">0.8.4</UsFrameworkVersion>
     <UsRimWorldTarget Condition="'$(UsRimWorldTarget)' == ''">RimWorld17</UsRimWorldTarget>
     <DefaultItemExcludes>$(DefaultItemExcludes);**/obj/**;**/bin/**</DefaultItemExcludes>
   </PropertyGroup>

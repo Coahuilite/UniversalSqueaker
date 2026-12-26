@@ -14,6 +14,10 @@ internal sealed class UsClient
     internal string PackageId => binding.PackageId;
     internal string Failure => binding.Failure;
     internal Delegate? Resolve(string id, int major) => binding.Resolve(id, major);
+    // Added in Framework 0.8.4. A missing capability or package never means zero volume.
+    internal double? PackVolume(string defName)
+        => binding.Resolve("us.audio.packVolume", 1) is Func<string, double?> read ? read(defName) : null;
+
     internal bool CanWrite => Accepted && binding.Resolve("us.configuration.owner", 1) is Func<bool> owns && owns();
     internal bool DelegateTo(string packageId) => Accepted
         && binding.Resolve("us.configuration.delegate", 1) is Func<string, bool> change && change(packageId);

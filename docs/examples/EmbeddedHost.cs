@@ -26,6 +26,7 @@ public sealed class WorkerMod : Mod
 {
     public UsHostBinding Service { get; }
     internal static EmbeddedSettings? Voices { get; private set; }
+    private readonly UsClient? client;
     private readonly WorkerPreferences? preferences;
     private readonly bool delegated;
     private bool preferenceChanged;
@@ -36,7 +37,7 @@ public sealed class WorkerMod : Mod
         Service = UsHost.Attach(content);
         if (!Service.IsAccepted) return;
         FinishedNotification.Register();
-        var client = new UsClient(Service);
+        client = new UsClient(Service);
         preferences = GetSettings<WorkerPreferences>();
         delegated = preferences.delegateToUs && client.DelegateTo("coahuilite.universalsqueaker");
         if (!delegated) Voices = new EmbeddedSettings(client, content);
@@ -61,6 +62,9 @@ public sealed class WorkerMod : Mod
                 return;
             }
             layout.Label(delegated ? "Managed by Universal Squeaker" : "Managed by Worker Voices");
+            if (client?.PackVolume("WorkerVoice") is { } volume)
+                layout.Label($"Worker voice pack default volume: {volume * 100:0.#}%");
+            else layout.Label("Worker voice pack default unavailable.");
             bool request = preferences.delegateToUs;
             layout.CheckboxLabeled("Use Universal Squeaker after restarting RimWorld", ref request);
             if (request != preferences.delegateToUs)
@@ -90,6 +94,12 @@ public sealed class WorkerMod : Mod
                     if (value != selected) SetPack(value);
                 }
                 else layout.Label("WorkerVoice is unavailable.");
+                if (settings.ReadPack("WorkerSettlement") is bool settlements)
+                {
+                    bool value = settlements;
+                    layout.CheckboxLabeled("Signal when selecting a settlement", ref value);
+                    if (value != settlements) settings.SetPack("WorkerSettlement", value);
+                }
                 string mode = settings.Logging;
                 if (layout.ButtonText($"Worker diagnostics · {mode} (click to change)"))
                 {

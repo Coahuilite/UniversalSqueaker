@@ -26,6 +26,7 @@ public sealed class VoiceEntry
 public sealed class VoicePackDeclaration
 {
     public double Weight = 1;
+    public double DefaultVolume = 1;
     public int FormatVersion = 1;
     public string Subject = "";
     public string? SubjectKind;
@@ -48,7 +49,7 @@ public sealed class VoicePackDeclaration
     {
         // A failed custom load must not leave a partially parsed pack eligible for admission.
         Subject = "";
-        AuthorXml.Fields(node, "formatVersion", "subject", "child", "weight", "entries", "sounds", "fallbacks", "participation", "actionParticipation");
+        AuthorXml.Fields(node, "formatVersion", "subject", "child", "weight", "defaultVolume", "entries", "sounds", "fallbacks", "participation", "actionParticipation");
         var subject = node.SelectSingleNode("subject") ?? throw new ArgumentException("Missing subject defName");
         SubjectKind = subject.Attributes?["kind"]?.Value;
         if (subject.Attributes?.Count != (SubjectKind == null ? 0 : 1) || subject.ChildNodes.OfType<XmlElement>().Any())
@@ -58,6 +59,10 @@ public sealed class VoicePackDeclaration
             throw new ArgumentException("Expected child xenotype defName text");
         Child = child == null ? "" : AuthorXml.Required(node, "child");
         Weight = double.Parse(node.SelectSingleNode("weight")?.InnerText ?? "1", CultureInfo.InvariantCulture);
+        var volume = node.SelectSingleNode("defaultVolume");
+        if (volume != null && (volume.Attributes?.Count != 0 || volume.ChildNodes.OfType<XmlElement>().Any()))
+            throw new ArgumentException("Expected defaultVolume number");
+        DefaultVolume = volume == null ? 1 : double.Parse(volume.InnerText, NumberStyles.Float, CultureInfo.InvariantCulture);
         Participation = AuthorXml.Participation(node.SelectSingleNode("participation"));
         ActionParticipation.Clear();
         if (node.SelectSingleNode("actionParticipation")?.Attributes?.Count > 0)

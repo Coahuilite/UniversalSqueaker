@@ -9,6 +9,7 @@
     <label>worker voice</label>
     <declaration>
       <subject>Human</subject>
+      <defaultVolume>0.65</defaultVolume>
       <sounds>
         <Select>Pawn_Boomrat_Call</Select>
         <Move>Pawn_Boomrat_Call</Move>
@@ -19,6 +20,27 @@
           <li><key>finished</key><sound>Pawn_Boomrat_Call</sound></li>
         </li>
       </sounds>
+    </declaration>
+  </UniversalSqueaker.UsVoicePackDef>
+  <SoundDef>
+    <defName>WorkerSettlementSignal</defName>
+    <context>WorldOnly</context>
+    <subSounds>
+      <li>
+        <onCamera>true</onCamera>
+        <grains>
+          <li Class="AudioGrain_Clip"><clipPath>Interact/Haul/Drop/MetalDrop</clipPath></li>
+        </grains>
+        <volumeRange>16~20</volumeRange>
+      </li>
+    </subSounds>
+  </SoundDef>
+  <UniversalSqueaker.UsVoicePackDef>
+    <defName>WorkerSettlement</defName>
+    <label>worker settlement signal</label>
+    <declaration>
+      <subject kind="WorldObject">Settlement</subject>
+      <sounds><Select>WorkerSettlementSignal</Select></sounds>
     </declaration>
   </UniversalSqueaker.UsVoicePackDef>
 </Defs>

@@ -78,6 +78,13 @@ internal sealed partial class KernelComposition : Hosting.IFrameworkService
         }
         return id switch
         {
+            // A carrier may query its own authored default even after delegation.
+            // Product edits remain limited to the receiving domain's writer.
+            "us.audio.packVolume" => new Func<string, double?>(defName =>
+                GameRuntime.IsOwnerThread && Authorized(caller, product)
+                && SqueakerRuntime.DomainFor(product) is { } current
+                ? current.Inputs.Packs.FirstOrDefault(p => p.SelectionKey == product + ":" + defName)?.DefaultVolume
+                : null),
             "us.configuration.owner" => (Func<bool>)Owns,
             "us.configuration.delegate" => new Func<string, bool>(target =>
                 Owns() && !sealedRoutes && !readers.ContainsKey(product) && target != product
