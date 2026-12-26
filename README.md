@@ -29,13 +29,13 @@ For existing actions, XML is all you need. In your copy of **Pocket Chirps**, op
 <sounds><Select>Pawn_Boomrat_Call</Select></sounds>
 ```
 
-[Use your own recording](docs/examples/RecordedVoice/) · [Browse built-in actions](docs/examples/OfficialFifteen.xml) · [Report a custom event](docs/examples/DeclaredNotification.cs) · [Embed US](docs/examples/EmbeddedHost.cs) · [Author & tech guide](docs/author-guide.md)
+[Use your own recording](docs/examples/RecordedVoice/) · [Browse built-in actions](docs/examples/OfficialFifteen.xml) · [Report a custom event](docs/examples/DeclaredNotification.cs) · [Embed US](docs/voice-packs-zh.md#把框架嵌入自己的模组) · [Author & tech guide](docs/author-guide.md)
 
 ## How it works
 
 A voice pack targets a definition such as `Human`, and each object keeps its own `ResponseSession`. When you select a pawn, [Core](Source/UniversalSqueaker/Core/) checks that pawn’s cooldown and chooses an eligible sound; [Kernel](Source/UniversalSqueaker.Kernel/) requests playback from the game and returns the result to the same session. That’s why one colonist answering leaves the next free to respond right away.
 
-[Specification](docs/specification.md) · [Implementation map](docs/development/specification/implementation.md) · [Build and verify](docs/build-and-debug.md) · [Contribute](CONTRIBUTING.md) · [All docs](docs/README.md)
+[Specification](docs/specification.md) · [Subsystems](docs/development/subsystems.md) · [Implementation map](docs/development/specification/implementation.md) · [Build and verify](docs/build-and-debug.md) · [Contribute](CONTRIBUTING.md) · [All docs](docs/README.md)
 
 ---
 

@@ -4,7 +4,7 @@
 
 - [玩家指南](player-guide-zh.md) · [Player guide](player-guide.md) · [排查为什么没响](player-guide-zh.md#没听到声音)
 - [创作与技术指南](author-guide-zh.md) · [Creating voice packs and mods](author-guide.md) · [声音包与宿主接入详解](voice-packs-zh.md)
-- [现行规格](specification.md) · [实现地图](development/specification/implementation.md) · [待办](../TODO.md)
+- [现行规格](specification.md) · [子系统导航](development/subsystems.md) · [实现地图](development/specification/implementation.md) · [待办](../TODO.md)
 
 ## 声音包与宿主接入
 
@@ -21,7 +21,7 @@
 ## 代码、构建与维护
 
 - [包结构与源码入口](mod-structure-reference-zh.md) · [贡献指南](../CONTRIBUTING.md) · [构建和检查](build-and-debug.md) · [作者编译工程](../tools/UniversalSqueakerExternalAuthorTests/UniversalSqueakerExternalAuthorTests.csproj)
-- [规格索引](specification.md) · [设置文件与升级](specification.md#玩家设置与升级) · [响应往返时序](archive/0.8/design.md#一次响应如何返回) · [实现地图](development/specification/implementation.md) · [会话结束路径](../Source/UniversalSqueaker.Kernel/NativeSessionEnd.cs)
+- [宿主发现与接入](development/subsystems.md#接入与发现) · [内核服务](development/subsystems.md#内核服务) · [官方管理端](development/subsystems.md#官方管理端) · [响应往返时序](archive/0.8/design.md#一次响应如何返回)
 - [按版本查蓝图与证据](archive/README.md) · [任务与验收](../TODO.md)
 - [工坊中文简介](workshop/description.zh-CN.md) · [Workshop description](workshop/description.md) · [发布与只读演练](release-runbook-zh.md)
 - [变更方法](development/specification/changes.md) · [隐私检查](push-privacy-gate.md) · [发布流程](release-runbook-zh.md)

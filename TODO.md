@@ -2,6 +2,17 @@
 
 ## 0.8.x embedded framework
 
+### P0 · Embedded host compatibility
+
+[Issue #11](https://github.com/Coahuilite/UniversalSqueaker/issues/11) supplies the independent-update scenario deferred at first release. Review it before Workshop publication. [D7](docs/specification.md#requirement-d7--交付与接入) still covers one matched build. A new compatibility baseline and its release number remain undecided.
+
+- [x] [SR 1.0.0 and Worker without the official Mod](docs/archive/0.8/evidence.md#sr-与-worker-双宿主). Checked both load orders, separate settings and recovery. Mixed releases failed in both orders. With the official Mod enabled this SR build loads content only.
+- [ ] Define which independently published builds can coexist. Trace [discovery and admission](docs/development/subsystems.md#接入与发现) on both sides of election. Separate the public author contract and native type identity from private management calls. Account for the first loaded locator, trusted images, protocol, API epoch, caller ranges and official entry identity. Evaluate the proposal to choose the highest admissible version in the largest compatible interval against the [current ranking](Source/UniversalSqueaker.Hosting/UsKernelSelector.cs).
+- [ ] Specify a transition for existing hosts, including old loaders that cannot accept the new baseline. Preserve single binding, caller isolation, management and write authority. Define what can fail locally and how players identify and recover from a conflict before a window is available. [Adopt any contract change separately](docs/development/specification/changes.md).
+- [ ] Verify the agreed combinations using delivered hosts in both orders, including standalone operation, independent updates, management takeover and removal, event delivery and preference recovery. Keep a real C# host active when testing takeover. A content-only route cannot establish that result.
+
+### Delivery follow-up
+
 **0.8.1 · [Workshop identity (#6)](https://github.com/Coahuilite/UniversalSqueaker/issues/6).** Keep the player and embedded packages together from build `dd86f64`.
 
 - [x] [First stable delivery and local release rehearsal](docs/archive/0.8/evidence.md#081-正式交付). Keep Workshop descriptions in Markdown and derive each language before joining the two versions.
@@ -18,7 +29,7 @@ The native P1 candidate `5c8053a` excludes development features from `ec6c711`. 
 
 ### Release target and stopping point
 
-Engineering stages 2–5 and native P1 closeout are complete. These stages track work, separately from the P0/P1 acceptance priorities and the development features called P2/P3. Flag any request that would cross this boundary to the maintainer before acting on it. End this cycle after closeout. Publishing, pushing, tagging and adopting a different contract require specific authorization.
+Engineering stages 2–5 and native P1 closeout are complete. These stages track work, separately from the P0/P1 acceptance priorities and the development features called P2/P3. The frozen candidate cycle ended at closeout. Keep its acceptance separate from subsequent work and flag scope changes before acting. Publishing, pushing, tagging and adopting a different contract require specific authorization.
 
 - [x] **1. Runtime cost.** [Measured on 7db95bc](docs/archive/0.8/evidence.md#64-人聚落的状态重试与分配). Keep decisions, timing, audio ownership and public behavior intact.
 - [x] **2. Sustainer lifetime.** Retire inactive owned slots for Pawns, Things and WorldObjects. Release references without a second native end. Preserve ordinary OneShot isolation, sustained fallback priority, source checks, late-sample handling and diagnostic meaning.
@@ -40,7 +51,7 @@ Engineering stages 2–5 and native P1 closeout are complete. These stages track
 
 Keep the [client plan](docs/archive/0.8/p0.md#快测计划) for evidence that can change a release decision. Batch related observations with a real caller. A missing observation stays open without creating a new feature, fixture or release requirement.
 
-- [ ] **P0 hosting and lifetime.** Distinct simultaneous embedded hosts, a live C# declaration, a third-party veto of Pawn.DeSpawn and delayed callbacks still need affected callers. Preserve earlier held-item, view, WorldObject and sustained results. Recheck the original source under revocation and the exact-target backup with suitable material. Worker-only management was observed. Audible standalone output was not checked in this batch.
+- [ ] **P0 hosting and lifetime.** Check a live C# declaration, two hosts contributing to the same target, a third-party veto of Pawn.DeSpawn and delayed callbacks with the affected callers. Preserve earlier held-item, view, WorldObject and sustained results. Recheck the original source under revocation and the exact-target backup with suitable material. Audible standalone output was not checked in this batch.
 - [ ] **P0 write authority.** Check which caller owns each written file. A real revocation between queue and replacement, Scribe contention and publication failure after a successful commit need an actual caller or an existing failure record. Gate 35 covers publication-only repair without rewriting using doubles. The VF1 write has its own receipt.
 - [ ] **P1 player experience.** Reserve audible playback, suitability, repetition, physical input and unassisted discovery for a person. Check Talking and Easter egg effects with qualifying material. Track [Chinese text wrapping at 1024 × 768](https://github.com/Coahuilite/UniversalSqueaker/issues/5) separately.
 - [x] **Independent RC2 review.** The reviewer cleared the D4 blocker after rechecking the production paths and the new pair. Two live C# callers and independent third-party integration remain outside this evidence.
@@ -63,7 +74,6 @@ These are retained directions, with no implementation or release obligation this
 - **Hearing distance chart.** If restoring the two draggable endpoints, start in the [native Output page](Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Playback.cs). Reuse the fade start and maximum distance settings behind its three presets and numeric fields. Extract the chart after its interaction is clear. A camera height illustration must leave the game's actual falloff unchanged.
 - **Attribution.** The [64-colonist comparison](docs/archive/0.8/evidence.md#64-人聚落的状态重试与分配) measures allocations and game CPU at `7db95bc`. Isolate `ChooseAction` for misses, final tables and overlapping actions before attributing any speedup to selection. Reopen only for a material performance question.
 - **Performance follow-up.** Revisit Work lookup by JobDef, ingestion lookup by actual recipient, compact fact storage, temporary DecisionInput collections and sound candidates grouped by domain/action/age only where a representative workload justifies the change. Preserve callback, draw and evaluation order. Profile large packs, work, combat, unrelated native audio and long-session memory/GC before broad speed claims. Reassess deeper audio hooks with evidence for late samples, fade-out, ownership and pool reuse. Keep the 10× and 100× ideas as hypotheses.
-- **Hosting.** Preserve election and same-build support for 0.8. Before different framework builds ship together, separate version selection from discovery, caller admission and management rights. Reconcile loader identity, locator protocol, API epoch and existing hosts' accepted ranges first. The proposed rule is to choose the highest version in the largest compatible version interval.
 - **Creator tools.** Defer the full VF1 editor, preset import and fine-grained numeric editing. Reassess editor scope alongside VF1 retirement.
 
 ### Development beyond the frozen release

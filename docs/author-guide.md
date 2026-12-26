@@ -16,7 +16,7 @@ Start with the [XML sample pack](examples/ResourcePack/). Its [About.xml](exampl
 - **Choose a sound.** Write the exact `SoundDef.defName` for a base-game sound, [your own recording](examples/RecordedVoice/) or another mod’s sound. Remove old `core/`, `self/` and package prefixes. Declare required providers in your mod’s metadata. US looks up the game’s final definition when a pack or table references it, then checks where it can play. For a pawn, use an in-map `MapOnly` sound.
 - **Choose an action.** Use a built-in name such as `Select` or `<li action="example.worker/Finished">MySound</li>` under `sounds`. Actions without a usable sound yield to other candidates. If the winning action is muted, on cooldown or rejected, that opportunity ends.
 - **Add an event.** Declare it once and [report the actual subject](examples/DeclaredNotification.cs) through `UniversalSqueaker.Authoring.dll`. A successful notification means the input was processed. See the [author guide](voice-packs-zh.md) for action IDs, inheritance and timing.
-- **Embed US.** Follow the [Worker setup](voice-packs-zh.md#把框架嵌入自己的模组) and [host code](examples/EmbeddedHost.cs). Merge the complete `1.7/` folder into your host and reference Hosting as well as Authoring. Worker can enable its own Human pack. Providing the pack gives Worker no authority to change Human action settings.
+- **Embed US.** Follow the [Worker setup](voice-packs-zh.md#把框架嵌入自己的模组) and [host code](examples/EmbeddedHost.cs). Merge the complete `1.7/` folder into your host and reference Hosting as well as Authoring. Worker can enable its own Human pack. Providing the pack gives Worker no authority to change Human action settings. All active framework providers, including the official Mod, must use the same build. Updating one in isolation can prevent every host from connecting.
 
 [More examples](examples/) · [Migrating earlier packs](voice-packs-zh.md#迁移已有声音包) · [Audio selection rules](voice-packs-zh.md#可选的最终回退表) · [Fifteen official actions](examples/OfficialFifteen.xml)
 
@@ -34,7 +34,7 @@ Start with the [XML sample pack](examples/ResourcePack/). Its [About.xml](exampl
 
 ## For contributors
 
-Start with [contribution guidance](../CONTRIBUTING.md), the [package layout](mod-structure-reference-zh.md) and [build and verification guide](build-and-debug.md). Use matching packages from one build.
+Start with [contribution guidance](../CONTRIBUTING.md), the [package layout](mod-structure-reference-zh.md) and [build and verification guide](build-and-debug.md). Use the [subsystem index](development/subsystems.md) to distinguish service and management responsibilities.
 
 | Document | Purpose |
 | --- | --- |

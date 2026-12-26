@@ -9,7 +9,7 @@
 - **给已有动作配音**可用 [XML 简写](voice-packs-zh.md#给人类角色加一声选中回应)，在声明中写 `<subject>Human</subject>` 和 `<sounds><Select>Pawn_Boomrat_Call</Select></sounds>`，不用带 DLL。多种声音的写法见 [XML 声音包示例](examples/ResourcePack/)。进阶规则和自定义动作仍可用 `entries`。旧包见 [迁移已有声音包](voice-packs-zh.md#迁移已有声音包)。
 - **引用声音**时，直接写最终加载的 `SoundDef.defName`，例如 `Pawn_Boomrat_Call`。移除旧版 `core/`、`self/` 和模组标识前缀。依赖其他模组的声音时，在模组元数据里声明依赖。详见[声音引用](voice-packs-zh.md#引用哪一个声音)。
 - **报告新事件**由知道实际对象的模组声明动作并[通知 US](examples/DeclaredNotification.cs)。C# 调用方请引用 1.7 的 `UniversalSqueaker.Authoring.dll` 重新编译。
-- **独立运行**可参考 [Worker 宿主示例](voice-packs-zh.md#把框架嵌入自己的模组)和[接入代码](examples/EmbeddedHost.cs)。将 `UniversalSqueaker.Framework/1.7/` 整体合入宿主的 `1.7/`，编译时另引 Hosting。宿主保留自己的模组身份、设置入口和内容。
+- **独立运行**可参考 [Worker 宿主示例](voice-packs-zh.md#把框架嵌入自己的模组)和[接入代码](examples/EmbeddedHost.cs)。将 `UniversalSqueaker.Framework/1.7/` 整体合入宿主的 `1.7/`，编译时另引 Hosting。宿主保留自己的模组身份、设置入口和内容。 当前所有同时加载框架的宿主（含官方 US）须使用同一批交付物。仅更新一个宿主可能使所有宿主无法接入。
 
 详见[作者指南](voice-packs-zh.md)、[示例](examples/)、[音频选择](voice-packs-zh.md#可选的最终回退表)和[十五个官方动作](examples/OfficialFifteen.xml)。
 
@@ -26,7 +26,7 @@
 
 ## 给贡献者
 
-先读[贡献指南](../CONTRIBUTING.md)、[包结构](mod-structure-reference-zh.md)与[构建和检查](build-and-debug.md)。请搭配同一次构建的官方包和框架。
+先读[贡献指南](../CONTRIBUTING.md)、[包结构](mod-structure-reference-zh.md)与[构建和检查](build-and-debug.md)。按[子系统](development/subsystems.md)查内核服务与官方管理端的职责。
 
 | 文档 | 用途 |
 | --- | --- |

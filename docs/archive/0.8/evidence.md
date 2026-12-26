@@ -1,5 +1,22 @@
 # US 0.8 原生运行与构建证据
 
+## SR 与 Worker 双宿主
+
+[Issue #11](https://github.com/Coahuilite/UniversalSqueaker/issues/11) 报告了官方端与嵌入宿主混装失效。以下对照移除官方 US，检验两个独立宿主能否接入同一服务。基线为 US `4030aa2`，RimWorld 1.7.5041 rev1065，RW Harness 隔离环境，启用 Harmony、Core、Humanoid Alien Races 和 NewRatkinPlus，无官方 DLC。
+
+- 使用 Squeaky Ratkin 1.0.0 的成品，不改加载表。SR 仅在官方 US 未启用时加载独立宿主及框架，本组始终满足这一条件。其 Authoring、Hosting 和 Kernel 与 [0.8.2](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.2) 正式交付一致。启用官方 US 后只保留内容，不能用该路径判断双宿主是否兼容。
+- 按[嵌入指南](../../voice-packs-zh.md#组装-worker)，分别用正式 Framework 0.8.2 与 [0.8.1](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.1) 编译相同的 Worker 示例。保留各批完整框架及清单。每次换包或改顺序均停机，沿用同一隔离配置。
+
+| 先后加载 | 主菜单与设置读回 |
+| --- | --- |
+| SR → Worker，均为 0.8.2 | 一次接入完成，载体是 SR。两个设置入口都可用。开启 Worker 再关闭 SR，Human 保留 Worker，Ratkin 选择清空。 |
+| Worker → SR，均为 0.8.2 | 仍由 SR 提供内核。重启保留前一轮的选择。重新开启 SR 再关闭 Worker，两个私有文件分别保留 Ratkin 包和 Human 空选择。 |
+| Worker 0.8.1 → SR 0.8.2 | SR 报价被拒，随后因 SR 的 Authoring 发生 `DiscoveryBuildConflict`。没有完成绑定，Worker 显示不可用，SR 设置入口消失。 |
+| SR 0.8.2 → Worker 0.8.1 | 同样失败，这次冲突指向 Worker 的 Authoring。两种顺序均未观察到已保存选择变化。 |
+| SR → Worker，恢复 0.8.2 | 重新接入一次。两个窗口分别显示 SR 开启、Worker 关闭，与恢复前保留的选择相符。 |
+
+**证据边界。** 每轮均核对实际加载顺序，正常退出。各轮均有 HarmonyMod 的类型加载错误和 NewRatkinPlus 的补丁错误，音频设备为空。上述结果只覆盖启动、设置入口、私有选择与恢复。未验证地图事件、两个 C# 通知声明、同一目标的双包合成、派发次数或听感。接入完成记录数不能证明底层调用次数。现行支持仍以 [D7](../../specification.md#requirement-d7--交付与接入) 为准。
+
 ## 0.8.1 正式交付
 
 [0.8.1](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.1) 是首个正式公开版本。0.8.0 的开发阶段功能与 0.8.1 的工坊修复分别记入改动说明。[PR #7](https://github.com/Coahuilite/UniversalSqueaker/pull/7) 压缩合入 `main` 的 `e6ba4a7`，文件树与标签指向的版本分支提交 `ec7b191` 相同。正式二进制来自干净的 `dd86f64`，后续差异仅限文档。两件公开附件均已回下载核对。

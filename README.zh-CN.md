@@ -29,13 +29,13 @@
 <sounds><Select>Pawn_Boomrat_Call</Select></sounds>
 ```
 
-[使用自己的录音](docs/examples/RecordedVoice/) · [查看内置动作](docs/examples/OfficialFifteen.xml) · [上报自定义事件](docs/examples/DeclaredNotification.cs) · [嵌入 US](docs/examples/EmbeddedHost.cs) · [创作与技术指南](docs/author-guide-zh.md)
+[使用自己的录音](docs/examples/RecordedVoice/) · [查看内置动作](docs/examples/OfficialFifteen.xml) · [上报自定义事件](docs/examples/DeclaredNotification.cs) · [嵌入 US](docs/voice-packs-zh.md#把框架嵌入自己的模组) · [创作与技术指南](docs/author-guide-zh.md)
 
 ## 工作原理
 
 声音包通过 `Human` 这样的定义名指定目标，每个对象各自维护一份 `ResponseSession`。选中角色时，[Core](Source/UniversalSqueaker/Core/) 检查该角色的冷却并挑选合适声音，[Kernel](Source/UniversalSqueaker.Kernel/) 请求游戏播放后再将结果回执交回同一会话。因此前一位殖民者刚回应过，下一位仍能立即出声。
 
-[规格](docs/specification.md) · [实现地图](docs/development/specification/implementation.md) · [构建与验证](docs/build-and-debug.md) · [参与贡献](CONTRIBUTING.md) · [全部文档](docs/README.md)
+[规格](docs/specification.md) · [子系统导航](docs/development/subsystems.md) · [实现地图](docs/development/specification/implementation.md) · [构建与验证](docs/build-and-debug.md) · [参与贡献](CONTRIBUTING.md) · [全部文档](docs/README.md)
 
 ---
 

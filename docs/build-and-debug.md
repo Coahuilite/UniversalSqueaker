@@ -58,8 +58,9 @@ Use the same Harmony override as the packer, if any. Copy only `Example.Worker.d
 
 ## Select the checks affected by a local change
 
-Start at the [Kernel/Core caller map](development/specification/implementation.md#kernel-与-core).
-For an XML example, start with **32**. Add **17** for declaration or decision changes, **1** for the selector, **30** for competing actions in Fallback, **33** for identity and **34** for game wiring. These tools compile production `Core/**/*.cs` directly. Gates 30, 33 and 34 use platform doubles.
+For host discovery, admission or management, start at the [subsystem index](development/subsystems.md#接入与发现). Gate 37 compiles callers. Verify the actual load order and settings ownership [in game](#focused-game-verification).
+For sound routing, use the [Kernel/Core caller map](development/specification/implementation.md#kernel-与-core).
+For an XML example, start with **32**. Add **17** for declaration or decision changes, **1** for sound selection, **30** for competing actions in Fallback, **33** for identity and **34** for game wiring. These tools compile production `Core/**/*.cs` directly. Gates 30, 33 and 34 use platform doubles.
 
 | Gate in [verify-local](../scripts/verify-local.mjs) | Use it for | Where the evidence stops |
 | --- | --- | --- |

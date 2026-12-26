@@ -1,12 +1,12 @@
 # 实现与采用映射
 
-排查 0.8.x / RimWorld 1.7 时，先看输入进了哪个实例，再看谁做决定、谁保存、下一次机会读到了什么。规则见[规格](../../specification.md)和 [P0 决议](../../archive/0.8/p0.md)，实机结论按[证据对应的构建](../../archive/0.8/evidence.md)使用。早期记录可用 `git show 5377bc7:docs/development/specification/implementation.md` 回查。
+从[子系统导航](../subsystems.md)定位接入、内核服务或管理端。排查 0.8.x / RimWorld 1.7 时，先看输入进了哪个实例，再看谁做决定、谁保存、下一次机会读到了什么。规则见[规格](../../specification.md)和 [P0 决议](../../archive/0.8/p0.md)，实机结论按[证据对应的构建](../../archive/0.8/evidence.md)使用。早期记录可用 `git show 5377bc7:docs/development/specification/implementation.md` 回查。
 
 ## 0.8.x 原生入口
 
 | 要回答的问题 | 从哪里查 | 如何判读 |
 | --- | --- | --- |
-| 本次使用谁的内核 | [UsHost.Attach](../../../Source/UniversalSqueaker.Hosting/UsHost.cs) → [UsLocatorEntry.Bind](../../../Source/UniversalSqueaker.Hosting/UsLocatorEntry.cs) → [KernelComposition.Attach](../../../Source/UniversalSqueaker.Kernel/KernelComposition.cs) | `CarrierPackageId` 标识载体，`IsAccepted` 表示宿主获准，`IsReady` 表示服务就绪，`IsManaged` 表示存在管理方。 |
+| 同装后为什么没有服务 | [发现、选举与绑定](../subsystems.md#接入与发现) → [双宿主实机对照](../../archive/0.8/evidence.md#sr-与-worker-双宿主) | 先核对实际加载的宿主，再区分报价被拒、绑定失败和调用者未获准。 |
 | 谁能改选包 | [UsHostPacks](../../../Source/UniversalSqueaker.Authoring/UsHostPacks.cs) → [HostPackSelection](../../../Source/UniversalSqueaker.Kernel/HostPackSelection.cs) | 核调用程序集的唯一归属、包来源和定义名，再用声明域查选择。普通种族用 `RaceOnly`，真实异种保留完整键。官方管理生效后读取官方选择。 |
 | 设置由谁保存 | [HostAuthority.OwnsSettings](../../../Source/UniversalSqueaker.Hosting/UsHost.cs) → [StartSettings](../../../Source/UniversalSqueaker.Kernel/KernelComposition.cs) | [文件身份](../../specification.md#玩家设置与升级)跟随管理端或各个独立宿主。运行快照没有写权。 |
 | 谁能结束本局 | [NativeSessionEnd](../../../Source/UniversalSqueaker.Kernel/NativeSessionEnd.cs) → [SqueakerRuntime](../../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs) | 按实际 `Game` 身份处理销毁、清空世界和新局接入。取消离开、切换视图与实际离场要分别看。 |

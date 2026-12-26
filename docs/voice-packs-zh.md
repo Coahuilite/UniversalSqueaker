@@ -227,6 +227,20 @@
 
 [Worker Voices](examples/Worker/) 只有元数据和声明，需要编译[宿主源码](examples/EmbeddedHost.cs)，再带上[嵌入框架](mod-structure-reference-zh.md)。**同装时，官方包和所有宿主共用同一批 Authoring、Hosting、Kernel，保留各自的内核清单。** 更新时成套更换并重新编译，不能依赖版本号相同或旧开发版二进制兼容。
 
+**如果同装后所有宿主都不能用**，先核对每个启用模组实际加载的框架。出现 `DiscoveryBuildConflict` 时，报出的模组提供了与已加载文件不同的程序集。交换顺序可能只改变报出的名字。退出游戏，确认各宿主使用配套交付物后再启动。不要单独替换冲突 DLL 或删除玩家设置。见[双宿主对照](archive/0.8/evidence.md#sr-与-worker-双宿主)。
+
+**仅提供语音内容的宿主**可以在官方 US 启用时只挂载内容。以下 `LoadFolders.xml` 片段适用于这样的布局。宿主 DLL、框架和清单都在 `1.7/`，全部语音声明与资源都在 `1.7/Content/`，根目录没有宿主入口。
+
+```xml
+<v1.7>
+  <li>/</li>
+  <li IfModNotActive="coahuilite.universalsqueaker">1.7</li>
+  <li>1.7/Content</li>
+</v1.7>
+```
+
+这条路径会一并停用宿主代码。需要自行登记动作、上报事件或运行其他 C# 功能的模组不能直接照搬。没有官方 US 时仍会挂载完整框架，同装其他独立宿主仍须同批。
+
 ### 组装 Worker
 
 1. 复制 [Worker 目录](examples/Worker/)，保留根目录的 [About](examples/Worker/About/About.xml) 和[声音声明](examples/Worker/Defs/WorkerVoice.xml)。示例的 `packageId` 为 `example.worker`，依赖 Harmony，无需声明官方 US 依赖。
