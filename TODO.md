@@ -2,24 +2,45 @@
 
 ## 0.8.x embedded framework
 
-### P0 · Embedded host compatibility
+### P0 kernel boundaries and host compatibility
 
-[Issue #11](https://github.com/Coahuilite/UniversalSqueaker/issues/11) supplies the independent-update scenario deferred at first release. Review it before Workshop publication. [D7](docs/specification.md#requirement-d7--交付与接入) still covers one matched build. A new compatibility baseline and its release number remain undecided.
+**Next up is P0-2.** Retire audio fallback and address [#11](https://github.com/Coahuilite/UniversalSqueaker/issues/11) in one cycle. Independent hosts must work without the official Mod. Settle what crosses the [subsystem boundaries](docs/development/subsystems.md#基线前的接口清单) before freezing a compatibility baseline.
 
-- [x] [SR 1.0.0 and Worker without the official Mod](docs/archive/0.8/evidence.md#sr-与-worker-双宿主). Checked both load orders, separate settings and recovery. Mixed releases failed in both orders. With the official Mod enabled this SR build loads content only.
-- [ ] Define which independently published builds can coexist. Trace [discovery and admission](docs/development/subsystems.md#接入与发现) on both sides of election. Separate the public author contract and native type identity from private management calls. Account for the first loaded locator, trusted images, protocol, API epoch, caller ranges and official entry identity. Evaluate the proposal to choose the highest admissible version in the largest compatible interval against the [current ranking](Source/UniversalSqueaker.Hosting/UsKernelSelector.cs).
-- [ ] Specify a transition for existing hosts, including old loaders that cannot accept the new baseline. Preserve single binding, caller isolation, management and write authority. Define what can fail locally and how players identify and recover from a conflict before a window is available. [Adopt any contract change separately](docs/development/specification/changes.md).
-- [ ] Verify the agreed combinations using delivered hosts in both orders, including standalone operation, independent updates, management takeover and removal, event delivery and preference recovery. Keep a real C# host active when testing takeover. A content-only route cannot establish that result.
+This is a plan. [D6](docs/specification.md#requirement-d6--供音和动作竞争), the [shipped playback behavior](#retire-audio-fallback) and [D7's matched-build limit](docs/specification.md#requirement-d7--交付与接入) remain the reference points. A release number, new compatibility promises and [proposed build checks](docs/development/subsystems.md#机械门禁提案) are open.
 
-### Retire audio fallback
+#### P0-1 Audit the current implementation
 
-**Maintainer decision.** Retire the entire audio fallback subsystem. Keep only Enable and Disable for playback. US will supply no built-in fallback audio, replacement table or automatic substitute pack. With no eligible sound from assigned packs, US stays silent. A pack may still explicitly reference a game sound. This is the target for a future change. [Current D6](docs/specification.md#requirement-d6--供音和动作竞争) and the [0.8.2 behavior](#after-08) remain the shipped baseline.
+- [x] Trace discovery, settings, playback and management through the shipped assemblies. Private window commands share Authoring with host calls. Kernel carries management resources and installs a debug-menu patch. The pack-only pass still selects pack backups.
+- [x] Establish the [SR 1.0.0 and Worker control](docs/archive/0.8/evidence.md#sr-与-worker-双宿主). Without the official Mod the matched pair bound and restored separate choices. Mixed releases failed in both orders. This covers startup and settings only.
 
-- [ ] **Kernel and Core.** Remove [final-table publication](Source/UniversalSqueaker.Kernel/RootAudioHost.cs), table-only admission, the extra audio pass and the [built-in, pack-backup and Remix selection paths](Source/UniversalSqueaker/Core/Audio/SqueakPoolRegistry.cs). Preserve ordinary weighted variants and action eligibility. Distinguish ordinary race and xenotype targeting from substitute sounds.
-- [ ] **Authoring and integration.** Retire the internal root-audio bridge and mode-specific settings commands. Define how existing XML `fallbacks` and C# declarations load without contributing backup audio. These callers can run without a manager. Coordinate binary compatibility with [#11](https://github.com/Coahuilite/UniversalSqueaker/issues/11).
-- [ ] **Official management.** Retire VF1 defaults, bundled fallback definitions, table editing, the `useFallbackTable` option and table-specific diagnostics in both UI paths. Account for [shared interface dependencies](docs/development/subsystems.md#官方管理端) before removing members. Keep the original player files, mappings and mutes recoverable. No automatic deletion or conversion.
-- [ ] **Playback control.** Replace the mode selector with a single Enable / Disable switch. Enable uses regular assigned pack sounds only. Disable stops US playback, including sustained sounds, and retains assignments. Remove Vanilla, Fallback and Remix as user choices and runtime policies. Do not reintroduce Remix as an advanced toggle. Keep volume independent.
-- [ ] **Upgrade and acceptance.** Decide how each saved mode and old XML declaration reads before changing [settings v1](docs/specification.md#玩家设置与升级). Avoid silently enabling packs for Vanilla or Disabled users. Check no-pack silence, ordinary assignments, old mutes, cold restart, and standalone and managed hosts. Revise D6, player entry points and guides with the approved transition.
+#### P0-2 Decide the transition before removal
+
+- [ ] Specify how `Vanilla`, `Fallback`, `Remix`, `Disabled`, omitted or invalid values and `useFallbackTable` behave on load, save, failure and restart. Cover a fresh install separately. Never silently activate assigned packs for Vanilla or Disabled users. Preserve [v1](docs/specification.md#玩家设置与升级) ownership, explicit empty choices, missing packs, overrides and mutes.
+- [ ] Separate old XML `fallbacks`, compiled callers of `VoicePackDeclaration.Fallbacks` and hosts with an old locator. For each, state what remains readable, what requires rebuilding or replacing and how the user recovers. Settle ordinary race and xenotype targeting separately.
+- [ ] **Exit** — Record the agreed migration rules and [review the proposed changes](docs/development/specification/changes.md) to D6, P1 and affected author and settings contracts. Identify checks that require retired behavior, including Gate 1's frozen corpus and Gate 30's table comparison. Resolve conflicts explicitly. Keep the corpus and thresholds intact.
+
+#### P0-3 Retire audio fallback
+
+- [ ] Keep only **Enable / Disable**. Remove [both backup paths and the old modes](docs/development/subsystems.md#回退退役) across declarations, admission, selection, sustained review and both windows. Remove VF1 defaults, editing, publication and table diagnostics. Leave existing profile files untouched. No replacement table or automatic substitute pack.
+- [ ] **Exit** — Enable dispatches an eligible ordinary assignment, including a pack's explicit game sound. With no pack, only a pack backup or only an old table mapping, Enable stays silent. Disable blocks new playback, stops sustained output and preserves assignments and volume. Verify ordinary weights, priority and at most one dispatch per opportunity. Check managed reset and cold readback for both settings owners.
+
+#### P0-4 Separate management from the service
+
+- [ ] Move window commands, presentation and manager-only startup work behind a [private management interface](docs/development/subsystems.md#管理协议与运行时). Constrain Kernel build inputs. Preserve public declarations, native shells, event history, authorization, save receipts and retry.
+- [ ] **Exit** — A standalone host can declare, notify, select and persist without official files, translations, browsing or menu patches. An official window change leaves the host contract intact. The native window works without Icespar. When supplied, the adapter shares its session and writer. Check discard, failed save, publication repair and restart.
+
+#### P0-5 Establish the compatibility candidate
+
+- [ ] After P0-3 and P0-4, define the supported combinations and [legacy upgrade route](docs/development/subsystems.md#兼容基线) for #11. Separate trusted image verification, public type identity, client ranges and manager compatibility. Compare the largest-overlap proposal with [current ranking](Source/UniversalSqueaker.Hosting/UsKernelSelector.cs) on admissible offers.
+- [ ] Review the proposed D7 change before implementing it. Align packaging, offer authentication, election, post-election identity checks and management entry checks. Preserve the separation of provider, client and writer under D1 and D2.
+- [ ] **Exit** — For each combination and load order, identify the first locator, accepted callers, selected provider, manager and writers. Distinguish a rejected offer, an isolated caller and an unsafe shared identity. A conflict must be diagnosable before a window opens. Never bind twice, bypass integrity checks or write defaults after failure.
+
+#### P0-6 Verify delivered hosts
+
+- [ ] **Independent hosts.** Compare both delivered ZIPs. Keep an already compiled caller alongside [Gate 37's fresh build](docs/build-and-debug.md#compile-against-the-dll-the-author-receives). Exercise one host alone, then two supported hosts without official US. Update one at a time. Verify matched builds and a supported mixed pair in both orders.
+- [ ] **Legacy boundary.** Use SR 1.0.0 as shipped and Worker without official US, in both orders. Apply P0-5's expected result to the old loader. If that pair requires an upgrade, its safe refusal and recovery cannot establish successful coexistence.
+- [ ] **Official management.** With official US, SR 1.0.0 loads content only. Keep a real C# host active. Check an XML pack, takeover in both orders, management when only the host supplies the kernel, refusal of unsafe official settings and recovery of private choices after removal.
+- [ ] **Exit** — For supported pairs observe one service, actual C# events and output receipts, writes only by the current owner and recovery after restart. For rejected callers observe no registration or writes. An unsafe global conflict must leave files intact. Distinguish dispatch from hearing. Reconcile the candidate, [specification](docs/specification.md), player and author guides and build instructions before claiming new support. Publication is separate.
 
 ### Delivery follow-up
 
@@ -59,10 +80,10 @@ Engineering stages 2–5 and native P1 closeout are complete. These stages track
 
 ### Remaining acceptance
 
-Keep the [client plan](docs/archive/0.8/p0.md#快测计划) for evidence that can change a release decision. Batch related observations with a real caller. A missing observation stays open without creating a new feature, fixture or release requirement.
+These gaps come from the frozen candidate. Use the [client plan](docs/archive/0.8/p0.md#快测计划) where evidence can change a release decision. A missing observation stays open without creating a new feature, fixture or release requirement.
 
-- [ ] **P0 hosting and lifetime.** Check a live C# declaration, two hosts contributing to the same target, a third-party veto of Pawn.DeSpawn and delayed callbacks with the affected callers. Preserve earlier held-item, view, WorldObject and sustained results. Recheck the original source under revocation and the exact-target backup with suitable material. Audible standalone output was not checked in this batch.
-- [ ] **P0 write authority.** Check which caller owns each written file. A real revocation between queue and replacement, Scribe contention and publication failure after a successful commit need an actual caller or an existing failure record. Gate 35 covers publication-only repair without rewriting using doubles. The VF1 write has its own receipt.
+- [ ] **Hosting and lifetime.** Carry the live C# declaration into [P0-6](#p0-6-verify-delivered-hosts). Two hosts contributing to the same target, a third-party veto of Pawn.DeSpawn and delayed callbacks still need their affected callers. Preserve earlier held-item, view, WorldObject and sustained results. Recheck the original source under revocation. Exact-target backup playback belongs to the old build only. Audible standalone output was not checked in this batch.
+- [ ] **Write authority.** Check which caller owns each written file. A real revocation between queue and replacement, Scribe contention and publication failure after a successful commit need an actual caller or an existing failure record. Gate 35 covers publication-only repair without rewriting using doubles. The old VF1 write had a separate receipt.
 - [ ] **P1 player experience.** Reserve audible playback, suitability, repetition, physical input and unassisted discovery for a person. Check Talking and Easter egg effects with qualifying material. Track [Chinese text wrapping at 1024 × 768](https://github.com/Coahuilite/UniversalSqueaker/issues/5) separately.
 - [x] **Independent RC2 review.** The reviewer cleared the D4 blocker after rechecking the production paths and the new pair. Two live C# callers and independent third-party integration remain outside this evidence.
 - [x] **GitHub prerelease.** Published the source tag and both matched ZIPs after history review. Both downloads match their local and server digests. The stable release and Workshop distribution remain separate decisions.
@@ -84,7 +105,7 @@ These are retained directions, with no implementation or release obligation this
 - **Hearing distance chart.** If restoring the two draggable endpoints, start in the [native Output page](Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Playback.cs). Reuse the fade start and maximum distance settings behind its three presets and numeric fields. Extract the chart after its interaction is clear. A camera height illustration must leave the game's actual falloff unchanged.
 - **Attribution.** The [64-colonist comparison](docs/archive/0.8/evidence.md#64-人聚落的状态重试与分配) measures allocations and game CPU at `7db95bc`. Isolate `ChooseAction` for misses, final tables and overlapping actions before attributing any speedup to selection. Reopen only for a material performance question.
 - **Performance follow-up.** Revisit Work lookup by JobDef, ingestion lookup by actual recipient, compact fact storage, temporary DecisionInput collections and sound candidates grouped by domain/action/age only where a representative workload justifies the change. Preserve callback, draw and evaluation order. Profile large packs, work, combat, unrelated native audio and long-session memory/GC before broad speed claims. Reassess deeper audio hooks with evidence for late samples, fade-out, ownership and pool reuse. Keep the 10× and 100× ideas as hypotheses.
-- **Creator tools.** Defer preset import and fine-grained numeric editing. The VF1 editor is out of scope under [fallback retirement](#retire-audio-fallback).
+- **Creator tools.** Defer preset import and fine-grained numeric editing. The VF1 editor retires in [P0-3](#p0-3-retire-audio-fallback).
 
 ### Development beyond the frozen release
 
@@ -99,21 +120,25 @@ Use the versioned development pair for these features. Keep optional Icespar ass
 
 ### After 0.8
 
+The [0.8.2 playback baseline](#retire-audio-fallback) informs the current P0 transition. The following feature proposals stay deferred.
+
 - [ ] **Spatial audio.** Explore richer spatial cues beyond the existing [native positioning and distance attenuation](Source/UniversalSqueaker.Kernel/WaylithAudio.cs). Judge the benefit by what players can hear during play.
   - Before adding an output path, separate spatial parameters from native sample handling. Keep Waylith in the adapter. Preserve camera sounds, ownership of late samples, fades and sustained cleanup. Leave unrelated game audio alone.
 - [ ] **Lightweight digital audio workstation (DAW) for modulation.** Explore a focused editor for shaping and auditioning sound changes, building on [existing modulation rules](Source/UniversalSqueaker/Core/Responses/ResponseModulation.cs).
   - Once the editing model is clear, separate drafts and undo, preview playback, preset storage and runtime modulation before implementing the editor. Keep previews out of game cooldowns and active slots. Decide preset identity and versioning before sharing files with authors.
-- **0.8.2 baseline for [fallback retirement](#retire-audio-fallback).** Retain the following evidence for migration and specification review.
-  - [x] **0.8.2 interim patch · opt in to the final table.** In [Output → Fallback](docs/player-guide.md), the collapsed row shows the current choice. Expand it to see **Use fallback table**, the condition and the animal sound notice. Opening or closing the details leaves playback unchanged. The v1 field `useFallbackTable` defaults to false on fresh installs and upgrades. Resetting playback settings also turns it off. This is a deliberate exception to preserving missing-field behaviour. Keep assignments, exact pack backups, VF1 mappings and mutes. Vanilla and Remix still use the table. The table remains a last resort in Fallback when enabled. Treating it as a regular pack would let it compete with assigned voices.
-  - **Native check, RimWorld 1.7.5041 rev1065.** With NewRatkinPlus and no Ratkin pack, 0.8.1 dispatched Select from the table. On the 0.8.2 development pair the same Ratkin switched between `NoBoundAudio` and `BuiltInFallback` at the same tick. Checked collapse, reopening, saved opt-in after restart, failed-save discard, reset, a Human pack and the other modes. English with no packs and Simplified Chinese with unrelated packs used the native window. The device was silent. See the [decision path](docs/development/specification/implementation.md#选不到声音先分清准入和供给).
-  - [ ] Reconcile the candidate with D6, the native window and v1 defaults in an independent review before specification archival.
-  - [x] **0.8.2 companion · [About and diagnostics](docs/player-guide.md#check-versions-and-report-an-issue).** Click the native title version to check the loaded kernel and provider separately from the player build. Copy diagnostics includes the current playback mode and the Fallback table preference. The preference alone does not establish which source supplied a response.
-- [ ] **Compatibility for breaking changes.** Plan a separate compatibility module when a concrete breaking change identifies affected callers, input formats, migration and retirement conditions. Preserve existing bridges and the v1 baseline this cycle.
-  - Isolate translation at the affected public boundary before shipping the first incompatible change. Specify who reads old data, how failure preserves the original and when the bridge can retire. Keep legacy rules out of routine selection and playback.
+- [ ] **Compatibility for later breaking changes.** Consider a separate module once recurring migrations justify it. For current callers, [P0-2](#p0-2-decide-the-transition-before-removal) owns the input boundaries, original file protection and retirement conditions. Keep legacy rules out of routine selection and playback.
 
 - [ ] Revisit [deferred proposals](docs/archive/0.8/p0.md#暂不开放) only for a concrete use. These include persistent per-instance assignments, custom assignment conditions, cross-rule cooldowns, dynamically generated built-in definitions and a shared rules editor. Start with [separate sound and tuning choices](docs/voice-packs-zh.md#用甲的录音和乙的调音) and the built-in `Sleep` action. Keep simple XML entry points.
 - [ ] Preserve explicit zero, false, clear and inherit through journal replay if field-level editing is added. Existing writes replace entire rows. If field-level commands are added, discarding a window draft that changed pitch must preserve an external volume edit.
 - [ ] Keep input simplification and high-level non-Pawn `Respond` and `Review` coverage open. Preserve explicit overrides and callback snapshots.
+
+### Retire audio fallback
+
+The work is tracked in [P0-3](#p0-3-retire-audio-fallback). These observations describe **0.8.2** for migration review.
+
+- [x] In [Output → Fallback](docs/player-guide.md), expanding the row left playback unchanged. `useFallbackTable` defaulted to false on fresh installs, upgrades and reset. Enabling it allowed the table as a last resort. Pack backups remained eligible either way. Vanilla and Remix used the table independently. [About and diagnostics](docs/player-guide.md#check-versions-and-report-an-issue) distinguished the player build, kernel and carrier. The preference alone could not establish the actual source.
+- [x] **RimWorld 1.7.5041 rev1065.** With NewRatkinPlus and no Ratkin pack, 0.8.1 dispatched Select from the table. On the 0.8.2 development pair the same Ratkin switched between `NoBoundAudio` and `BuiltInFallback` at the same tick. Checked collapse, reopening, saved opt-in after restart, failed-save discard, reset, a Human pack and the other modes. English with no packs and Simplified Chinese with unrelated packs used the native window. The device was silent. See the [decision path](docs/development/specification/implementation.md#选不到声音先分清准入和供给).
+- [ ] Reconcile this interim change with D6, the native window and v1 defaults in independent review before specification archival.
 
 ## Retained 0.7 acceptance
 
