@@ -30,6 +30,10 @@ public sealed class PresetXenotypeEntry
 /// <summary>The same action/value grammar as behavior sources; no alternate multiplier/mood schema.</summary>
 public sealed class PresetActionValues
 {
+#if US_DISCOVERY_CONTRACT
+    internal XmlNode? Node { get; private set; }
+    public void LoadDataFromXmlCustom(XmlNode node) => Node = Authoring.DeclarationXml.Capture(node);
+#else
     public string ActionId { get; private set; } = "";
     public BehaviorValues Values { get; private set; } = new();
     public PresetActionValues() { }
@@ -52,4 +56,5 @@ public sealed class PresetActionValues
         var checkedValue = new PresetActionValues(parsed.Action, parsed.Values);
         ActionId = checkedValue.ActionId; Values = checkedValue.Values;
     }
+#endif
 }

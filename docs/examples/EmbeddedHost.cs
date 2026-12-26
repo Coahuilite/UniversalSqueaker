@@ -1,61 +1,147 @@
-using UniversalSqueaker;
-using UniversalSqueaker.Hosting;
+using System;
 using HarmonyLib;
 using RimWorld;
-using Verse;
+using UniversalSqueaker;
+using UniversalSqueaker.Hosting;
+using UniversalSqueaker.Sdk;
 using UnityEngine;
+using Verse;
+using Verse.AI;
 
 namespace Example.Worker;
 
-// Supply the framework payload in this mod, with its own About and voice pack declaration.
+// This preference belongs to Worker itself. A delegated session never opens
+// the private voice file, including when the player requests autonomy on restart.
+public sealed class WorkerPreferences : ModSettings
+{
+    public bool delegateToUs;
+    public override void ExposeData()
+    {
+        base.ExposeData();
+        Scribe_Values.Look(ref delegateToUs, "delegateToUs", false);
+    }
+}
+
 public sealed class WorkerMod : Mod
 {
     public UsHostBinding Service { get; }
-    private OwnPackResult? lastRequest;
+    internal static EmbeddedSettings? Voices { get; private set; }
+    private readonly WorkerPreferences? preferences;
+    private readonly bool delegated;
+    private bool preferenceChanged;
+    private bool loggingRejected;
 
     public WorkerMod(ModContentPack content) : base(content)
     {
         Service = UsHost.Attach(content);
-        if (Service.IsAccepted) new Harmony(content.PackageId).CreateClassProcessor(typeof(WorkerArrival)).Patch();
+        if (!Service.IsAccepted) return;
+        FinishedNotification.Register();
+        var client = new UsClient(Service);
+        preferences = GetSettings<WorkerPreferences>();
+        delegated = preferences.delegateToUs && client.DelegateTo("coahuilite.universalsqueaker");
+        if (!delegated) Voices = new EmbeddedSettings(client, content);
+
+        var harmony = new Harmony(content.PackageId);
+        harmony.CreateClassProcessor(typeof(WorkerArrival)).Patch();
+        harmony.CreateClassProcessor(typeof(WorkerFinished)).Patch();
+        if (!delegated) harmony.CreateClassProcessor(typeof(WorkerUpdates)).Patch();
     }
 
-    public override string SettingsCategory() => Service.IsManaged ? "" : "Worker Voices";
+    public override string SettingsCategory() => "Worker Voices";
 
     public override void DoSettingsWindowContents(Rect rect)
     {
-        if (Service.IsManaged) return;
         var layout = new Listing_Standard();
         layout.Begin(rect);
-        var state = PackState;
-        if (Service.CanWriteSettings && state is OwnPackResult.Enabled or OwnPackResult.Disabled)
+        try
         {
-            bool enabled = state == OwnPackResult.Enabled;
-            layout.CheckboxLabeled("Worker voice", ref enabled);
-            if (enabled != (state == OwnPackResult.Enabled)) lastRequest = SetPack(enabled);
+            if (!Service.IsAccepted || preferences == null)
+            {
+                layout.Label("Worker audio unavailable. " + Service.Failure);
+                return;
+            }
+            layout.Label(delegated ? "Managed by Universal Squeaker" : "Managed by Worker Voices");
+            bool request = preferences.delegateToUs;
+            layout.CheckboxLabeled("Use Universal Squeaker after restarting RimWorld", ref request);
+            if (request != preferences.delegateToUs)
+            {
+                preferences.delegateToUs = request;
+                preferenceChanged = true;
+            }
+            if (delegated)
+            {
+                layout.Label(request
+                    ? "Change playback and diagnostics in Universal Squeaker. Worker Voices keeps its own settings for later."
+                    : "Restart to restore your Worker Voices settings. Universal Squeaker stays in control until then.");
+                if (!Service.IsReady) layout.Label(Service.Failure);
+                return;
+            }
+            if (request) layout.Label("These settings stay active until restart. If Universal Squeaker is unavailable, Worker Voices keeps control.");
+            if (Voices is not { } settings) return;
+            if (settings.Writable)
+            {
+                bool enabled = settings.Enabled;
+                layout.CheckboxLabeled("Enable Worker playback", ref enabled);
+                if (enabled != settings.Enabled) settings.SetEnabled(enabled);
+                if (PackState is bool selected)
+                {
+                    bool value = selected;
+                    layout.CheckboxLabeled("Worker voice for humans", ref value);
+                    if (value != selected) SetPack(value);
+                }
+                else layout.Label("WorkerVoice is unavailable.");
+                string mode = settings.Logging;
+                if (layout.ButtonText($"Worker diagnostics · {mode} (click to change)"))
+                {
+                    string next = mode switch { "Auto" => "Enabled", "Enabled" => "Disabled", _ => "Auto" };
+                    loggingRejected = !settings.SetLogging(next);
+                }
+                layout.Label(settings.Logging switch
+                {
+                    "Enabled" => "Log playback decisions for Worker Voices.",
+                    "Disabled" => "Skip playback diagnostics for Worker Voices.",
+                    _ => "Auto logs Worker Voices playback decisions in development builds only."
+                });
+                if (loggingRejected) layout.Label("Could not change diagnostics. The previous setting is still active.");
+            }
+            if (!Service.IsReady) layout.Label("Playback unavailable. " + Service.Failure);
+            layout.Label($"Settings saved this session: {settings.PhysicalSaveCount}");
+            if (settings.SavePending) layout.Label("Unsaved changes");
+            if (settings.SaveFailure.Length != 0) layout.Label("Settings unavailable or unsaved. " + settings.SaveFailure);
+            if (settings.PublicationPending) layout.Label("Waiting to apply changes. " + settings.PublicationFailure);
+            if ((settings.SaveFailure.Length != 0 || settings.PublicationPending) && layout.ButtonText("Retry"))
+                settings.Retry();
         }
-        else
-        {
-            layout.Label($"Worker voice: {state}");
-            if (!Service.IsReady && Service.Failure.Length > 0) layout.Label(Service.Failure);
-        }
-        // A queued choice can be read before it is saved or takes effect.
-        if (lastRequest.HasValue) layout.Label($"Last request: {lastRequest}");
-        if (Service.IsReady)
-        {
-            layout.Label($"Settings saved this session: {Service.PhysicalSaveCount}");
-            if (Service.SavePending) layout.Label("Unsaved changes");
-            if (Service.PublicationPending) layout.Label("Waiting to apply changes");
-            string failure = Service.SaveFailure;
-            if (failure.Length > 0) layout.Label($"Last save failed ({failure})");
-        }
-        layout.End();
+        finally { layout.End(); }
     }
 
-    public OwnPackResult PackState => UsHostPacks.Read("WorkerVoice");
-    public OwnPackResult SetPack(bool enabled) => UsHostPacks.SetEnabled("WorkerVoice", enabled);
+    public override void WriteSettings()
+    {
+        if (!Service.IsAccepted) return;
+        if (!delegated) Voices?.Flush();
+        if (preferenceChanged)
+        {
+            base.WriteSettings();
+            preferenceChanged = false;
+        }
+    }
+
+    public bool? PackState => Voices?.ReadPack("WorkerVoice");
+    public bool SetPack(bool enabled) => Voices?.SetPack("WorkerVoice", enabled) == true;
 }
 
-// Announce the first newly arrived worker. A loaded colony can still be inside drop pods.
+// Products with their own main-thread update can call Tick there instead.
+[HarmonyPatch(typeof(Root), nameof(Root.Update))]
+internal static class WorkerUpdates
+{
+    private static void Postfix(bool ___destroyed)
+    {
+        if (!___destroyed && !LongEventHandler.ShouldWaitForEvent && Scribe.mode == LoadSaveMode.Inactive)
+            WorkerMod.Voices?.Tick();
+    }
+}
+
+// Keep the XML notification and the C# contract independent.
 [HarmonyPatch(typeof(Pawn), nameof(Pawn.SpawnSetup))]
 internal static class WorkerArrival
 {
@@ -69,5 +155,16 @@ internal static class WorkerArrival
         if (announced != null && announced.TryGetTarget(out var previous) && ReferenceEquals(previous, game)) return;
         announced = new(game);
         SqueakerNotifications.TryProcess(__instance, "example.worker/ColonyReady");
+    }
+}
+
+[HarmonyPatch(typeof(JobDriver), "Cleanup", new Type[] { typeof(JobCondition) })]
+internal static class WorkerFinished
+{
+    private static void Postfix(JobDriver __instance, JobCondition __0, bool __runOriginal)
+    {
+        if (!__runOriginal || __0 != JobCondition.Succeeded || __instance.job?.def?.defName != "DoBill"
+            || __instance.pawn is not { Spawned: true, IsFreeColonist: true } worker || worker.def.defName != "Human") return;
+        FinishedNotification.TryProcessWorkFinished(worker);
     }
 }

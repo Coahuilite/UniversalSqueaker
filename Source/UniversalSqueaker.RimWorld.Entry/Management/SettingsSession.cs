@@ -1,4 +1,3 @@
-extern alias author;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -6,7 +5,7 @@ using RimWorld;
 using RimWorld.Planet;
 using UniversalSqueaker.Kernel;
 using Verse;
-using A = author::UniversalSqueaker;
+using A = global::UniversalSqueaker;
 
 namespace UniversalSqueaker;
 
@@ -156,7 +155,8 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
         return definitions;
     }
 
-    private (object? Directory, object? Catalog, object? Language, long Generation, bool Biotech) projected;
+    private (ProductCatalog? Product, object? Directory, object? Catalog, object? Language, long Generation,
+        bool Biotech, bool Writable) projected;
     private IReadOnlyList<A.SettingsDomain> domains = Array.Empty<A.SettingsDomain>();
 
     private static A.SettingsTarget Target(VoicePackInfo pack) => pack.scope switch
@@ -182,8 +182,8 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
         var catalog = SqueakXenotypeCatalog.Current;
         // Selection checkmarks belong to the editor's generation, not the last successful
         // publication. During a repair a second click must edit the actual pending selection.
-        var key = (VoicePackDirectory.Directory, catalog,
-            LanguageDatabase.activeLanguage, persistence.Owner.Generation, ModsConfig.BiotechActive);
+        var key = (runtime, VoicePackDirectory.Directory, catalog, LanguageDatabase.activeLanguage,
+            persistence.Owner.Generation, ModsConfig.BiotechActive, persistence.WindowWritable);
         if (projected == key) return domains;
         var packs = VoicePackDirectory.ForAssignments(catalog)
             .Where(p => p.TryGetPackKey(out var id) && runtime.OwnsPack(id)).ToLookup(Target);

@@ -1,5 +1,5 @@
 <Project>
-  <!-- The locator references only BCL and game assemblies. Trust is stamped per target by pack-dev. -->
+  <!-- One discovery identity per protocol generation, independent of the Framework release. -->
   <PropertyGroup Condition="'$(UsRimWorldTarget)' == 'RimWorld17'">
     <!-- Restore-graph isolation, same convention as the main project. -->
     <BaseIntermediateOutputPath>obj/RimWorld17/</BaseIntermediateOutputPath>
@@ -7,12 +7,12 @@
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
 
   <PropertyGroup>
-    <AssemblyName>UniversalSqueaker.Hosting</AssemblyName>
+    <AssemblyName>UniversalSqueaker.Bootstrap</AssemblyName>
     <RootNamespace>UniversalSqueaker.Hosting</RootNamespace>
 
-    <!-- The locator protocol is independent of the product release and author epoch. -->
+    <DefineConstants>$(DefineConstants);US_DISCOVERY_CONTRACT</DefineConstants>
     <Version>1.0.0</Version>
-    <InformationalVersion>1.0.0+us-hosting.1</InformationalVersion>
+    <InformationalVersion>1.0.0</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
 
     <Deterministic>true</Deterministic>
@@ -33,14 +33,13 @@
   <Import Project="../UsNativeReferences.props" />
   <PropertyGroup><PlatformTarget>AnyCPU</PlatformTarget></PropertyGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="UniversalSqueaker" />
+    <InternalsVisibleTo Include="UniversalSqueaker.Framework" />
     <Compile Include="../UniversalSqueaker/Models/UsPackageIdentity.cs" />
-    <AssemblyMetadata Include="US.ApiEpoch" Value="$(UsApiEpoch)" />
-    <AssemblyMetadata Include="US.TrustedRelease" Value="$(UsTrustedRelease)" />
-    <AssemblyMetadata Include="US.TrustedKernel" Value="$(UsTrustedKernel)" />
-    <AssemblyMetadata Include="US.TrustedKernelMvid" Value="$(UsTrustedKernelMvid)" />
-    <AssemblyMetadata Include="US.TrustedAuthoringMvid" Value="$(UsTrustedAuthoringMvid)" />
-    <AssemblyMetadata Include="US.TrustedAuthoring" Value="$(UsTrustedAuthoring)" />
+    <Compile Include="../UniversalSqueaker.Authoring/NativeShells.cs;../UniversalSqueaker.Authoring/NativeDeclarations.cs;../UniversalSqueaker.Authoring/AuthorContracts.cs" />
+    <Compile Include="../UniversalSqueaker.RimWorld/NativeShells.cs;../UniversalSqueaker/Game/UsBehaviorPresetDef.cs;../UniversalSqueaker/Runtime/CompProperties_Squeaker.cs" />
+    <AssemblyMetadata Include="US.PrimarySpki" Value="$(UsPrimarySpki)" />
+    <AssemblyMetadata Include="US.BackupSpki" Value="$(UsBackupSpki)" />
+    <AssemblyMetadata Include="US.TrustChannel" Value="$(UsTrustChannel)" />
   </ItemGroup>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>

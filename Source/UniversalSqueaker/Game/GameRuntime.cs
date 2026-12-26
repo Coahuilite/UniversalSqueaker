@@ -12,12 +12,16 @@ internal static class GameRuntime
     internal static GameRuntimeView Current { get; private set; } = new(SqueakXenotypeCatalogSnapshot.Empty);
     internal static void InitializeMainThread() => ownerThread = Thread.CurrentThread.ManagedThreadId;
     internal static bool IsOwnerThread => ownerThread == Thread.CurrentThread.ManagedThreadId;
+#if !US_FRAMEWORK
     internal static void PublishConfiguration(GameSettings settings)
     {
         if (ownerThread != Thread.CurrentThread.ManagedThreadId) throw new InvalidOperationException("GameRuntimeOwnerThreadRequired");
         settings.PublishBehaviorConfiguration();
         Current = new GameRuntimeView(SqueakXenotypeCatalog.Current);
     }
+#else
+    internal static void PublishDefinitions() => Current = new GameRuntimeView(SqueakXenotypeCatalog.Current);
+#endif
 }
 
 internal sealed class GameRuntimeView

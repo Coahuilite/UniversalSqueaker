@@ -28,7 +28,7 @@ internal sealed class AboutWindow : Window
         {
             providerId = id;
             providerName = LoadedModManager.RunningModsListForReading.FirstOrDefault(mod =>
-                UsBootstrapLayer.NormalizePackageId(UsPackageIdentity.Of(mod)) == id)?.Name ?? id;
+                string.Equals(UsPackageIdentity.Of(mod), id, StringComparison.OrdinalIgnoreCase))?.Name ?? id;
         }
         layer = WindowLayer.Dialog;
         doCloseX = true;
@@ -81,12 +81,10 @@ internal sealed class AboutWindow : Window
         using (new TextBlock(GameFont.Medium, TextAnchor.MiddleLeft))
             Widgets.Label(new Rect(0f, 0f, inRect.width - 30f, 36f), "US.About.Title".Translate());
 
-        // Only the elected, attached instance can identify the kernel. Hosting verifies its
-        // epoch before attaching, even when a different mod supplies the kernel.
-        var kernel = binding.IsAccepted ? DiscoveryRuntime.Kernel : null;
-        string? version = kernel?.GetType().Assembly.GetName().Version?.ToString();
-        string? epoch = kernel == null ? null : OfficialPair.Epoch.ToString();
-        string status = kernel == null ? "Unavailable" : binding.IsReady ? "Ready" : "Starting";
+        string? version = binding.IsAccepted ? binding.FrameworkVersion : null;
+        string? epoch = typeof(UsHostBinding).Assembly.GetName().Version?.Major.ToString();
+        string status = !binding.IsAccepted || binding.Failure.Length != 0 ? "Unavailable"
+            : binding.IsReady ? "Ready" : "Starting";
         string game = VersionControl.CurrentVersionStringWithRev;
         float y = 44f;
         Row("US.About.Mod", ModVersion);
@@ -100,7 +98,7 @@ internal sealed class AboutWindow : Window
             "Starting" => "US.About.Starting".Translate(),
             _ => "US.About.Unavailable".Translate()
         });
-        Row("US.About.Provider", kernel == null ? null : providerName, providerId);
+        Row("US.About.Provider", providerName, providerId);
         Row("US.About.Epoch", epoch);
         Row("US.About.Game", game);
 
@@ -111,9 +109,9 @@ internal sealed class AboutWindow : Window
             var playback = output == null ? "Unknown" : output.Enabled ? "Enabled" : "Disabled";
             copied = Copy(string.Join("\n",
                 $"Universal Squeaker: {ModVersion}", $"Build: {build ?? "Unknown"}",
-                $"Distribution: {distribution ?? "Unknown"}", $"Kernel: {version ?? "Unknown"}",
-                $"Kernel provider: {(kernel == null ? null : providerId) ?? "Unknown"}",
-                $"Kernel status: {status}", $"API epoch: {epoch ?? "Unknown"}", $"RimWorld: {game}",
+                $"Distribution: {distribution ?? "Unknown"}", $"Framework: {version ?? "Unknown"}",
+                $"Framework provider: {providerId ?? "Unknown"}",
+                $"Framework status: {status}", $"Bootstrap generation: {epoch ?? "Unknown"}", $"RimWorld: {game}",
                 $"US playback: {playback}"));
         }
         if (Widgets.ButtonText(new Rect(inRect.xMax - 140f, bottom, 140f, 38f), "US.Basic.Close".Translate()))

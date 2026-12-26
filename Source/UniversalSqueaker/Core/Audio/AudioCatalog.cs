@@ -7,14 +7,6 @@ namespace UniversalSqueaker.Kernel;
 
 internal enum AudioSupply { None, Unavailable, Playable }
 
-public sealed class AudioPackSelection
-{
-    public AudioDomain Domain { get; }
-    public IReadOnlyList<string> Keys { get; }
-    public AudioPackSelection(AudioDomain domain, IEnumerable<string> keys)
-    { Domain = domain; Keys = Array.AsReadOnly(keys.ToArray()); }
-}
-
 /// <summary>One normalized audio input revision. Selected packs are a decision-time configuration filter.</summary>
 public sealed class AudioCatalog
 {

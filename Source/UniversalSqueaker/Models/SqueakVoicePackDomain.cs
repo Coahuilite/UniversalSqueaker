@@ -11,6 +11,7 @@ public enum SqueakVoicePackScope
     WorldObject = 4
 }
 
+#if !US_FRAMEWORK
 /// <summary>Domain scan state (PURE enum - the whole UI and the kernel speak it).
 /// (Moved next to the other routing vocabulary so zero-game harnesses can compile it.)</summary>
 public enum SqueakVoicePackDomainState { Available, Dormant, TargetUnavailable, Orphan }
@@ -31,3 +32,4 @@ public enum SqueakDomainFilterKind
     ConflictOnly,
     OrphanOnly
 }
+#endif

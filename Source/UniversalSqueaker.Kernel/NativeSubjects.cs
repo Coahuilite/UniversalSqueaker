@@ -198,7 +198,7 @@ public static partial class SqueakerRuntime
         var interaction = UsInteractionObservation.Accepted(fact, operation);
         foreach (var runtime in Domains)
         {
-            if (!runtime.Configuration.SystemEnabled) continue;
+            if (!runtime.Ready || !runtime.Configuration.SystemEnabled) continue;
             var plans = runtime.Catalog.Candidates(false, fact);
             if (plans.Length != 0 && FindNativeSession(runtime, subject, true) is ObjectResponseAdapter item && item.Present)
                 item.Tick(CoreActions.Select, interaction: interaction, eventInput: (fact, plans));

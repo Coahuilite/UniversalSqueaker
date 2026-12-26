@@ -5,7 +5,7 @@ using UniversalSqueaker.Responses;
 namespace UniversalSqueaker.Authoring;
 
 /// <summary>Canonical conditions, roles and scope capabilities; runtime policy supplies ordinary timing/defaults.</summary>
-public static class BuiltInPawnContracts
+public static partial class BuiltInPawnContracts
 {
     public static IReadOnlyList<string> CandidateOrder { get; } = Array.AsReadOnly(new[]
     {
@@ -17,28 +17,6 @@ public static class BuiltInPawnContracts
         && key != CoreActions.Social && key != CoreActions.Joy && key != CoreActions.Move && key != CoreActions.Work;
 
     public static string FactKey(string key) => key == CoreActions.Eat ? EatPolicy.Process : key + (IsEvent(key) ? "Event" : "State");
-
-    // Canonical scope capabilities for the official contracts. Settings and UI query the
-    // same definition; presentation labels cannot change a saved value or runtime default.
-    public static ActionScopeSupport SupportedScopes(string key) => key switch
-    {
-        CoreActions.Draft or CoreActions.Undraft => ActionScopeSupport.ActiveCommand,
-        CoreActions.Attack or CoreActions.Work or CoreActions.Equip => ActionScopeSupport.AnyOccurrence | ActionScopeSupport.ActiveCommand,
-        _ when Kernel.BuiltInActionKeys.Contains(key) => ActionScopeSupport.AnyOccurrence,
-        _ => throw new ArgumentException("NoOfficialScopeContract:" + key, nameof(key))
-    };
-
-    // Retained declaration/Dev default. Ordinary runtime inputs can supply another supported scope.
-    public static BehaviorScope DefaultScope(string key) => key == CoreActions.Work || key == CoreActions.Equip
-        || SupportedScopes(key) == ActionScopeSupport.ActiveCommand ? BehaviorScope.ActiveCommand : BehaviorScope.AnyOccurrence;
-
-    public static BehaviorScope NormalizeScope(string key, BehaviorScope scope)
-    {
-        var supported = SupportedScopes(key);
-        if (scope == BehaviorScope.Disabled) return scope;
-        var required = scope == BehaviorScope.ActiveCommand ? ActionScopeSupport.ActiveCommand : ActionScopeSupport.AnyOccurrence;
-        return (supported & required) != 0 ? scope : DefaultScope(key);
-    }
 
     private static string Role(string key) => key switch
     {

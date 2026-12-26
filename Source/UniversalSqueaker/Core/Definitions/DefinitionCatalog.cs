@@ -231,7 +231,7 @@ public sealed class ActionDeclaration
     }
 }
 
-public static class AuthorXml
+public static partial class AuthorXml
 {
     public static Dictionary<string, bool> Participation(XmlNode? node, bool actionContainer = false)
     {
@@ -293,8 +293,6 @@ public static class AuthorXml
         }
     }
 
-    public static bool ActionId(string value) => ExactKey(value) && value.IndexOf('/') > 0 && !value.EndsWith("/", StringComparison.Ordinal);
-    public static bool ExactKey(string value) => !string.IsNullOrWhiteSpace(value) && value == value.Trim();
     public static int Version(XmlNode node)
     {
         var text = node.SelectSingleNode("formatVersion")?.InnerText;

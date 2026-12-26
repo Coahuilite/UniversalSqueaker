@@ -32,6 +32,7 @@ internal sealed class SettingsWindow : Window
 
     public override void OnCancelKeyPressed()
     {
+        if (!owner.Owns(this)) return;
         if (page.CancelConfirmation()) Event.current.Use();
         else if (owner.Numbers.Draft != null)
         {
@@ -55,7 +56,7 @@ internal sealed class SettingsWindow : Window
 
     public override void OnAcceptKeyPressed()
     {
-        if (!string.IsNullOrEmpty(Input.compositionString)) return;
+        if (!owner.Owns(this) || !string.IsNullOrEmpty(Input.compositionString)) return;
         if (owner.Numbers.Draft == null) { base.OnAcceptKeyPressed(); return; }
         if (!owner.Numbers.Draft.RequiresDecision) ApplyField();
         Event.current.Use();
@@ -63,6 +64,7 @@ internal sealed class SettingsWindow : Window
 
     public override bool OnCloseRequest()
     {
+        if (!owner.Owns(this)) return true;
         var request = intent;
         intent = SettingsClose.Save;
         if (!released) released = owner.TryClose(request);
@@ -77,7 +79,7 @@ internal sealed class SettingsWindow : Window
 
     public override void DoWindowContents(Rect inRect)
     {
-        if (released) return;
+        if (released || !owner.Owns(this)) return;
         using var style = TextBlock.Default();
         var session = owner.Session;
         var state = session?.Read();
@@ -89,7 +91,9 @@ internal sealed class SettingsWindow : Window
         page.Heading(new Rect(0f, 0f, inRect.width * .46f, 40f), state?.Output.Status ?? default);
         if (session == null || state == null)
         {
-            Widgets.Label(new Rect(0f, 52f, inRect.width, 90f), "US.Basic.Unavailable".Translate() + ": " + DiscoveryRuntime.Failure);
+            Widgets.Label(new Rect(0f, 52f, inRect.width, 90f), "US.Basic.Unavailable".Translate() + ": " + owner.Failure);
+            if (owner.Failure.Length != 0 && Widgets.ButtonText(new Rect(0f, 148f, 180f, 36f), "US.Basic.Retry".Translate()))
+                owner.RetryInitialization();
             DrawFooter(inRect, null);
             return;
         }

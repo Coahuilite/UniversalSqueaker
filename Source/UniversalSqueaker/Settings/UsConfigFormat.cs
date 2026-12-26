@@ -158,9 +158,18 @@ internal static class UsConfigFormat
         "selectRequireAwake", "hasSelectRequireNotDowned", "selectRequireNotDowned", "responses", "responseParameters",
     };
 
-    // Return the optional type marker so a whole-document write preserves the original
-    // wrapper. Never resolve a type from player-provided text.
+    // Check what both readers actually consume before Verse can resolve a nested Class
+    // or XElement.Value can flatten a malformed scalar. An unrelated row extension can
+    // stay opaque for a narrow edit. A whole-document writer must account for every field.
+    internal static void ValidateForLoad(Snapshot snapshot)
+    {
+        if (snapshot.State != DiskState.NewFile) ValidateDocument(snapshot, allowRowExtensions: true);
+    }
+
     internal static string? ValidateAndReadSettingsClass(Snapshot snapshot)
+        => ValidateDocument(snapshot, allowRowExtensions: false);
+
+    private static string? ValidateDocument(Snapshot snapshot, bool allowRowExtensions)
     {
         if (snapshot.State is not (DiskState.Legacy or DiskState.Current) || snapshot.Bytes == null)
             throw new InvalidDataException("ConfigDocumentNotProven");
@@ -171,36 +180,40 @@ internal static class UsConfigFormat
         var root = document.DocumentElement!;
         RequireAttributes(root);
         var settings = root[SettingsKey]!;
-        // Verse writes through ModSettings, while the split reader already knows the
-        // concrete GameSettings type. Consume only that exact marker on this validation
-        // copy. RequireFields still rejects every other attribute, including siblings.
+        // Consume only the historic ModSettings marker on this validation copy.
         var marker = settings.GetAttributeNode("Class");
         if (marker != null && marker.Value == SettingsClass)
             settings.RemoveAttributeNode(marker);
         RequireFields(settings, snapshot.State == DiskState.Legacy ? V1Fields : V2Fields, field =>
         {
-            if (field.Name == "audioSelections") RequireList(field, row => RequireFields(row, SelectionFields,
-                value => { if (value.Name == "enabledPackKeys") RequireList(value, RequireScalar); else RequireScalar(value); }));
-            else if (field.Name == "playerResponses") RequireList(field, row => RequireFields(row, TuningFields,
-                value =>
-                {
-                    if (value.Name == "responses") RequireList(value, item => RequireFields(item, ResponseFields, RequireScalar));
-                    else if (value.Name == "responseParameters") RequireList(value, item => RequireFields(item, ParameterFields, RequireScalar));
-                    else RequireScalar(value);
-                }));
+            if (field.Name == "audioSelections") Rows(field, SelectionFields);
+            else if (field.Name == "playerResponses") Rows(field, TuningFields);
             else RequireScalar(field);
         });
         return marker?.Value;
+
+        void Rows(XmlElement list, string[] fields)
+            => RequireList(list, row => RequireFields(row, fields, value =>
+            {
+                if (value.Name == "enabledPackKeys") RequireList(value, RequireScalar);
+                else if (value.Name == "responses") Rows(value, ResponseFields);
+                else if (value.Name == "responseParameters") Rows(value, ParameterFields);
+                else RequireScalar(value);
+            }, allowRowExtensions));
     }
 
-    private static void RequireFields(XmlElement node, string[] fields, Action<XmlElement> visit)
+    private static void RequireFields(XmlElement node, string[] fields, Action<XmlElement> visit,
+        bool allowRowExtensions = false)
     {
-        RequireAttributes(node);
+        if (!allowRowExtensions || node.HasAttribute("Class") || node.HasAttribute("IsNull")) RequireAttributes(node);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (XmlNode child in node.ChildNodes)
         {
-            if (child is not XmlElement field || field.NamespaceURI.Length != 0
-                || Array.IndexOf(fields, field.Name) < 0 || !seen.Add(field.Name))
+            if (child is not XmlElement field || field.NamespaceURI.Length != 0)
+                throw new InvalidDataException("ConfigDocumentNestedContentUnrecognized");
+            bool known = Array.IndexOf(fields, field.Name) >= 0;
+            if (!known && allowRowExtensions) continue;
+            if (!known || !seen.Add(field.Name))
                 throw new InvalidDataException("ConfigDocumentNestedContentUnrecognized");
             visit(field);
         }
@@ -228,6 +241,28 @@ internal static class UsConfigFormat
         foreach (XmlNode child in field.ChildNodes)
             if (child.NodeType != XmlNodeType.Text && child.NodeType != XmlNodeType.CDATA)
                 throw new InvalidDataException("ConfigDocumentScalarContentUnrecognized");
+        // Scribe can recover a failed conversion with a default. Do not turn that
+        // fallback into a player preference on the next unrelated whole-file edit.
+        string name = field.Name;
+        if (name.StartsWith("has", StringComparison.Ordinal) || name is "enabled" or "apply" or "talkingEnabled"
+            or "talkingFrequency" or "eggParticipation" or "localizedDebugMenu" or "cameraIndicator"
+            or "overviewIntroCollapsed" or "showMainMenuEntry" or "showOptionsEntry" or "moveWholeWindow"
+            or "selectRequirePlayerControlled" or "selectRequireAwake" or "selectRequireNotDowned")
+        {
+            if (!bool.TryParse(field.InnerText, out _)) throw new InvalidDataException("ConfigBooleanInvalid");
+        }
+        else if (name is "simulationIntervalTicks" or "hardIntervalTicks")
+        {
+            if (!long.TryParse(field.InnerText, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
+                throw new InvalidDataException("ConfigIntegerInvalid");
+        }
+        else if (name is "activity" or "outputVolume" or "interactionIntervalSeconds" or "volume" or "pitch" or "value")
+        {
+            if (!double.TryParse(field.InnerText, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)
+                && !double.TryParse(field.InnerText, NumberStyles.Float, CultureInfo.CurrentCulture, out number)
+                || !double.IsFinite(number))
+                throw new InvalidDataException("ConfigNumberInvalid");
+        }
     }
 
     private static void RequireAttributes(XmlElement node)

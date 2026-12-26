@@ -1,10 +1,60 @@
+extern alias author;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
+using RimWorld.Planet;
 using UniversalSqueaker.Authoring;
 using Verse;
+using NativeNotification = author::UniversalSqueaker.Authoring.NotificationContract;
 
 namespace UniversalSqueaker;
+
+internal sealed partial class KernelComposition
+{
+    // Every successful claim participates in the joint XML/C# collision pass.
+    // The object overload also requires the original instance of a unique claim.
+    private static readonly Dictionary<string, NativeNotification> originals = new(StringComparer.Ordinal);
+    internal readonly record struct NotificationClaim(Assembly Caller, string Package, NotificationContract Contract,
+        NativeNotification Original);
+    private static List<NotificationClaim>? claims = new();
+
+    public bool Declare(Assembly caller, NativeNotification contract)
+    {
+        if (!DiscoveryRuntime.Admits(caller) || CallerId(caller) is not { } package) return false;
+        lock (originals)
+        {
+            if (claims == null) throw new InvalidOperationException("NotificationDeclarationRequiresDefinitionPhase");
+            var declaration = ContractAdapter.Notification(contract);
+            if (!SqueakerRuntime.DeclareNotification(declaration)) return false;
+            claims.Add(new(caller, package, declaration, contract));
+            return true;
+        }
+    }
+
+    internal static IEnumerable<NotificationClaim> CloseDeclarations()
+    {
+        lock (originals)
+        {
+            var pending = claims ?? throw new InvalidOperationException("NotificationDeclarationsAlreadyClosed");
+            claims = null;
+            return pending;
+        }
+    }
+
+    internal static void AdmitOriginal(NativeNotification original) => originals.Add(original.ActionId, original);
+
+    public bool Notify(Assembly caller, Thing subject, string action, NativeNotification? original)
+        => Notify(caller, new NativeSubject(subject), action, original);
+
+    public bool Notify(Assembly caller, WorldObject subject, string action, NativeNotification? original)
+        => Notify(caller, new NativeSubject(subject), action, original);
+
+    private static bool Notify(Assembly caller, NativeSubject subject, string action, NativeNotification? original)
+        => DiscoveryRuntime.Admits(caller) && CallerId(caller) is { } package && AuthorXml.ActionId(action)
+            && (original == null || originals.TryGetValue(action, out var registered) && ReferenceEquals(original, registered))
+            && SqueakerRuntime.NotifyObject(package, subject, action);
+}
 
 public static partial class SqueakerRuntime
 {
@@ -16,30 +66,29 @@ public static partial class SqueakerRuntime
     /// author callbacks only against the recipient's own catalog, including its built-in actions.</summary>
     public static void Initialize()
     {
-        var pending = SqueakerNotifications.CloseDeclarations();
+        var pending = KernelComposition.CloseDeclarations();
         ordinaryPolicy = null;
-        products.Clear();
-        Domains = KernelComposition.RuntimeSettings.Keys.OrderBy(id => id, StringComparer.Ordinal)
-            .Select(id => new RuntimeDomain(id)).ToArray();
-        foreach (var domain in Domains) products.Add(domain.Id, domain);
+        InitializeProductDomains();
         var actions = new List<(RuntimeDomain Domain, string Source, ActionDeclaration Action)>();
-        var notifications = new List<(RuntimeDomain Domain, string Package, string Source, NotificationContract Contract)>();
+        var notifications = new List<(RuntimeDomain Domain, string Package, string Source, NotificationContract Contract,
+            NativeNotification? Original)>();
         foreach (var def in DefDatabase<UsActionDef>.AllDefsListForReading)
         {
             if (Route(def) is not { } owner) continue;
             string key = Identity(def);
-            try { actions.Add((owner, key, ContractAdapter.Action(def.declaration.ForDef(key)))); }
+            try { actions.Add((owner, key, ContractAdapter.Action(def, key))); }
             catch (Exception error) { Invalid(owner, def, "InvalidAction", error); }
         }
         foreach (var entry in pending)
         {
-            if (KernelComposition.CallerId(entry.Caller) is not { } package || Contribution(package) is not { } owner) continue;
-            notifications.Add((owner, package, package + "/C#", ContractAdapter.Notification(entry.Contract)));
+            if (!DiscoveryRuntime.Admits(entry.Caller) || KernelComposition.CallerId(entry.Caller) != entry.Package
+                || Contribution(entry.Package) is not { } owner) continue;
+            notifications.Add((owner, entry.Package, entry.Package + "/C#", entry.Contract, entry.Original));
         }
         foreach (var def in DefDatabase<UsNotificationDef>.AllDefsListForReading)
         {
             if (Route(def) is not { } owner) continue;
-            try { notifications.Add((owner, Origin(def), Identity(def), new NotificationContract(def.actionId, def.intervalTicks, def.priority))); }
+            try { notifications.Add((owner, Origin(def), Identity(def), new NotificationContract(def.actionId, def.intervalTicks, def.priority), null)); }
             catch (Exception error) { Invalid(owner, def, "InvalidNotification", error); }
         }
         var claims = actions.Select(x => (x.Domain, x.Action.Key, x.Source))
@@ -56,8 +105,12 @@ public static partial class SqueakerRuntime
         var facts = new HashSet<string>(StringComparer.Ordinal);
         var responses = new HashSet<string>(StringComparer.Ordinal);
         foreach (var item in notifications)
-            if (!conflicts.Contains(item.Contract.ActionId))
-                item.Domain.RegisterNotification(item.Package, item.Contract);
+        {
+            if (conflicts.Contains(item.Contract.ActionId)) continue;
+            item.Domain.RegisterNotification(item.Package, item.Contract);
+            if (item.Original != null && item.Domain.OwnsNotification(item.Package, item.Contract.ActionId))
+                KernelComposition.AdmitOriginal(item.Original);
+        }
         foreach (var runtime in Domains) facts.UnionWith(runtime.Catalog.FactKeys);
         foreach (var def in DefDatabase<UsProviderDef>.AllDefsListForReading)
         {
@@ -79,9 +132,8 @@ public static partial class SqueakerRuntime
             if (Route(def) is not { } owner) continue;
             try
             {
-                foreach (var target in def.declaration.Sources)
+                foreach (var source in ContractAdapter.Sources(def.declaration))
                 {
-                    var source = ContractAdapter.Source(target);
                     source.Id = Identity(def);
                     owner.RegisterSource(source);
                 }

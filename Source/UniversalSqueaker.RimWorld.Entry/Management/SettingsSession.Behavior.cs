@@ -1,18 +1,19 @@
-extern alias author;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using UniversalSqueaker.Authoring;
-using UniversalSqueaker.Responses;
+using UniversalSqueaker.Sdk;
 using Verse;
-using A = author::UniversalSqueaker;
-using Field = author::UniversalSqueaker.SettingsField;
+using A = global::UniversalSqueaker;
+using Field = global::UniversalSqueaker.SettingsField;
 
 namespace UniversalSqueaker;
 
 internal sealed partial class SettingsSession
 {
-    private (A.SettingsTarget Target, object? Config, object? Catalog, object? Policy, object? Language) behaviorKey;
+    private (A.SettingsTarget Target, ProductCatalog? Product, BehaviorConfiguration? Config, long Generation,
+        object? Language) behaviorKey;
     private A.SettingsBehavior? behavior;
     private static readonly A.SettingsBehavior noBehavior = new(Array.Empty<A.SettingsAction>(),
         Array.Empty<A.SettingsOption>(), null, false, Array.Empty<A.SettingsOption>(), "UnavailableTarget");
@@ -20,17 +21,6 @@ internal sealed partial class SettingsSession
     private bool HasTarget(A.SettingsTarget target)
         => target.DefName == "" ? target.Child == "" && Enum.IsDefined(target.Kind)
             : Domains().Any(r => r.Target == target && r.Editable);
-
-    private static bool Supports(A.SettingsTarget target, ActionPlan action)
-    {
-        if (target.Kind == A.SettingsKind.Pawn) return true;
-        // Only the two native event sources run on ordinary objects. Do not offer a Pawn
-        // contract just because a pack declared a sound for an occurrence we cannot observe.
-        var definitions = SqueakerRuntime.Definitions;
-        return !action.RequiresVocal
-            && action.RequiredFacts.Any(f => f == UsSelectObservation.FactKey || definitions.IsNotificationFact(f))
-            && action.RequiredFacts.All(f => f == UsSelectObservation.FactKey || definitions.HasProviderFact(f));
-    }
 
     private static string Label(string key) => ActionPresentations.IsKnown(key)
         ? ActionPresentations.Get(key).DisplayKey.Translate().ToString() : key;
@@ -46,26 +36,28 @@ internal sealed partial class SettingsSession
     public A.SettingsBehavior Behavior(A.SettingsTarget target)
     {
         if (!HasTarget(target) || settings.RuntimeDomain is not { } runtime) return noBehavior;
-        var config = settings.CaptureBehaviorConfiguration();
-        var current = (target, config, SqueakerRuntime.Definitions, SqueakerRuntime.CurrentPolicy, LanguageDatabase.activeLanguage);
+        // Own fields follow pending edits. Effective values and provenance follow the published configuration.
+        var current = (target, runtime, runtime.Configuration, persistence.Owner.Generation, LanguageDatabase.activeLanguage);
         if (behavior != null && behaviorKey == current) return behavior;
-        string family = target.Kind.ToString();
-        bool Available(string key) => target.Kind == A.SettingsKind.Pawn ? SqueakerRuntime.ImplementationAvailable(key)
-            : SqueakerRuntime.ObjectFactAvailable(family, key);
         var actions = new List<A.SettingsAction>();
-        foreach (var action in SqueakerRuntime.Definitions.Actions.OrderByDescending(a => a.Key == CoreActions.Select))
+        var explanations = runtime.Explain(target.Kind.ToString(), target.DefName, target.Child);
+        foreach (var action in explanations.OrderByDescending(a => a.Action == CoreActions.Select))
         {
-            if (!runtime.OwnsAction(action.Key) || !Supports(target, action)) continue;
-            var value = SqueakerRuntime.ExplainSubject(config, action, family, target.DefName, target.Child, Available);
+            string key = action.Action;
+            if (!runtime.OwnsAction(key)) continue;
             try
             {
                 var fields = new List<A.ActionField>();
-                VisitFields(target, action, Own(target, action.Key), value, fields, null);
-                actions.Add(new(action.Key, Label(action.Key), fields.AsReadOnly(), value.Failure));
+                VisitFields(target, action, Own(target, key), fields, null);
+                actions.Add(new(key, Label(key), fields.AsReadOnly(), action.Failure));
             }
             catch (ArgumentException)
             {
-                actions.Add(new(action.Key, Label(action.Key), Array.Empty<A.ActionField>(), "InvalidPlayerOverride"));
+                actions.Add(new(key, Label(key), Array.Empty<A.ActionField>(), "InvalidPlayerOverride"));
+            }
+            catch (JsonException)
+            {
+                actions.Add(new(key, Label(key), Array.Empty<A.ActionField>(), "InvalidBehaviorExplanation"));
             }
         }
 
@@ -100,18 +92,19 @@ internal sealed partial class SettingsSession
 
     // The projection and the edit traverse exactly the same capabilities. A command updates a
     // single member of the latest sparse row; no resolved parent or author value is copied in.
-    private static bool VisitFields(A.SettingsTarget target, ActionPlan action, BehaviorValues own,
-        EffectiveBehavior? effective, List<A.ActionField>? fields, A.SettingsCommand? command)
+    private static bool VisitFields(A.SettingsTarget target, UsExplanation action, BehaviorValues own,
+        List<A.ActionField>? fields, A.SettingsCommand? command)
     {
-        var actual = effective?.Read() ?? own;
+        var actual = fields == null ? own : action.Values.Deserialize<BehaviorValues>(UsWire.Format)
+            ?? throw new JsonException("Missing effective values");
         bool accepted = false;
         void Visit<T>(Field key, T? saved, T? value, Action<T?> write, T[]? choices = null) where T : struct
         {
-            if (effective != null)
+            if (fields != null)
             {
                 string name = key.ToString();
-                effective.Origins.TryGetValue(char.ToLowerInvariant(name[0]) + name.Substring(1), out var origin);
-                fields!.Add(new A.ActionField<T>(key, saved, value, origin ?? "", choices == null ? null : Array.AsReadOnly(choices)));
+                action.Origins.TryGetValue(char.ToLowerInvariant(name[0]) + name.Substring(1), out var origin);
+                fields.Add(new A.ActionField<T>(key, saved, value, origin ?? "", choices == null ? null : Array.AsReadOnly(choices)));
             }
             if (command is not A.SetAction<T> change || change.Field != key) return;
             if (change.Value.HasValue && choices != null && !choices.Contains(change.Value.Value)) return;
@@ -122,32 +115,31 @@ internal sealed partial class SettingsSession
         Visit(Field.Enabled, own.Enabled, actual.Enabled, v => own.Enabled = v);
         Visit(Field.Volume, own.Volume, actual.Volume, v => own.Volume = v);
         Visit(Field.Pitch, own.Pitch, actual.Pitch, v => own.Pitch = v);
-        if (action.AcceptsSeconds)
+        if (action.CanEditSeconds)
             Visit(Field.InteractionIntervalSeconds, own.InteractionIntervalSeconds, actual.InteractionIntervalSeconds, v => own.InteractionIntervalSeconds = v);
-        // Only Pawns get periodic state opportunities. Other subjects need a notification to use ticks.
-        if (action.AcceptsTicks && (target.Kind == A.SettingsKind.Pawn || action.RequiredFacts.Any(SqueakerRuntime.Definitions.IsNotificationFact)))
+        if (action.CanEditTicks)
             Visit(Field.SimulationIntervalTicks, own.SimulationIntervalTicks, actual.SimulationIntervalTicks, v => own.SimulationIntervalTicks = v);
         if (target.Kind != A.SettingsKind.Pawn) return accepted;
 
-        var scopes = Enum.GetValues<A.BehaviorScope>().Where(x => !ActionPresentations.IsKnown(action.Key)
-            || BuiltInPawnContracts.NormalizeScope(action.Key, (BehaviorScope)x) == (BehaviorScope)x).ToArray();
-        Visit(Field.Scope, (A.BehaviorScope?)own.Scope, (A.BehaviorScope?)actual.Scope, v => own.Scope = (BehaviorScope?)v, scopes);
+        var scopes = Enum.GetValues<A.BehaviorScope>().Where(x => !ActionPresentations.IsKnown(action.Action)
+            || BuiltInPawnContracts.NormalizeScope(action.Action, x) == x).ToArray();
+        Visit(Field.Scope, own.Scope, actual.Scope, v => own.Scope = v, scopes);
         Visit(Field.TalkingEnabled, own.TalkingEnabled, actual.TalkingEnabled, v => own.TalkingEnabled = v);
         Visit(Field.AgeEnabled, own.AgeEnabled, actual.AgeEnabled, v => own.AgeEnabled = v);
         Visit(Field.MoodEnabled, own.MoodEnabled, actual.MoodEnabled, v => own.MoodEnabled = v);
-        if (SelectConditions.UsesSelection(action.Condition))
+        if (action.UsesSelection)
         {
             Visit(Field.SelectRequirePlayerControlled, own.SelectRequirePlayerControlled, actual.SelectRequirePlayerControlled, v => own.SelectRequirePlayerControlled = v);
             Visit(Field.SelectRequireAwake, own.SelectRequireAwake, actual.SelectRequireAwake, v => own.SelectRequireAwake = v);
             Visit(Field.SelectRequireNotDowned, own.SelectRequireNotDowned, actual.SelectRequireNotDowned, v => own.SelectRequireNotDowned = v);
         }
-        if (BehaviorContract.UsesEat(action.Condition))
+        if (action.UsesEat)
         {
-            Visit(Field.Phase, (A.EatPhase?)own.Phase, (A.EatPhase?)actual.Phase, v => own.Phase = (EatPhase?)v, Enum.GetValues<A.EatPhase>());
-            Visit(Field.NutritionScope, (A.EatNutritionScope?)own.NutritionScope, (A.EatNutritionScope?)actual.NutritionScope,
-                v => own.NutritionScope = (EatNutritionScope?)v, Enum.GetValues<A.EatNutritionScope>());
-            Visit(Field.DrugScope, (A.EatDrugScope?)own.DrugScope, (A.EatDrugScope?)actual.DrugScope,
-                v => own.DrugScope = (EatDrugScope?)v, Enum.GetValues<A.EatDrugScope>());
+            Visit(Field.Phase, own.Phase, actual.Phase, v => own.Phase = v, Enum.GetValues<A.EatPhase>());
+            Visit(Field.NutritionScope, own.NutritionScope, actual.NutritionScope,
+                v => own.NutritionScope = v, Enum.GetValues<A.EatNutritionScope>());
+            Visit(Field.DrugScope, own.DrugScope, actual.DrugScope,
+                v => own.DrugScope = v, Enum.GetValues<A.EatDrugScope>());
         }
         return accepted;
     }
@@ -166,9 +158,9 @@ internal sealed partial class SettingsSession
             A.SetAction<A.EatDrugScope> c => (c.Target, c.Action),
             _ => default
         };
-        if (key == null || !HasTarget(target) || settings.RuntimeDomain?.OwnsAction(key) != true
-            || SqueakerRuntime.Definitions.FindAction(key) is not { } action
-            || !Supports(target, action)) return Rejected("UnavailableAction");
+        if (key == null || !HasTarget(target) || settings.RuntimeDomain is not { } runtime || !runtime.OwnsAction(key)
+            || runtime.Explain(target.Kind.ToString(), target.DefName, target.Child)
+                .FirstOrDefault(x => x.Action == key) is not { } action) return Rejected("UnavailableAction");
         if (command is A.ResetAction)
         {
             if (settings.actionTuning.RemoveAll(r => Matches(r, target, key)) == 0) return Unchanged;
@@ -179,7 +171,7 @@ internal sealed partial class SettingsSession
             try { values = Own(target, key); }
             catch (ArgumentException) { return Rejected("InvalidPlayerOverride"); }
             var before = values.Copy();
-            if (!VisitFields(target, action, values, null, null, command)) return Rejected("UnsupportedField");
+            if (!VisitFields(target, action, values, null, command)) return Rejected("UnsupportedField");
             if (values.SameDisplayInputs(before)) return Unchanged;
             if (!settings.TryReplaceBehaviorOverride(target.Kind.ToString(), "", target.DefName, target.Child,
                     key, values, () => true, out string detail)) return Rejected(detail);
@@ -213,11 +205,9 @@ internal sealed partial class SettingsSession
             if (settings.RuntimeDomain is not { } runtime) return false;
             string id = UsPackageIdentity.Of(preset.modContentPack);
             // A template-only XML pack may have no audio or actions to register.
-            if (SqueakerRuntime.DomainFor(id) is { } owner ? owner != runtime
-                : KernelComposition.IsHost(id) || runtime.Id != KernelComposition.PackageId) return false;
+            if (runtime.OtherProduct(id)) return false;
             var entries = BehaviorPresetImporter.ValuesFor(preset, target.DefName, target.Child);
-            return entries.Count != 0 && entries.All(x => runtime.OwnsAction(x.Key) && SqueakerRuntime.Definitions.FindAction(x.Key) is { } action
-                && BehaviorContract.InvalidParameters(action, x.Value) == "");
+            return entries.Count != 0 && entries.Keys.All(runtime.OwnsAction);
         }
         catch (Exception error) when (SqueakLog.IsOrdinary(error)) { return false; }
     }

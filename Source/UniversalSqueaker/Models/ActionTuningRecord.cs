@@ -76,7 +76,7 @@ public class ActionTuningRecord : IExposable
         Scribe_Values.Look(ref hasSelectRequirePlayerControlled, "hasSelectRequirePlayerControlled", false); Scribe_Values.Look(ref selectRequirePlayerControlled, "selectRequirePlayerControlled", true);
         Scribe_Values.Look(ref hasSelectRequireAwake, "hasSelectRequireAwake", false); Scribe_Values.Look(ref selectRequireAwake, "selectRequireAwake", true);
         Scribe_Values.Look(ref hasSelectRequireNotDowned, "hasSelectRequireNotDowned", false); Scribe_Values.Look(ref selectRequireNotDowned, "selectRequireNotDowned", true);
-#if US_SPLIT_KERNEL
+#if US_OFFICIAL
         if (Scribe.mode == LoadSaveMode.Saving)
         {
             GameSettings.WriteKnownRows(responses, "responses");

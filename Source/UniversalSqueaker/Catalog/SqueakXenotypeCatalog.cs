@@ -16,7 +16,11 @@ public static class SqueakXenotypeCatalog
     private static SqueakXenotypeCatalogSnapshot current = SqueakXenotypeCatalogSnapshot.Empty;
     public static SqueakXenotypeCatalogSnapshot Current => Volatile.Read(ref current);
 
+#if US_FRAMEWORK
+    public static void Refresh()
+#else
     public static void Refresh(GameSettings? settings = null)
+#endif
     {
         var canonical = new Dictionary<string, XenotypeDef>(StringComparer.Ordinal);
         var ambiguousCanonicalNames = new HashSet<string>(StringComparer.Ordinal);

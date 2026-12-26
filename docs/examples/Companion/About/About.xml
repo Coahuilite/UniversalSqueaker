@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Companion Chirps</name>
+  <author>Example</author>
+  <packageId>example.companion</packageId>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <modDependencies>
+    <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077</steamWorkshopUrl></li>
+  </modDependencies>
+  <loadAfter><li>brrainz.harmony</li></loadAfter>
+  <description>Hear a chick chirp when you select a human or issue a move order, and a metallic tap when you select steel. Choose the sounds you want in Mod options under Companion Chirps.</description>
+</ModMetaData>

@@ -350,7 +350,7 @@ internal static class SqueakLogSink
 {
     internal static void Emit(SqueakLogLevel level, string text)
     {
-#if US_SPLIT_KERNEL
+#if US_FRAMEWORK
         DiscoveryRuntime.LogEmit?.Invoke((int)level, text);
 #else
         if (level == SqueakLogLevel.Warning) Log.Warning(text);

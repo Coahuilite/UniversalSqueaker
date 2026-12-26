@@ -1,0 +1,133 @@
+using System;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using Verse;
+using Playback = System.Func<string, bool?, (string Status, bool? Enabled, string Detail)>;
+
+namespace UniversalSqueaker;
+
+// The product grants the launcher and an individual editor separate lifetimes.
+// An old editor cannot address a later session, even under the same launcher.
+internal sealed partial class SettingsWindowOwner
+{
+    private Manager? manager;
+    private Editor? replacement;
+    private bool launching;
+    internal bool HasManager => manager != null;
+    private bool ReplacementOpen => replacement?.IsOpen == true;
+    private bool ActiveProduct => product != null && ReferenceEquals(product, OfficialProduct.Instance);
+
+    internal (Func<Window, Playback?> Open, Func<bool> Release)? Acquire(Assembly caller, Action show)
+    {
+        if (!UnityData.IsInMainThread || !ActiveProduct || manager != null || !Idle ||
+            show == null || show.GetInvocationList().Length != 1 || show.Method.Module.Assembly != caller ||
+            LoadedModManager.RunningMods.Count(m => m.assemblies.loadedAssemblies.Contains(caller)) != 1)
+            return null;
+        manager = new Manager(this, caller, show);
+        return (manager.Open, manager.Release);
+    }
+
+    // Also protect an interrupted view: its pending journal or transferred draft
+    // may outlive the WindowStack. The next native entry recovers that decision.
+    private bool Idle => !IsOpen && Numbers.Draft == null && closeFailure == null && session?.HasPendingEdits != true;
+
+    private bool OpenReplacement()
+    {
+        if (launching) return true;
+        launching = true;
+        try { manager!.Show(); }
+        catch (Exception error) { SqueakLog.DiagnosticsUiFailed("PresentationOpen", error); }
+        finally { launching = false; }
+        if (ReplacementOpen) return true;
+        manager = null;
+        replacement = null;
+        return OpenNative("US.Panel.Recovered");
+    }
+
+    private sealed class Manager(SettingsWindowOwner owner, Assembly caller, Action show)
+    {
+        internal void Show() => show();
+
+        private bool Authorized(Assembly source) => UnityData.IsInMainThread && caller == source &&
+            owner.ActiveProduct && ReferenceEquals(this, owner.manager);
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal Playback? Open(Window window)
+        {
+            if (!Authorized(Assembly.GetCallingAssembly()) || !owner.Idle || window == null ||
+                window.GetType().Assembly != caller || Find.WindowStack is not { } stack || !stack.IsOpen(window) ||
+                owner.Session is not { } session) return null;
+            if (owner.current != null) owner.Closed(owner.current);
+            var editor = new Editor(owner, caller, stack, window, session);
+            owner.replacement = editor;
+            return editor.Access;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal bool Release()
+        {
+            if (!Authorized(Assembly.GetCallingAssembly()) || !owner.Idle || owner.launching) return false;
+            owner.manager = null;
+            owner.replacement = null;
+            return true;
+        }
+    }
+
+    private sealed class Editor(SettingsWindowOwner owner, Assembly caller, WindowStack stack, Window window, IUsRuntimeSettings session)
+    {
+        internal Window Window => window;
+        internal bool IsOpen => ReferenceEquals(stack, Find.WindowStack) && stack.IsOpen(window);
+        private bool busy;
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal (string Status, bool? Enabled, string Detail) Access(string command, bool? value)
+        {
+            if (!UnityData.IsInMainThread || Assembly.GetCallingAssembly() != caller || !owner.ActiveProduct ||
+                !ReferenceEquals(this, owner.replacement) || !ReferenceEquals(session, owner.session) ||
+                !owner.ReplacementOpen) return ("Rejected", null, "PresentationExpired");
+            if (busy) return ("Rejected", null, "SettingsWriterBusy");
+            if ((command == "set") != value.HasValue) return ("Rejected", null, "InvalidArgument");
+            busy = true;
+            try
+            {
+                if (command == "close")
+                {
+                    var result = session.Close(SettingsClose.Save);
+                    if (!result.Closed) return ("Rejected", null, result.Failure);
+                    owner.replacement = null;
+                    owner.session = null;
+                    owner.suggestAssignment = false;
+                    return ("Closed", null, result.PublicationPending ? "PublicationPending" : "");
+                }
+
+                string? status = null;
+                switch (command)
+                {
+                    case "read": break;
+                    case "set":
+                    case "retry":
+                        var receipt = session.Execute(command == "set"
+                            ? new SetSwitch(SettingsSwitch.Enabled, value!.Value) : new RetrySave());
+                        if (receipt.Outcome == SettingsOutcome.Rejected) return ("Rejected", null, receipt.Detail);
+                        status = receipt.Outcome.ToString();
+                        break;
+                    case "save":
+                    case "discard":
+                        bool pending = session.HasPendingEdits;
+                        var failure = session.PrepareClose(command == "save" ? SettingsClose.Save : SettingsClose.Discard);
+                        if (failure != null) return ("Rejected", null, failure);
+                        status = !pending ? "Unchanged" : command == "save" ? "Committed" : "Discarded";
+                        break;
+                    default: return ("Rejected", null, "UnsupportedCommand");
+                }
+
+                var snapshot = session.Read();
+                if (!snapshot.Readable) return ("Rejected", null, "ConfigurationUnreadable");
+                return (status ?? snapshot.Save.ToString(), snapshot.Output.Enabled,
+                    snapshot.PublicationPending ? "PublicationPending" : snapshot.Failure);
+            }
+            finally { busy = false; }
+        }
+    }
+}

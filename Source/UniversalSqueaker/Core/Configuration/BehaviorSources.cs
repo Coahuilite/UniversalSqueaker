@@ -225,27 +225,13 @@ public sealed class BehaviorBinding
 }
 
 /// <summary>Complete startup candidates, independently of audio enablement. Duplicates never win by order.</summary>
-public sealed class BehaviorSourceDirectory
+public sealed partial class BehaviorSourceDirectory
 {
     private readonly BehaviorSource[] sources;
     private readonly HashSet<Kernel.AudioDomain> domains;
     private readonly Dictionary<Kernel.AudioDomain, BehaviorSource[]> candidates;
     private readonly Dictionary<string, string[]> lineages = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, Responses.ActionPlan> plans = new(StringComparer.Ordinal);
-    internal BehaviorSourceDirectory(IEnumerable<BehaviorSource> sources, IEnumerable<Responses.ActionPlan> actions) : this(sources)
-    {
-        // The catalog already validated every parent and rejected cycles. Keep this
-        // index with the captured revision, including when a notification is added.
-        foreach (var plan in actions) plans.Add(plan.Key, plan);
-        foreach (var plan in plans.Values)
-        {
-            var path = new List<string> { plan.Key };
-            for (var item = plan; item.BaseAction != "" && item.BaseAction != item.Key; item = plans[item.BaseAction])
-                path.Add(item.BaseAction);
-            path.Reverse();
-            lineages.Add(plan.Key, path.ToArray());
-        }
-    }
+    private readonly Dictionary<string, (string Key, string BaseAction, bool InheritTicks, bool InheritSeconds)> plans = new(StringComparer.Ordinal);
     internal string[] Lineage(string action) => lineages.TryGetValue(action, out var path) ? path : new[] { action };
 
     // Only common tuning crosses an edge. A clock-specific field stops at the first

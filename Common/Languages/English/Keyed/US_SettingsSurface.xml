@@ -4,13 +4,13 @@
   <US.About.Mod>Mod version</US.About.Mod>
   <US.About.Build>Build commit</US.About.Build>
   <US.About.Distribution>Distribution</US.About.Distribution>
-  <US.About.Kernel>Kernel version</US.About.Kernel>
-  <US.About.Status>Kernel status</US.About.Status>
+  <US.About.Kernel>Framework version</US.About.Kernel>
+  <US.About.Status>Framework status</US.About.Status>
   <US.About.Ready>Ready</US.About.Ready>
   <US.About.Starting>Starting</US.About.Starting>
   <US.About.Unavailable>Unavailable</US.About.Unavailable>
-  <US.About.Provider>Kernel provider</US.About.Provider>
-  <US.About.Epoch>API epoch</US.About.Epoch>
+  <US.About.Provider>Framework provider</US.About.Provider>
+  <US.About.Epoch>Bootstrap protocol</US.About.Epoch>
   <US.About.Game>RimWorld version</US.About.Game>
   <US.About.Copy>Copy diagnostics</US.About.Copy>
   <US.About.Copied>Diagnostics copied to the clipboard.</US.About.Copied>

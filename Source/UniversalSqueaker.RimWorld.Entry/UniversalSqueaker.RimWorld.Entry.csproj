@@ -20,7 +20,17 @@
     <InternalsVisibleTo Include="UniversalSqueaker.UI.Icespar" />
     <Compile Include="../UniversalSqueaker.UI/*.cs" />
     <ProjectReference Include="../UniversalSqueaker.Hosting/UniversalSqueaker.Hosting.csproj" />
-    <ProjectReference Include="../UniversalSqueaker.Authoring/UniversalSqueaker.Authoring.csproj" />
+    <!-- Product-owned editing, persistence and presentation. Use the same public wire as embedded clients. -->
+    <Compile Include="../UniversalSqueaker.SDK/Configuration.cs;../UniversalSqueaker.SDK/UsClient.cs;../UniversalSqueaker.SDK/Observations.cs" />
+    <Compile Include="../UniversalSqueaker/Settings/*.cs;../UniversalSqueaker/Models/*.cs;../UniversalSqueaker/Logging/*.cs" />
+    <Compile Include="../UniversalSqueaker/Game/GameSettings*.cs;../UniversalSqueaker/Runtime/SqueakAudioPoolNotificationService.cs;../UniversalSqueaker/Runtime/SqueakGameDefs.cs" />
+    <Compile Include="../UniversalSqueaker/Catalog/*.cs" Exclude="../UniversalSqueaker/Catalog/VoicePackCompAttach.cs" />
+    <Compile Include="../UniversalSqueaker/Labels/*.cs;../UniversalSqueaker/UI/Model/*.cs;../UniversalSqueaker/Themes/*.cs" />
+    <Compile Include="../UniversalSqueaker/Patches/Patch_DebugTabMenu_Actions.cs" />
+    <EmbeddedResource Include="../UniversalSqueaker/Themes/Palettes.xml" LogicalName="UniversalSqueaker.Themes.Palettes.xml" />
+    <!-- BCL values, addresses and editing constraints. No sessions, providers or audio selection. -->
+    <Compile Include="../UniversalSqueaker/Core/Configuration/*.cs" />
+    <Compile Include="../UniversalSqueaker/Core/Audio/AudioPackSelection.cs;../UniversalSqueaker/Core/Audio/Domain.cs;../UniversalSqueaker/Core/Audio/SubjectDomain.cs;../UniversalSqueaker/Core/Audio/SubjectKeyCodec.cs;../UniversalSqueaker/Core/Audio/BuiltInActionKeys.cs;../UniversalSqueaker/Core/Audio/CoreActions.cs" />
     <Compile Include="../UniversalSqueaker/Patches/Patch_SettingsEntries.cs"/>
     <Compile Include="../UniversalSqueaker/Patches/Patch_RedirectModSettingsWindow.cs"/>
   </ItemGroup>

@@ -26,7 +26,13 @@ public partial class GameSettings
         allowEasterEggSounds = d.allowEasterEggSounds;
         // Source binding intent and last-good author snapshots are not player tuning defaults.
         voicePackSelections = d.voicePackSelections; actionTuning = d.actionTuning;
-        ApplySettingsRuntimeSideEffects(); ApplyToRuntime(); QueuePersistence();
+        ApplySettingsRuntimeSideEffects();
+#if US_OFFICIAL
+        Patch_DebugTabMenu_Actions.SetEnabled(localizeDebugActions);
+        PublishResolverChange();
+#else
+        ApplyToRuntime(); QueuePersistence();
+#endif
         return SqueakResetOutcome.Applied;
     }
     internal SqueakResetOutcome ResetDistanceDefaults()
@@ -40,13 +46,13 @@ public partial class GameSettings
     {
         if (!Authoring.AuthorXml.ActionId(action) || !IsValidTuningDomain(race, child)) return SqueakResetOutcome.Rejected;
         if (actionTuning.RemoveAll(x => SameActionTuningIdentity(x, action, race, child)) == 0) return SqueakResetOutcome.NoChange;
-        PublishBehaviorConfiguration(); QueuePersistence(); return SqueakResetOutcome.Applied;
+        PublishResolverChange(); return SqueakResetOutcome.Applied;
     }
     internal SqueakResetOutcome ResetActionTuningArea(string race, string child)
     {
         if (!IsValidTuningDomain(race, child)) return SqueakResetOutcome.Rejected;
         if (actionTuning.RemoveAll(x => x.serviceFamily == "Pawn" && x.raceDefName == race && x.xenotypeDefName == child) == 0) return SqueakResetOutcome.NoChange;
-        PublishBehaviorConfiguration(); QueuePersistence(); return SqueakResetOutcome.Applied;
+        PublishResolverChange(); return SqueakResetOutcome.Applied;
     }
     internal SqueakResetOutcome ResetNormalArea(SqueakNormalResetArea area)
     {
@@ -56,12 +62,20 @@ public partial class GameSettings
                 var d = new GameSettings();
                 if (globalVolumeFactor == d.globalVolumeFactor && distancePreset == d.distancePreset && DistanceRangesEqual(distanceRange, d.distanceRange)) return SqueakResetOutcome.NoChange;
                 globalVolumeFactor = d.globalVolumeFactor; distancePreset = d.distancePreset; distanceRange = d.distanceRange;
-                PublishBehaviorConfiguration(); NotifyDistanceRuntimeChanged(); QueuePersistence(); return SqueakResetOutcome.Applied;
+#if US_OFFICIAL
+                PublishResolverChange();
+#else
+                PublishBehaviorConfiguration(); NotifyDistanceRuntimeChanged(); QueuePersistence();
+#endif
+                return SqueakResetOutcome.Applied;
             case SqueakNormalResetArea.Basics: return ResetBasicsArea();
             case SqueakNormalResetArea.Diagnostics:
                 if (devLoggingMode == SqueakDevLoggingMode.Auto && !localizeDebugActions) return SqueakResetOutcome.NoChange;
                 devLoggingMode = SqueakDevLoggingMode.Auto; localizeDebugActions = false;
                 ApplyDevLoggingModeToRuntime(true); Patch_DebugTabMenu_Actions.SetEnabled(false); QueuePersistence();
+#if US_OFFICIAL
+                persistence?.PublishQueuedSettings();
+#endif
                 return SqueakResetOutcome.Applied;
             default: return SqueakResetOutcome.Rejected;
         }
@@ -89,7 +103,7 @@ public partial class GameSettings
         enabled = d.enabled;
         allowEasterEggSounds = d.allowEasterEggSounds; scaleFrequencyWithTalking = d.scaleFrequencyWithTalking;
         showCameraIndicator = d.showCameraIndicator;
-#if !US_SPLIT_KERNEL
+#if !US_OFFICIAL
         SqueakDebug.ShowCameraIndicator = showCameraIndicator;
 #endif
         PublishResolverChange(); return SqueakResetOutcome.Applied;

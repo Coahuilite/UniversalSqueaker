@@ -4,13 +4,13 @@
   <US.About.Mod>模组版本</US.About.Mod>
   <US.About.Build>构建提交</US.About.Build>
   <US.About.Distribution>构建渠道</US.About.Distribution>
-  <US.About.Kernel>内核版本</US.About.Kernel>
+  <US.About.Kernel>Framework 版本</US.About.Kernel>
   <US.About.Status>运行状态</US.About.Status>
   <US.About.Ready>已就绪</US.About.Ready>
   <US.About.Starting>启动中</US.About.Starting>
   <US.About.Unavailable>不可用</US.About.Unavailable>
-  <US.About.Provider>内核提供者</US.About.Provider>
-  <US.About.Epoch>API 兼容代际</US.About.Epoch>
+  <US.About.Provider>Framework 提供者</US.About.Provider>
+  <US.About.Epoch>Bootstrap 协议代际</US.About.Epoch>
   <US.About.Game>RimWorld 版本</US.About.Game>
   <US.About.Copy>复制诊断信息</US.About.Copy>
   <US.About.Copied>诊断信息已复制到剪贴板。</US.About.Copied>

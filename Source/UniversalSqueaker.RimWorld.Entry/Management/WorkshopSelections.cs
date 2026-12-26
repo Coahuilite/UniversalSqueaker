@@ -5,7 +5,7 @@ using Verse;
 
 namespace UniversalSqueaker;
 
-internal sealed partial class KernelComposition
+internal sealed partial class OfficialProduct
 {
     // 0.8.0 used the active installation ID for generated keys. Only a real pair of
     // IDs from Verse can prove an alias. Never infer an owner from a missing key.
@@ -15,7 +15,7 @@ internal sealed partial class KernelComposition
         return pack != null && owner != "" && pack.PackageId != owner;
     }
 
-    internal static void RecoverWorkshopSelections()
+    private static void RecoverWorkshopSelections(GameSettingsPersistence writer, ProductCatalog runtime)
     {
         if (!LoadedModManager.RunningMods.Any(m => WasAliased(m, out _))) return;
         var packs = new Dictionary<string, VoicePackInfo>(StringComparer.Ordinal);
@@ -30,50 +30,40 @@ internal sealed partial class KernelComposition
             string old = def.modContentPack.PackageId + "/" + def.defName;
             string key = owner + "/" + def.defName;
             // Explicit action IDs are author-owned, even when they resemble a generated ID.
-            if (def.declaration.ForDef(old).Key == old && def.declaration.ForDef(key).Key == key)
+            if (runtime.IsRelativeAction(key))
                 actions.Add(old, key);
         }
 
-        foreach (var writer in locals.Values)
+        var settings = writer.LocalSettings;
+        bool changed = false;
+        foreach (var row in settings.voicePackSelections)
         {
-            try { Recover(writer); }
-            catch (Exception error) when (SqueakLog.IsOrdinary(error)) { DeclineSettings(writer, error); }
+            if (row == null || !row.TryDomain(out var domain)) continue;
+            var keys = row.enabledPackKeys;
+            for (int i = keys.Count - 1; i >= 0; i--)
+            {
+                if (string.IsNullOrEmpty(keys[i]) || !packs.TryGetValue(keys[i], out var pack)
+                    || HostPackSelection.Domain(pack) != domain || !pack.TryGetPackKey(out var key)
+                    || !runtime.OwnsPack(key)) continue;
+                if (keys.Contains(key)) keys.RemoveAt(i);
+                else keys[i] = key;
+                changed = true;
+            }
         }
-
-        void Recover(GameSettingsPersistence writer)
+        if (actions.Count != 0 && settings.actionTuning.Count != 0)
         {
-            if (!writer.WindowWritable || writer.LocalSettings.RuntimeDomain is not { } runtime) return;
-            var settings = writer.LocalSettings;
-            bool changed = false;
-            foreach (var row in settings.voicePackSelections)
+            // Use the writer's exact address and preserve row order, including last-wins rows.
+            var saved = settings.actionTuning.Select(SettingsJournal.ActionKey).ToHashSet();
+            foreach (var row in settings.actionTuning)
             {
-                if (row == null || !row.TryDomain(out var domain)) continue;
-                var keys = row.enabledPackKeys;
-                for (int i = keys.Count - 1; i >= 0; i--)
-                {
-                    if (string.IsNullOrEmpty(keys[i]) || !packs.TryGetValue(keys[i], out var pack)
-                        || HostPackSelection.Domain(pack) != domain || !pack.TryGetPackKey(out var key)
-                        || !runtime.OwnsPack(key)) continue;
-                    if (keys.Contains(key)) keys.RemoveAt(i);
-                    else keys[i] = key;
-                    changed = true;
-                }
+                if (string.IsNullOrEmpty(row.actionKey) || !actions.TryGetValue(row.actionKey, out var key)
+                    || runtime.OwnsAction(row.actionKey) || !runtime.OwnsAction(key)
+                    || saved.Contains(SettingsJournal.ActionKey(row) with { Action = key })) continue;
+                row.actionKey = key;
+                changed = true;
             }
-            if (actions.Count != 0 && settings.actionTuning.Count != 0)
-            {
-                // Use the writer's exact address and preserve row order, including last-wins rows.
-                var saved = settings.actionTuning.Select(SettingsJournal.ActionKey).ToHashSet();
-                foreach (var row in settings.actionTuning)
-                {
-                    if (string.IsNullOrEmpty(row.actionKey) || !actions.TryGetValue(row.actionKey, out var key)
-                        || runtime.OwnsAction(row.actionKey) || !runtime.OwnsAction(key)
-                        || saved.Contains(SettingsJournal.ActionKey(row) with { Action = key })) continue;
-                    row.actionKey = key;
-                    changed = true;
-                }
-            }
-            if (changed) writer.QueueStartupRepair();
         }
+        if (changed) writer.QueueStartupRepair();
     }
 
     // Use the existing persist-before-adopt transaction. A missing, rejected or ambiguous

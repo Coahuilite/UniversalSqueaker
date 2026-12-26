@@ -51,7 +51,7 @@ public partial class GameSettings
             string savedSources = StagedBehaviorSourcesXml ?? behaviorSourcesXml;
             var savedTuning = StagedActionTuning ?? actionTuning;
             Scribe_Values.Look(ref savedSources, "behaviorSources", "");
-#if US_SPLIT_KERNEL
+#if US_OFFICIAL
             WriteKnownRows(voicePackSelections, "audioSelections");
             WriteKnownRows(savedTuning, "playerResponses");
 #else
@@ -82,14 +82,14 @@ public partial class GameSettings
         // Stored as a string, not an enum: removed DLC IDs and unknown values remain readable.
         // Capture repair only: GetSettings runs before the native persistence owner exists and
         // may be off the Unity thread. Main-thread startup queues the existing save funnel once.
-#if !US_SPLIT_KERNEL
+#if !US_OFFICIAL
         if (!UsSwatchIds.IsKnown(uiSwatchId)) { uiSwatchId = UsSwatchIds.Default; appearanceRepairPending = configurationFormat == UsConfigFormat.Supported; }
 #endif
         distanceRange = ClampDistanceRange(distanceRange);
         PublishBehaviorConfiguration();
         settingsLoadedFromFile = true;
     }
-#if US_SPLIT_KERNEL
+#if US_OFFICIAL
     // Our own concrete value rows have no native cross-references. Retain the Scribe list shape,
     // but never use the native Deep writer's catch-and-log boundary to suppress row failures.
     internal static void WriteKnownRows<T>(List<T> rows, string label) where T : class, IExposable

@@ -56,7 +56,7 @@ public sealed class EffectiveBehavior
 }
 
 /// <summary>A bounded decision snapshot: authors first, all player layers after them; system controls stay separate.</summary>
-public sealed class BehaviorConfiguration
+public sealed partial class BehaviorConfiguration
 {
     public readonly long Id;
     public readonly bool SystemEnabled;
@@ -76,6 +76,7 @@ public sealed class BehaviorConfiguration
     public bool HasDomain(Kernel.AudioDomain domain) => configuredDomains.Contains(domain)
         || selectedPacks != null && selectedPacks.TryGetValue(domain, out var keys) && keys.Count != 0;
     private readonly string failure = "";
+    internal string Failure => failure;
     public BehaviorConfiguration(string sourcesXml, IEnumerable<BehaviorPlayerOverride> players, bool enabled, double activity, double systemVolume,
         IEnumerable<Kernel.AudioPackSelection>? selection = null,
         bool allowEggs = false, bool talkingScaling = true, long revision = 0)
@@ -142,11 +143,6 @@ public sealed class BehaviorConfiguration
 
     // The policy creates a fresh set of defaults for this fold only. Public callers instead
     // retain ownership of their defaults and can still edit them after resolution.
-    internal EffectiveBehavior ResolveAction(BehaviorDomain domain, Responses.ActionPlan action, UsResponsePolicy policy,
-        BehaviorSourceDirectory directory, Func<string, bool> implementationAvailable)
-        => ResolveCore(domain, domain.Family, domain.Namespace, action.Key, policy.Defaults(action, domain.Family),
-            directory, implementationAvailable, action.RequiredFacts, ownsDefaults: true);
-
     public EffectiveBehavior ResolveProfile(string family, string targetNamespace, string action, BehaviorValues defaults, BehaviorSourceDirectory directory,
         Func<string, bool> implementationAvailable, IEnumerable<string>? fixedFacts = null)
         => ResolveCore(null, family, targetNamespace, action, defaults, directory, implementationAvailable, fixedFacts);

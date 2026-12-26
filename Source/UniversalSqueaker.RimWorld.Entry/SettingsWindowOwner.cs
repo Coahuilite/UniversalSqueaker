@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Reflection;
 using HarmonyLib;
 using RimWorld;
@@ -11,7 +12,7 @@ using Verse;
 namespace UniversalSqueaker;
 
 /// <summary>One session, either a managed panel or a native editor, never one behind the other.</summary>
-internal sealed class SettingsWindowOwner(string root, UsHostBinding binding)
+internal sealed partial class SettingsWindowOwner(string root, UsHostBinding binding, OfficialProduct? product)
 {
     internal void ShowAbout() => Find.WindowStack.Add(new AboutWindow(root, binding, session));
 
@@ -24,13 +25,15 @@ internal sealed class SettingsWindowOwner(string root, UsHostBinding binding)
     private bool? suggestAssignment;
     private static readonly FieldInfo? WindowList = AccessTools.Field(typeof(WindowStack), "windows");
     private static readonly MethodInfo? InsertWindow = AccessTools.Method(typeof(WindowStack), "InsertAtCorrectPositionInList", new[] { typeof(Window) });
-    internal bool IsOpen => panel != null || current != null && Find.WindowStack?.IsOpen(current) == true;
+    internal bool IsOpen => ReplacementOpen || panel != null || current != null && Find.WindowStack?.IsOpen(current) == true;
     // One quiet invitation on the existing launchers. Don't create a session to draw a menu.
-    internal bool SuggestAssignment => DiscoveryRuntime.Ready && !IsOpen &&
-        (suggestAssignment ??= DiscoveryRuntime.Kernel?.SuggestPackAssignment == true);
-    internal IUsRuntimeSettings? Session => session ??= DiscoveryRuntime.Ready
-        && DiscoveryRuntime.Kernel is { } kernel
-        ? kernel.OpenSettings(Guid.NewGuid()) : null;
+    internal bool SuggestAssignment => product?.IsReady == true && !IsOpen &&
+        (suggestAssignment ??= product.SuggestPackAssignment);
+    internal string Failure => product?.Failure ?? binding.Failure;
+    internal void RetryInitialization() => product?.Retry();
+    internal IUsRuntimeSettings? Session => session ??= product?.IsReady == true
+        ? product.OpenSettings(Guid.NewGuid()) : null;
+    internal bool Owns(SettingsWindow window) => ReferenceEquals(current, window);
     internal string? ReadCloseFailure()
     {
         // Maintenance may have completed the write after Close was refused. Another
@@ -47,7 +50,8 @@ internal sealed class SettingsWindowOwner(string root, UsHostBinding binding)
         {
             try
             {
-                if (panel != null && Selector.ShiftIsHeld)
+                if (ReplacementOpen) ActivateExisting(stack, replacement!.Window);
+                else if (panel != null && Selector.ShiftIsHeld)
                 {
                     // Keep the same editor. Don't put a second modal above a queued close.
                     transferTo = stack;
@@ -58,7 +62,7 @@ internal sealed class SettingsWindowOwner(string root, UsHostBinding binding)
             }
             catch (Exception error)
             {
-                UsLocatorEntry.Report(1, "SettingsWindowActivationFailed:" + error.GetType().Name);
+                SqueakLog.NativeEntryUnavailable("SettingsWindowActivationFailed:" + error.GetType().Name);
                 // Do not let a focus failure open a second mod settings shell.
                 return true;
             }
@@ -66,19 +70,23 @@ internal sealed class SettingsWindowOwner(string root, UsHostBinding binding)
         }
         // A replacement stack may have dropped the native window without PostClose.
         if (current != null) Closed(current);
+        replacement = null;
         // A provider can attach a window and later fail to draw it without reporting a close.
         // Let the player bypass it from every original launcher, without changing preferences.
-        if (closeFailure == null && Numbers.Draft == null && !Selector.ShiftIsHeld && Session is { } editor)
+        if (Idle && !Selector.ShiftIsHeld && product?.IsReady == true)
         {
+            if (manager != null) return OpenReplacement();
+            var editor = Session!;
             string stage = "Resolve";
             try
             {
-                var type = OptionalSettingsPage.Resolve(root);
+                var assets = Path.Combine(root, "1.7");
+                var type = OptionalSettingsPage.Resolve(assets);
                 if (type == null) return OpenNative();
                 stage = "Open";
                 var next = (IUsSettingsPage)Activator.CreateInstance(type, nonPublic: true)!;
                 panel = next;
-                next.Open(root, editor, command => ReferenceEquals(next, panel) ? editor.Execute(command)
+                next.Open(assets, editor, command => ReferenceEquals(next, panel) ? editor.Execute(command)
                     : new SettingsResult(SettingsOutcome.Rejected, "SettingsPageClosed"),
                     intent => ReferenceEquals(next, panel) ? editor.PrepareClose(intent) : "SettingsPageClosed",
                     (exit, fault) => Finished(next, exit, fault));
@@ -97,7 +105,7 @@ internal sealed class SettingsWindowOwner(string root, UsHostBinding binding)
                     System.IO.FileNotFoundException missing when IsIcespar(missing.FileName) => "IcesparApiUnavailable",
                     _ => null
                 };
-                UsLocatorEntry.Report(1, "SettingsPageUnavailable:" + cause.GetType().Name + ":" + (providerFailure ?? stage));
+                SqueakLog.NativeEntryUnavailable("SettingsPageUnavailable:" + cause.GetType().Name + ":" + (providerFailure ?? stage));
                 ReleasePanel();
                 return OpenNative(providerFailure == null ? "US.Panel.Recovered" : "US.Panel.IcesparUnavailable");
             }
@@ -119,7 +127,7 @@ internal sealed class SettingsWindowOwner(string root, UsHostBinding binding)
             current = window;
             return true;
         }
-        catch (Exception error) { UsLocatorEntry.Report(1, "SettingsWindowOpenFailed:" + error.GetType().Name); return false; }
+        catch (Exception error) { SqueakLog.NativeEntryUnavailable("SettingsWindowOpenFailed:" + error.GetType().Name); return false; }
     }
 
     private void Finished(IUsSettingsPage sender, SettingsPageExit exit, string? fault)
@@ -130,7 +138,7 @@ internal sealed class SettingsWindowOwner(string root, UsHostBinding binding)
         ReleasePanel();
         if (fault != null || useBasic)
         {
-            if (fault != null) UsLocatorEntry.Report(1, "SettingsPageFailed:" + fault);
+            if (fault != null) SqueakLog.NativeEntryUnavailable("SettingsPageFailed:" + fault);
             OpenNative(fault == null ? null : "US.Panel.Recovered");
         }
         else if (exit is SettingsPageExit.Interrupted or SettingsPageExit.Transfer)
@@ -152,7 +160,7 @@ internal sealed class SettingsWindowOwner(string root, UsHostBinding binding)
         panel = null;
         transferTo = null;
         try { previous?.Dispose(); }
-        catch (Exception error) { UsLocatorEntry.Report(1, "SettingsPageReleaseFailed:" + error.GetType().Name); }
+        catch (Exception error) { SqueakLog.NativeEntryUnavailable("SettingsPageReleaseFailed:" + error.GetType().Name); }
     }
 
     internal bool TryClose(SettingsClose request)
@@ -173,7 +181,7 @@ internal sealed class SettingsWindowOwner(string root, UsHostBinding binding)
         {
             string key = request == SettingsClose.Discard ? "US.Basic.DiscardPublicationPending" : "US.B.PublicationPending";
             try { Messages.Message(key.Translate(), MessageTypeDefOf.RejectInput, false); }
-            catch (Exception error) { UsLocatorEntry.Report(1, "PublicationNoticeFailed:" + error.GetType().Name); }
+            catch (Exception error) { SqueakLog.NativeEntryUnavailable("PublicationNoticeFailed:" + error.GetType().Name); }
         }
         return true;
     }
@@ -206,8 +214,8 @@ internal sealed class SettingsWindowOwner(string root, UsHostBinding binding)
     internal void DrawShell(Rect rect)
     {
         Widgets.Label(new Rect(rect.x, rect.y, rect.width, 64f), "US.Settings.Shell.Title".Translate());
-        if (!DiscoveryRuntime.Ready)
-            Widgets.Label(new Rect(rect.x, rect.y + 65f, rect.width, 70f), "US.Basic.Unavailable".Translate() + ": " + DiscoveryRuntime.Failure);
+        if (product?.IsReady != true)
+            Widgets.Label(new Rect(rect.x, rect.y + 65f, rect.width, 70f), "US.Basic.Unavailable".Translate() + ": " + Failure);
         if (Widgets.ButtonText(new Rect(rect.x, rect.y + 140f, Math.Min(280f, rect.width), 44f), UniversalSqueakerMod.EntryLabel()))
             TryOpen();
     }

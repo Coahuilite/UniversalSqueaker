@@ -14,10 +14,16 @@ public sealed class VoicePackInfo
     public SqueakVoicePackScope scope;
     public float weight = 1;
     public string LabelCap => label;
+#if US_OFFICIAL
+    internal int MappedActions;
+    internal bool HasBoundSounds { get; set; }
+    public int CountPlayableActions() => MappedActions;
+#else
     public IReadOnlyList<AudioCandidate> Entries = Array.Empty<AudioCandidate>();
     // An empty exact-age entry still participates in routing, but has no bound sound.
     internal bool HasBoundSounds => Entries.Any(entry => entry.SoundIds.Count != 0);
     public int CountPlayableActions() => Entries.Select(x => x.Action).Distinct(StringComparer.Ordinal).Count();
+#endif
     internal string OwnerId => UsPackageIdentity.Of(modContentPack);
     public bool TryGetPackKey(out string key)
     {
@@ -26,6 +32,7 @@ public sealed class VoicePackInfo
         return package != "" && defName != "";
     }
 }
+#if !US_FRAMEWORK
 /// <summary>Last-wins selection. Existing Pawn rows keep their exact spelling. An object row
 /// names its own definition database and never populates either Pawn column.</summary>
 public class VoicePackSelectionRecord : IExposable
@@ -76,3 +83,4 @@ public readonly struct SqueakVoicePackDomainStatus
     public readonly IReadOnlyList<string> EnabledKeys;
     public SqueakVoicePackDomainStatus(SqueakVoicePackDomainState state, IReadOnlyList<string> enabledKeys) { State = state; EnabledKeys = enabledKeys; }
 }
+#endif

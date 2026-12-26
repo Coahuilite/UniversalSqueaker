@@ -63,7 +63,7 @@ internal static class VoicePackDirectory
             });
         }
         Directory = result.AsReadOnly();
-#if US_SPLIT_KERNEL
+#if US_OFFICIAL
         HostPackSelection.Index(Directory);
 #endif
     }

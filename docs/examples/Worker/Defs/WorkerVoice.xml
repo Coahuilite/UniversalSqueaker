@@ -15,6 +15,9 @@
         <li action="example.worker/ColonyReady">
           <li><key>arrival</key><sound>Pawn_Boomrat_Call</sound></li>
         </li>
+        <li action="example.worker/Finished">
+          <li><key>finished</key><sound>Pawn_Boomrat_Call</sound></li>
+        </li>
       </sounds>
     </declaration>
   </UniversalSqueaker.UsVoicePackDef>

@@ -22,8 +22,12 @@ public partial class GameSettings
             return;
         }
         activity = value;
+#if US_OFFICIAL
+        PublishResolverChange();
+#else
         PublishBehaviorConfiguration();
         QueuePersistence();
+#endif
     }
 
     internal string? StagedBehaviorSourcesXml { get; private set; }
@@ -99,8 +103,8 @@ public partial class GameSettings
         {
             var candidate = BehaviorSourceState.FromXml(behaviorSourcesXml);
             string before = candidate.ToXml();
-#if US_SPLIT_KERNEL
-            KernelComposition.RecoverWorkshopSources(candidate, directory);
+#if US_OFFICIAL
+            OfficialProduct.RecoverWorkshopSources(candidate, directory);
 #endif
             candidate.Refresh(directory);
             string refreshed = candidate.ToXml();
@@ -145,19 +149,19 @@ public partial class GameSettings
     internal void PublishBehaviorConfiguration()
     {
         var next = BuildBehaviorConfiguration();
-#if US_SPLIT_KERNEL
+#if US_OFFICIAL
         if (persistence != null)
         {
             if (!persistence.WindowWritable || RuntimeDomain is not { } runtime)
                 throw new InvalidOperationException("SettingsDomainUnavailable");
-            runtime.Publish(next, EffectiveDistance);
+            runtime.Publish(next, EffectiveDistance, devLoggingMode);
         }
 #endif
         publishedBehavior = next;
     }
     private BehaviorConfiguration BuildBehaviorConfiguration()
     {
-#if US_SPLIT_KERNEL
+#if US_OFFICIAL
         // Never expose unfiltered deserialization state before the owning directory exists.
         if (IsConfigurationUnreadable || RuntimeDomain is not { } runtime)
             return new BehaviorConfiguration("", Array.Empty<BehaviorPlayerOverride>(), false, 1, 0,
@@ -167,7 +171,7 @@ public partial class GameSettings
                 || runtime.OwnsTarget(r.serviceFamily, r.targetNamespace,
                     r.serviceFamily == "Pawn" ? r.raceDefName : r.objectTarget, r.xenotypeDefName)));
         return new BehaviorConfiguration(ScopedSources(runtime), players.Select(CapturePlayerRecord),
-            enabled, activity, globalVolumeFactor, CaptureAudioSelection((domain, key) => HostPackSelection.Matches(runtime, domain, key)),
+            enabled, activity, globalVolumeFactor, CaptureAudioSelection(),
             AllowEasterEggSounds, scaleFrequencyWithTalking, ++behaviorRevision, publishedBehavior);
 #else
         return new BehaviorConfiguration(behaviorSourcesXml, actionTuning.Select(CapturePlayerRecord),
@@ -175,20 +179,13 @@ public partial class GameSettings
             AllowEasterEggSounds, scaleFrequencyWithTalking, ++behaviorRevision, publishedBehavior);
 #endif
     }
-#if US_SPLIT_KERNEL
-    internal void SuspendRuntime()
-    {
-        configurationUnreadable = true;
-        publishedBehavior = null;
-        if (RuntimeDomain is { Ready: true } runtime) runtime.Publish(CaptureBehaviorConfiguration(), EffectiveDistance);
-    }
-
+#if US_OFFICIAL
     // The original rows and captured sources remain in their owner's document.
     // Only the runtime projection excludes a now-independent product's contributions.
-    private RuntimeDomain? scopedOwner;
+    private ProductCatalog? scopedOwner;
     private string? scopedInput;
     private string scopedXml = "";
-    internal string ScopedSources(RuntimeDomain runtime)
+    internal string ScopedSources(ProductCatalog runtime)
     {
         if (runtime == scopedOwner && behaviorSourcesXml == scopedInput) return scopedXml;
         var sources = BehaviorSourceState.FromXml(behaviorSourcesXml);
@@ -208,17 +205,29 @@ public partial class GameSettings
             int separator = id.IndexOf('/');
             if (separator < 1) return false;
             string owner = id.Substring(0, separator);
-            return SqueakerRuntime.DomainFor(owner) is { } domain ? domain != runtime
-                : KernelComposition.IsHost(owner);
+            return runtime.OtherProduct(owner);
         }
     }
 #endif
-    private IEnumerable<Kernel.AudioPackSelection> CaptureAudioSelection(Func<Kernel.AudioDomain, string, bool>? owns = null)
+    private IEnumerable<Kernel.AudioPackSelection> CaptureAudioSelection()
     {
+#if US_OFFICIAL
+        if (RuntimeDomain is not { } runtime) yield break;
+#endif
         foreach (var row in voicePackSelections)
-            if (row != null && row.TryDomain(out var domain))
-                yield return new Kernel.AudioPackSelection(domain, owns == null ? row.enabledPackKeys
-                    : row.enabledPackKeys.Where(key => owns(domain, key)));
+        {
+            if (row == null || !row.TryDomain(out var domain)) continue;
+#if US_OFFICIAL
+            // A saved row for a missing target stays in Config. Sending even an empty row
+            // for that target would reject the entire product's snapshot.
+            if (!runtime.OwnsTarget(domain.Host, domain.ObjectNamespace ?? "",
+                domain.IsNonPawn ? domain.ObjectTarget! : domain.Race.DefName, domain.Xenotype?.DefName ?? "")) continue;
+            yield return new Kernel.AudioPackSelection(domain,
+                row.enabledPackKeys.Where(key => HostPackSelection.Matches(runtime, domain, key)));
+#else
+            yield return new Kernel.AudioPackSelection(domain, row.enabledPackKeys);
+#endif
+        }
     }
     private static BehaviorPlayerOverride CapturePlayerRecord(ActionTuningRecord record)
     {
@@ -433,8 +442,13 @@ public partial class GameSettings
     {
         var configuration = CaptureBehaviorConfiguration();
         var directory = UsBehaviorDirectoryForSettings();
-        return (race == "" ? configuration.ResolveProfile("Pawn", "", action, defaults, directory, SqueakerRuntime.ImplementationAvailable)
-            : configuration.Resolve(new BehaviorDomain("Pawn", "", race, child), action, defaults, directory, SqueakerRuntime.ImplementationAvailable)).Read();
+#if US_OFFICIAL
+        bool Available(string key) => RuntimeDomain?.ImplementationAvailable(key) == true;
+#else
+        bool Available(string key) => SqueakerRuntime.ImplementationAvailable(key);
+#endif
+        return (race == "" ? configuration.ResolveProfile("Pawn", "", action, defaults, directory, Available)
+            : configuration.Resolve(new BehaviorDomain("Pawn", "", race, child), action, defaults, directory, Available)).Read();
     }
 
     // Supplied by the platform partial; harnesses may keep the immutable empty author directory.
@@ -475,7 +489,11 @@ public partial class GameSettings
                 row.hasDrugScope = value.HasValue; row.drugScope = (EatDrugScope)(value ?? 0); break;
             default: throw new ArgumentException("Unknown Eat parameter", nameof(key));
         }
+#if US_OFFICIAL
+        PublishResolverChange();
+#else
         PublishBehaviorConfiguration();
         QueuePersistence();
+#endif
     }
 }

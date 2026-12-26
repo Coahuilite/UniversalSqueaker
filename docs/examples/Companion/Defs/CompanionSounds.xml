@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <UniversalSqueaker.UsProviderDef>
+    <defName>CompanionMap</defName>
+    <providerClass>Example.Companion.CompanionMap</providerClass>
+  </UniversalSqueaker.UsProviderDef>
+  <UniversalSqueaker.UsActionDef>
+    <defName>CompanionHomeArrival</defName>
+    <declaration>
+      <formatVersion>1</formatVersion>
+      <key>example.companion/HomeArrival</key>
+      <baseAction>example.companion/Arrived</baseAction>
+      <priority>40</priority>
+      <condition><all>
+        <ref>example.companion/Arrived/Notification</ref>
+        <ref>example.companion/ViewingHome</ref>
+      </all></condition>
+    </declaration>
+  </UniversalSqueaker.UsActionDef>
+  <UniversalSqueaker.UsVoicePackDef>
+    <defName>CompanionHuman</defName>
+    <label>companion chirps</label>
+    <declaration>
+      <subject>Human</subject>
+      <sounds>
+        <Select>Pawn_Chick_Call</Select>
+        <Move>Pawn_Chick_Call</Move>
+        <li action="example.companion/HomeArrival">
+          <li><key>arrive</key><sound>Pawn_Chick_Call</sound></li>
+        </li>
+      </sounds>
+    </declaration>
+  </UniversalSqueaker.UsVoicePackDef>
+
+  <SoundDef>
+    <defName>CompanionSteelTap</defName>
+    <context>MapOnly</context>
+    <subSounds>
+      <li>
+        <onCamera>false</onCamera>
+        <grains>
+          <li Class="AudioGrain_Clip"><clipPath>Interact/Haul/Drop/MetalDrop</clipPath></li>
+        </grains>
+        <volumeRange>22~26</volumeRange>
+        <pitchRange>0.96~1.07</pitchRange>
+      </li>
+    </subSounds>
+  </SoundDef>
+  <UniversalSqueaker.UsVoicePackDef>
+    <defName>CompanionSteel</defName>
+    <label>steel tap</label>
+    <declaration>
+      <subject>Steel</subject>
+      <sounds>
+        <Select>CompanionSteelTap</Select>
+      </sounds>
+    </declaration>
+  </UniversalSqueaker.UsVoicePackDef>
+</Defs>
