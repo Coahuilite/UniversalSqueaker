@@ -4,45 +4,61 @@
 
 ### P0 kernel boundaries and host compatibility
 
-**Next up is P0-2.** Retire audio fallback and address [#11](https://github.com/Coahuilite/UniversalSqueaker/issues/11) in one cycle. Independent hosts must work without the official Mod. Settle what crosses the [subsystem boundaries](docs/development/subsystems.md#基线前的接口清单) before freezing a compatibility baseline.
-
-This is a plan. [D6](docs/specification.md#requirement-d6--供音和动作竞争), the [shipped playback behavior](#retire-audio-fallback) and [D7's matched-build limit](docs/specification.md#requirement-d7--交付与接入) remain the reference points. A release number, new compatibility promises and [proposed build checks](docs/development/subsystems.md#机械门禁提案) are open.
+**Local development candidate complete.** [Issue #11](https://github.com/Coahuilite/UniversalSqueaker/issues/11) and playback retirement share this cycle. Product build `72adb06` is official US 0.8.3 with Framework 0.8.4 and Bootstrap protocol 1. `cb16891` only improves Worker feedback. [Candidate evidence](docs/archive/0.8/evidence.md#p0-开发候选) distinguishes the final packages, earlier comparisons and open limits. **Formal adoption remains on hold.** No new release, Workshop upload or issue closure.
 
 #### P0-1 Audit the current implementation
 
-- [x] Trace discovery, settings, playback and management through the shipped assemblies. Private window commands share Authoring with host calls. Kernel carries management resources and installs a debug-menu patch. The pack-only pass still selects pack backups.
-- [x] Establish the [SR 1.0.0 and Worker control](docs/archive/0.8/evidence.md#sr-与-worker-双宿主). Without the official Mod the matched pair bound and restored separate choices. Mixed releases failed in both orders. This covers startup and settings only.
+- [x] Trace the original loader, shared authority and two backup paths. Keep the [legacy SR 1.0.0 and Worker controls](docs/archive/0.8/evidence.md#sr-与-worker-双宿主). The old matched pair worked. With mixed releases, either load order failed before the consumer could use the service.
 
 #### P0-2 Decide the transition before removal
 
-- [ ] Specify how `Vanilla`, `Fallback`, `Remix`, `Disabled`, omitted or invalid values and `useFallbackTable` behave on load, save, failure and restart. Cover a fresh install separately. Never silently activate assigned packs for Vanilla or Disabled users. Preserve [v1](docs/specification.md#玩家设置与升级) ownership, explicit empty choices, missing packs, overrides and mutes.
-- [ ] Separate old XML `fallbacks`, compiled callers of `VoicePackDeclaration.Fallbacks` and hosts with an old locator. For each, state what remains readable, what requires rebuilding or replacing and how the user recovers. Settle ordinary race and xenotype targeting separately.
-- [ ] **Exit** — Record the agreed migration rules and [review the proposed changes](docs/development/specification/changes.md) to D6, P1 and affected author and settings contracts. Identify checks that require retired behavior, including Gate 1's frozen corpus and Gate 30's table comparison. Resolve conflicts explicitly. Keep the corpus and thresholds intact.
+- [x] Seal [rev2](docs/development/specification/p0-2.md#已确认的产品决策). Bootstrap owns stable public identities and one election. The elected Framework contains Kernel and Core. Files and presentation belong to products.
+- [x] Adopt [product autonomy](docs/development/specification/p0-2.md#运行域与配置归属), explicit delegation, a shared writer for replacement managers of one product, and simultaneous playback across domains. Keep one dispatch per opportunity per domain.
+
+#### Specification review across P0
+
+- [x] Reconcile the development delta, repository guidance, author and player instructions, existing gates and independent observations. Preserve the old corpus and baseline. See the [two-way review](docs/development/specification/p0-delta.md#现有约束与证据).
+- [ ] Before adopting the candidate as a new specification, resolve the [remaining evidence boundaries](docs/development/specification/p0-delta.md#审阅记录) and obtain adoption authority. Keep [the current specification](docs/specification.md) intact until then.
 
 #### P0-3 Retire audio fallback
 
-- [ ] Keep only **Enable / Disable**. Remove [both backup paths and the old modes](docs/development/subsystems.md#回退退役) across declarations, admission, selection, sustained review and both windows. Remove VF1 defaults, editing, publication and table diagnostics. Leave existing profile files untouched. No replacement table or automatic substitute pack.
-- [ ] **Exit** — Enable dispatches an eligible ordinary assignment, including a pack's explicit game sound. With no pack, only a pack backup or only an old table mapping, Enable stays silent. Disable blocks new playback, stops sustained output and preserves assignments and volume. Verify ordinary weights, priority and at most one dispatch per opportunity. Check managed reset and cold readback for both settings owners.
+- [x] Remove final tables, VF1, pack backups and mode selection. Retain the ordinary catalog, explicit game sounds, weights, overrides, silence when unassigned and Enable / Disable. Keep old private tables untouched.
+- [x] Preserve file owners and the original v1 bytes on first authorized conversion. Verify assignment, volume and cold readback. Keep the [0.8.2 behavior](#retire-audio-fallback) as migration evidence only.
 
 #### P0-4 Separate management from the service
 
-- [ ] Move window commands, presentation and manager-only startup work behind a [private management interface](docs/development/subsystems.md#管理协议与运行时). Constrain Kernel build inputs. Preserve public declarations, native shells, event history, authorization, save receipts and retry.
-- [ ] **Exit** — A standalone host can declare, notify, select and persist without official files, translations, browsing or menu patches. An official window change leaves the host contract intact. The native window works without Icespar. When supplied, the adapter shares its session and writer. Check discard, failed save, publication repair and restart.
+##### P0-4A Isolate runtime domains
+
+- [x] Route native observations to eligible domains and targeted notifications to their origin. Isolate snapshots, effective settings, cooldowns, scheduling, history, sustained slots and output bindings. Share native hooks, physical resources and canonical identities.
+- [x] Compare the same Pawn and Move opportunity, independent cadence, simultaneous sustained sounds and disabling only one product. Check object and world selection plus a return to menu and reload. See [runtime ownership](docs/development/subsystems.md#运行域隔离).
+
+##### P0-4B Move persistence and management to products
+
+- [x] Move loading, migration, saving, recovery, editing and presentation out of the shared service. Validate the caller and proposed runtime snapshot in Framework. Publish the initial configuration per product without waiting for other products.
+- [x] Check the [three public boundaries](docs/development/subsystems.md#管理协议与运行时) with a standalone host, explicit delegation, withdrawal, replacement, restart and independent recovery. A future-format official file paused only its own domain. The replacement shared US settings and retained the assignment.
 
 #### P0-5 Establish the compatibility candidate
 
-- [ ] After P0-3 and P0-4, define the supported combinations and [legacy upgrade route](docs/development/subsystems.md#兼容基线) for #11. Separate trusted image verification, public type identity, client ranges and manager compatibility. Compare the largest-overlap proposal with [current ranking](Source/UniversalSqueaker.Hosting/UsKernelSelector.cs) on admissible offers.
-- [ ] Review the proposed D7 change before implementing it. Align packaging, offer authentication, election, post-election identity checks and management entry checks. Preserve the separation of provider, client and writer under D1 and D2.
-- [ ] **Exit** — For each combination and load order, identify the first locator, accepted callers, selected provider, manager and writers. Distinguish a rejected offer, an isolated caller and an unsafe shared identity. A conflict must be diagnosable before a window opens. Never bind twice, bypass integrity checks or write defaults after failure.
+- [x] Verify each offer independently. Deduplicate, exclude ambiguous builds, rank by host coverage, version and signed build time, then admit each caller. Keep official US and carrier identities out of ranking. Check actual package contents, signing channel and Bootstrap identity.
+- [x] Run the [existing local checks](docs/build-and-debug.md#select-the-checks-affected-by-a-local-change), native packaging and Gate 37 against the delivered SDK and Bootstrap. Check the separate offline CI receipt. Development signatures cover this evidence.
 
 #### P0-6 Verify delivered hosts
 
-- [ ] **Independent hosts.** Compare both delivered ZIPs. Keep an already compiled caller alongside [Gate 37's fresh build](docs/build-and-debug.md#compile-against-the-dll-the-author-receives). Exercise one host alone, then two supported hosts without official US. Update one at a time. Verify matched builds and a supported mixed pair in both orders.
-- [ ] **Legacy boundary.** Use SR 1.0.0 as shipped and Worker without official US, in both orders. Apply P0-5's expected result to the old loader. If that pair requires an upgrade, its safe refusal and recovery cannot establish successful coexistence.
-- [ ] **Official management.** With official US, SR 1.0.0 loads content only. Keep a real C# host active. Check an XML pack, takeover in both orders, management when only the host supplies the kernel, refusal of unsafe official settings and recovery of private choices after removal.
-- [ ] **Exit** — For supported pairs observe one service, actual C# events and output receipts, writes only by the current owner and recovery after restart. For rejected callers observe no registration or writes. An unsafe global conflict must leave files intact. Distinguish dispatch from hearing. Reconcile the candidate, [specification](docs/specification.md), player and author guides and build instructions before claiming new support. Publication is separate.
+- [x] Keep Companion precompiled. Check both load orders with Worker, its newer field and capability, and the older C# notification and callback. Verify sole-host use, partial admission, exclusion of damaged offers, signed rebuild order, ambiguity, independent file recovery and nonblocking access to the menu and a save.
+- [x] Use the original SR 1.0.0 package for the legacy boundary. Its conditional official-US path contributes content only. Crossing loader generations still requires a coordinated upgrade.
+- [x] Check native UI, same-opportunity dispatch and sustained ownership in the [delivered combinations](docs/archive/0.8/evidence.md#同代成品和实际入口). Keep independent settings after withdrawing delegation and retain official state when removing SwitchManager.
+- [ ] **Audible acceptance** remains open. The isolated game had no audio device. On an audio-capable client, listen for both products on the same subject, then disable and re-enable one while the other sustains. Confirm normal game sounds remain unaffected. Reuse the recorded dispatch results.
+- [ ] **Release trust** remains open. The maintainer supplies reviewed public keys and an offline signed release candidate before any release claim. Verify the actual files through the [release procedure](docs/release-runbook-zh.md). Do not distribute development trust as production trust.
 
 ### Delivery follow-up
+
+- [ ] [#10 · Reuse recordings](https://github.com/Coahuilite/UniversalSqueaker/issues/10). Start with a recording shared across actions, a per-entry volume override and the distinction between pack, variant and folder selection. Evaluate the optional offline authoring tool with the [modulation editor](#after-08) later. The new pack default volume does not cover these requests.
+- [ ] [#9 · Author tuning](https://github.com/Coahuilite/UniversalSqueaker/issues/9). Review per-action probability, shared cooldown policy and duplicate rows with behavior inheritance. Keep this separate from P0 runtime isolation and preserve the distinction between weight and trigger probability.
+- [ ] [#5 · Native Chinese text wrapping](https://github.com/Coahuilite/UniversalSqueaker/issues/5). Revisit the original 1024 × 768 UI when working on the native view. Keep the optional Icespar adapter offline until it is ready.
+
+- [ ] **After P0** — Evaluate [SignPath Foundation](https://signpath.org/terms) for Authenticode on official DLLs. Check [GitHub-hosted build requirements](https://docs.signpath.io/trusted-build-systems/github) against the [native references](Source/UsNativeReferences.props) without uploading private game files. If adopted, sign binaries before hashing the final Framework and signing its manifest offline. This is optional and independent of P0 admission.
+
+### Prior deliveries and open follow-ups
 
 **0.8.1 · [Workshop identity (#6)](https://github.com/Coahuilite/UniversalSqueaker/issues/6).** Keep the player and embedded packages together from build `dd86f64`.
 
@@ -82,9 +98,9 @@ Engineering stages 2–5 and native P1 closeout are complete. These stages track
 
 These gaps come from the frozen candidate. Use the [client plan](docs/archive/0.8/p0.md#快测计划) where evidence can change a release decision. A missing observation stays open without creating a new feature, fixture or release requirement.
 
-- [ ] **Hosting and lifetime.** Carry the live C# declaration into [P0-6](#p0-6-verify-delivered-hosts). Two hosts contributing to the same target, a third-party veto of Pawn.DeSpawn and delayed callbacks still need their affected callers. Preserve earlier held-item, view, WorldObject and sustained results. Recheck the original source under revocation. Exact-target backup playback belongs to the old build only. Audible standalone output was not checked in this batch.
+- [ ] **Hosting and lifetime.** [P0-6](#p0-6-verify-delivered-hosts) adds two hosts on one target, a live C# declaration and selective sustained cleanup. A real third-party veto of Pawn.DeSpawn and a delayed sample reusing a retired source still lack direct runtime evidence. Revisit with an affected caller.
 - [ ] **Write authority.** Check which caller owns each written file. A real revocation between queue and replacement, Scribe contention and publication failure after a successful commit need an actual caller or an existing failure record. Gate 35 covers publication-only repair without rewriting using doubles. The old VF1 write had a separate receipt.
-- [ ] **P1 player experience.** Reserve audible playback, suitability, repetition, physical input and unassisted discovery for a person. Check Talking and Easter egg effects with qualifying material. Track [Chinese text wrapping at 1024 × 768](https://github.com/Coahuilite/UniversalSqueaker/issues/5) separately.
+- [ ] **P1 player experience.** Reserve audible playback, suitability, repetition, physical input and unassisted discovery for a person. Check Talking and Easter egg effects with qualifying material.
 - [x] **Independent RC2 review.** The reviewer cleared the D4 blocker after rechecking the production paths and the new pair. Two live C# callers and independent third-party integration remain outside this evidence.
 - [x] **GitHub prerelease.** Published the source tag and both matched ZIPs after history review. Both downloads match their local and server digests. The stable release and Workshop distribution remain separate decisions.
 
@@ -96,7 +112,7 @@ These gaps come from the frozen candidate. Use the [client plan](docs/archive/0.
 
 ### When to reorganize source
 
-Reorganize only the code a future feature needs, as it enters development. Commit moves separately before changing behavior. Start with files owned by one assembly and check linked tool inputs. For shared files, compare what each project compiles under its own symbols. In particular, [SqueakerRuntime.cs](Source/UniversalSqueaker/Game/SqueakerRuntime.cs) exposes definitions to Authoring and runtime behavior to Kernel. Keep Core free of game types and preserve public type names, assembly identities, XML references, settings identities and the two package layouts.
+Reorganize only the code a future feature needs, as it enters development. Commit moves separately before changing behavior. Start with files owned by one assembly and check linked tool inputs. For shared files, compare what each project compiles under its own symbols. See the [current compilation boundaries](docs/development/subsystems.md#目标交付). Keep Core free of game types and preserve public type names, assembly identities, XML references, settings identities and the two package layouts.
 
 ### Recorded options outside this cycle
 
@@ -109,9 +125,9 @@ These are retained directions, with no implementation or release obligation this
 
 ### Development beyond the frozen release
 
-Use the versioned development pair for these features. Keep optional Icespar assets with their adapter and out of native acceptance.
+Use the versioned development pair for these features. Icespar stays offline until the provider is ready. Keep it out of native acceptance.
 
-- [ ] **[P2 session voices](docs/development/specification/implementation.md#本局角色配音).** Check the actual choice, receipt and sustained source after a rename, a personal override, inheritance, explicit exclusion, a mode switch, slot reuse and reload. Watch namesakes with different xenotypes. Confirm ordinary assignments and saved settings stay intact. Existing offline checks do not operate these controls.
+- [ ] **[P2 session voices](docs/development/specification/implementation.md#本局角色配音).** Check the actual choice, receipt and sustained source after a rename, a personal override, inheritance, explicit exclusion, disabling playback, slot reuse and reload. Watch namesakes with different xenotypes. Confirm ordinary assignments and saved settings stay intact. Existing offline checks do not operate these controls.
   - When resuming P2, isolate session choices and their cleanup in Kernel. Tie them to the current game and actual pawn, keep them out of saves and v1 settings, and recheck the original sustained source without replay.
 - [ ] **[P3 action lookup](docs/development/specification/implementation.md#从判定回查当前动作).** In the native view, find an older instance by name or full ID beyond the first 100 results. Switch from an event to a later state. Compare recorded and current sources, inherited defaults, snapshots and player overrides. Check race audio with distinct child tuning, including age or mood set by attribute and by `response` on different layers. Check pending publication, long IDs, return position, filters and unchanged selections.
   - When resuming P3, separate the recorded decision from the read-only lookup of current tuning. Reuse the live resolver. Inspection must leave history, selection and drafts intact and never trigger playback.
@@ -136,9 +152,9 @@ The [0.8.2 playback baseline](#retire-audio-fallback) informs the current P0 tra
 
 The work is tracked in [P0-3](#p0-3-retire-audio-fallback). These observations describe **0.8.2** for migration review.
 
-- [x] In [Output → Fallback](docs/player-guide.md), expanding the row left playback unchanged. `useFallbackTable` defaulted to false on fresh installs, upgrades and reset. Enabling it allowed the table as a last resort. Pack backups remained eligible either way. Vanilla and Remix used the table independently. [About and diagnostics](docs/player-guide.md#check-versions-and-report-an-issue) distinguished the player build, kernel and carrier. The preference alone could not establish the actual source.
+- [x] In [Output → Fallback](https://github.com/Coahuilite/UniversalSqueaker/blob/v0.8.2/docs/player-guide.md), expanding the row left playback unchanged. `useFallbackTable` defaulted to false on fresh installs, upgrades and reset. Enabling it allowed the table as a last resort. Pack backups remained eligible either way. Vanilla and Remix used the table independently. [About and diagnostics](https://github.com/Coahuilite/UniversalSqueaker/blob/v0.8.2/docs/player-guide.md#check-versions-and-report-an-issue) distinguished the player build, kernel and carrier. The preference alone could not establish the actual source.
 - [x] **RimWorld 1.7.5041 rev1065.** With NewRatkinPlus and no Ratkin pack, 0.8.1 dispatched Select from the table. On the 0.8.2 development pair the same Ratkin switched between `NoBoundAudio` and `BuiltInFallback` at the same tick. Checked collapse, reopening, saved opt-in after restart, failed-save discard, reset, a Human pack and the other modes. English with no packs and Simplified Chinese with unrelated packs used the native window. The device was silent. See the [decision path](docs/development/specification/implementation.md#选不到声音先分清准入和供给).
-- [ ] Reconcile this interim change with D6, the native window and v1 defaults in independent review before specification archival.
+- [x] Record the D6 and v1 differences in the [candidate review](docs/development/specification/p0-delta.md#现有约束与证据). Formal adoption is tracked above.
 
 ## Retained 0.7 acceptance
 
