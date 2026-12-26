@@ -8,7 +8,6 @@ internal static class ActionKeyMirror
 {
     public static IReadOnlyList<string> All => CoreActions.All;
     public static int Count => All.Count;
-    public static int BuiltInCount => Count;
     public static string For(string action)
     {
         if (!BuiltInActionKeys.Contains(action)) throw new ArgumentOutOfRangeException(nameof(action));
@@ -19,5 +18,4 @@ internal static class ActionKeyMirror
         if (BuiltInActionKeys.Contains("us.core/" + label)) return "us.core/" + label;
         return label == "Crying" || label == "Giggling" ? "fixture.history/" + label : label;
     }
-    public static string BuiltInFallbackKey(string action) => "US_Fallback_" + For(action);
 }

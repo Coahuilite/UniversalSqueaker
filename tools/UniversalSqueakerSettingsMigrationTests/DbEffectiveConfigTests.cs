@@ -82,7 +82,7 @@ internal static partial class Program
                 "DB same NonPawn target string never crosses namespace or acquires Pawn Eat fields", ref failures);
             Check(!settings.TryReplaceBehaviorOverride("NonPawn", n1.Namespace, n1.Target, "", "example/Signal",
                 new BehaviorValues { Phase = EatPhase.Execution }, Save, out _), "DB explicit Pawn-only NonPawn contribution rejected, not silently omitted", ref failures);
-            settings.voicePackMode = SqueakVoicePackMode.Disabled; settings.globalVolumeFactor = 0;
+            settings.enabled = false; settings.globalVolumeFactor = 0;
             settings.PublishBehaviorConfiguration();
             var off = settings.CaptureBehaviorConfiguration();
             Check(!off.SystemEnabled && off.SystemVolume == 0, "DB system enabled/G remain outside overridable domain fold", ref failures);

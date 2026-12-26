@@ -27,10 +27,10 @@ internal static partial class Program
         {
             Save(settings);
             string fresh = File.ReadAllText(file);
-            Check(fresh.Contains("<responseConfigurationFormat>1</responseConfigurationFormat>")
+            Check(fresh.Contains("<responseConfigurationFormat>2</responseConfigurationFormat>")
                 && typeof(GameSettings).Name == "GameSettings" && typeof(SqueakerMod).Name == "SqueakerMod",
                 "new forced format marker and different framework physical handle", ref failures);
-            File.WriteAllText(file, fresh.Replace("<responseConfigurationFormat>1</responseConfigurationFormat>", ""));
+            File.WriteAllText(file, fresh.Replace("<responseConfigurationFormat>2</responseConfigurationFormat>", ""));
             var old = Read();
             Check(old.IsConfigurationUnreadable && !old.CaptureBehaviorConfiguration().SystemEnabled,
                 "missing new marker is unreadable, not an old-reader/default migration", ref failures);

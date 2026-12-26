@@ -14,12 +14,20 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
 
-  <ItemGroup>
-    <Compile Include="../../Source/UniversalSqueaker/Core/**/*.cs" Link="Core/%(RecursiveDir)%(Filename)%(Extension)" />
-    <Compile Include="../../Source/UniversalSqueaker/Fallback/BuiltInFallbackTable.cs" Link="Production/Fallback/BuiltInFallbackTable.cs" />
-    <!-- 生产 Config 副本生命周期（适配层单写者）+ 零 Verse 内核/Pure 编译集。
-         SqueakFallbackProfileStore 是 internal static，链接进本程序集后直接可测。 -->
-    <Compile Include="..\..\Source\UniversalSqueaker\Fallback\SqueakFallbackProfileStore.cs" Link="Fallback\SqueakFallbackProfileStore.cs" />
-  </ItemGroup>
+  <!-- Direct invocation of the retired VF1 tool keeps the original command.
+       verify-local runs the entire original project inside the pinned tree. -->
+  <Target Name="StageVf1" BeforeTargets="CoreCompile">
+    <Exec Command="node ../../scripts/engine/playback-history.mjs --config-source" ConsoleToMSBuild="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="Vf1Root" />
+    </Exec>
+    <ItemGroup>
+      <Compile Include="$(Vf1Root)/Source/UniversalSqueaker/Core/**/*.cs" />
+      <Compile Include="$(Vf1Root)/Source/UniversalSqueaker/Fallback/BuiltInFallbackTable.cs" />
+      <Compile Include="$(Vf1Root)/Source/UniversalSqueaker/Fallback/SqueakFallbackProfileStore.cs" />
+    </ItemGroup>
+  </Target>
+  <Target Name="ReleaseVf1" AfterTargets="CoreCompile" Condition="'$(Vf1Root)' != ''">
+    <Exec Command="node ../../scripts/engine/playback-history.mjs --remove-config-source &quot;$(Vf1Root)&quot;" />
+  </Target>
 
 </Project>

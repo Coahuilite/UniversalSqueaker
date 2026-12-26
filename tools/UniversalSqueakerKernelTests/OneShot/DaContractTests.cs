@@ -148,35 +148,23 @@ internal static partial class Program
     {
         var race = AudioDomains.RaceOnly("Ratkin");
         var xeno = new AudioDomain(new RaceKey("Ratkin"), new XenotypeKey("X"));
-        var vanilla = new BuiltInFallbackTable(new[] { new FallbackProfile(new RaceKey("Ratkin"), 1,
-            new Dictionary<string, string> { ["us.core/Select"] = "audio/shared" }) });
-        VoicePackEntry Pack(string key, AudioDomain domain, bool fallback = false) => new(key, domain, 1,
-            fallback ? new Dictionary<string, IReadOnlyList<ActionSoundSet>>() : new Dictionary<string, IReadOnlyList<ActionSoundSet>> {
-                ["us.core/Select"] = new[] { new ActionSoundSet(new[] { "audio/shared" }, null, 1) } },
-            fallback ? new Dictionary<string, string> { ["us.core/Select"] = "audio/shared" } : null);
-        var entries = new[] { Pack("race", race), Pack("xeno", xeno), Pack("fallback", xeno, true) };
-        foreach (var mode in new[] { SelectionMode.Fallback, SelectionMode.Remix, SelectionMode.Off })
-        {
-            int count = mode == SelectionMode.Remix ? 4 : 1;
-            for (int i = 0; i < count; i++)
-            {
-                var input = new DecisionInput { Subject = "p1", SubjectRole = "SelectedSubject", Domain = "Ratkin", ChildDomain = "X", Tick = 1000,
-                    EventFact = "accepted", Interaction = new InteractionOpportunity("accepted", 1, 100),
-                    Facts = new FactSnapshot(new Dictionary<string, Truth> { ["accepted"] = Truth.True }),
-                    Actions = new[] { new ActionPlan("us.core/Select", 1, new Condition("ref", "accepted"), 120, skipTalking: true, requiresVocal: false) },
-                    AudioContext = new SelectionContext(xeno, "wrong/action", AgeBucket.Adult, true),
-                    AudioCatalog = new AudioCatalog(Array.Empty<AudioCandidate>(), vanilla, entries), SourceMode = mode };
-                var d = new Driver { Value = (i + .1) / count };
-                var result = new ResponseDecision().Run(new DecisionState(1000), new StatePolicy(0, 20), input, d, d);
-                var a = d.LastRequest!.Audio;
-                var expectedTier = mode == SelectionMode.Off ? ChainTier.BuiltInFallback : (ChainTier)new[] { 0, 1, 2, 3 }[i];
-                Check(result.Receipt?.Result == PlaybackResult.Dispatched && a.SourceTier == expectedTier
-                    && a.EntryKey != "fallback/us.core/Select" && a.EntryKey.Contains("us.core/Select")
-                    && a.SourceDomain == (expectedTier == ChainTier.XenotypePack || expectedTier == ChainTier.PackFallback ? xeno : race)
-                    && a.Action == "us.core/Select" && d.LastRequest.ChildDomain == "X",
-                    "DA all normal/fallback/final tiers retain actual entry/source domain and complete action " + mode + "/" + i);
-            }
-        }
+        VoicePackEntry Pack(string key, AudioDomain domain) => new(key, domain, 1,
+            new Dictionary<string, IReadOnlyList<ActionSoundSet>> {
+                ["us.core/Select"] = new[] { new ActionSoundSet(new[] { "audio/shared" }, null, 1) } });
+        var entries = new[] { Pack("race", race), Pack("xeno", xeno) };
+        var requested = new DecisionInput { Subject = "p1", SubjectRole = "SelectedSubject", Domain = "Ratkin", ChildDomain = "X", Tick = 1000,
+            EventFact = "accepted", Interaction = new InteractionOpportunity("accepted", 1, 100),
+            Facts = new FactSnapshot(new Dictionary<string, Truth> { ["accepted"] = Truth.True }),
+            Actions = new[] { new ActionPlan("us.core/Select", 1, new Condition("ref", "accepted"), 120, skipTalking: true, requiresVocal: false) },
+            AudioContext = new SelectionContext(xeno, "wrong/action", AgeBucket.Adult, true),
+            AudioCatalog = new AudioCatalog(Array.Empty<AudioCandidate>(), entries) };
+        var driver = new Driver { Value = .1 };
+        var result = new ResponseDecision().Run(new DecisionState(1000), new StatePolicy(0, 20), requested, driver, driver);
+        var a = driver.LastRequest!.Audio;
+        Check(result.Receipt?.Result == PlaybackResult.Dispatched && a.SourceTier == ChainTier.XenotypePack
+            && a.EntryKey == "xeno/us.core/Select/variant/0" && a.SourceDomain == xeno
+            && a.Action == "us.core/Select" && driver.LastRequest.ChildDomain == "X",
+            "DA ordinary source retains actual entry/source domain and complete action");
         foreach (string ns in new[] { "armor", "bench" })
         {
             var domain = AudioDomain.NonPawn(ns, "A");
@@ -184,7 +172,7 @@ internal static partial class Program
                 TargetNamespace = ns, Domain = "A", Tick = 1000, HasVocalOrgans = false,
                 StateOpportunity = true,
                 Actions = new[] { new ActionPlan("vendor/Select", 1, new Condition("all"), 0, skipTalking: true, requiresVocal: false) },
-                AudioCatalog = new AudioCatalog(Array.Empty<AudioCandidate>(), BuiltInFallbackTable.Empty, new[] { new VoicePackEntry(ns, domain, 1,
+                AudioCatalog = new AudioCatalog(Array.Empty<AudioCandidate>(), new[] { new VoicePackEntry(ns, domain, 1,
                     new Dictionary<string, IReadOnlyList<ActionSoundSet>> { ["vendor/Select"] = new[] { new ActionSoundSet(new[] { "audio/shared" }, null, 1) } }) }),
                 AudioContext = new SelectionContext(domain, "vendor/Select", AgeBucket.Adult, true) };
             var d = new Driver();

@@ -19,7 +19,6 @@
        Selector corpus/golden files remain frozen; historical labels are converted only at their fixture boundary. -->
   <ItemGroup>
     <Compile Include="../../Source/UniversalSqueaker/Core/**/*.cs" Link="Production/Core/%(RecursiveDir)%(Filename)%(Extension)" />
-    <Compile Include="../../Source/UniversalSqueaker/Fallback/BuiltInFallbackTable.cs" Link="Production/Fallback/BuiltInFallbackTable.cs" />
     <None Include="../../docs/examples/*.xml" Link="examples/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Update="fixtures/us-s2-*.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

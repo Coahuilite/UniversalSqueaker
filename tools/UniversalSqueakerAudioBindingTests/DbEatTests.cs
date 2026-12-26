@@ -209,7 +209,7 @@ internal static partial class Program
             "DB system G zero cannot be counteracted by domain enabled/volume; silent dispatch retains settlement meaning");
         Check(!session.DiagnosticText.Contains("result=ingester="), "DB next state decision does not retain prior event result payload in current diagnostics");
         starts = SoundStarter.Played.Count; long confirmed = session.State.ConfirmedTick ?? long.MinValue;
-        settings.voicePackMode = SqueakVoicePackMode.Disabled; settings.PublishBehaviorConfiguration(); Tick();
+        settings.enabled = false; settings.PublishBehaviorConfiguration(); Tick();
         Check(SoundStarter.Played.Count == starts && (session.State.ConfirmedTick ?? long.MinValue) == confirmed,
             "DB system service disabled cannot be reopened by enabled=true domain");
         SqueakerRuntime.ResetSession();

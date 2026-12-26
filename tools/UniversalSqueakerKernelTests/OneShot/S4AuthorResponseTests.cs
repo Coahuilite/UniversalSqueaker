@@ -161,28 +161,24 @@ internal static partial class Program
             }
             Check(audioInputs.AddPack("weights", key, declaration, new("Pawn", "", "Ratkin"), sound => "audio/" + sound), "S4 weighted ordinary declaration accepted");
         }
-        foreach (var mode in new[] { UniversalSqueaker.Kernel.SelectionMode.Fallback, UniversalSqueaker.Kernel.SelectionMode.Remix })
+        int selectedA = 0;
+        int selectedB = 0;
+        for (int index = 0; index < 20; index++)
         {
-            int selectedA = 0;
-            int selectedB = 0;
-            for (int index = 0; index < 20; index++)
-            {
-                var input = Input(call: false);
-                input.SourceMode = mode;
-                input.AudioCatalog = new AudioCatalog(audioInputs.Entries);
-                var driver = new Driver { Value = (index + .5) / 20 };
-                var result = new ResponseDecision().Run(new DecisionState(1000), new StatePolicy(40, 20), input, driver, driver);
-                var request = driver.LastRequest!;
-                bool a = request.Audio.EntryKey.StartsWith("weights/A/", StringComparison.Ordinal);
-                selectedA += a ? 1 : 0;
-                selectedB += a ? 0 : 1;
-                Check(result.Receipt?.Result == PlaybackResult.Dispatched
-                    && request.Pitch == (a ? 2 : 3) && request.Audio.Volume == (a ? .4 : .6),
-                    "S4 pack-then-variant choice preserves selected entry identity and calibration");
-            }
-            Console.WriteLine("S4 pack hierarchy " + mode + " equal weights A(entries=10):B(entries=1) selected=" + selectedA + ":" + selectedB);
-            Check(selectedA == 10 && selectedB == 10, "S4 ten entries cannot multiply equal pack share to ten-to-one");
+            var input = Input(call: false);
+            input.AudioCatalog = new AudioCatalog(audioInputs.Entries);
+            var driver = new Driver { Value = (index + .5) / 20 };
+            var result = new ResponseDecision().Run(new DecisionState(1000), new StatePolicy(40, 20), input, driver, driver);
+            var request = driver.LastRequest!;
+            bool a = request.Audio.EntryKey.StartsWith("weights/A/", StringComparison.Ordinal);
+            selectedA += a ? 1 : 0;
+            selectedB += a ? 0 : 1;
+            Check(result.Receipt?.Result == PlaybackResult.Dispatched
+                && request.Pitch == (a ? 2 : 3) && request.Audio.Volume == (a ? .4 : .6),
+                "S4 pack-then-variant choice preserves selected entry identity and calibration");
         }
+        Console.WriteLine("S4 pack hierarchy equal weights A(entries=10):B(entries=1) selected=" + selectedA + ":" + selectedB);
+        Check(selectedA == 10 && selectedB == 10, "S4 ten entries cannot multiply equal pack share to ten-to-one");
         var xml = new XmlDocument();
         xml.LoadXml("<declaration><subject>Ratkin</subject><weight>3</weight><entries><li><key>weighted</key>"
             + "<action>us.core/Work</action><sound>W</sound><weight>7</weight></li></entries></declaration>");

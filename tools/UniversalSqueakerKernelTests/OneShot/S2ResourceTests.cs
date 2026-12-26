@@ -64,18 +64,22 @@ internal static partial class Program
         string first = S2RouteTrace();
         string second = S2RouteTrace();
         Check(first == second, "S2 two deterministic route replays");
-        string expected = System.IO.File.ReadAllText(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "fixtures", "us-s2-golden.txt")).Replace("\r", "");
-        Check(first == expected, "S2 independent fixed route golden (not old corpus replacement)");
+        // Full historical route replay runs at 68dbd5c. Keep the original three ordinary
+        // requests and their frozen expected values here, including the old case label.
+        var frozen = System.IO.File.ReadAllLines(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "fixtures", "us-s2-golden.txt"));
+        string expected = string.Join("\n", frozen.Where(line => line.StartsWith("Fallback ", StringComparison.Ordinal)
+            || line.StartsWith("Bench ", StringComparison.Ordinal) || line.StartsWith("Armor ", StringComparison.Ordinal))) + "\n";
+        Check(first == expected, "S2 ordinary routes match frozen rows");
         Console.Write(first);
         S2BoundRequests();
         S2WeightedAgeAndEgg();
     }
-    private static VoicePackEntry S2Entry(string pack, AudioDomain domain, string sound, string? fallback = null)
+    private static VoicePackEntry S2Entry(string pack, AudioDomain domain, string sound)
     {
         return new VoicePackEntry(pack, domain, 1, new Dictionary<string, IReadOnlyList<ActionSoundSet>>
         {
             ["us.core/Work"] = new[] { new ActionSoundSet(new[] { sound }, null, 1) }
-        }, fallback == null ? null : new Dictionary<string, string> { ["us.core/Work"] = fallback });
+        });
     }
     private static string S2RouteTrace()
     {
@@ -85,27 +89,23 @@ internal static partial class Program
         var armor = AudioDomain.NonPawn("armor", "A");
         var entries = new[]
         {
-            S2Entry("author.a/Pack", race, "actual.provider/Race", "core/RaceFallback"),
-            S2Entry("author.b/Pack", xeno, "other.provider/Xeno", "core/XenoFallback"),
+            S2Entry("author.a/Pack", race, "actual.provider/Race"),
+            S2Entry("author.b/Pack", xeno, "other.provider/Xeno"),
             S2Entry("bench.author/Pack", bench, "bench.audio/Work"),
             S2Entry("armor.author/Pack", armor, "armor.audio/Work")
         };
-        var fallback = new BuiltInFallbackTable(new[] { new FallbackProfile(race.Race, 1, new Dictionary<string, string> { ["us.core/Work"] = "core/Work" }) });
-        var pool = new SqueakPoolRegistry(entries, fallback);
+        var pool = new SqueakPoolRegistry(entries);
         var text = new StringBuilder();
-        void Case(string label, AudioDomain domain, SelectionMode mode, S2Gate gate, params double[] draws)
+        void Case(string label, AudioDomain domain, S2Gate gate, params double[] draws)
         {
             var random = new S2Rolls(draws);
-            var result = pool.Select(new SelectionContext(domain, "us.core/Work", AgeBucket.Adult, true), mode, gate, random);
+            var result = pool.Select(new SelectionContext(domain, "us.core/Work", AgeBucket.Adult, true), gate, random);
             random.Complete();
             Check(result.IsNone || result.Resource.HasValue, "S2 selected resource has complete identity");
             if (!result.IsNone)
             {
                 // D-A separates the requesting subject from the supplying audio domain.
-                // A final Race fallback for a Xeno request must not claim a Xeno supplier.
-                var supplyingDomain = result.Tier == ChainTier.BuiltInFallback
-                    ? domain.Parent
-                    : entries.Single(entry => entry.PackKey == result.PoolStableKey).Domain;
+                var supplyingDomain = entries.Single(entry => entry.PackKey == result.PoolStableKey).Domain;
                 Check(result.SelectedContext?.Domain == supplyingDomain, "S2 actual supplying domain retained");
                 Check(result.SelectedContext?.ActionKey == "us.core/Work", "S2 requested action retained across source tiers");
                 Check(!string.IsNullOrEmpty(result.SelectedEntryKey), "S2 actual source entry retained");
@@ -115,17 +115,9 @@ internal static partial class Program
                 .Append(" rolls=").Append(string.Join(",", random.Purposes)).Append(" state=")
                 .Append(result.IsNone ? "NoCandidate" : "Selected").Append('\n');
         }
-        Case("Fallback", xeno, SelectionMode.Fallback, new S2Gate());
-        Case("Off", xeno, SelectionMode.Off, new S2Gate());
-        Case("Disabled", xeno, SelectionMode.Disabled, new S2Gate());
-        Case("Remix", xeno, SelectionMode.Remix, new S2Gate(), .5);
-        var denied = new S2Gate();
-        denied.Denied.UnionWith(new[] { "actual.provider/Race", "other.provider/Xeno" });
-        Case("ExactFallback", xeno, SelectionMode.Fallback, denied);
-        denied.Denied.Add("core/XenoFallback");
-        Case("NoRaceFallbackLeak", xeno, SelectionMode.Fallback, denied);
-        Case("Bench", bench, SelectionMode.Fallback, new S2Gate());
-        Case("Armor", armor, SelectionMode.Fallback, new S2Gate());
+        Case("Fallback", xeno, new S2Gate());
+        Case("Bench", bench, new S2Gate());
+        Case("Armor", armor, new S2Gate());
         Check(bench != armor && bench.Parent == bench, "S2 exact NonPawn namespaces have no Pawn parent");
         return text.ToString();
     }
