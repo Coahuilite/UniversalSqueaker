@@ -24,6 +24,7 @@
 | 内容不在列表、作者回调没有触发 | [作者接入](#作者接入) | [域与来源](#运行域隔离) |
 | 能选包但没有声音、声音重复或关不掉 | [内核服务](#内核服务) | [逐步跟踪判定和回执](specification/implementation.md) |
 | 改了设置却未生效、停用一个产品影响另一个 | [管理协议与运行时](#管理协议与运行时) | [官方管理端](#官方管理端)或[独立宿主](../framework-sdk-zh.md) |
+| 管理端不识别新字段、卸载后开关或覆盖值丢失 | [配置读写边界](#配置读写边界) | [P0-7 往返验收](specification/p0-delta.md#自治-sr-卸载与装回-us) |
 | 旧版升级、备用音或旧设置 | [回退退役](#回退退役) | [迁移与恢复](specification/p0-2.md#迁移方案) |
 | 两种交付包不一致、资源进入错误 DLL | [交付与验证](#交付与验证) | [机械门禁](#机械门禁提案) |
 
@@ -108,6 +109,23 @@
 | Presentation | 产品自行授予界面能力。官方当前开放播放开关及对应会话操作 | [SwitchManager](../examples/SwitchManager/SwitchManager.cs)使用原产品的设置。更换前端无需重新选举。其他产品可自行提供更宽的界面 |
 
 **恢复。** 委托前仍登记自己的目录回调。受托方成功接入时，原产品不会打开私有声音设置。接收方缺席或撤回委托后，原产品恢复自治。文件读取失败仅暂停该域。区分[写入](../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs)、[原子替换](../../Source/UniversalSqueaker/Settings/UsAtomicConfigFile.cs)和服务发布。已落盘的值只重试发布。
+
+### 配置读写边界
+
+先确定谁在管理这个产品域，再分别查目录、产品文件、已发布快照。以下是 [P0-7](../../TODO.md#p0-7-configuration-compatibility) 开始前的静态审查。管理端初始化失败可能让本域及受托内容等不到首份有效快照。此时应分别确认 Framework 是否已绑定、[运行域](../../Source/UniversalSqueaker.Kernel/RuntimeDomain.cs)是否就绪。
+
+| 从哪里查 | 当前调用链与风险 |
+| --- | --- |
+| 选举成功但管理端打不开 | [Framework](../../Source/UniversalSqueaker.Kernel/DomainConfiguration.cs) 给出 `SourceDescriptions`。[OfficialProduct](../../Source/UniversalSqueaker.RimWorld.Entry/Management/OfficialProduct.cs) 在恢复文件前构造 [ProductCatalog](../../Source/UniversalSqueaker.RimWorld.Entry/Management/ProductCatalog.cs)，对整份目录逐条调用 [FromXml](../../Source/UniversalSqueaker/Core/Configuration/BehaviorSourceXml.cs)。管理端编入的解析器可能拒绝新版可选属性。[来源刷新与回读](../../Source/UniversalSqueaker/Settings/GameSettings.BehaviorSources.cs)也要一起查。 |
+| 界面已关，重启又响 | [替换前端](../../Source/UniversalSqueaker.RimWorld.Entry/ReplacementPresentation.cs)共用官方写入者。[编辑日志](../../Source/UniversalSqueaker.RimWorld.Entry/Management/SettingsJournal.cs)将开关计入高级编辑。[保存](../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs)可单独合并纯音量，开关仍走整档校验。[格式检查](../../Source/UniversalSqueaker/Settings/UsConfigFormat.cs)可允许读取扩展行却拒绝重写。查提交回执与冷启动读回。 |
+| 独立宿主只改一个值 | [EmbeddedSettings.Edit](../../Source/UniversalSqueaker.SDK/EmbeddedSettings.cs)复制文档再改。[EmbeddedDocument](../../Source/UniversalSqueaker.SDK/EmbeddedDocument.cs) 的 `Snapshot()` 只投影已知字段，`ReplaceOverride` 替换整行。[UsSnapshot](../../Source/UniversalSqueaker.SDK/Configuration.cs) 交给 [Submit](../../Source/UniversalSqueaker.Kernel/DomainConfiguration.cs) 后按整域校验、发布。磁盘保留扩展与运行时能用扩展须分开判断。 |
+
+**P0-7 拟定分工**（[验收边界](specification/p0-delta.md#p0-7-配置兼容性)，尚未实施）
+
+- **Bootstrap** 继续负责发现、验签、选举和绑定。不接触设置，不另选配置或管理端。
+- **胜选 Framework 与 Core** 统一解释行为来源和覆盖，校验目标及字段，计算继承与域内有效快照。通过[能力入口](../../Source/UniversalSqueaker.Kernel/KernelComposition.cs)提供目录、解释、校验和发布。无需了解产品文件、路径或界面。
+- **产品和随宿主编译的 [SDK](../../Source/UniversalSqueaker.SDK/UsClient.cs)** 在界面之外恢复配置。产品掌管文件、备份、写权复核、原子提交与重试。SDK 传递可识别的编辑意图，保留并透传可选扩展，避免经旧字段清单重建整份数据。用 `Resolve(id, major)` 查询能力。
+- **管理端** 展示可用能力，只提交有权修改的目标与字段。替换同产品的界面继续共用其会话和写入者。独立第三方产品自管文件，框架仅保证其公开接入边界。
 
 ### 兼容基线
 

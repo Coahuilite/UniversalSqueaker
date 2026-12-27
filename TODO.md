@@ -2,19 +2,30 @@
 
 ## 0.8.x embedded framework
 
+### P0-7 Configuration compatibility
+
+**Resume at 7A before implementing [P1](#p1-author-experience).** The direction is agreed. This handoff covers planning only. The [code paths](docs/development/subsystems.md#配置读写边界) were reviewed at `99747c4` on `0.8.x`. Check the current checkout before starting. The [acceptance criteria](docs/development/specification/p0-delta.md#p0-7-配置兼容性) have no implementation or runtime sign-off yet.
+
+- [ ] **7A · Define the baseline.** Once implementation is authorized, trace one persisted optional field from write to readback. Identify the first compatible SDK and Framework builds, the product format, required semantics and supported capabilities. Record what fails today. [Seal a separate delta](docs/development/specification/changes.md#什么时候走规格合入) before changing contracts or code. Keep the P0-2 review intact.
+- [ ] **7B · Restore independently of the UI.** Let the elected Framework interpret behavior sources. An older manager can still use known controls. Distinguish a new installation from failed recovery. A previously disabled product must never start playing on a failed read or UI startup.
+- [ ] **7C · Limit edits to their intended fields.** Apply the same preservation rules to official and embedded products. Check writer authority, unchanged sibling values, explicit resets and rejection. Distinguish queued edits, committed files, runtime publication and cold readback. Preserve existing full replacement semantics.
+- [ ] **7D · Verify delivered callers.** Check the official replacement switch and independent hosts separately. Complete the [autonomous SR round trip](docs/development/specification/p0-delta.md#自治-sr-卸载与装回-us) with one unchanged SR build. Record actual elected versions, ownership and readback at each start. Verify failure isolation and delegation separately.
+
+**Evidence still needed.** Use only authorized SR packages. Do not access SR source or sessions. [SR 1.0.0](docs/archive/0.8/evidence.md#分阶段对照) is a legacy control. The host maintainer must provide a same-generation autonomous build with a real way to persist the optional value. Companion and Worker can corroborate election and capabilities. Keep SR acceptance open until the round trip is observed. Leave Icespar offline.
+
 ### P1 author experience
 
-**Current work is a read-only design review.** This P1 concerns authors. The [earlier native P1 window](#candidate-results) belongs to the frozen release. [P0 listening and release checks](#p0-6-verify-delivered-hosts) and [specification adoption](#specification-review-across-p0) remain open.
+Resume author work after [P0-7](#p0-7-configuration-compatibility). The [earlier native P1 window](#candidate-results) belongs to the frozen release. [P0 listening and release checks](#p0-6-verify-delivered-hosts) and [specification adoption](#specification-review-across-p0) remain open.
 
 #### P1-1 Review action identity and tuning
 
-When an author changes how an existing event sounds, what still forces them to declare a new action? Start with the [author examples and implementation paths](docs/development/subsystems.md#作者接入).
+**Static review only.** See the [author examples and implementation paths](docs/development/subsystems.md#作者接入). No new behavior fields have been adopted.
 
-- [ ] **[Issue #9](https://github.com/Coahuilite/UniversalSqueaker/issues/9).** Compare `Select` on two targets with different eligibility and probability. Trace its own interval and shared cooldown effects on `Wounded`. Use `Lift` as a distinct notification. Check inheritance, vocal requirements and competition priority before classifying derived actions.
-- [ ] **[Recommended behavior](https://github.com/Coahuilite/UniversalSqueaker/issues/9#issuecomment-8037514843).** Trace assignment, source selection and player overrides when two packs share a target. Review duplicate Pawn rows separately from action identity. Preserve access to existing overrides and repairs.
-- [ ] **[Issue #10](https://github.com/Coahuilite/UniversalSqueaker/issues/10).** Follow one recording shared by two actions with different volume settings. Separate trigger probability, pack and variant weights, and native folder selection. Pack default volume alone does not address this workflow.
+- [x] **[Issue #9](https://github.com/Coahuilite/UniversalSqueaker/issues/9).** Target behavior already supports selection eligibility and intervals. `chance`, `checkShared` and `writeShared` still belong to actions. `Lift` has its own notification. Preserve vocal requirements and competition semantics.
+- [x] **[Recommended behavior](https://github.com/Coahuilite/UniversalSqueaker/issues/9#issuecomment-8037514843).** Assigning a pack and choosing a behavior source are separate. A source affects the target across packs. Preserve explicit choices and player overrides. Review Pawn list visibility separately from action identity.
+- [x] **[Issue #10](https://github.com/Coahuilite/UniversalSqueaker/issues/10).** One recording can already have different volumes for `Equip` and `Call`. Variant volume, trigger probability, weights and native folder selection serve different purposes.
 
-**Review outcome.** For each difference, identify the current owner, what authors can already express, the smallest missing capability and the effect on existing packs and player settings. Keep proposed changes separate from adopted behavior.
+- [ ] Decide whether to expose the three action values through target behavior sources. Preserve inherited defaults and distinguish shared cooldown checks, writes and state scheduling. Cover source selection and repair in the management design. Add a worked recording example separately.
 
 ### Delivery follow-up
 
@@ -24,7 +35,7 @@ When an author changes how an existing event sounds, what still forces them to d
 
 ### P0 kernel boundaries and host compatibility
 
-**Local development candidate complete.** [Issue #11](https://github.com/Coahuilite/UniversalSqueaker/issues/11) and playback retirement share this cycle. Product build `72adb06` is official US 0.8.3 with Framework 0.8.4 and Bootstrap protocol 1. `cb16891` only improves Worker feedback. [Candidate evidence](docs/archive/0.8/evidence.md#p0-开发候选) distinguishes the final packages, earlier comparisons and open limits. **Formal adoption remains on hold.** No new release, Workshop upload or issue closure.
+**P0-1 through P0-6 produced a local development candidate.** [Issue #11](https://github.com/Coahuilite/UniversalSqueaker/issues/11) and playback retirement share this cycle. Product build `72adb06` is official US 0.8.3 with Framework 0.8.4 and Bootstrap protocol 1. `cb16891` only improves Worker feedback. [Candidate evidence](docs/archive/0.8/evidence.md#p0-开发候选) distinguishes the final packages, earlier comparisons and open limits. **Formal adoption remains on hold.** No new release, Workshop upload or issue closure.
 
 #### P0-1 Audit the current implementation
 
@@ -37,7 +48,7 @@ When an author changes how an existing event sounds, what still forces them to d
 
 #### Specification review across P0
 
-- [x] Reconcile the development delta, repository guidance, author and player instructions, existing gates and independent observations. Preserve the old corpus and baseline. See the [two-way review](docs/development/specification/p0-delta.md#现有约束与证据).
+- [x] Reconcile the P0-2 rev2 delta for P0-1 through P0-6 with repository guidance, author and player instructions, existing gates and independent observations. Preserve the old corpus and baseline. See the [two-way review](docs/development/specification/p0-delta.md#现有约束与证据). [P0-7](#p0-7-configuration-compatibility) needs its own review.
 - [ ] Before adopting the candidate as a new specification, resolve the [remaining evidence boundaries](docs/development/specification/p0-delta.md#审阅记录) and obtain adoption authority. Keep [the current specification](docs/specification.md) intact until then.
 
 #### P0-3 Retire audio fallback
