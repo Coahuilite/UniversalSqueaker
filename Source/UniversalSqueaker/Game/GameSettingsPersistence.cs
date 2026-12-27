@@ -443,8 +443,15 @@ internal sealed class GameSettingsPersistence
 #else
         var directory = SqueakerRuntime.BehaviorSources;
 #endif
-        bool committed = settings.TryChangeBehaviorSource(domain, source, directory, PersistBehaviorCandidate, out diagnostic);
+        string physicalFailure = "";
+        bool committed = settings.TryChangeBehaviorSource(domain, source, directory,
+            candidate => PersistBehaviorCandidate(candidate, out physicalFailure), out diagnostic);
         if (committed) Owner.PublishCommitted(PublishConfiguration, out diagnostic);
+        // The source model sees only a yes/no commit. Tell the view when it must
+        // reload the file, without forwarding a filesystem exception or path.
+        else if (diagnostic == "BehaviorSourceCandidateRejected" && physicalFailure is
+            "InvalidDataException:ConfigDocumentChangedSinceLoad" or "IOException:ConfigDocumentChangedBeforeCommit")
+            diagnostic = "ConfigDocumentChangedSinceLoad";
         return committed;
     }
     internal bool TryCommitBehaviorOverride(string family, string targetNamespace, string target, string child, string action,
