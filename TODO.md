@@ -2,6 +2,26 @@
 
 ## 0.8.x embedded framework
 
+### P1 author experience
+
+**Current work is a read-only design review.** This P1 concerns authors. The [earlier native P1 window](#candidate-results) belongs to the frozen release. [P0 listening and release checks](#p0-6-verify-delivered-hosts) and [specification adoption](#specification-review-across-p0) remain open.
+
+#### P1-1 Review action identity and tuning
+
+When an author changes how an existing event sounds, what still forces them to declare a new action? Start with the [author examples and implementation paths](docs/development/subsystems.md#作者接入).
+
+- [ ] **[Issue #9](https://github.com/Coahuilite/UniversalSqueaker/issues/9).** Compare `Select` on two targets with different eligibility and probability. Trace its own interval and shared cooldown effects on `Wounded`. Use `Lift` as a distinct notification. Check inheritance, vocal requirements and competition priority before classifying derived actions.
+- [ ] **[Recommended behavior](https://github.com/Coahuilite/UniversalSqueaker/issues/9#issuecomment-8037514843).** Trace assignment, source selection and player overrides when two packs share a target. Review duplicate Pawn rows separately from action identity. Preserve access to existing overrides and repairs.
+- [ ] **[Issue #10](https://github.com/Coahuilite/UniversalSqueaker/issues/10).** Follow one recording shared by two actions with different volume settings. Separate trigger probability, pack and variant weights, and native folder selection. Pack default volume alone does not address this workflow.
+
+**Review outcome.** For each difference, identify the current owner, what authors can already express, the smallest missing capability and the effect on existing packs and player settings. Keep proposed changes separate from adopted behavior.
+
+### Delivery follow-up
+
+- [ ] [#10 · Offline authoring tools](https://github.com/Coahuilite/UniversalSqueaker/issues/10). Consider generation, validation and auditioning separately from the recording example, alongside the [modulation editor](#after-08).
+- [ ] [#5 · Native Chinese text wrapping](https://github.com/Coahuilite/UniversalSqueaker/issues/5). Revisit the original 1024 × 768 UI when working on the native view. Keep the optional Icespar adapter offline until it is ready.
+- [ ] **After P0** — Evaluate [SignPath Foundation](https://signpath.org/terms) for Authenticode on official DLLs. Check [GitHub-hosted build requirements](https://docs.signpath.io/trusted-build-systems/github) against the [native references](Source/UsNativeReferences.props) without uploading private game files. If adopted, sign binaries before hashing the final Framework and signing its manifest offline. This is optional and independent of P0 admission.
+
 ### P0 kernel boundaries and host compatibility
 
 **Local development candidate complete.** [Issue #11](https://github.com/Coahuilite/UniversalSqueaker/issues/11) and playback retirement share this cycle. Product build `72adb06` is official US 0.8.3 with Framework 0.8.4 and Bootstrap protocol 1. `cb16891` only improves Worker feedback. [Candidate evidence](docs/archive/0.8/evidence.md#p0-开发候选) distinguishes the final packages, earlier comparisons and open limits. **Formal adoption remains on hold.** No new release, Workshop upload or issue closure.
@@ -49,14 +69,6 @@
 - [x] Check native UI, same-opportunity dispatch and sustained ownership in the [delivered combinations](docs/archive/0.8/evidence.md#同代成品和实际入口). Keep independent settings after withdrawing delegation and retain official state when removing SwitchManager.
 - [ ] **Audible acceptance** remains open. The isolated game had no audio device. On an audio-capable client, listen for both products on the same subject, then disable and re-enable one while the other sustains. Confirm normal game sounds remain unaffected. Reuse the recorded dispatch results.
 - [ ] **Release trust** remains open. The maintainer supplies reviewed public keys and an offline signed release candidate before any release claim. Verify the actual files through the [release procedure](docs/release-runbook-zh.md). Do not distribute development trust as production trust.
-
-### Delivery follow-up
-
-- [ ] [#10 · Reuse recordings](https://github.com/Coahuilite/UniversalSqueaker/issues/10). Start with a recording shared across actions, a per-entry volume override and the distinction between pack, variant and folder selection. Evaluate the optional offline authoring tool with the [modulation editor](#after-08) later. The new pack default volume does not cover these requests.
-- [ ] [#9 · Author tuning](https://github.com/Coahuilite/UniversalSqueaker/issues/9). Review per-action probability, shared cooldown policy and duplicate rows with behavior inheritance. Keep this separate from P0 runtime isolation and preserve the distinction between weight and trigger probability.
-- [ ] [#5 · Native Chinese text wrapping](https://github.com/Coahuilite/UniversalSqueaker/issues/5). Revisit the original 1024 × 768 UI when working on the native view. Keep the optional Icespar adapter offline until it is ready.
-
-- [ ] **After P0** — Evaluate [SignPath Foundation](https://signpath.org/terms) for Authenticode on official DLLs. Check [GitHub-hosted build requirements](https://docs.signpath.io/trusted-build-systems/github) against the [native references](Source/UsNativeReferences.props) without uploading private game files. If adopted, sign binaries before hashing the final Framework and signing its manifest offline. This is optional and independent of P0 admission.
 
 ### Prior deliveries and open follow-ups
 

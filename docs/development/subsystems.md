@@ -20,6 +20,7 @@
 | 从症状开始 | 首查 | 再查 |
 | --- | --- | --- |
 | 宿主不可用、换序后结果不同 | [实际挂载与选举](#接入与发现) | [兼容基线](#兼容基线) |
+| 只想改节奏、选中条件或录音，却要复制动作 | [作者接入](#作者接入) | [动作身份与调参审阅](../../TODO.md#p1-1-review-action-identity-and-tuning) |
 | 内容不在列表、作者回调没有触发 | [作者接入](#作者接入) | [域与来源](#运行域隔离) |
 | 能选包但没有声音、声音重复或关不掉 | [内核服务](#内核服务) | [逐步跟踪判定和回执](specification/implementation.md) |
 | 改了设置却未生效、停用一个产品影响另一个 | [管理协议与运行时](#管理协议与运行时) | [官方管理端](#官方管理端)或[独立宿主](../framework-sdk-zh.md) |
@@ -34,6 +35,16 @@
 4. [FrameworkEntry.Bind](../../Source/UniversalSqueaker.Kernel/KernelComposition.cs)建立进程服务。[GameBootstrap](../../Source/UniversalSqueaker/Game/GameBootstrap.cs)安装共享补丁。后续宿主复用绑定，失败时查 `Failure`、拒绝提示及 `usdiag US Bootstrap` 事件。
 
 ### 作者接入
+
+先按作者想改的内容查示例。下表对应当前开发候选。
+
+| 想改什么 | 从这里开始 | 查实现 |
+| --- | --- | --- |
+| 同一动作换录音、按年龄选音或调整单条权重 | [在已有动作上做变化](../voice-packs-zh.md#在已有动作上做变化) · [只调一条声音](../voice-packs-zh.md#只调一条声音) | [选音与供给](specification/implementation.md#选不到声音先分清准入和供给) |
+| 给不同目标设置选中资格、间隔或调制 | [用甲的录音和乙的调音](../voice-packs-zh.md#用甲的录音和乙的调音) · [行为来源示例](../examples/BehaviorSource.xml) | [可用字段](../../Source/UniversalSqueaker/Core/Configuration/BehaviorSourceXml.cs) · [生效值](../../Source/UniversalSqueaker/Core/Configuration/BehaviorConfiguration.cs) |
+| 声明独立条件或上报新事件 | [条件与继承](../voice-packs-zh.md#改条件继承和调制) · [完工通知](../voice-packs-zh.md#让工作者在完工时回应) | [动作声明](../../Source/UniversalSqueaker/Core/Definitions/DefinitionCatalog.cs) · [判定与结算](../../Source/UniversalSqueaker/Core/Responses/ResponseDecision.cs) |
+
+再按声明进入游戏的方式定位程序集。
 
 | 路径 | 实际入口与归属 |
 | --- | --- |
