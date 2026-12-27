@@ -3,8 +3,8 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US development lead, native service and author entry points.
-- **Reviewed at:** 2026-12-28T01:29:36.8072140+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `cf0b739..c88da9f` and this evidence update. Reviewed the retained release records, [P0 delivery and migration](docs/archive/0.8/evidence.md#p0-开发候选), P0-7 changes, corrections, paired builds, independent observations and [native caller results](docs/archive/0.8/evidence.md#p0-7-配置兼容). Earlier runs retain their original scope. The US lead owns [remaining acceptance](TODO.md#p0-7-configuration-compatibility), including the final cache correction, failure paths and autonomous SR evidence. No adoption or publication.
+- **Reviewed at:** 2026-12-28T03:32:33.3176169+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `c88da9f..ad71914` and this documentation update. Reviewed the [P0-7 evidence](docs/archive/0.8/evidence.md#p0-7-配置兼容) at `eb972ea`, the [P1 proposal](docs/development/specification/p1-authoring.md) against the local caller paths, the example ZIP, Gate 32 and [native assignment and dispatch](docs/archive/0.8/evidence.md#p1-作者示例). No listening or distribution measurement. The maintainer owns the [author field decision](TODO.md#p1-1-review-action-identity-and-tuning). The US lead retains [P0-7 acceptance](TODO.md#p0-7-configuration-compatibility), including the final cache correction, failure paths and autonomous SR evidence. No adoption or publication.
 
 **Keep the saved choice and effective value separate.** On `4452308` the [source selector](Source/UniversalSqueaker.RimWorld.Entry/Management/SettingsSession.Behavior.cs) reused a view keyed by the edit generation and published configuration. A synchronous source commit could change neither key while updating the saved choice. Include the saved source when caching the selector. Keep effective values tied to successful publication. [The commit checks](tools/UniversalSqueakerSettingsMigrationTests/ModSaveCallerTests.cs) count disk writes and exercise publication repair, but do not render the window. **Seen:** 2026-12-28.
 
@@ -24,7 +24,7 @@
 
 **Compare the exact key at both ends of a preference.** The directory represents no child with an empty string. The raw historical constructor retains an empty xenotype, while a saved Race-only row has no xenotype. Construct the canonical race root before both reading and merging, then distinguish a queued preference from its runtime use. **Seen:** 2026-12-18.
 
-**Put playable native examples in mod folders.** The top-level examples inventory exercises US declarations with a pure loader. A combined native SoundDef and US pack needs its own mod folder and the game loader. Keep both consumers intact and verify the actual delivered template with audio added only in the isolated copy. Compare the same selection before assignment, after restart and after removal to isolate the game click. **Seen:** 2026-12-18, 2026-12-19.
+**Put playable native examples in mod folders.** [Gate 32](docs/build-and-debug.md#select-the-checks-affected-by-a-local-change) reads only top-level declaration examples. It passed without loading the native SoundDef or pack in `ad71914`. Verify the delivered mod in isolation, adding any missing recordings only to that copy. Compare [the same action across assignment, restart and removal](docs/archive/0.8/evidence.md#p1-作者示例) to distinguish dispatch from a game click. **Seen:** 2026-12-18, 2026-12-19, 2026-12-28.
 
 **Check the actual playback binding independently of the target.** A Human component can be present without playable audio. The earlier provider-prefix examples apply only to the old binding rules. For [0.8](docs/voice-packs-zh.md), check the final native Def, its context and the actual playback result. The vanilla UI click is camera-only. Keep pack ownership separate from sound references. **Seen:** 2026-12-18, 2026-12-20.
 

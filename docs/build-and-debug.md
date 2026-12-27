@@ -94,7 +94,9 @@ Use the same Harmony override as the packer, if any. Copy only `Example.Worker.d
 
 For host discovery, admission or management, start at the [subsystem index](development/subsystems.md#接入与发现). Gate 37 compiles callers. Verify the actual load order and settings ownership [in game](#focused-game-verification).
 For sound routing, use the [Kernel/Core caller map](development/specification/implementation.md#kernel-与-core).
-For an XML example, start with **32**. Add **17** for declaration or decision changes, **1** for sound selection, **30** for competing actions, **33** for identity and **34** for game wiring. These tools compile production `Core/**/*.cs` directly. Gates 30, 33 and 34 use platform doubles.
+For an XML example, start with **32**. Its [example loader](../tools/UniversalSqueakerRefactorCoreTests/Program.cs#L80) reads only `docs/examples/*.xml`. For a playable example in a subfolder, load the delivered mod in an isolated game and compare the same action before assignment, after assignment, after restart and after removal. Record the selected sound and dispatch result separately from anything you heard. See [Shared Recording](archive/0.8/evidence.md#p1-作者示例).
+
+Add **17** for declaration or decision changes, **1** for sound selection, **30** for competing actions, **33** for identity and **34** for game wiring. These tools compile production `Core/**/*.cs` directly. Gates 30, 33 and 34 use platform doubles.
 
 | Gate in [verify-local](../scripts/verify-local.mjs) | Use it for | Where the evidence stops |
 | --- | --- | --- |

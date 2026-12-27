@@ -1,5 +1,16 @@
 # US 0.8 原生运行与构建证据
 
+## P1 作者示例
+
+2026-12-27 UTC，[一声两用](../../examples/SharedRecording/) `ad71914` 对照下方 `c88da9f` 的原版玩家包，US 0.8.4、Framework 0.8.5、RimWorld 1.7.5041 rev1065。隔离环境只启用 Core、Harmony、US 和示例。示例 ZIP 的 SHA-256 前缀为 `ACA4D7DC9FE2A619`。解包内容分别与 `About/About.xml` 和 `Defs/SharedRecording.xml` 相同。没有附带音频或 DLL。
+
+| 在原版窗口操作 | 本局记录与文件读回 |
+| --- | --- |
+| 未分配，随后给 Human 分配示例 | 同一角色的 `Call` 在游戏刻 1347 无可播放声音，1407 已派发。另一名角色在 1446 的 `Call` 和玩家命令装备步枪后 1954 的 `Equip` 均返回 `NativeCallReturned`。详情中的两个条目键各含自己的动作 ID，声音同为 `Example_SharedRecording_Chirp`。 |
+| 完全退出后重新启动，打开菜单设置，再加载隔离存档 | 分配仍为 1/1，产品设置摘要相同。2293 的 `Call` 仍选到这条短叫。取消分配，文件保留 Human 的空选择。回菜单重读同一存档，4284 的 `Call` 显示无可播放声音。重新分配后 4375 的 `Call` 选到 `Pawn_Chick_Call`。 |
+
+Gate 32 退出 0，134 项通过。它只遍历顶层 XML，原生模组另由上述游戏入口验证。Harness 预载 Harmony，仍有 `HarmonyMod.Main` 初始化错误。冷启动自动加载被窗口拦下，关闭日志窗并处理离线提示后从菜单成功加载。该隔离存档还出现人物引用与亲属关系警告，归因未定。音频输出为空设备，未实听。权重和 `0.77` 为声明值，以上记录只证明选择与派发，未测分布或最终混音。
+
 ## P0-7 配置兼容
 
 **开发候选 `c88da9f`，US 0.8.4、Framework 和 SDK 0.8.5、Bootstrap 协议 1。** 2026-12-27 UTC，RimWorld 1.7.5041 rev1065，Windows x64，.NET 10，RW Harness 隔离实例。沿用开发信任渠道。产品设置 v2，来源快照格式与语义均为 1。[规格差异](../../development/specification/p0-delta.md#p0-7-双向核对)仍待验。以下摘要均为 SHA-256 前缀。

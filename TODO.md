@@ -4,7 +4,7 @@
 
 ### P0-7 Configuration compatibility
 
-**Implementation is in the local development pair at `c88da9f`. Resume with 7D before [P1](#p1-author-experience).** US 0.8.4 ships Framework and SDK 0.8.5 for RimWorld 1.7. [Evidence by revision](docs/archive/0.8/evidence.md#p0-7-配置兼容) separates native runs, offline checks and static review. [Specification adoption remains on hold](docs/development/specification/p0-delta.md#p0-7-审阅记录).
+**Implementation is in the local development pair at `c88da9f`. 7D remains open alongside [P1](#p1-author-experience).** US 0.8.4 ships Framework and SDK 0.8.5 for RimWorld 1.7. [Evidence by revision](docs/archive/0.8/evidence.md#p0-7-配置兼容) separates native runs, offline checks and static review. [Specification adoption remains on hold](docs/development/specification/p0-delta.md#p0-7-审阅记录).
 
 - [x] **7A · Define the baseline.** Seal P0-7 rev1 separately from P0-2 rev2. Reproduce the failed switch save on `72adb06`. Record the [first compatible builds](docs/framework-sdk-zh.md), v2 settings and format 1 / semantics 1 snapshots. A preserved extension alone cannot establish its effect.
 - [x] **7B · Restore independently of the UI.** Restore and publish before initializing official controls. Route source interpretation through the elected service. Keep older services on the grammar they understand. Distinguish a new installation from a failed read and allow recovery of the affected domain.
@@ -15,17 +15,17 @@
 
 ### P1 author experience
 
-Resume author work after [P0-7](#p0-7-configuration-compatibility). The [earlier native P1 window](#candidate-results) belongs to the frozen release. [P0 listening and release checks](#p0-6-verify-delivered-hosts) and [specification adoption](#specification-review-across-p0) remain open.
+Proceed with author work independent of [P0-7 host acceptance](#p0-7-configuration-compatibility). The [earlier native P1 window](#candidate-results) belongs to the frozen release. [P0 listening and release checks](#p0-6-verify-delivered-hosts) and [specification adoption](#specification-review-across-p0) remain open.
 
 #### P1-1 Review action identity and tuning
 
-**Static review only.** See the [author examples and implementation paths](docs/development/subsystems.md#作者接入). No new behavior fields have been adopted.
+See the [author examples and implementation paths](docs/development/subsystems.md#作者接入) and [design proposal](docs/development/specification/p1-authoring.md). No new behavior fields have been adopted.
 
 - [x] **[Issue #9](https://github.com/Coahuilite/UniversalSqueaker/issues/9).** Target behavior already supports selection eligibility and intervals. `chance`, `checkShared` and `writeShared` still belong to actions. `Lift` has its own notification. Preserve vocal requirements and competition semantics.
 - [x] **[Recommended behavior](https://github.com/Coahuilite/UniversalSqueaker/issues/9#issuecomment-8037514843).** Assigning a pack and choosing a behavior source are separate. A source affects the target across packs. Preserve explicit choices and player overrides. Review Pawn list visibility separately from action identity.
-- [x] **[Issue #10](https://github.com/Coahuilite/UniversalSqueaker/issues/10).** One recording can already have different volumes for `Equip` and `Call`. Variant volume, trigger probability, weights and native folder selection serve different purposes.
-
-- [ ] Decide whether to expose the three action values through target behavior sources. Preserve inherited defaults and distinguish shared cooldown checks, writes and state scheduling. Cover source selection and repair in the management design. Add a worked recording example separately.
+- [x] **[Issue #10](https://github.com/Coahuilite/UniversalSqueaker/issues/10) recording example.** [Shared Recording](docs/examples/SharedRecording/) at `ad71914` uses one clip for `Equip` and `Call` with distinct weights and volume. [Native records](docs/archive/0.8/evidence.md#p1-作者示例) cover dispatch, cold readback and removal. The [offline tools](#delivery-follow-up) remain separate.
+- [x] Describe how to [select and repair a source](docs/development/specification/p1-authoring.md#选择与修复) and keep overrides, missing sources and the full action catalog reachable. Preserve action identity when organizing the list.
+- [ ] The maintainer decides whether to expose `chance`, `checkShared` and `writeShared` through explicitly chosen target behavior sources. [Silencing one pack after selection](docs/development/specification/p1-authoring.md#两个等权包会怎样) would solve a different problem. Preserve inherited defaults and distinguish shared cooldown checks, writes and state scheduling. Keep the [compatibility boundaries](docs/development/specification/p1-authoring.md#兼容边界) explicit.
 
 ### Delivery follow-up
 
