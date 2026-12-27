@@ -615,7 +615,7 @@ Configuration/policy: {9}</US.Response.Details>
   <US.UI.RowInvalid>This edit was not saved. Enter a valid number with a decimal point, or leave blank to inherit.</US.UI.RowInvalid>
   <US.UI.Field.enabled>Enabled</US.UI.Field.enabled>
   <US.UI.Field.interval>Simulation interval (game ticks)</US.UI.Field.interval>
-  <US.UI.SourceTimingRejected>Source timing rejected — select Inherit, or reselect an updated source to commit recovery for this domain only</US.UI.SourceTimingRejected>
+  <US.UI.SourceTimingRejected>The saved source uses unsupported timing. To replace it, check that the updated source is available, choose Inherit, then select it again.</US.UI.SourceTimingRejected>
   <US.UI.SourceRejectedChoice>Rejected source (recovery required)</US.UI.SourceRejectedChoice>
   <US.UI.OrdinaryReady>Ordinary ready</US.UI.OrdinaryReady>
   <US.UI.IntervalInteraction>Accepted interaction · real seconds</US.UI.IntervalInteraction>
@@ -892,6 +892,9 @@ Observed {3} · retained {2}/64 · overwritten {4} · capture failures {5}</US.D
   <US.Basic.Mode>Native settings window</US.Basic.Mode>
   <US.Basic.Unavailable>Sound service unavailable</US.Basic.Unavailable>
   <US.Basic.ViewUnavailable>US could not open the settings controls. Your saved choices are intact. Open US Voices and select Retry.</US.Basic.ViewUnavailable>
+  <US.Basic.ReplacementFailed>The playback window failed to open correctly. Close it and reopen US Voices to review your changes.</US.Basic.ReplacementFailed>
+  <US.Basic.ExternalChange>The settings file changed outside the game. Restart RimWorld before editing these settings.</US.Basic.ExternalChange>
+  <US.Basic.ProtectedContent>This change could remove settings US cannot read. Use a version that supports them.</US.Basic.ProtectedContent>
   <US.Basic.ReadOnly>Configuration is read-only. Existing data will not be overwritten.</US.Basic.ReadOnly>
   <US.Basic.Volume>US volume</US.Basic.Volume>
   <US.Basic.Domain>Voice packs for the entire race or its selected xenotype</US.Basic.Domain>

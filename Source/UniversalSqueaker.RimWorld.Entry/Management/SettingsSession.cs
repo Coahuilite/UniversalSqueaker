@@ -60,6 +60,12 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
             return persistence.Owner.Dirty ? Queued : Committed();
         }
 
+        // Only the basic projection still agrees with the file after carrying
+        // an external subtree. Do not publish a draft the writer cannot save.
+        if (persistence.AdvancedEditsNeedReload && command is not (A.SetVolume or A.SetPack
+            or A.RemoveMissingPack or A.ForgetUnloadedAssignment or A.SetSwitch { Key: A.SettingsSwitch.Enabled }))
+            return Rejected("ConfigDocumentChangedSinceLoad");
+
         // Persist-first changes never enter the debounce journal.
         if (command is A.SetSource source) return ChangeSource(source);
         var before = persistence.Owner.Generation;

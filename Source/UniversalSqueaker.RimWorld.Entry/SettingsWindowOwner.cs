@@ -46,6 +46,7 @@ internal sealed partial class SettingsWindowOwner(string root, UsHostBinding bin
 
     internal bool TryOpen()
     {
+        if (launching) return true;
         var stack = Find.WindowStack;
         if (stack == null) return false;
         if (IsOpen)

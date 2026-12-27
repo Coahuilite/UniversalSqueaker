@@ -123,6 +123,11 @@ internal sealed class SettingsWindow : Window
             awaitingPublication = result.Outcome == SettingsOutcome.CommittedPending;
             notice = result.Outcome switch
             {
+                SettingsOutcome.Rejected when result.Detail == "ConfigDocumentChangedSinceLoad" =>
+                    "US.Basic.ExternalChange".Translate().ToString(),
+                SettingsOutcome.Rejected when result.Detail is "ProtectedOverrideContent"
+                    or "ProtectedSelectionContent" or "ProtectedSettingsContent" =>
+                    "US.Basic.ProtectedContent".Translate().ToString(),
                 SettingsOutcome.Rejected => "US.Panel.Rejected".Translate() + " " + result.Detail,
                 SettingsOutcome.CommittedPending => "US.Panel.CommittedPending".Translate() + " " + result.Detail,
                 _ => result.Detail

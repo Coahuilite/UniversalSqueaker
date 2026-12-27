@@ -31,10 +31,12 @@ internal sealed class GameSettingsPersistence
     private bool carriedExternalChanges;
     private bool startupRepairPending;
     internal bool WindowWritable => hasAuthority() && !settings.IsConfigurationUnreadable && !loadProofUnavailable;
+    internal bool AdvancedEditsNeedReload => carriedExternalChanges;
     internal bool HasPendingEdits(Guid token) => journal.HasSession(token);
     internal bool CanReplace(Func<SettingsJournal.ActionAddress, bool>? action = null,
         VoicePackSelectionRecord? selection = null)
-        => WindowWritable && !carriedExternalChanges && journal.CanReplace(committedDocument, action, selection);
+        => WindowWritable && (selection != null || !carriedExternalChanges)
+            && journal.CanReplace(committedDocument, action, selection);
     internal void RecoverActionKey(ActionTuningRecord row, string key) => journal.RecoverActionKey(row, key);
     internal System.Xml.XmlElement? ReadCommittedSettings() =>
         committedDocument?.Bytes is { } bytes ? journal.ReadSettings(bytes) : null;

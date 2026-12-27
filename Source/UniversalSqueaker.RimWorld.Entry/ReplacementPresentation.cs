@@ -14,7 +14,15 @@ internal sealed partial class SettingsWindowOwner
     private Editor? replacement;
     private bool launching;
     internal bool HasManager => manager != null;
-    private bool ReplacementOpen => replacement?.IsOpen == true;
+    private bool ReplacementOpen
+    {
+        get
+        {
+            if (replacement?.IsOpen == true) return true;
+            replacement = null;
+            return false;
+        }
+    }
     private bool ActiveProduct => product != null && ReferenceEquals(product, OfficialProduct.Instance);
 
     internal (Func<Window, Playback?> Open, Func<bool> Release)? Acquire(Assembly caller, Action show)
@@ -48,7 +56,24 @@ internal sealed partial class SettingsWindowOwner
         if (launching) return true;
         launching = true;
         try { manager!.Show(); }
-        catch (Exception error) { SqueakLog.DiagnosticsUiFailed("PresentationOpen", error); }
+        catch (Exception error)
+        {
+            SqueakLog.DiagnosticsUiFailed("PresentationOpen", error);
+            // Show can fail after Open has handed out a live editor. Revoke it
+            // before asking the window to close. The native view keeps the draft.
+            manager = null;
+            if (ReplacementOpen)
+            {
+                try { replacement!.Window.Close(); }
+                catch (Exception close) { SqueakLog.DiagnosticsUiFailed("PresentationClose", close); }
+                if (ReplacementOpen)
+                {
+                    try { Messages.Message("US.Basic.ReplacementFailed".Translate(), RimWorld.MessageTypeDefOf.RejectInput, false); }
+                    catch (Exception notice) { SqueakLog.DiagnosticsUiFailed("PresentationNotice", notice); }
+                    return true;
+                }
+            }
+        }
         finally { launching = false; }
         if (ReplacementOpen) return true;
         manager = null;
@@ -102,6 +127,17 @@ internal sealed partial class SettingsWindowOwner
         internal bool IsOpen => ReferenceEquals(stack, Find.WindowStack) && stack.IsOpen(window);
         private bool busy;
 
+        private static string Detail(string reason)
+        {
+            if (string.IsNullOrEmpty(reason)) return "";
+            // File-system errors can carry a path and a system-localized message.
+            int separator = reason.IndexOf(':');
+            if (separator > 0 && reason.Substring(0, separator) is nameof(System.IO.IOException)
+                or nameof(System.IO.FileNotFoundException) or nameof(System.IO.DirectoryNotFoundException)
+                or nameof(UnauthorizedAccessException)) return reason.Substring(0, separator);
+            return SqueakLogText.SanitizeSaveFailure(reason);
+        }
+
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal (string Status, bool? Enabled, string Detail) Access(string command, bool? value)
         {
@@ -116,8 +152,9 @@ internal sealed partial class SettingsWindowOwner
                 if (command == "close")
                 {
                     var result = session.Close(SettingsClose.Save);
-                    if (!result.Closed) return ("Rejected", null, result.Failure);
-                    owner.replacement = null;
+                    if (!result.Closed) return ("Rejected", null, Detail(result.Failure));
+                    // Invalidate Access immediately. The stack owns the actual
+                    // removal, so another editor must wait until it disappears.
                     owner.session = null;
                     owner.suggestAssignment = false;
                     return ("Closed", null, result.PublicationPending ? "PublicationPending" : "");
@@ -131,14 +168,14 @@ internal sealed partial class SettingsWindowOwner
                     case "retry":
                         var receipt = session.Execute(command == "set"
                             ? new SetSwitch(SettingsSwitch.Enabled, value!.Value) : new RetrySave());
-                        if (receipt.Outcome == SettingsOutcome.Rejected) return ("Rejected", null, receipt.Detail);
+                        if (receipt.Outcome == SettingsOutcome.Rejected) return ("Rejected", null, Detail(receipt.Detail));
                         status = receipt.Outcome.ToString();
                         break;
                     case "save":
                     case "discard":
                         bool pending = session.HasPendingEdits;
                         var failure = session.PrepareClose(command == "save" ? SettingsClose.Save : SettingsClose.Discard);
-                        if (failure != null) return ("Rejected", null, failure);
+                        if (failure != null) return ("Rejected", null, Detail(failure));
                         status = !pending ? "Unchanged" : command == "save" ? "Committed" : "Discarded";
                         break;
                     default: return ("Rejected", null, "UnsupportedCommand");
@@ -147,7 +184,7 @@ internal sealed partial class SettingsWindowOwner
                 var snapshot = session.Read();
                 if (!snapshot.Readable) return ("Rejected", null, "ConfigurationUnreadable");
                 return (status ?? snapshot.Save.ToString(), snapshot.Output.Enabled,
-                    snapshot.PublicationPending ? "PublicationPending" : snapshot.Failure);
+                    snapshot.PublicationPending ? "PublicationPending" : Detail(snapshot.Failure));
             }
             finally { busy = false; }
         }

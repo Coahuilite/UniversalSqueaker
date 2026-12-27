@@ -608,7 +608,7 @@
   <US.UI.RowInvalid>此次修改未保存。请输入有效的半角数字／小数点，或留空继承。</US.UI.RowInvalid>
   <US.UI.Field.enabled>启用</US.UI.Field.enabled>
   <US.UI.Field.interval>模拟间隔（游戏 tick）</US.UI.Field.interval>
-  <US.UI.SourceTimingRejected>来源计时已拒绝：选择继承，或重新选择更新后的来源，仅为当前域提交恢复</US.UI.SourceTimingRejected>
+  <US.UI.SourceTimingRejected>已保存来源的计时方式不受支持。如需替换，请先确认新版来源可用，再选择“继承”，然后重新选择该来源。</US.UI.SourceTimingRejected>
   <US.UI.SourceRejectedChoice>已拒绝的来源（需恢复）</US.UI.SourceRejectedChoice>
   <US.UI.OrdinaryReady>普通已接通</US.UI.OrdinaryReady>
   <US.UI.IntervalInteraction>已接受交互 · 真实秒</US.UI.IntervalInteraction>
@@ -885,6 +885,9 @@
   <US.Basic.Mode>原版设置窗口</US.Basic.Mode>
   <US.Basic.Unavailable>声音服务不可用</US.Basic.Unavailable>
   <US.Basic.ViewUnavailable>US 设置界面初始化失败，已保存的选择仍然保留。请打开 US 语音设置并选择“重试”。</US.Basic.ViewUnavailable>
+  <US.Basic.ReplacementFailed>播放设置窗口启动失败。请关闭该窗口，再打开 US 语音设置核对修改。</US.Basic.ReplacementFailed>
+  <US.Basic.ExternalChange>设置文件已在游戏外更改。请重启游戏，再编辑这些设置。</US.Basic.ExternalChange>
+  <US.Basic.ProtectedContent>这项修改可能删除 US 无法识别的设置。请使用支持这些设置的版本。</US.Basic.ProtectedContent>
   <US.Basic.ReadOnly>配置只读，不会覆盖已有数据。</US.Basic.ReadOnly>
   <US.Basic.Volume>US 音量</US.Basic.Volume>
   <US.Basic.Domain>为整个种族或该种族的指定异种分配音频包</US.Basic.Domain>

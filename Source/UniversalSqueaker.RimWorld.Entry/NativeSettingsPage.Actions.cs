@@ -55,6 +55,7 @@ internal sealed partial class NativeSettingsPage
         if (behavior.Status.Length != 0) list.Label(behavior.Status switch
         {
             "MissingBehaviorSource" => T("US.Native.MissingSource"),
+            "SourceTimingRejected" => T("US.UI.SourceTimingRejected"),
             "UnreadableBehaviorConfig" => T("US.UI.SourceUnavailable"),
             _ => behavior.Status
         }, Gold);

@@ -76,6 +76,7 @@ internal sealed partial class SettingsSession
                 if (binding.Intent == BehaviorSourceIntent.Bound) sourceId = binding.SourceId;
                 canBind = sourceId != null || sources.Count > 0;
                 if (sourceId != null && !sources.Any(x => x.Key == sourceId)) status = "MissingBehaviorSource";
+                else if (binding.RejectedTimingXml.Length != 0) status = "SourceTimingRejected";
             }
             catch (Exception error) when (SqueakLog.IsOrdinary(error)) { status = "UnreadableBehaviorConfig"; }
         }

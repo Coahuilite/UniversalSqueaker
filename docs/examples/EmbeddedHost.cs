@@ -83,7 +83,7 @@ public sealed class WorkerMod : Mod
                 if (!Service.IsReady) layout.Label(Service.Failure);
                 return;
             }
-            if (request) layout.Label("These settings stay active until restart. If Universal Squeaker is unavailable, Worker Voices keeps control.");
+            if (request) layout.Label("These settings stay active until restart. Worker Voices keeps control if Universal Squeaker does not connect.");
             if (Voices is not { } settings) return;
             if (settings.Writable)
             {

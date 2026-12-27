@@ -28,3 +28,5 @@ Each window receives its own delegate returning `(Status, Enabled, Detail)`. Pas
 | `close` | Request a save and close. A failed save keeps the session open. A successful close invalidates its delegate. |
 
 Check `Detail` for `PublicationPending` even after a successful save. A `Rejected` result includes the reason. A stale window receives `PresentationExpired` and must stop issuing commands.
+
+After a successful `close`, let Verse remove the window before calling `Release()` or opening another editor. If your launcher fails after acquiring the editor, US revokes its delegate and requests closure. The native editor can then recover pending edits. File errors returned to a replacement editor omit private paths.
