@@ -884,6 +884,7 @@
   <US.B.Help.RosterPacks>按包名浏览语音包。一到两个域的包可直接操作准确行，更多域则打开可搜索的目标列表。查看包不会选择编辑目标、批量启用内容或改变播放开关。</US.B.Help.RosterPacks>
   <US.Basic.Mode>原版设置窗口</US.Basic.Mode>
   <US.Basic.Unavailable>声音服务不可用</US.Basic.Unavailable>
+  <US.Basic.ViewUnavailable>US 设置界面初始化失败，已保存的选择仍然保留。请打开 US 语音设置并选择“重试”。</US.Basic.ViewUnavailable>
   <US.Basic.ReadOnly>配置只读，不会覆盖已有数据。</US.Basic.ReadOnly>
   <US.Basic.Volume>US 音量</US.Basic.Volume>
   <US.Basic.Domain>为整个种族或该种族的指定异种分配音频包</US.Basic.Domain>

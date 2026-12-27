@@ -91,7 +91,7 @@ internal sealed class SettingsWindow : Window
         page.Heading(new Rect(0f, 0f, inRect.width * .46f, 40f), state?.Output.Status ?? default);
         if (session == null || state == null)
         {
-            Widgets.Label(new Rect(0f, 52f, inRect.width, 90f), "US.Basic.Unavailable".Translate() + ": " + owner.Failure);
+            Widgets.Label(new Rect(0f, 52f, inRect.width, 90f), owner.FailureMessage);
             if (owner.Failure.Length != 0 && Widgets.ButtonText(new Rect(0f, 148f, 180f, 36f), "US.Basic.Retry".Translate()))
                 owner.RetryInitialization();
             DrawFooter(inRect, null);

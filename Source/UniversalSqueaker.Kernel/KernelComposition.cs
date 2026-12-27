@@ -103,6 +103,8 @@ internal sealed partial class KernelComposition : Hosting.IFrameworkService
             }),
             "us.configuration.validate" => new Func<string, string>(body => Apply(body, false)),
             "us.configuration.publish" => new Func<string, string>(body => Apply(body, true)),
+            "us.configuration.sources" => new Func<string, string>(body =>
+                (Domain() ?? throw new InvalidOperationException("ConfigurationUnavailable")).PrepareSources(body)),
             "us.configuration.explain" => new Func<string, string>(target => Domain()?.Explain(target) ?? "[]"),
             "us.configuration.preset" => new Func<PresetActionValues, string>(item => Domain()?.Preset(item) ?? ""),
             "us.configuration.contributes" => new Func<Def, bool>(def => Domain() is { } recipient

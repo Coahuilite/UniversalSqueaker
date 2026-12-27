@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Xml;
+using System.Xml.Linq;
 using UniversalSqueaker.Sdk;
 using Verse;
 
@@ -13,24 +16,102 @@ internal sealed class ProductCatalog
 {
     private readonly UsClient client;
     private readonly UsCatalog catalog;
-    private readonly HashSet<string> selections;
+    private readonly Dictionary<string, UsPack> selections;
+    private readonly Dictionary<SettingsJournal.ActionAddress, JsonObject> extensions = new();
+    internal IEnumerable<UsPack> Packs => catalog.Packs;
     internal string Id => client.PackageId;
     internal bool Ready => Configuration != null;
     internal BehaviorConfiguration Configuration { get; private set; } = null!;
-    internal BehaviorSourceDirectory BehaviorSources { get; }
+    private BehaviorSourceDirectory? directory;
+    internal BehaviorSourceDirectory BehaviorSources => directory ??= ReadDirectory();
 
     internal ProductCatalog(UsClient client, UsCatalog catalog)
     {
         this.client = client;
         this.catalog = catalog;
-        selections = new HashSet<string>(catalog.Packs.Select(p => p.Key), StringComparer.Ordinal);
-        BehaviorSources = new BehaviorSourceDirectory(catalog.SourceDescriptions
-            .SelectMany(xml => BehaviorSourceState.FromXml(xml).Bindings)
-            .Select(row => row.Snapshot).OfType<BehaviorSource>());
-        VoicePackDirectory.Refresh(catalog.Packs);
+        selections = catalog.Packs.ToDictionary(p => p.Key, StringComparer.Ordinal);
     }
 
-    internal bool OwnsPack(string key) => selections.Contains(key);
+    private BehaviorSourceDirectory ReadDirectory()
+    {
+        var view = client.Sources(new UsSourceRequest { Operation = "catalog" });
+        // Only earlier services need the legacy reader. A failed capability call
+        // must never trigger a second interpretation in the manager.
+        var bindings = view == null
+            ? catalog.SourceDescriptions.SelectMany(xml => BehaviorSourceState.FromXml(xml).Bindings)
+            : view.Bindings.Select(Binding);
+        return new BehaviorSourceDirectory(bindings.Select(b => b.Snapshot).OfType<BehaviorSource>());
+    }
+
+    private static BehaviorBinding Binding(UsSourceBinding row)
+    {
+        var domain = new BehaviorDomain(row.Family, row.Namespace, row.Target, row.Child);
+        var intent = Enum.Parse<BehaviorSourceIntent>(row.Intent);
+        return new BehaviorBinding
+        {
+            Domain = domain, SourceId = row.Source, Intent = intent,
+            RejectedTimingActions = row.RejectedTimingActions, RejectedTimingXml = row.RejectedTimingXml,
+            Snapshot = intent != BehaviorSourceIntent.Bound ? null : new BehaviorSource
+            {
+                Domain = domain, Id = row.Source, Semantics = row.Semantics,
+                Contributions = row.Actions.Select(c => new BehaviorContribution
+                {
+                    Action = c.Key, RequiredFacts = c.Requires,
+                    Values = c.Values.Deserialize<BehaviorValues>(UsWire.Format) ?? throw new JsonException("InvalidSource")
+                }).ToList()
+            }
+        };
+    }
+
+    internal UsSourceResult? Prepare(UsSourceRequest request) => client.Sources(request);
+
+    internal static BehaviorSourceState ReadProjection(UsSourceResult view)
+    {
+        var state = new BehaviorSourceState();
+        state.Bindings.AddRange(view.Bindings.Select(Binding));
+        return state;
+    }
+
+    internal bool OwnsPack(string key) => selections.ContainsKey(key);
+
+    // Keep optional scalars outside the manager's compiled BehaviorValues. Fold
+    // their presence by exact address, in the same order as the known controls.
+    // The file merge retains the original rows, including shadowed values.
+    internal void LoadExtensions(GameSettingsPersistence writer)
+    {
+        extensions.Clear();
+        var extra = OverrideScalars.Fields(catalog).Except(UsScalar.Known).ToArray();
+        if (extra.Length == 0) return;
+        var list = writer.ReadCommittedSettings()?["playerResponses"];
+        if (list == null) return;
+        foreach (var row in list.ChildNodes.OfType<XmlElement>())
+        {
+            var key = SettingsJournal.ActionKey(row);
+            if (!OwnsAction(key.Action) || !OwnsTarget(key.Family, key.Namespace,
+                    key.Family == "Pawn" ? key.Race : key.Object, key.Child) && (key.Race != "" || key.Object != "")) continue;
+            using var reader = new XmlNodeReader(row);
+            var xml = XElement.Load(reader);
+            foreach (var field in extra)
+            {
+                if (field.Read(xml) is not { } value) continue;
+                if (!extensions.TryGetValue(key, out var values)) extensions.Add(key, values = new JsonObject());
+                values[field.Name] = value;
+            }
+        }
+    }
+
+    internal void IncludeExtensions(BehaviorPlayerOverride row, JsonObject values)
+    {
+        if (extensions.Count == 0) return;
+        var key = new SettingsJournal.ActionAddress(row.Family, row.Namespace, row.Family == "Pawn" ? "" : row.Target,
+            row.Family == "Pawn" ? row.Target : "", row.Child, row.Action);
+        if (extensions.TryGetValue(key, out var extra))
+            foreach (var pair in extra) values.Add(pair.Key, pair.Value?.DeepClone());
+    }
+    internal bool Matches(Kernel.AudioDomain domain, string key) => selections.TryGetValue(key, out var pack)
+        && pack.Family == domain.Host && pack.Namespace == (domain.ObjectNamespace ?? "")
+        && pack.Target == (domain.IsNonPawn ? domain.ObjectTarget : domain.Race.DefName)
+        && pack.Child == (domain.Xenotype?.DefName ?? "");
     internal bool OwnsSource(string id) => catalog.Sources.Contains(id);
     internal bool OwnsAction(string id) => catalog.Actions.Contains(id);
     internal bool OtherProduct(string package) => catalog.OtherProducts.Contains(package);
@@ -93,6 +174,7 @@ public sealed partial class BehaviorConfiguration
             if (!row.ValidScope) throw new InvalidOperationException("InvalidPlayerScope");
             var parameters = row.Read();
             var values = JsonSerializer.SerializeToNode(parameters, UsWire.Format)!.AsObject();
+            catalog.IncludeExtensions(row, values);
             if (parameters.UnsupportedTiming.Length != 0)
                 values["UnsupportedTiming"] = "UnsupportedBehaviorTiming:" + row.Action;
             overrides.Add(new UsOverride
@@ -151,6 +233,5 @@ internal static class VoicePackDirectory
             });
         }
         Directory = entries.AsReadOnly();
-        HostPackSelection.Index(Directory);
     }
 }

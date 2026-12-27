@@ -891,6 +891,7 @@ Observed {3} · retained {2}/64 · overwritten {4} · capture failures {5}</US.D
   <US.B.Help.RosterPacks>Browse voice packs by name. For packs with one or two domains, switch the exact row directly; open longer packs for their searchable target list. Viewing a pack never selects an editing target, enables its contents or changes the playback switch.</US.B.Help.RosterPacks>
   <US.Basic.Mode>Native settings window</US.Basic.Mode>
   <US.Basic.Unavailable>Sound service unavailable</US.Basic.Unavailable>
+  <US.Basic.ViewUnavailable>US could not open the settings controls. Your saved choices are intact. Open US Voices and select Retry.</US.Basic.ViewUnavailable>
   <US.Basic.ReadOnly>Configuration is read-only. Existing data will not be overwritten.</US.Basic.ReadOnly>
   <US.Basic.Volume>US volume</US.Basic.Volume>
   <US.Basic.Domain>Voice packs for the entire race or its selected xenotype</US.Basic.Domain>

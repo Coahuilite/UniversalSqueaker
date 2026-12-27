@@ -28,13 +28,13 @@ internal sealed partial class RuntimeDomain
 #endif
         ;
 
-    private IEnumerable<string> SourceDescriptions()
+    private IEnumerable<BehaviorSourceState> SourceCandidates()
     {
         foreach (var address in sourceDomains)
             foreach (var source in BehaviorSources.Candidates(address))
             {
                 var state = new BehaviorSourceState();
-                if (state.Bind(address, source.Id, BehaviorSources)) yield return state.ToXml();
+                if (state.Bind(address, source.Id, BehaviorSources)) yield return state;
             }
     }
 
@@ -58,6 +58,7 @@ internal sealed partial class RuntimeDomain
         var members = SqueakerRuntime.Members(this);
         return description = UsWire.Write(new UsCatalog
         {
+            OverrideScalars = UsScalar.Known,
             Packs = Inputs.Packs.Select(p => DescribePack(p, entries)).ToArray(),
             Sources = sources.OrderBy(x => x, StringComparer.Ordinal).ToArray(),
             Actions = Catalog.Actions.Select(a => a.Key).ToArray(), Members = members,
@@ -67,7 +68,7 @@ internal sealed partial class RuntimeDomain
             OtherProducts = LoadedModManager.RunningModsListForReading.Select(UsPackageIdentity.Of)
                 .Where(OutsideProduct).Distinct(StringComparer.Ordinal).ToArray(),
             UnavailablePacks = SqueakerRuntime.Domains.Where(d => d != this).SelectMany(d => d.selections).ToArray(),
-            SourceDescriptions = SourceDescriptions().ToArray(),
+            SourceDescriptions = SourceCandidates().Select(candidate => candidate.ToXml()).ToArray(),
             AvailableFacts = Catalog.FactKeys.Where(f => SqueakerRuntime.ImplementationAvailable(Catalog, f)).ToArray()
         });
     }
@@ -76,7 +77,9 @@ internal sealed partial class RuntimeDomain
     // selection, even on a shared race. Preserve the difference between an empty row and no row.
     private bool Addressed(UsTarget target, bool profile)
     {
-        if (target.Family is not ("Pawn" or "Thing" or "WorldObject") || target.Namespace != "") return false;
+        if (target.Family is not ("Pawn" or "Thing" or "WorldObject") || target.Namespace != ""
+            || target.Child == null || target.Child != target.Child.Trim()
+            || target.Family != "Pawn" && target.Child != "") return false;
         if (target.Target == "") return profile && target.Child == "";
         return OwnsTarget(target.Family, target.Namespace, target.Target, target.Child);
     }
@@ -187,6 +190,9 @@ internal sealed partial class RuntimeDomain
             rows.Add(new UsExplanation
             {
                 Action = action.Key, CanEditSeconds = action.AcceptsSeconds,
+                AllowedScopes = family != "Pawn" ? Array.Empty<string>() : Enum.GetValues<BehaviorScope>()
+                    .Where(s => !BuiltInActionKeys.Contains(action.Key) || BuiltInPawnContracts.NormalizeScope(action.Key, s) == s)
+                    .Select(s => s.ToString()).ToArray(),
                 CanEditTicks = action.AcceptsTicks && (family == "Pawn" || action.RequiredFacts.Any(Catalog.IsNotificationFact)),
                 UsesSelection = SelectConditions.UsesSelection(action.Condition), UsesEat = BehaviorContract.UsesEat(action.Condition),
                 Values = JsonSerializer.SerializeToNode(effective.Read(), UsWire.Format)!.AsObject(),

@@ -186,21 +186,35 @@ internal static class UsConfigFormat
             settings.RemoveAttributeNode(marker);
         RequireFields(settings, snapshot.State == DiskState.Legacy ? V1Fields : V2Fields, field =>
         {
-            if (field.Name == "audioSelections") Rows(field, SelectionFields);
-            else if (field.Name == "playerResponses") Rows(field, TuningFields);
+            if (field.Name == "audioSelections") RequireList(field, row => ValidateRow(row, SelectionFields, allowRowExtensions));
+            else if (field.Name == "playerResponses") RequireList(field, row => ValidateRow(row, TuningFields, allowRowExtensions));
             else RequireScalar(field);
         });
         return marker?.Value;
-
-        void Rows(XmlElement list, string[] fields)
-            => RequireList(list, row => RequireFields(row, fields, value =>
-            {
-                if (value.Name == "enabledPackKeys") RequireList(value, RequireScalar);
-                else if (value.Name == "responses") Rows(value, ResponseFields);
-                else if (value.Name == "responseParameters") Rows(value, ParameterFields);
-                else RequireScalar(value);
-            }, allowRowExtensions));
     }
+
+    internal static void RequireReplaceableOverride(XmlElement row) => RequireReplaceable(row, TuningFields);
+    internal static void RequireReplaceableSelection(XmlElement row) => RequireReplaceable(row, SelectionFields);
+
+    // The merge retains indentation and comments in the original document.
+    // Apply the exact same reader policy as ValidateDocument to a validation copy.
+    private static void RequireReplaceable(XmlElement row, string[] fields)
+    {
+        var document = new XmlDocument { XmlResolver = null };
+        using var input = new StringReader(row.OuterXml);
+        using var reader = XmlReader.Create(input, ReaderSettings);
+        document.Load(reader);
+        ValidateRow(document.DocumentElement!, fields, false);
+    }
+
+    private static void ValidateRow(XmlElement row, string[] fields, bool extensions)
+        => RequireFields(row, fields, value =>
+        {
+            if (value.Name == "enabledPackKeys") RequireList(value, RequireScalar);
+            else if (value.Name == "responses") RequireList(value, child => ValidateRow(child, ResponseFields, extensions));
+            else if (value.Name == "responseParameters") RequireList(value, child => ValidateRow(child, ParameterFields, extensions));
+            else RequireScalar(value);
+        }, extensions);
 
     private static void RequireFields(XmlElement node, string[] fields, Action<XmlElement> visit,
         bool allowRowExtensions = false)

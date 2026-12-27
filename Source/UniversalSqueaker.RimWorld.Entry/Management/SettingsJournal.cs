@@ -8,8 +8,8 @@ using System.Globalization;
 namespace UniversalSqueaker;
 
 // Both surfaces share a window token. A discard replays later non-window changes, not the
-// window's starting snapshot. The narrow XML merge is reserved for volume and pack edits.
-internal sealed class SettingsJournal
+// window's starting snapshot. Merge explicit intents back into the proven product file.
+internal sealed partial class SettingsJournal
 {
     internal sealed class Snapshot
     {
@@ -17,12 +17,16 @@ internal sealed class SettingsJournal
         internal readonly VoicePackSelectionRecord[] Rows;
         internal readonly WindowOptions Options;
         internal readonly ActionTuningRecord[] Actions;
+        internal readonly ActionAddress? Replaced;
+        internal readonly string Sources;
         internal Snapshot(GameSettings settings, Snapshot? previous = null, bool writing = false)
         {
             Volume = settings.globalVolumeFactor;
             Rows = settings.voicePackSelections.Select(Copy).ToArray();
             Options = new WindowOptions(settings);
+            Sources = (writing ? settings.StagedBehaviorSourcesXml : null) ?? settings.behaviorSourcesXml;
             var tuning = writing ? settings.StagedActionTuning ?? settings.actionTuning : settings.actionTuning;
+            if (writing && settings.StagedReplacement is { } row) Replaced = ActionKey(row);
             Actions = previous != null && SameActions(previous.Actions, tuning)
                 ? previous.Actions : tuning.Select(ActionTuningRecord.Clone).ToArray();
         }
@@ -64,6 +68,24 @@ internal sealed class SettingsJournal
             if (intro != prior?.intro) s.uiIntroCollapsed = intro;
             if (swatch != prior?.swatch) s.uiSwatchId = swatch;
         }
+
+        internal IEnumerable<string> Changed(WindowOptions prior)
+        {
+            if (Enabled != prior.Enabled) yield return "enabled";
+            if (activity != prior.activity) yield return "activity";
+            if (preset != prior.preset) yield return "distancePreset";
+            if (distance.min != prior.distance.min || distance.max != prior.distance.max) yield return "outputDistance";
+            if (logging != prior.logging) yield return "diagnosticLogging";
+            if (talking != prior.talking) yield return "talkingFrequency";
+            if (eggs != prior.eggs) yield return "eggParticipation";
+            if (menu != prior.menu) yield return "showMainMenuEntry";
+            if (options != prior.options) yield return "showOptionsEntry";
+            if (moveWholeWindow != prior.moveWholeWindow) yield return "moveWholeWindow";
+            if (indicator != prior.indicator) yield return "cameraIndicator";
+            if (localized != prior.localized) yield return "localizedDebugMenu";
+            if (intro != prior.intro) yield return "overviewIntroCollapsed";
+            if (swatch != prior.swatch) yield return "appearanceSwatch";
+        }
     }
 
     private sealed class Change
@@ -73,6 +95,9 @@ internal sealed class SettingsJournal
         internal float? Volume;
         internal (SqueakVoicePackScope Scope, string Race, string Child, string Object)? Domain;
         internal Action<GameSettings>? Advanced;
+        internal bool SwitchOnly;
+        internal ActionAddress? Address;
+        internal SettingsField[]? Fields;
         internal VoicePackSelectionRecord[] Rows = Array.Empty<VoicePackSelectionRecord>();
     }
 
@@ -99,7 +124,7 @@ internal sealed class SettingsJournal
     private static bool Same(VoicePackSelectionRecord[] first, VoicePackSelectionRecord[] second)
         => first.Length == second.Length && first.Zip(second, (a, b) => a.enabledPackKeys.SequenceEqual(b.enabledPackKeys, StringComparer.Ordinal)).All(x => x);
 
-    internal void Observe(GameSettings settings, Guid? token, long generation, ActionAddress? replacement = null)
+    internal void Observe(GameSettings settings, Guid? token, long generation, SettingsField? field, bool resetBasics)
     {
         var next = new Snapshot(settings, observed);
         int count = pending.Count;
@@ -115,19 +140,25 @@ internal sealed class SettingsJournal
         var oldOptions = observed.Options;
         var options = next.Options;
         if (!oldOptions.Equals(options))
-            pending.Add(new Change { Session = token, Generation = generation, Advanced = s => options.Restore(s, oldOptions) });
-        if (replacement.HasValue || !ReferenceEquals(observed.Actions, next.Actions))
+            pending.Add(new Change { Session = token, Generation = generation, Advanced = s => options.Restore(s, oldOptions),
+                SwitchOnly = options.Changed(oldOptions).All(name => name == "enabled") });
+        if (!ReferenceEquals(observed.Actions, next.Actions))
         {
             var oldRows = observed.Actions.ToLookup(ActionKey);
             var newRows = next.Actions.ToLookup(ActionKey);
             foreach (var key in oldRows.Select(x => x.Key).Union(newRows.Select(x => x.Key)))
             {
                 var rows = newRows[key].ToArray();
-                // QueueOverride accepts a complete row, even if its value is identical to an
-                // unsaved window edit. Discard must replay the caller's independent replacement.
-                if (key != replacement && SameActions(oldRows[key].ToArray(), rows)) continue;
-                pending.Add(new Change { Session = token, Generation = generation, Advanced = s =>
+                var prior = oldRows[key].ToArray();
+                if (SameActions(prior, rows)) continue;
+                var fields = resetBasics ? BasicFields(key.Action) : field.HasValue ? new[] { field.Value } : null;
+                pending.Add(new Change { Session = token, Generation = generation, Address = key, Fields = fields, Advanced = s =>
                 {
+                    if (fields != null)
+                    {
+                        s.ReplayField(key, prior, rows);
+                        return;
+                    }
                     s.actionTuning.RemoveAll(x => ActionKey(x) == key);
                     s.actionTuning.AddRange(rows.Select(ActionTuningRecord.Clone));
                 }});
@@ -143,10 +174,11 @@ internal sealed class SettingsJournal
     internal bool OnlyBasicEdits(long generation)
     {
         var covered = pending.Where(change => change.Generation <= generation).ToArray();
-        return covered.Length != 0 && covered.All(change => change.Session.HasValue && change.Advanced == null);
+        return covered.Length != 0 && covered.All(change => change.Session.HasValue && (change.Advanced == null || change.SwitchOnly));
     }
-    internal void Confirm(long generation, Snapshot written)
+    internal void Confirm(long generation, Snapshot written, bool saved = true)
     {
+        if (saved) aliases.Clear();
         committed = written;
         pending.RemoveAll(change => change.Generation <= generation);
         if (pending.Count == 0) observed = written;
@@ -225,13 +257,12 @@ internal sealed class SettingsJournal
         }
     }
 
-    // A basic edit must not reserialize unrelated advanced data. Transfer the exact original
-    // fields/rows untouched; the complete Scribe candidate supplies only the changed parts.
-    // A row with unknown content that would have to be removed/merged ambiguously is refused.
-    internal void PreserveUnedited(string staging, UsConfigFormat.Snapshot original, XmlElement written, long generation)
+    // The complete Scribe candidate supplies only the parts the player changed.
+    internal void PreserveUnedited(string staging, UsConfigFormat.Snapshot original, XmlElement written, long generation,
+        Snapshot next, string? stagedSources)
     {
-        XmlDocument before = Read(original.Bytes!);
-        XmlElement settings = before.DocumentElement![UsConfigFormat.SettingsKey]!;
+        XmlElement settings = ReadSettings(original.Bytes!);
+        XmlDocument before = settings.OwnerDocument!;
         if (original.State == UsConfigFormat.DiskState.Legacy)
         {
             // A first edit of just volume or one selection still upgrades the wrapper.
@@ -241,6 +272,14 @@ internal sealed class SettingsJournal
             ReplaceField(settings, written, "useFallbackTable");
             ReplaceField(settings, written, "enabled");
         }
+        foreach (string name in next.Options.Changed(committed.Options)) ReplaceField(settings, written, name);
+        if (stagedSources != null || next.Sources != committed.Sources)
+        {
+            if ((written["behaviorSources"]?.InnerText ?? "") != next.Sources)
+                throw new InvalidDataException("ConfigStagedSourceMismatch");
+            ReplaceField(settings, written, "behaviorSources");
+        }
+        MergeActions(settings, written, next, generation);
         if (pending.Any(change => change.Generation <= generation && change.Volume.HasValue))
         {
             var old = settings["outputVolume"];
@@ -288,20 +327,17 @@ internal sealed class SettingsJournal
                 }
                 foreach (var row in oldRows)
                 {
-                    if (row.HasAttributes || row.ChildNodes.OfType<XmlElement>().Any(x =>
-                        x.Name != "scope" && x.Name != "raceDefName" && x.Name != "xenotypeDefName" && x.Name != "objectDefName" && x.Name != "enabledPackKeys"
-                        || x.HasAttributes || x.Name == "enabledPackKeys" && x.ChildNodes.OfType<XmlElement>().Any(k => k.Name != "li" || k.HasAttributes || k.ChildNodes.OfType<XmlElement>().Any())
-                        || x.Name != "enabledPackKeys" && x.ChildNodes.OfType<XmlElement>().Any()))
-                        throw new InvalidDataException("UnknownSelectionRowContent");
+                    UsConfigFormat.RequireReplaceableSelection(row);
                     existing.RemoveChild(row);
                 }
                 foreach (var row in selectedRows) existing.AppendChild(before.ImportNode(row, true));
             }
         }
-        before.Save(staging);
+        using var output = XmlWriter.Create(staging, new XmlWriterSettings { NewLineHandling = NewLineHandling.Entitize });
+        before.Save(output);
     }
 
-    private static XmlDocument Read(byte[] bytes)
+    internal static XmlDocument Read(byte[] bytes)
     {
         var document = new XmlDocument { PreserveWhitespace = true, XmlResolver = null };
         using var input = new MemoryStream(bytes, false);

@@ -84,7 +84,7 @@ public sealed partial class BehaviorConfiguration
 
     internal BehaviorConfiguration(string sourcesXml, IEnumerable<BehaviorPlayerOverride> players, bool enabled, double activity, double systemVolume,
         IEnumerable<Kernel.AudioPackSelection>? selection,
-        bool allowEggs, bool talkingScaling, long revision, BehaviorConfiguration? previous)
+        bool allowEggs, bool talkingScaling, long revision, BehaviorConfiguration? previous, BehaviorSourceState? projection = null)
     {
         Id = revision;
         // A captured row is sealed and owns its private values; Read still returns a copy. Capture
@@ -106,7 +106,7 @@ public sealed partial class BehaviorConfiguration
             // The parsed state is private to immutable configurations and Resolve never mutates it.
             // Exact XML reuse does not skip capturing any public settings field/player/selection.
             sources = previous?.sources != null && string.Equals(previous.sourcesXml, sourcesXml, StringComparison.Ordinal)
-                ? previous.sources : BehaviorSourceState.FromXml(sourcesXml).Bindings.ToDictionary(x => x.Domain);
+                ? previous.sources : (projection ?? BehaviorSourceState.FromXml(sourcesXml)).Bindings.ToDictionary(x => x.Domain);
             foreach (var domain in sources.Keys) configuredDomains.Add(domain.Identity);
             foreach (var row in this.players.Where(x => x.ValidScope && x.Target != ""))
                 configuredDomains.Add(new BehaviorDomain(row.Family, row.Namespace, row.Target, row.Child).Identity);

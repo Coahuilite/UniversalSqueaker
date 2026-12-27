@@ -105,8 +105,11 @@ public partial class GameSettings
         showCameraIndicator = d.showCameraIndicator;
 #if !US_OFFICIAL
         SqueakDebug.ShowCameraIndicator = showCameraIndicator;
+        PublishResolverChange();
+#else
+        PublishResolverChange(resetBasics: true);
 #endif
-        PublishResolverChange(); return SqueakResetOutcome.Applied;
+        return SqueakResetOutcome.Applied;
     }
     private static bool IsValidTuningDomain(string? race, string? child) => race != null && child != null
         && race == race.Trim() && child == child.Trim() && (race != "" || child == "");

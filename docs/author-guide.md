@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [中文](author-guide-zh.md) · [Player guide](player-guide.md)
 
-**Unreleased Framework 0.8.4 development candidate for RimWorld 1.7.** This guide covers Bootstrap protocol 1. For a published build, use the documentation from its release tag.
+**Unreleased Framework 0.8.5 development candidate for RimWorld 1.7.** This guide covers Bootstrap protocol 1. For a published build, use the documentation from its release tag.
 
 The [Pocket Chirps example](examples/ResourcePack/) gives human pawns sounds for selection, movement and drafting. It uses RimWorld recordings and a local sound definition. Give your mod and its definitions unique IDs before distributing your own version.
 
@@ -31,6 +31,10 @@ Start with the [XML sample pack](examples/ResourcePack/). Its [About.xml](exampl
 4. Check `IsReady` before runtime use and `EmbeddedSettings.Writable` before editing. Call `Tick()` on the game thread and `Flush()` on close. Track pending saves and pending publication separately. Worker can [replace a Work override](examples/CommittedOverride.cs) for Human within its own catalog. Other products keep independent values. With successful delegation, only the recipient manages playback. Worker keeps its private file for use after withdrawal and restart.
 
 Reference built-in actions such as `us.core/Move` from as many products as needed. Give every new action or notification a globally unique ID. Duplicate declarations conflict even across autonomous products.
+
+**Editing one field.** [Worker](examples/EmbeddedHost.cs) uses `CommitFields` to set or clear the volume of Human Select. Omitted fields keep their values, `null` restores inheritance, and `0` and `false` are explicit. `QueueFields` accepts a pending edit. `CommitFields` writes the file first. Check `PublicationPending` separately. [QueueOverride and CommitOverride](examples/CommittedOverride.cs) still replace a complete row. An unsafe replacement is rejected.
+
+For optional settings to survive a service change, compile the 0.8.5 SDK into the product and require Framework 0.8.5 or later within the compatible range. Bootstrap protocol 1 and settings format v2 stay the same. Loading a newer service does not update the reader compiled into an older host.
 
 **Choosing a minimum version.** [Worker](examples/EmbeddedHost.cs) requires 0.8.4 for its new XML field and `UsClient.PackVolume`. [Companion](examples/Companion/README.md) uses the earlier features and can keep `min="0.8.3"`. To check an upgrade, retain the earlier compiled Companion, update Worker with a compatible signed image and SDK, then check `FrameworkVersion` in both load orders. Both hosts must trust the same signing keys.
 

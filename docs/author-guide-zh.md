@@ -2,7 +2,7 @@
 
 [首页](../README.zh-CN.md) · [English](author-guide.md) · [玩家指南](player-guide-zh.md)
 
-**本文适用于 RimWorld 1.7、Bootstrap 协议 1 和未发布的 Framework 0.8.4 开发候选。** 使用已发布版本时，请查看对应发行标签中的文档。
+**本文适用于 RimWorld 1.7、Bootstrap 协议 1 和未发布的 Framework 0.8.5 开发候选。** 使用已发布版本时，请查看对应发行标签中的文档。
 
 从[短鸣示例](examples/ResourcePack/)开始。它用游戏录音和包内声音定义，给人类角色的选中、移动和征召动作配音。复制示例后，请为自己的模组和定义换用唯一标识。
 
@@ -24,6 +24,8 @@
 4. 运行时核对 `IsReady`，编辑前检查 `EmbeddedSettings.Writable`。在主线程调用 `Tick()`，关窗调用 `Flush()`。分别显示待保存与待发布状态。Worker 可在自己的目录中[覆盖人类的工作音量](examples/CommittedOverride.cs)，其他产品的值保持独立。委托成功后仅接收方管理，撤回并重启可恢复本产品私有设置。
 
 不同产品可以引用同一内置动作，例如 `us.core/Move`。新增动作与通知的完整 ID 必须全局唯一。即使产品各自自治，重复声明同一 ID 仍会让冲突项都不可用。
+
+**只改一个字段。** [Worker](examples/EmbeddedHost.cs) 用 `CommitFields` 单独设置或清除 Human 的 Select 音量。省略的字段不变，`null` 表示恢复继承，`0` 和 `false` 均为显式值。`QueueFields` 接受待存编辑，`CommitFields` 先写盘。另查 `PublicationPending` 判断是否生效。[整行替换](examples/CommittedOverride.cs)仍使用 `QueueOverride` 或 `CommitOverride`，无法安全替换时会拒绝。跨服务保留可选扩展需要编入 0.8.5 SDK 并把 Framework 下界设为 0.8.5，详见[配置兼容基线](framework-sdk-zh.md#同代版本与扩展)。
 
 **怎样选择下界？** [Worker](examples/EmbeddedHost.cs) 使用 0.8.4 新增的 XML 字段和 `UsClient.PackVolume`，因此须提高下界。[Companion](examples/Companion/README.md) 仍可用 `min="0.8.3"`。核对同代更新时可保留先前编译的 Companion，只更新 Worker 的入口、需求与签名镜像，确保双方信任同一组公钥，再比较两种加载顺序下的 `FrameworkVersion`。
 

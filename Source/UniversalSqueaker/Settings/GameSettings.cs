@@ -269,7 +269,11 @@ public partial class GameSettings : ModSettings
             actionTuning.RemoveAll(c => SameActionTuningIdentity(c, actionKey, actionRaceDefName, actionXenotypeDefName)
                 && !CarriesAnyActionTuningField(c));
 
+#if US_OFFICIAL
+            PublishResolverChange(SettingsField.Scope);
+#else
             PublishResolverChange();
+#endif
             return;
         }
 
@@ -312,7 +316,11 @@ public partial class GameSettings : ModSettings
             && SameActionTuningIdentity(c, actionKey, actionRaceDefName, actionXenotypeDefName)
             && !CarriesAnyActionTuningField(c));
 
+#if US_OFFICIAL
+        PublishResolverChange(SettingsField.Scope);
+#else
         PublishResolverChange();
+#endif
     }
 
     private static bool CarriesAnyActionTuningField(ActionTuningRecord? record) => record != null
@@ -433,15 +441,18 @@ public partial class GameSettings : ModSettings
         });
     }
 
-    private void PublishResolverChange()
-    {
 #if US_OFFICIAL
+    private void PublishResolverChange(SettingsField? field = null, bool resetBasics = false)
+    {
         if (persistence is { } owner)
         {
-            QueuePersistence();
+            owner.QueueEdit(field, resetBasics);
             owner.PublishQueuedSettings();
             return;
         }
+#else
+    private void PublishResolverChange()
+    {
 #endif
         NotifyDiscreteResolverRuntimeChanged();
         QueuePersistence();

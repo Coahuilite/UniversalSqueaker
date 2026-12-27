@@ -91,7 +91,11 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
             case A.SetLogging logging when Enum.IsDefined(logging.Value):
                 settings.SetDevLoggingMode((SqueakDevLoggingMode)logging.Value); break;
             case A.ResetSettings reset when Enum.IsDefined(reset.Area):
-                if (reset.Area == A.SettingsReset.All) settings.ResetAllSettings();
+                if (reset.Area == A.SettingsReset.All)
+                {
+                    if (!persistence.CanReplace()) return Rejected("ProtectedSettingsContent");
+                    settings.ResetAllSettings();
+                }
                 else settings.ResetNormalArea((SqueakNormalResetArea)reset.Area);
                 break;
             case A.ImportPreset import: return Import(import);
@@ -314,11 +318,14 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
     private A.SettingsResult Select(A.SettingsTarget target, string key, bool enabled, bool forgetIfEmpty = false)
     {
         var domain = Domain(target).Identity;
-        var keys = settings.voicePackSelections.LastOrDefault(r => r.TryDomain(out var id) && id == domain)
-            ?.enabledPackKeys.ToList() ?? new List<string>();
+        var rows = settings.voicePackSelections.Where(r => r.TryDomain(out var id) && id == domain).ToArray();
+        var keys = rows.LastOrDefault()?.enabledPackKeys.ToList() ?? new List<string>();
         if (enabled) keys.Add(key);
         else if (keys.RemoveAll(id => id == key) == 0) return Unchanged;
-        settings.SetSelection(domain, forgetIfEmpty && keys.Count == 0 ? null : keys);
+        bool forget = forgetIfEmpty && keys.Count == 0;
+        if ((forget || rows.Length > 1) && rows.Any(r => !persistence.CanReplace(selection: r)))
+            return Rejected("ProtectedSelectionContent");
+        settings.SetSelection(domain, forget ? null : keys);
         return Unchanged;
     }
 }

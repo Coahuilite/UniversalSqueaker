@@ -18,10 +18,11 @@ internal sealed partial class OfficialProduct
     private static void RecoverWorkshopSelections(GameSettingsPersistence writer, ProductCatalog runtime)
     {
         if (!LoadedModManager.RunningMods.Any(m => WasAliased(m, out _))) return;
-        var packs = new Dictionary<string, VoicePackInfo>(StringComparer.Ordinal);
-        foreach (var pack in VoicePackDirectory.Directory)
-            if (WasAliased(pack.modContentPack, out _))
-                packs[pack.modContentPack!.PackageId + ":" + pack.defName] = pack;
+        var packs = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var mod in LoadedModManager.RunningMods)
+            if (WasAliased(mod, out var id))
+                foreach (var pack in runtime.Packs.Where(p => p.PackageId == id))
+                    packs[mod.PackageId + ":" + pack.DefName] = pack.Key;
 
         var actions = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var def in DefDatabase<UsActionDef>.AllDefsListForReading)
@@ -42,9 +43,8 @@ internal sealed partial class OfficialProduct
             var keys = row.enabledPackKeys;
             for (int i = keys.Count - 1; i >= 0; i--)
             {
-                if (string.IsNullOrEmpty(keys[i]) || !packs.TryGetValue(keys[i], out var pack)
-                    || HostPackSelection.Domain(pack) != domain || !pack.TryGetPackKey(out var key)
-                    || !runtime.OwnsPack(key)) continue;
+                if (string.IsNullOrEmpty(keys[i]) || !packs.TryGetValue(keys[i], out var key)
+                    || !runtime.Matches(domain, key)) continue;
                 if (keys.Contains(key)) keys.RemoveAt(i);
                 else keys[i] = key;
                 changed = true;
@@ -59,7 +59,7 @@ internal sealed partial class OfficialProduct
                 if (string.IsNullOrEmpty(row.actionKey) || !actions.TryGetValue(row.actionKey, out var key)
                     || runtime.OwnsAction(row.actionKey) || !runtime.OwnsAction(key)
                     || saved.Contains(SettingsJournal.ActionKey(row) with { Action = key })) continue;
-                row.actionKey = key;
+                writer.RecoverActionKey(row, key);
                 changed = true;
             }
         }

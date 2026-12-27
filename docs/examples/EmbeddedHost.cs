@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json.Nodes;
 using HarmonyLib;
 using RimWorld;
 using UniversalSqueaker;
@@ -94,6 +95,8 @@ public sealed class WorkerMod : Mod
                     bool value = selected;
                     layout.CheckboxLabeled("Worker voice for humans", ref value);
                     if (value != selected) ReportEdit(SetPack(value), "the human voice pack");
+                    if (layout.ButtonText("Set selection volume to 50%")) SelectionVolume(settings, 0.5);
+                    if (layout.ButtonText("Inherit selection volume")) SelectionVolume(settings, null);
                 }
                 else layout.Label("WorkerVoice is unavailable.");
                 if (settings.ReadPack("WorkerSettlement") is bool settlements)
@@ -129,6 +132,19 @@ public sealed class WorkerMod : Mod
 
     private void ReportEdit(bool accepted, string setting)
         => editFailure = accepted ? "" : $"Could not change {setting}. Your previous choice is still in use.";
+
+    // The switch, pitch, other actions and inherited defaults do not belong to
+    // this command. Explicit null removes just the selected volume override.
+    private void SelectionVolume(EmbeddedSettings settings, double? volume)
+    {
+        var patch = new UsOverride
+        {
+            Family = "Pawn", Target = "Human", Action = "us.core/Select",
+            Values = new JsonObject { ["Volume"] = JsonValue.Create(volume) }
+        };
+        bool accepted = settings.CommitFields(patch, out var reason);
+        editFailure = accepted ? "" : "Could not save selection volume. " + reason;
+    }
 
     public override void WriteSettings()
     {

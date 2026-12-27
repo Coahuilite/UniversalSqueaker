@@ -1,6 +1,6 @@
 # Universal Squeaker 嵌入宿主指南
 
-**本文对应未发布的 Framework 0.8.4 开发候选。** 适用于 RimWorld 1.7、.NET 10 和 Bootstrap 协议 1。独立宿主随自己的 Mod 分发引导器和候选镜像，自己管理设置。玩家无需另装官方 Universal Squeaker。游戏仍需加载 Harmony。
+**本文对应未发布的 Framework 0.8.5 开发候选。** 适用于 RimWorld 1.7、.NET 10 和 Bootstrap 协议 1。独立宿主随自己的 Mod 分发引导器和候选镜像，自己管理设置。玩家无需另装官方 Universal Squeaker。游戏仍需加载 Harmony。
 
 ## 从交付包编译
 
@@ -46,7 +46,7 @@ Worker/
 
 `packageId` 与本产品的 `About/About.xml` 一致。按宿主已验证的兼容范围填写版本下界和不含端点的上界。仅消费其他载体的服务时保留 Bootstrap 和需求，省去候选及其镜像。此时需要另一个启用的包提供兼容镜像。只有声明或候选不会启动服务，必须有合格宿主调用接入入口。
 
-**按实际用到的功能定下界。** 当前 Worker 使用 Framework 0.8.4 新增的 `defaultVolume` 和 `UsClient.PackVolume`，请用这一代的 SDK、兼容镜像和上面的需求。只更新镜像而不提高 Worker 的 `min`，仍有可能选出不理解新 XML 的服务。新语法不改变 Bootstrap 协议或 XML 的 `formatVersion`。
+**按实际用到的功能定下界。** Worker 使用 0.8.4 新增的 `defaultVolume` 和 `UsClient.PackVolume`，可在 0.8.4 上编辑已知音量。依赖下文的来源解释或可选字段往返时，请把 0.8.5 SDK 编入产品，并声明 `min="0.8.5"`。只换镜像无法更新已编译宿主的读写逻辑。Bootstrap 协议和作者 XML 的 `formatVersion` 均未变。
 
 `docs/examples/Companion/Companion.csproj` 只需要 0.8.3 的功能，可保留 `min="0.8.3"`。若要核对同代升级，可保留先前编译的 Companion 完整目录，只替换 Worker。两者使用相同信任根且都允许 0.8.4 时，检查两种加载顺序下的 `FrameworkVersion`、Companion 的回调和 Worker 的包默认音量。不要为此统一提高全部宿主的最低版本。
 
@@ -74,6 +74,7 @@ Worker/
 | `us.configuration.owner` | `CanWrite` | 核实当前产品的写权 |
 | `us.configuration.delegate` | `DelegateTo` | 注册目录回调前申请委托 |
 | `us.configuration.catalog` | `OnCatalog` | 接收本域的包、动作和来源 |
+| `us.configuration.sources` | `Sources` | 从 0.8.5 起，由胜选服务解释来源，查询目录或准备候选。能力主版本 1 |
 | `us.configuration.validate` / `us.configuration.publish` | `Validate` / `Publish` | 验证或提交快照，空字符串表示成功 |
 | `us.configuration.explain` | `Explain` | 查询目标的动作状态和字段来源 |
 | `us.diagnostics.history` | `Observe` | 查询已就绪域的历史记录 |
@@ -85,6 +86,34 @@ Worker/
 **自治模式。** 每个产品管理自己的播放开关、分配和覆盖。相同主体和动作可在不同域各自派发。使用 `EmbeddedSettings.Writable` 决定控件能否编辑，通过 `SetEnabled`、`ReadPack` 和 `SetPack` 操作本产品。包参数为本包的 Def 名，例如 `WorkerVoice`。`ReadPack` 返回 `null` 时无法取得该包的选择状态。启用后仍需有匹配的常规映射。旧备用音和 VF1 表不会补音。
 
 在宿主主线程更新时调用 `Tick()`，关窗或写设置时调用 `Flush()`，显式重试调用 `Retry()`。普通编辑先发布再排队保存。`QueueOverride` 与 `CommitOverride` 都替换指定目标和动作的完整覆盖行，后者先提交文件。分别显示 `SavePending`、`SaveFailure`、`PublicationPending` 和 `PublicationFailure`。已落盘但发布失败时只需修复发布，不能用重复写盘冒充生效。
+
+### 只改一项玩家覆盖
+
+假设 Human 的 Select 已有音调覆盖，玩家只想调低选中音量。用以下调用保留音调和其他字段。目标和动作必须属于当前产品，且允许编辑这个字段。
+
+```csharp
+var edit = new UsOverride
+{
+    Family = "Pawn", Target = "Human", Action = "us.core/Select",
+    Values = new JsonObject { ["Volume"] = 0.5 }
+};
+bool committed = settings.CommitFields(edit, out string detail);
+```
+
+`JsonObject` 位于 `System.Text.Json.Nodes`。`settings` 是初始化时保留的 `EmbeddedSettings`。在 `Values` 中省略的字段不变，显式 `0` 和 `false` 按值写入。`edit.Values["Volume"] = null` 只清除此地址上的音量覆盖，重新继承。响应列表与参数表不接受这种标量编辑。写入非空 `Scope` 须从 `Explain` 的 `AllowedScopes` 中选择，早期服务缺少这项信息时不能用局部编辑设定范围。未知键、无权写入、值不合法或整行替换会删除无法保留的内容时，检查返回的拒绝原因。
+
+| 返回 `true` 的调用 | 文件状态 | 如何检查运行状态 |
+| --- | --- | --- |
+| `QueueFields`、`QueueOverride` | 已接受编辑，按保存队列落盘 | 检查 `PublicationPending`，关窗后再核对 `SavePending` |
+| `CommitFields`、`CommitOverride` | 已提交文件，包含此前待存编辑 | 检查 `PublicationPending`，失败时保留已提交结果并重试发布 |
+
+### 同代版本与扩展
+
+本开发候选的配置兼容基线是 SDK 和 Framework 0.8.5、产品文件 v2、来源快照格式 1 和语义 1。已获准的更早服务缺少 `us.configuration.sources` 时仍可处理旧语法。宿主须保留旧版本能理解的设置，或提高版本下界。产品启动时先在自治目录回调中恢复配置。界面可以稍后打开，也可以完全省略。已有文件无法恢复时显示错误并提供 `Retry()`，不要发布默认开启的配置。
+
+- `Sources` 通过 `Func<string, string>` 传递请求和结果。`catalog` 返回本域候选，`scope` 从已保存内容投影本域快照，`change` 和 `refresh` 准备更新后的来源文本。缺少能力时返回 `null`。保留产品文件中的完整文本，勿用 `scope` 的结果覆盖原件。只有 `Publish` 采用完整运行快照。
+- `UsCatalog.OverrideScalars` 声明可识别的标量名称、类型与默认值。SDK 对照记录中的存在标记和值。旧服务看不懂的可选字段由产品随原行保留，恢复支持的服务后可重新投影。没有声明的字段不能通过编辑命令写入。老版本没有这项往返保证。
+- 已保存的来源动作可携带不影响旧语义的 `optional-*` 属性。旧服务只在解释时跳过它们，自动刷新保留该绑定。显式改选来源或恢复继承会替换该目标的绑定。这条规则不扩展作者声明语法，也不允许改变既有字段含义或绕过必需事实。
 
 **自愿委托。** Worker 将偏好另存于自身的 `ModSettings`，重启后尝试 `client.DelegateTo("coahuilite.universalsqueaker")`。成功时由接收方管理，本次会话不打开或覆盖 Worker 的私有声音文件。未能委托或重启撤回后，恢复独立设置。替换同一产品的管理界面则沿用该产品原有写入者和文件，不另建运行域。
 

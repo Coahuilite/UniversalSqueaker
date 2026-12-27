@@ -1,6 +1,6 @@
 # 为 US 0.8.x 制作声音包与嵌入框架
 
-**适用于 RimWorld 1.7、Bootstrap 协议 1 和未发布的 Framework 0.8.4 开发候选。** 已发布的旧宿主与开发候选有不同的加载契约。使用旧版时请查对应发行标签，升级前阅读[宿主迁移说明](#把框架嵌入自己的模组)。第一次制作声音包，可先看[创作与技术指南](author-guide-zh.md)。
+**适用于 RimWorld 1.7、Bootstrap 协议 1 和未发布的 Framework 0.8.5 开发候选。** 已发布的旧宿主与开发候选有不同的加载契约。使用旧版时请查对应发行标签，升级前阅读[宿主迁移说明](#把框架嵌入自己的模组)。第一次制作声音包，可先看[创作与技术指南](author-guide-zh.md)。
 
 | 想做什么 | 从哪里开始 |
 | --- | --- |
@@ -352,6 +352,8 @@ internal static class WorkVolume
 ```
 
 `QueueOverride` 与 `CommitOverride` 都会**整行替换**。上例只显式保留零音量，若原行还有自定义音调，省略 `Pitch` 会恢复继承。需要保留的覆盖值须一起提交。仅调整自己包内某一条录音时，直接用[变体音量](#只调一条声音)。
+
+若只想改玩家的一项覆盖，使用 0.8.5 SDK 的 [`QueueFields` 或 `CommitFields`](framework-sdk-zh.md#只改一项玩家覆盖)。同样提交 `Volume = 0` 时，已有音调仍保留。传入 `["Volume"] = null` 只清除这一项。可在 [Worker 设置页](examples/EmbeddedHost.cs)操作 Human 的 Select 音量，核对其他字段和重启状态。依赖[可选扩展往返](framework-sdk-zh.md#同代版本与扩展)时，使用 0.8.5 SDK 并声明 Framework 下界 0.8.5。
 
 ### 怎样判断是否保存
 

@@ -169,7 +169,7 @@ Framework MUST 依据获准调用来源和内容归属隔离运行域。每个�
 
 ## P0-7 配置兼容性
 
-**方向已确认，尚未实施或验收。** 这是 D1、D2、D5、D7 的拟议增量。见[实施顺序](../../../TODO.md#p0-7-configuration-compatibility)与[当前调用链和职责](../subsystems.md#配置读写边界)。获准实施后，按[规格合入流程](changes.md#什么时候走规格合入)单独封存，保留 rev2 的编号、证据与结论。正式采用仍为 **HOLD**。
+**已进入开发候选，验收未闭合。** 这是 D1、D2、D5、D7 的拟议增量。按[规格合入流程](changes.md#什么时候走规格合入)独立封存为 P0-7 rev1，保留 P0-2 rev2 的编号、证据与结论。见[验收进度](../../../TODO.md#p0-7-configuration-compatibility)与[当前调用链和职责](../subsystems.md#配置读写边界)。正式采用仍为 **HOLD**。
 
 ### 同代兼容的条件
 

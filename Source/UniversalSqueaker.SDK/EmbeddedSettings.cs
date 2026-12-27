@@ -68,7 +68,7 @@ internal sealed class EmbeddedSettings
             path = FileFor(content);
             RequireAuthority();
             var original = UsConfigFormat.ProveForCommit(path);
-            var loaded = new EmbeddedDocument(original, available, client.PackageId, content.PackageId);
+            var loaded = new EmbeddedDocument(original, available, client, content.PackageId);
             var snapshot = loaded.Snapshot();
             Validate(snapshot);
             RequireOriginal(original);
@@ -104,6 +104,12 @@ internal sealed class EmbeddedSettings
 
     internal bool CommitOverride(UsOverride row, out string diagnostic)
         => Edit(d => d.ReplaceOverride(row), true, out diagnostic);
+
+    internal bool QueueFields(UsOverride patch, out string diagnostic)
+        => Edit(d => d.PatchFields(patch), false, out diagnostic);
+
+    internal bool CommitFields(UsOverride patch, out string diagnostic)
+        => Edit(d => d.PatchFields(patch), true, out diagnostic);
 
     private bool Edit(Action<EmbeddedDocument> change, bool commit, out string diagnostic)
     {
@@ -221,7 +227,7 @@ internal sealed class EmbeddedSettings
             next.Save(temp);
             staged = UsConfigFormat.ProveForCommit(temp);
             if (staged.State != UsConfigFormat.DiskState.Current) throw new InvalidDataException("InvalidStagedSettings");
-            var readback = new EmbeddedDocument(staged, catalog!, client.PackageId, content.PackageId).Snapshot();
+            var readback = new EmbeddedDocument(staged, catalog!, client, content.PackageId).Snapshot();
             if (UsWire.Write(next.Snapshot()) != UsWire.Write(readback))
                 throw new InvalidDataException("ConfigStagedSnapshotMismatch");
             Validate(readback);

@@ -17,11 +17,16 @@ internal sealed class EmbeddedDocument
     private readonly XDocument xml;
     private readonly XElement settings;
     private readonly UsCatalog catalog;
+    private readonly UsClient client;
+    private readonly UsScalar[] fields;
     internal bool Enabled => Flag(settings, "enabled", true);
     internal string Logging => Text(settings, "diagnosticLogging", "Auto");
 
-    internal EmbeddedDocument(UsConfigFormat.Snapshot proof, UsCatalog catalog, string owner, string installedId)
+    internal EmbeddedDocument(UsConfigFormat.Snapshot proof, UsCatalog catalog, UsClient client, string installedId)
     {
+        this.client = client;
+        fields = OverrideScalars.Fields(catalog);
+        string owner = client.PackageId;
         this.catalog = catalog;
         if (!UsConfigFormat.AllowsRewrite(proof.State))
             throw new InvalidDataException(UsConfigFormat.Reason(proof.State, proof.Format));
@@ -74,10 +79,19 @@ internal sealed class EmbeddedDocument
         xml = new XDocument(previous.xml);
         settings = xml.Root!.Element(UsConfigFormat.SettingsKey)!;
         catalog = previous.catalog;
+        client = previous.client;
+        fields = previous.fields;
     }
 
     internal EmbeddedDocument Copy() => new(this);
-    internal void Save(string path) => xml.Save(path, SaveOptions.DisableFormatting);
+    internal void Save(string path)
+    {
+        using (var output = XmlWriter.Create(path, new XmlWriterSettings { NewLineHandling = NewLineHandling.Entitize }))
+            xml.Save(output);
+        using var reader = XmlReader.Create(path, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
+        if (!XNode.DeepEquals(xml.Root, XElement.Load(reader, LoadOptions.PreserveWhitespace)))
+            throw new InvalidDataException("ConfigStagedDocumentMismatch");
+    }
     internal void SetEnabled(bool enabled) => settings.SetElementValue("enabled", enabled.ToString());
     internal void SetLogging(string mode)
     {
@@ -199,6 +213,8 @@ internal sealed class EmbeddedDocument
     {
         string text = Text(settings, "behaviorSources");
         if (text == "") return "";
+        if (client.Sources(new UsSourceRequest { Operation = "scope", Xml = text }) is { } scoped)
+            return scoped.Xml;
         using var reader = XmlReader.Create(new StringReader(text), new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
         var sources = XElement.Load(reader, LoadOptions.PreserveWhitespace);
         foreach (var binding in sources.Elements("binding").ToArray())
@@ -214,33 +230,11 @@ internal sealed class EmbeddedDocument
     }
 
     // hasX carries presence independently of the value omitted by Scribe.
-    private static readonly (string Name, string Field, object Default)[] fields =
-    {
-        ("Enabled", "enabled", true), ("TalkingEnabled", "talkingEnabled", false),
-        ("SimulationIntervalTicks", "simulationIntervalTicks", 0L),
-        ("InteractionIntervalSeconds", "interactionIntervalSeconds", 0d),
-        ("Volume", "volume", 1d), ("Pitch", "pitch", 1d), ("Scope", "scope", "AnyOccurrence"),
-        ("Phase", "eatPhase", "WholeProcess"), ("NutritionScope", "nutritionScope", "Any"),
-        ("DrugScope", "drugScope", "Any"), ("SelectRequirePlayerControlled", "selectRequirePlayerControlled", true),
-        ("SelectRequireAwake", "selectRequireAwake", true), ("SelectRequireNotDowned", "selectRequireNotDowned", true)
-    };
-
-    private static string Presence(string field) => "has" + char.ToUpperInvariant(field[0]) + field.Substring(1);
-
-    private static JsonObject Values(XElement row)
+    private JsonObject Values(XElement row)
     {
         var result = new JsonObject();
-        foreach (var (name, field, fallback) in fields)
-        {
-            if (!Flag(row, Presence(field))) continue;
-            result[name] = fallback switch
-            {
-                bool b => JsonValue.Create(Flag(row, field, b)),
-                long => JsonValue.Create(long.Parse(Text(row, field, "0"), CultureInfo.InvariantCulture)),
-                double d => JsonValue.Create(Number(row, field, d)),
-                _ => JsonValue.Create(Text(row, field, (string)fallback))
-            };
-        }
+        foreach (var field in fields)
+            if (field.Read(row) is { } value) result[field.Name] = value;
         var enabled = new JsonObject();
         var participation = new JsonObject();
         var parameters = new JsonObject();
@@ -262,23 +256,69 @@ internal sealed class EmbeddedDocument
         return result;
     }
 
-    internal void ReplaceOverride(UsOverride change)
+    private XElement[] Matching(UsOverride change)
     {
         var address = Address.Of(change);
         if (!Supports(address) || !catalog.Actions.Contains(change.Action)) throw new InvalidDataException("OutsideHostScope");
-        var list = List(settings, "playerResponses");
-        var old = list.Elements("li").Where(r => Address.Override(r) == address && Text(r, "actionKey") == change.Action).ToArray();
-        if (old.Any(r => !CanReplace(r))) throw new InvalidDataException("UnknownOverrideRowContent");
+        return Rows(settings, "playerResponses").Where(r => Address.Override(r) == address && Text(r, "actionKey") == change.Action).ToArray();
+    }
+
+    private static XElement NewRow(UsOverride change)
+    {
+        var address = Address.Of(change);
         var row = new XElement("li", new XElement("actionKey", change.Action), new XElement("serviceFamily", address.Family),
             new XElement(address.Family == "Pawn" ? "raceDefName" : "objectTarget", address.Target));
         if (address.Namespace != "") row.SetElementValue("targetNamespace", address.Namespace);
         if (address.Child != "") row.SetElementValue("xenotypeDefName", address.Child);
-        foreach (var (name, field, _) in fields)
+        return row;
+    }
+
+    // Only supplied scalar keys participate. Null removes the override from
+    // every layer at this exact address, so a prior duplicate cannot revive it.
+    internal void PatchFields(UsOverride change)
+    {
+        var rows = Matching(change);
+        if (change.Values.Count == 0) throw new InvalidDataException("MissingOverrideFields");
+        // A clear has no value left for snapshot validation. Check the same
+        // action and field eligibility as the official controls before editing.
+        var action = client.Explain(change).SingleOrDefault(a => a.Action == change.Action)
+            ?? throw new InvalidDataException("UnavailableAction");
+        bool Applies(string name) => name switch
         {
-            if (change.Values[name] is not { } value) continue;
-            row.SetElementValue(Presence(field), "True");
-            row.SetElementValue(field, value is JsonValue v && v.TryGetValue<string>(out var label) ? label : value.ToJsonString());
+            "SimulationIntervalTicks" => action.CanEditTicks,
+            "InteractionIntervalSeconds" => action.CanEditSeconds,
+            "Phase" or "NutritionScope" or "DrugScope" => change.Family == "Pawn" && action.UsesEat,
+            "SelectRequirePlayerControlled" or "SelectRequireAwake" or "SelectRequireNotDowned" =>
+                change.Family == "Pawn" && action.UsesSelection,
+            "Scope" or "TalkingEnabled" => change.Family == "Pawn",
+            _ => true
+        };
+        XElement? destination = rows.LastOrDefault();
+        foreach (var pair in change.Values)
+        {
+            var field = fields.SingleOrDefault(s => s.Name == pair.Key) ?? throw new InvalidDataException("UnsupportedOverrideFields");
+            if (!Applies(field.Name)) throw new InvalidDataException("InapplicableOverrideField");
+            if (field.Name == "Scope" && pair.Value != null &&
+                action.AllowedScopes?.Contains(pair.Value.GetValue<string>(), StringComparer.Ordinal) != true)
+                throw new InvalidDataException("UnsupportedActionScope");
+            if (pair.Value == null)
+            {
+                foreach (var row in rows) field.Set(row, null);
+                continue;
+            }
+            if (destination == null) List(settings, "playerResponses").Add(destination = NewRow(change));
+            field.Set(destination, pair.Value);
         }
+    }
+
+    internal void ReplaceOverride(UsOverride change)
+    {
+        var old = Matching(change);
+        if (old.Any(r => !CanReplace(r, change.Values))) throw new InvalidDataException("UnknownOverrideRowContent");
+        var list = List(settings, "playerResponses");
+        var row = NewRow(change);
+        foreach (var field in fields)
+            if (change.Values[field.Name] is { } value) field.Set(row, value);
         void Response(string key, string flag, string field, JsonNode? value)
         {
             if (value != null) List(row, "responses").Add(new XElement("li", new XElement("key", key),
@@ -300,7 +340,7 @@ internal sealed class EmbeddedDocument
 
     // Replacing a complete action row must not silently delete a newer extension.
     // Untouched rows are carried through even if this SDK does not interpret them.
-    private static bool CanReplace(XElement row)
+    private bool CanReplace(XElement row, JsonObject replacement)
     {
         if (row.HasAttributes) return false;
         foreach (var field in row.Elements())
@@ -319,7 +359,8 @@ internal sealed class EmbeddedDocument
             if (field.HasAttributes || field.HasElements) return false;
             if (name is "actionKey" or "serviceFamily" or "targetNamespace" or "raceDefName" or "xenotypeDefName"
                 or "objectTarget" or "sourcePresetDefName" or "hasHardIntervalTicks" or "hardIntervalTicks") continue;
-            if (!fields.Any(f => f.Field == name || Presence(f.Field) == name)) return false;
+            var scalar = fields.SingleOrDefault(f => f.Field() == name || f.Presence() == name);
+            if (scalar == null || !UsScalar.Known.Contains(scalar) && replacement[scalar.Name] == null) return false;
         }
         return true;
     }

@@ -32,6 +32,12 @@ internal sealed class GameSettingsPersistence
     private bool startupRepairPending;
     internal bool WindowWritable => hasAuthority() && !settings.IsConfigurationUnreadable && !loadProofUnavailable;
     internal bool HasPendingEdits(Guid token) => journal.HasSession(token);
+    internal bool CanReplace(Func<SettingsJournal.ActionAddress, bool>? action = null,
+        VoicePackSelectionRecord? selection = null)
+        => WindowWritable && !carriedExternalChanges && journal.CanReplace(committedDocument, action, selection);
+    internal void RecoverActionKey(ActionTuningRecord row, string key) => journal.RecoverActionKey(row, key);
+    internal System.Xml.XmlElement? ReadCommittedSettings() =>
+        committedDocument?.Bytes is { } bytes ? journal.ReadSettings(bytes) : null;
 #endif
     private long notifiedFailure = -1, messagedFailure = -1;
     internal SettingsSaveOwner Owner { get; } = new();
@@ -59,7 +65,7 @@ internal sealed class GameSettingsPersistence
     internal void QueueStartupRepair()
     {
         if (committedDocument?.State != UsConfigFormat.DiskState.Legacy) { Queue(); return; }
-        journal.Confirm(Owner.Generation, new SettingsJournal.Snapshot(settings));
+        journal.Confirm(Owner.Generation, new SettingsJournal.Snapshot(settings), saved: false);
         startupRepairPending = true;
     }
 
@@ -90,11 +96,16 @@ internal sealed class GameSettingsPersistence
     private bool HostBusy => Scribe.mode != LoadSaveMode.Inactive || canWriteInHost?.Invoke() == false;
 
     internal void Queue()
+#if US_OFFICIAL
+        => QueueEdit(null);
+
+    internal void QueueEdit(SettingsField? field, bool resetBasics = false)
+#endif
     {
         if (!hasAuthority() || settings.IsConfigurationUnreadable) return;
         Owner.Edited(RealtimeSeconds);
 #if US_OFFICIAL
-        journal.Observe(settings, session, Owner.Generation);
+        journal.Observe(settings, session, Owner.Generation, field, resetBasics);
 #endif
     }
 
@@ -253,7 +264,8 @@ internal sealed class GameSettingsPersistence
 #if US_OFFICIAL
         long writtenGeneration = Owner.Generation;
         var writtenBasic = new SettingsJournal.Snapshot(settings, writing: true);
-        bool basicOnly = !startupRepairPending && journal.OnlyBasicEdits(writtenGeneration)
+        bool merge = !startupRepairPending;
+        bool basicOnly = merge && journal.OnlyBasicEdits(writtenGeneration)
             && settings.StagedBehaviorSourcesXml == null && settings.StagedActionTuning == null;
         if (loadProofUnavailable)
             throw new InvalidDataException("ConfigLoadedDocumentNotProven");
@@ -263,7 +275,7 @@ internal sealed class GameSettingsPersistence
             throw new InvalidDataException("ConfigDocumentChangedSinceLoad");
         bool carry = false;
 #else
-        const bool basicOnly = false;
+        const bool merge = false;
 #endif
         if (committedDocument != null && !UsConfigFormat.SameDocument(committedDocument, verified))
         {
@@ -281,7 +293,7 @@ internal sealed class GameSettingsPersistence
             throw new InvalidDataException("ConfigLoadedDocumentNotProven");
         committedDocument ??= verified;
         // A narrow merge already retains the original wrapper and untouched subtrees.
-        string? settingsClass = !basicOnly && verified.State != UsConfigFormat.DiskState.NewFile
+        string? settingsClass = !merge && verified.State != UsConfigFormat.DiskState.NewFile
             ? UsConfigFormat.ValidateAndReadSettingsClass(verified) : null;
         UsConfigFormat.Snapshot? candidate = null;
         UsAtomicConfigFile.Write(target, staging =>
@@ -313,9 +325,9 @@ internal sealed class GameSettingsPersistence
                 throw new InvalidDataException("ConfigStagedSettingsClassMismatch");
 #if US_OFFICIAL
             var written = SettingsJournal.RequireWrittenBasic(candidate.Bytes!, writtenBasic);
-            if (basicOnly && verified.Bytes != null)
+            if (merge && verified.Bytes != null)
             {
-                journal.PreserveUnedited(staging, verified, written, writtenGeneration);
+                journal.PreserveUnedited(staging, verified, written, writtenGeneration, writtenBasic, settings.StagedBehaviorSourcesXml);
                 candidate = UsConfigFormat.ProveForCommit(staging);
                 if (candidate.State != UsConfigFormat.DiskState.Current)
                     throw new InvalidDataException("ConfigMergedDocumentInvalid");

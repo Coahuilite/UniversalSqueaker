@@ -32,6 +32,7 @@ public partial class GameSettings
 
     internal string? StagedBehaviorSourcesXml { get; private set; }
     internal List<ActionTuningRecord>? StagedActionTuning { get; private set; }
+    internal ActionTuningRecord? StagedReplacement { get; private set; }
 
     internal bool TryWriteBehaviorCandidate(string path, string candidate, Action<string> serialize,
         out string failure, Action? beforeCommit = null)
@@ -72,6 +73,15 @@ public partial class GameSettings
         }
         try
         {
+#if US_OFFICIAL
+            if (RuntimeDomain?.Prepare(new Sdk.UsSourceRequest
+                {
+                    Operation = "change", Xml = behaviorSourcesXml, Source = sourceId,
+                    Address = new Sdk.UsTarget { Family = domain.Family, Namespace = domain.Namespace,
+                        Target = domain.Target, Child = domain.Child }
+                }) is { } prepared)
+                return TryAdoptBehaviorState(prepared.Xml, acceptCandidate, out diagnostic, prepared: true);
+#endif
             var candidate = BehaviorSourceState.FromXml(behaviorSourcesXml);
             if (sourceId == null)
             {
@@ -101,6 +111,11 @@ public partial class GameSettings
         }
         try
         {
+#if US_OFFICIAL
+            if (RuntimeDomain?.Prepare(new Sdk.UsSourceRequest { Operation = "refresh", Xml = behaviorSourcesXml }) is { } prepared)
+                return prepared.Xml == behaviorSourcesXml ||
+                    TryAdoptBehaviorState(prepared.Xml, acceptCandidate, out failure, prepared: true);
+#endif
             var candidate = BehaviorSourceState.FromXml(behaviorSourcesXml);
             string before = candidate.ToXml();
 #if US_OFFICIAL
@@ -117,10 +132,10 @@ public partial class GameSettings
         }
     }
 
-    private bool TryAdoptBehaviorState(string xml, Func<string, bool> acceptCandidate, out string failure)
+    private bool TryAdoptBehaviorState(string xml, Func<string, bool> acceptCandidate, out string failure, bool prepared = false)
     {
         failure = "";
-        if (BehaviorSourceState.FromXml(xml).ToXml() != xml)
+        if (!prepared && BehaviorSourceState.FromXml(xml).ToXml() != xml)
         {
             throw new InvalidOperationException("Unstable source serialization");
         }
@@ -172,7 +187,7 @@ public partial class GameSettings
                     r.serviceFamily == "Pawn" ? r.raceDefName : r.objectTarget, r.xenotypeDefName)));
         return new BehaviorConfiguration(ScopedSources(runtime), players.Select(CapturePlayerRecord),
             enabled, activity, globalVolumeFactor, CaptureAudioSelection(),
-            AllowEasterEggSounds, scaleFrequencyWithTalking, ++behaviorRevision, publishedBehavior);
+            AllowEasterEggSounds, scaleFrequencyWithTalking, ++behaviorRevision, publishedBehavior, scopedProjection);
 #else
         return new BehaviorConfiguration(behaviorSourcesXml, actionTuning.Select(CapturePlayerRecord),
             !IsConfigurationUnreadable && enabled, activity, globalVolumeFactor, CaptureAudioSelection(),
@@ -185,14 +200,29 @@ public partial class GameSettings
     private ProductCatalog? scopedOwner;
     private string? scopedInput;
     private string scopedXml = "";
+    private BehaviorSourceState? scopedProjection;
+    internal BehaviorBinding ReadBinding(ProductCatalog runtime, BehaviorDomain domain)
+    {
+        ScopedSources(runtime);
+        return scopedProjection!.Read(domain);
+    }
     internal string ScopedSources(ProductCatalog runtime)
     {
         if (runtime == scopedOwner && behaviorSourcesXml == scopedInput) return scopedXml;
+        if (runtime.Prepare(new Sdk.UsSourceRequest { Operation = "scope", Xml = behaviorSourcesXml }) is { } view)
+        {
+            scopedProjection = ProductCatalog.ReadProjection(view);
+            scopedXml = view.Xml;
+            scopedInput = behaviorSourcesXml;
+            scopedOwner = runtime;
+            return scopedXml;
+        }
         var sources = BehaviorSourceState.FromXml(behaviorSourcesXml);
         int removed = sources.Bindings.RemoveAll(b =>
             !runtime.OwnsTarget(b.Domain.Family, b.Domain.Namespace, b.Domain.Target, b.Domain.Child)
             || b.Intent == BehaviorSourceIntent.Bound && ForeignSource(b.SourceId));
         scopedXml = removed == 0 ? behaviorSourcesXml : sources.ToXml();
+        scopedProjection = sources;
         scopedInput = behaviorSourcesXml;
         scopedOwner = runtime;
         return scopedXml;
@@ -280,9 +310,11 @@ public partial class GameSettings
         // SetGlobalVolume in BeforeFinalize) never see staged data and are never rolled back on failure.
         // Merge uses normalized stagedValues projected from the written row, never re-reading mutable caller values.
         var previousStaged = StagedActionTuning;
+        var previousReplacement = StagedReplacement;
         try
         {
             StagedActionTuning = candidate;
+            StagedReplacement = row;
             if (acceptCandidate())
             {
                 var currentValues = CaptureTargetValues();
@@ -301,9 +333,24 @@ public partial class GameSettings
         finally
         {
             StagedActionTuning = previousStaged;
+            StagedReplacement = previousReplacement;
         }
         return false;
     }
+
+#if US_OFFICIAL
+    internal void ReplayField(SettingsJournal.ActionAddress key, ActionTuningRecord[] prior, ActionTuningRecord[] next)
+    {
+        bool Matches(ActionTuningRecord row) => SettingsJournal.ActionKey(row) == key;
+        var current = FoldPlayerActionOverrides(actionTuning.Where(Matches));
+        OverlayConcurrentRowDelta(current, FoldPlayerActionOverrides(prior), FoldPlayerActionOverrides(next));
+        var merged = CreatePlayerRecord(key.Family, key.Namespace, key.Family == "Pawn" ? key.Race : key.Object,
+            key.Child, key.Action, current);
+        merged.sourcePresetDefName = actionTuning.LastOrDefault(Matches)?.sourcePresetDefName ?? "";
+        actionTuning.RemoveAll(Matches);
+        actionTuning.Add(merged);
+    }
+#endif
 
     private static void OverlayConcurrentRowDelta(BehaviorValues target, BehaviorValues before, BehaviorValues current)
     {
@@ -490,7 +537,12 @@ public partial class GameSettings
             default: throw new ArgumentException("Unknown Eat parameter", nameof(key));
         }
 #if US_OFFICIAL
-        PublishResolverChange();
+        PublishResolverChange(key switch
+        {
+            "phase" => SettingsField.Phase,
+            "nutritionScope" => SettingsField.NutritionScope,
+            _ => SettingsField.DrugScope
+        });
 #else
         PublishBehaviorConfiguration();
         QueuePersistence();

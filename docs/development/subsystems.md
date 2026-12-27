@@ -112,15 +112,16 @@
 
 ### 配置读写边界
 
-先确定谁在管理这个产品域，再分别查目录、产品文件、已发布快照。以下是 [P0-7](../../TODO.md#p0-7-configuration-compatibility) 开始前的静态审查。管理端初始化失败可能让本域及受托内容等不到首份有效快照。此时应分别确认 Framework 是否已绑定、[运行域](../../Source/UniversalSqueaker.Kernel/RuntimeDomain.cs)是否就绪。
+先查实际获准的产品、编入的 SDK、胜选 Framework 与文件格式，再区分配置是否恢复、服务是否就绪、窗口能否打开。下表跟踪 [P0-7 开发候选](../../TODO.md#p0-7-configuration-compatibility)。配置兼容基线为 SDK 与 Framework 0.8.5，文件 v2，来源快照格式 1、语义 1。[较早宿主](../framework-sdk-zh.md#同代版本与扩展)仍按原能力接入。
 
-| 从哪里查 | 当前调用链与风险 |
+| 现象 | 从哪里查 |
 | --- | --- |
-| 选举成功但管理端打不开 | [Framework](../../Source/UniversalSqueaker.Kernel/DomainConfiguration.cs) 给出 `SourceDescriptions`。[OfficialProduct](../../Source/UniversalSqueaker.RimWorld.Entry/Management/OfficialProduct.cs) 在恢复文件前构造 [ProductCatalog](../../Source/UniversalSqueaker.RimWorld.Entry/Management/ProductCatalog.cs)，对整份目录逐条调用 [FromXml](../../Source/UniversalSqueaker/Core/Configuration/BehaviorSourceXml.cs)。管理端编入的解析器可能拒绝新版可选属性。[来源刷新与回读](../../Source/UniversalSqueaker/Settings/GameSettings.BehaviorSources.cs)也要一起查。 |
-| 界面已关，重启又响 | [替换前端](../../Source/UniversalSqueaker.RimWorld.Entry/ReplacementPresentation.cs)共用官方写入者。[编辑日志](../../Source/UniversalSqueaker.RimWorld.Entry/Management/SettingsJournal.cs)将开关计入高级编辑。[保存](../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs)可单独合并纯音量，开关仍走整档校验。[格式检查](../../Source/UniversalSqueaker/Settings/UsConfigFormat.cs)可允许读取扩展行却拒绝重写。查提交回执与冷启动读回。 |
-| 独立宿主只改一个值 | [EmbeddedSettings.Edit](../../Source/UniversalSqueaker.SDK/EmbeddedSettings.cs)复制文档再改。[EmbeddedDocument](../../Source/UniversalSqueaker.SDK/EmbeddedDocument.cs) 的 `Snapshot()` 只投影已知字段，`ReplaceOverride` 替换整行。[UsSnapshot](../../Source/UniversalSqueaker.SDK/Configuration.cs) 交给 [Submit](../../Source/UniversalSqueaker.Kernel/DomainConfiguration.cs) 后按整域校验、发布。磁盘保留扩展与运行时能用扩展须分开判断。 |
+| 界面打不开 | [OfficialProduct](../../Source/UniversalSqueaker.RimWorld.Entry/Management/OfficialProduct.cs) 先恢复文件，按 [ProductCatalog](../../Source/UniversalSqueaker.RimWorld.Entry/Management/ProductCatalog.cs) 的准确目标和包键发布，再初始化界面。视图失败保留写入者和有效快照。无可信配置时仅暂停本域，重试从失败环节继续。 |
+| 旧控件遇到新来源 | [胜选端](../../Source/UniversalSqueaker.Kernel/SourceConfiguration.cs)提供目录和本域投影，准备改选及刷新。旧服务无此能力时才走原语法。[产品](../../Source/UniversalSqueaker/Settings/GameSettings.BehaviorSources.cs)保留未裁剪原文。已保存动作的可选属性不参与旧语义执行，自动刷新保留该绑定。 |
+| 界面已关，重启又响 | [替换前端](../../Source/UniversalSqueaker.RimWorld.Entry/ReplacementPresentation.cs)沿用官方会话。[编辑日志](../../Source/UniversalSqueaker.RimWorld.Entry/Management/SettingsJournal.cs)区分开关、音量、分配和[动作字段](../../Source/UniversalSqueaker.RimWorld.Entry/Management/SettingsJournal.Actions.cs)。[写入者](../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs)先核对暂存内容，再将意图并入已证明的文件，落盘前复核原件和授权。 |
+| 独立宿主只改一个值 | [EmbeddedSettings](../../Source/UniversalSqueaker.SDK/EmbeddedSettings.cs) 复制文档。[PatchFields](../../Source/UniversalSqueaker.SDK/EmbeddedDocument.cs) 按存在标记和值处理标量。整行替换仍走 ReplaceOverride。两条路径都向 [Submit](../../Source/UniversalSqueaker.Kernel/DomainConfiguration.cs) 提交完整运行快照。分别核对排队、文件提交、运行发布和冷启动读回。 |
 
-**P0-7 拟定分工**（[验收边界](specification/p0-delta.md#p0-7-配置兼容性)，尚未实施）
+**职责与[验收边界](specification/p0-delta.md#p0-7-配置兼容性)**
 
 - **Bootstrap** 继续负责发现、验签、选举和绑定。不接触设置，不另选配置或管理端。
 - **胜选 Framework 与 Core** 统一解释行为来源和覆盖，校验目标及字段，计算继承与域内有效快照。通过[能力入口](../../Source/UniversalSqueaker.Kernel/KernelComposition.cs)提供目录、解释、校验和发布。无需了解产品文件、路径或界面。

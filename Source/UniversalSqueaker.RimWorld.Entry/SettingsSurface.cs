@@ -101,8 +101,9 @@ namespace UniversalSqueaker
     internal sealed record SettingsBehavior(IReadOnlyList<SettingsAction> Actions,
         IReadOnlyList<SettingsOption> Sources, string? SourceId, bool CanChangeSource,
         IReadOnlyList<SettingsOption> Presets, string Status = "");
+    internal interface IFieldEdit { SettingsField Field { get; } }
     internal sealed record SetAction<T>(SettingsTarget Target, string Action, SettingsField Field,
-        T? Value) : SettingsCommand where T : struct;
+        T? Value) : SettingsCommand, IFieldEdit where T : struct;
     internal sealed record ResetAction(SettingsTarget Target, string Action) : SettingsCommand;
     internal sealed record SetSource(SettingsTarget Target, string? SourceId) : SettingsCommand;
     internal sealed record ImportPreset(SettingsTarget Target, string PresetId) : SettingsCommand;

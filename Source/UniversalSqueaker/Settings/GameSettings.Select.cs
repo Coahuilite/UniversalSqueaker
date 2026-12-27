@@ -28,8 +28,19 @@ public partial class GameSettings
             case "notDowned": values.SelectRequireNotDowned = value; break;
             default: throw new ArgumentException("Unknown Select qualification", nameof(key));
         }
+#if US_OFFICIAL
+        if (!TryReplaceBehaviorOverride("Pawn", "", race, child, "us.core/Select", values,
+            () => true, out string failure)) throw new InvalidOperationException(failure);
+        PublishResolverChange(key switch
+        {
+            "playerControlled" => SettingsField.SelectRequirePlayerControlled,
+            "awake" => SettingsField.SelectRequireAwake,
+            _ => SettingsField.SelectRequireNotDowned
+        });
+#else
         if (!TryReplaceBehaviorOverride("Pawn", "", race, child, "us.core/Select", values,
             () => { QueuePersistence(); return true; }, out string failure)) throw new InvalidOperationException(failure);
         PublishBehaviorConfiguration();
+#endif
     }
 }

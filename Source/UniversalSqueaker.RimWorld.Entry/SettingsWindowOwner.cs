@@ -30,6 +30,8 @@ internal sealed partial class SettingsWindowOwner(string root, UsHostBinding bin
     internal bool SuggestAssignment => product?.IsReady == true && !IsOpen &&
         (suggestAssignment ??= product.SuggestPackAssignment);
     internal string Failure => product?.Failure ?? binding.Failure;
+    internal string FailureMessage => (product?.ViewUnavailable == true
+        ? "US.Basic.ViewUnavailable".Translate() : "US.Basic.Unavailable".Translate()) + " · " + Failure;
     internal void RetryInitialization() => product?.Retry();
     internal IUsRuntimeSettings? Session => session ??= product?.IsReady == true
         ? product.OpenSettings(Guid.NewGuid()) : null;
@@ -215,7 +217,7 @@ internal sealed partial class SettingsWindowOwner(string root, UsHostBinding bin
     {
         Widgets.Label(new Rect(rect.x, rect.y, rect.width, 64f), "US.Settings.Shell.Title".Translate());
         if (product?.IsReady != true)
-            Widgets.Label(new Rect(rect.x, rect.y + 65f, rect.width, 70f), "US.Basic.Unavailable".Translate() + ": " + Failure);
+            Widgets.Label(new Rect(rect.x, rect.y + 65f, rect.width, 70f), FailureMessage);
         if (Widgets.ButtonText(new Rect(rect.x, rect.y + 140f, Math.Min(280f, rect.width), 44f), UniversalSqueakerMod.EntryLabel()))
             TryOpen();
     }

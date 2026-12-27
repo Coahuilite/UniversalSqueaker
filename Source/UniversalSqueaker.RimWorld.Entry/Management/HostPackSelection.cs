@@ -1,26 +1,12 @@
 using System;
-using System.Collections.Generic;
 using UniversalSqueaker.Kernel;
 
 namespace UniversalSqueaker;
 
 internal static class HostPackSelection
 {
-    private static readonly Dictionary<string, VoicePackInfo> packsByKey = new(StringComparer.Ordinal);
-
-    internal static void Index(IEnumerable<VoicePackInfo> admitted)
-    {
-        packsByKey.Clear();
-        foreach (var pack in admitted)
-        {
-            if (!pack.TryGetPackKey(out var key)) continue;
-            packsByKey.TryAdd(key, pack);
-        }
-    }
-
     internal static bool Matches(ProductCatalog runtime, AudioDomain domain, string key)
-        => !string.IsNullOrEmpty(key) && runtime.OwnsPack(key)
-            && packsByKey.TryGetValue(key, out var pack) && Domain(pack) == domain;
+        => !string.IsNullOrEmpty(key) && runtime.Matches(domain, key);
 
     // Retain missing selections for recovery without advertising another active product's packs.
     internal static bool Visible(ProductCatalog runtime, string key)

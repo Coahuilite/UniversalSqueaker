@@ -16,11 +16,13 @@ internal sealed partial class OfficialProduct
     private GameSettingsPersistence? writer;
     private string failure = "";
     private bool starting;
+    private bool viewReady;
 
     internal static OfficialProduct? Instance { get; private set; }
     internal UsClient Client { get; }
     internal ProductCatalog? Catalog { get; private set; }
-    internal bool IsReady => writer?.WindowWritable == true && Catalog?.Ready == true && Client.Ready;
+    internal bool IsReady => viewReady && writer?.WindowWritable == true && Catalog?.Ready == true && Client.Ready;
+    internal bool ViewUnavailable => writer != null && !viewReady && Catalog?.Ready == true;
     internal string Failure => IsReady ? "" : failure.Length != 0 ? failure : Client.Failure;
     internal bool MainMenuEntry => writer?.LocalSettings.showMainMenuEntry ?? true;
     internal bool OptionsEntry => writer?.LocalSettings.showOptionsEntry ?? true;
@@ -41,14 +43,13 @@ internal sealed partial class OfficialProduct
         if (Instance != null) return ReferenceEquals(Instance.pack, pack) ? Instance : null;
         var product = new OfficialProduct(pack, binding);
         Instance = product;
-        var harmony = new Harmony(PackageId + ".management");
+        product.Subscribe();
         foreach (var type in new[] { typeof(Patch_Root_SettingsMaintenance), typeof(Patch_DebugTabMenu_Actions) })
         {
-            try { harmony.CreateClassProcessor(type).Patch(); }
+            try { new Harmony(PackageId + ".management").CreateClassProcessor(type).Patch(); }
             catch (Exception error) when (SqueakLog.IsOrdinary(error))
             { SqueakLog.NativeEntryUnavailable(type.Name + ":" + error.GetType().Name); }
         }
-        product.Subscribe();
         return product;
     }
 
@@ -82,8 +83,6 @@ internal sealed partial class OfficialProduct
             if (!GameRuntime.IsOwnerThread || Scribe.mode != LoadSaveMode.Inactive)
             { Unavailable("SettingsWriterBusy"); return; }
             Catalog ??= new ProductCatalog(Client, available);
-            RaceDefinitionCatalog.CollectAndPublish();
-            SqueakXenotypeCatalog.Refresh();
 
             if (!Authorized()) { Unavailable("SettingsAuthorityUnavailable"); return; }
             string folder = pack.FolderName;
@@ -112,15 +111,22 @@ internal sealed partial class OfficialProduct
             local.SetHostWriteAvailability(static () => GameRuntime.IsOwnerThread && !LongEventHandler.ShouldWaitForEvent);
             SqueakLog.SettingsOrigin(local.LoadedFromFile ? SqueakSettingsOrigin.LoadedFromFile : SqueakSettingsOrigin.FreshCreated);
             RecoverWorkshopSelections(local, Catalog);
+            Catalog.LoadExtensions(local);
             // Validate after ID recovery but before the first persist-first refresh.
             // A bad file needs a new load on Retry, not publication of the same snapshot.
             string invalid = Catalog.Validate(settings.CaptureBehaviorConfiguration(), settings.EffectiveDistance, settings.devLoggingMode);
             if (invalid.Length != 0) { writer = null; Unavailable(invalid); return; }
-            if (!settings.TryRefreshBehaviorSources(Catalog.BehaviorSources, local.AcceptStartupBehaviorCandidate, out string detail))
-                SqueakLog.BehaviorRefreshPaused(detail);
+            if (settings.behaviorSourcesXml.Length != 0)
+            {
+                try
+                {
+                    if (!settings.TryRefreshBehaviorSources(Catalog.BehaviorSources, local.AcceptStartupBehaviorCandidate, out string detail))
+                        SqueakLog.BehaviorRefreshPaused(detail);
+                }
+                catch (Exception error) when (SqueakLog.IsOrdinary(error))
+                { SqueakLog.BehaviorRefreshPaused(error.GetType().Name); }
+            }
             if (settings.ConsumeAppearanceRepair()) local.QueueStartupRepair();
-            settings.ApplySettingsRuntimeSideEffects(false);
-            Patch_DebugTabMenu_Actions.SetEnabled(settings.localizeDebugActions);
             GameSettingsMaintenance.Start(local);
             failure = "";
             if (!local.PublishInitial(out string reason)) Unavailable(reason);
@@ -131,6 +137,33 @@ internal sealed partial class OfficialProduct
             Unavailable("SettingsStartupFailed:" + error.GetType().Name);
         }
         finally { starting = false; }
+        if (writer != null) InitializeView(writer.LocalSettings);
+    }
+
+    // A failed view must not drop the writer, retry a file commit or unpublish
+    // an autonomous configuration that the service has already accepted.
+    private void InitializeView(GameSettings settings)
+    {
+        try
+        {
+            VoicePackDirectory.Refresh(Catalog!.Packs);
+            RaceDefinitionCatalog.CollectAndPublish();
+            SqueakXenotypeCatalog.Refresh();
+            settings.ApplySettingsRuntimeSideEffects(false);
+            Patch_DebugTabMenu_Actions.SetEnabled(settings.localizeDebugActions);
+            viewReady = true;
+        }
+        catch (Exception error) when (SqueakLog.IsOrdinary(error))
+        {
+            Unavailable("SettingsViewUnavailable:" + error.GetType().Name);
+            LongEventHandler.ExecuteWhenFinished(() =>
+            {
+                if (viewReady) return;
+                try { Messages.Message("US.Basic.ViewUnavailable".Translate(), RimWorld.MessageTypeDefOf.RejectInput, false); }
+                catch (Exception notice) when (SqueakLog.IsOrdinary(notice))
+                { SqueakLog.NativeEntryUnavailable("SettingsViewNoticeFailed:" + notice.GetType().Name); }
+            });
+        }
     }
 
     private void Unavailable(string reason)
@@ -143,7 +176,11 @@ internal sealed partial class OfficialProduct
     {
         if (available == null && failure.Length != 0 && Client.Accepted) Subscribe();
         else if (writer == null) Initialize();
-        else if (writer.WindowWritable) writer.Retry();
+        else if (writer.WindowWritable)
+        {
+            if (!viewReady) InitializeView(writer.LocalSettings);
+            if (writer.Owner.PublicationPending || writer.Owner.Dirty) writer.Retry();
+        }
     }
 
     internal void Flush()

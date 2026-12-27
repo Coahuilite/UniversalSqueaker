@@ -1,6 +1,6 @@
 # 实现与采用映射
 
-**本页追踪未发布的 P0 开发候选。** 官方 Mod 0.8.3、Framework 0.8.4、Bootstrap 协议 1。按[子系统](../subsystems.md)定位代码，再按[待办](../../../TODO.md)核对验收进度。下列调用路径不代表实机通过。
+**本页追踪未发布的 P0 开发候选。** 官方 Mod 0.8.4、Framework 0.8.5、Bootstrap 协议 1。按[子系统](../subsystems.md)定位代码，再按[待办](../../../TODO.md)核对验收进度。下列调用路径不代表实机通过。
 
 - [现行规格](../../specification.md)以 0.8.0 RC2 为界。历史决议见 [0.8 P0](../../archive/0.8/p0.md)，观察结果按[对应构建](../../archive/0.8/evidence.md)查证。
 - [P0 rev2 决议](p0-2.md)和[规格差异审阅](p0-delta.md)记录改造目标。旧版实现地图可用 `git show 68dbd5c:docs/development/specification/implementation.md` 回查，更早记录见 `5377bc7`。
@@ -91,6 +91,8 @@ Pawn 离场查 [ReleasePawn](../../../Source/UniversalSqueaker/Game/SqueakerRunt
 | 环节 | 查证位置 |
 | --- | --- |
 | 格式与迁移 | [UsConfigFormat](../../../Source/UniversalSqueaker/Settings/UsConfigFormat.cs) 识别可安全读取的文件。[官方 ExposeData](../../../Source/UniversalSqueaker/Settings/GameSettings.ExposeData.cs) 和[嵌入文档](../../../Source/UniversalSqueaker.SDK/EmbeddedDocument.cs)分别读取旧设置。v1 先在内存转换，首次获权保存时保留原件备份并写 v2。 |
+| 启动与来源 | [OfficialProduct.Initialize](../../../Source/UniversalSqueaker.RimWorld.Entry/Management/OfficialProduct.cs) 先按目录恢复、校验和发布，再初始化展示。胜选端的 [PrepareSources](../../../Source/UniversalSqueaker.Kernel/SourceConfiguration.cs) 解释快照、筛选本域和准备变更。只有产品写入原件。 |
+| 局部编辑 | [官方字段合并](../../../Source/UniversalSqueaker.RimWorld.Entry/Management/SettingsJournal.Actions.cs)按完整地址与存在标记修改原行。[宿主字段编辑](../../../Source/UniversalSqueaker.SDK/EmbeddedDocument.cs)在副本上改动指定标量。对照[整行替换与重试](../../framework-sdk-zh.md#只改一项玩家覆盖)。 |
 | 文件提交 | 官方查 [GameSettingsPersistence](../../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs) 和 [SettingsSaveOwner](../../../Source/UniversalSqueaker/Settings/SettingsSaveOwner.cs)，独立宿主查 [EmbeddedSettings](../../../Source/UniversalSqueaker.SDK/EmbeddedSettings.cs)。两条路径都在[原子替换](../../../Source/UniversalSqueaker/Settings/UsAtomicConfigFile.cs)前复核写权与原件。 |
 | 运行采用 | [UsClient.Validate / Publish](../../../Source/UniversalSqueaker.SDK/UsClient.cs) 把产品快照交给 [RuntimeDomain.Submit](../../../Source/UniversalSqueaker.Kernel/DomainConfiguration.cs)。核对目标、分配、行为来源与覆盖，再看原会话下一次实际决定。 |
 

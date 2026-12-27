@@ -68,11 +68,11 @@ internal sealed partial class SettingsSession
         if (target.DefName != "")
         {
             var domain = Domain(target);
-            foreach (var source in runtime.BehaviorSources.Candidates(domain))
-                sources.Add(new(source.Id, source.Id));
             try
             {
-                var binding = BehaviorSourceState.FromXml(settings.ScopedSources(runtime)).Read(domain);
+                foreach (var source in runtime.BehaviorSources.Candidates(domain))
+                    sources.Add(new(source.Id, source.Id));
+                var binding = settings.ReadBinding(runtime, domain);
                 if (binding.Intent == BehaviorSourceIntent.Bound) sourceId = binding.SourceId;
                 canBind = sourceId != null || sources.Count > 0;
                 if (sourceId != null && !sources.Any(x => x.Key == sourceId)) status = "MissingBehaviorSource";
@@ -121,8 +121,8 @@ internal sealed partial class SettingsSession
             Visit(Field.SimulationIntervalTicks, own.SimulationIntervalTicks, actual.SimulationIntervalTicks, v => own.SimulationIntervalTicks = v);
         if (target.Kind != A.SettingsKind.Pawn) return accepted;
 
-        var scopes = Enum.GetValues<A.BehaviorScope>().Where(x => !ActionPresentations.IsKnown(action.Action)
-            || BuiltInPawnContracts.NormalizeScope(action.Action, x) == x).ToArray();
+        var scopes = Enum.GetValues<A.BehaviorScope>().Where(x => action.AllowedScopes?.Contains(x.ToString())
+            ?? (!ActionPresentations.IsKnown(action.Action) || BuiltInPawnContracts.NormalizeScope(action.Action, x) == x)).ToArray();
         Visit(Field.Scope, own.Scope, actual.Scope, v => own.Scope = v, scopes);
         Visit(Field.TalkingEnabled, own.TalkingEnabled, actual.TalkingEnabled, v => own.TalkingEnabled = v);
         Visit(Field.AgeEnabled, own.AgeEnabled, actual.AgeEnabled, v => own.AgeEnabled = v);
@@ -163,6 +163,10 @@ internal sealed partial class SettingsSession
                 .FirstOrDefault(x => x.Action == key) is not { } action) return Rejected("UnavailableAction");
         if (command is A.ResetAction)
         {
+            var address = new SettingsJournal.ActionAddress(target.Kind.ToString(), "",
+                target.Kind == A.SettingsKind.Pawn ? "" : target.DefName,
+                target.Kind == A.SettingsKind.Pawn ? target.DefName : "", target.Child, key);
+            if (!persistence.CanReplace(k => k == address)) return Rejected("ProtectedOverrideContent");
             if (settings.actionTuning.RemoveAll(r => Matches(r, target, key)) == 0) return Unchanged;
         }
         else
@@ -176,12 +180,12 @@ internal sealed partial class SettingsSession
             if (!settings.TryReplaceBehaviorOverride(target.Kind.ToString(), "", target.DefName, target.Child,
                     key, values, () => true, out string detail)) return Rejected(detail);
         }
-        return PublishEdit();
+        return PublishEdit((command as IFieldEdit)?.Field);
     }
 
-    private A.SettingsResult PublishEdit()
+    private A.SettingsResult PublishEdit(SettingsField? field = null)
     {
-        persistence.Queue();
+        persistence.QueueEdit(field);
         persistence.PublishQueuedSettings();
         return Queued;
     }
@@ -193,7 +197,8 @@ internal sealed partial class SettingsSession
             return Rejected("InvalidBehaviorSource");
         if (change.SourceId != null && current.SourceId == change.SourceId) return Unchanged;
         var domain = Domain(change.Target);
-        if (change.SourceId == null && BehaviorSourceState.FromXml(settings.behaviorSourcesXml).Read(domain).Intent == BehaviorSourceIntent.Inherit)
+        if (change.SourceId == null && settings.RuntimeDomain is { } runtime &&
+            settings.ReadBinding(runtime, domain).Intent == BehaviorSourceIntent.Inherit)
             return Unchanged;
         return persistence.TryCommitBehaviorSource(domain, change.SourceId, out string detail) ? Committed(detail) : Rejected(detail);
     }
@@ -224,6 +229,10 @@ internal sealed partial class SettingsSession
         else selected.XenotypeDomainKeys.Add(BehaviorPresetImporter.XenotypeDomainKey(target.DefName, target.Child));
         try
         {
+            var keys = BehaviorPresetImporter.ValuesFor(preset, target.DefName, target.Child);
+            if (!persistence.CanReplace(k => k.Family == "Pawn" && k.Namespace == "" && k.Object == "" &&
+                k.Race == target.DefName && k.Child == target.Child && keys.ContainsKey(k.Action)))
+                return Rejected("ProtectedOverrideContent");
             if (BehaviorPresetImporter.Import(preset, selected, settings).ActionsImported == 0) return Unchanged;
         }
         catch (Exception error) when (SqueakLog.IsOrdinary(error)) { return Rejected("InvalidPlayerTemplate"); }
