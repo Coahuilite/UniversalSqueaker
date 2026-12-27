@@ -4,6 +4,14 @@
 
 Run from the repository root with Git, `tar`, PowerShell 7, Node.js 20+ and the .NET 10 SDK. The [offline suite](#node-script-workflow) and the native projects target `net10.0`. Offline tools run with `dotnet` and use their existing fixtures. Only native packaging and the external author build require local RimWorld 1.7 references. Keep local references, logs and packages out of Git.
 
+## Delivery rules
+
+Build the [official and embedded packages](mod-structure-reference-zh.md) together. Inspect both archives and [compile external callers](#compile-against-the-dll-the-author-receives) against the delivered framework.
+
+When US consumes a dependency, start with its distributed documentation, examples, contracts and validators. If private help was needed, record the first missing instruction, report it through an authorized channel and recheck the delivery. Distinguish assisted integration, upgrades and unaided installation.
+
+Maintain Node verification and CI alongside PowerShell caller contracts and the C# root anchor. Upload only [verified CI projections](#development-ci).
+
 ## Build the official Mod and the embedded payload
 
 Set `$rw17` to the absolute directory containing **one** RimWorld 1.7 build’s `Assembly-CSharp.dll`, `UnityStubs.dll`, `RimWorld.dll` and `Waylith.dll`. [Native references](../Source/UsNativeReferences.props) use `Lib.Harmony` 2.4.2 for compilation where required unless you provide an explicit `0Harmony.dll` via `-p:Harmony17ArtifactPath=…` (packer option `--harmony17-artifact-path` or `-Harmony17ArtifactPath`). A missing explicit file is an error. Runtime Harmony is a separate prerequisite.
