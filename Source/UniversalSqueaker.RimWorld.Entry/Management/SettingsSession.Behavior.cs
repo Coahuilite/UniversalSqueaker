@@ -13,7 +13,7 @@ namespace UniversalSqueaker;
 internal sealed partial class SettingsSession
 {
     private (A.SettingsTarget Target, ProductCatalog? Product, BehaviorConfiguration? Config, long Generation,
-        object? Language) behaviorKey;
+        string? Sources, object? Language) behaviorKey;
     private A.SettingsBehavior? behavior;
     private static readonly A.SettingsBehavior noBehavior = new(Array.Empty<A.SettingsAction>(),
         Array.Empty<A.SettingsOption>(), null, false, Array.Empty<A.SettingsOption>(), "UnavailableTarget");
@@ -36,8 +36,10 @@ internal sealed partial class SettingsSession
     public A.SettingsBehavior Behavior(A.SettingsTarget target)
     {
         if (!HasTarget(target) || settings.RuntimeDomain is not { } runtime) return noBehavior;
-        // Own fields follow pending edits. Effective values and provenance follow the published configuration.
-        var current = (target, runtime, runtime.Configuration, persistence.Owner.Generation, LanguageDatabase.activeLanguage);
+        // A source commit can change the saved choice without queuing an edit or
+        // publishing successfully. Effective values still follow the published configuration.
+        var current = (target, runtime, runtime.Configuration, persistence.Owner.Generation,
+            settings.behaviorSourcesXml, LanguageDatabase.activeLanguage);
         if (behavior != null && behaviorKey == current) return behavior;
         var actions = new List<A.SettingsAction>();
         var explanations = runtime.Explain(target.Kind.ToString(), target.DefName, target.Child);
