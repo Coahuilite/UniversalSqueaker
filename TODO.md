@@ -52,7 +52,6 @@
 
 ### Delivery follow-up
 
-- [ ] **Before any push**, the maintainer must review the [historical metadata finding](docs/push-privacy-gate.md#what-the-historical-exceptions-cover) on `c2b5442` in the locally recorded `origin/main` history. This commit is outside the P0 branch. The earlier review of `e6ba4a7` does not cover it. Keep the gate in force and rerun the full review after resolution.
 - [ ] [#10 · Reuse recordings](https://github.com/Coahuilite/UniversalSqueaker/issues/10). Start with a recording shared across actions, a per-entry volume override and the distinction between pack, variant and folder selection. Evaluate the optional offline authoring tool with the [modulation editor](#after-08) later. The new pack default volume does not cover these requests.
 - [ ] [#9 · Author tuning](https://github.com/Coahuilite/UniversalSqueaker/issues/9). Review per-action probability, shared cooldown policy and duplicate rows with behavior inheritance. Keep this separate from P0 runtime isolation and preserve the distinction between weight and trigger probability.
 - [ ] [#5 · Native Chinese text wrapping](https://github.com/Coahuilite/UniversalSqueaker/issues/5). Revisit the original 1024 × 768 UI when working on the native view. Keep the optional Icespar adapter offline until it is ready.

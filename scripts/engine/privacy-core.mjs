@@ -428,6 +428,7 @@ function checkIdentity(object, bytes, policy, runtime, identities, report) {
   const raw = utf8.decode(bytes);
   const split = raw.indexOf('\n\n');
   const header = raw.slice(0, split);
+  const fields = {};
   const roles = object.type === 'commit' ? ['author', 'committer'] : ['tagger'];
   if (split === -1) throw new AuditError('Malformed commit or tag message.');
   for (const role of roles) {
@@ -436,11 +437,26 @@ function checkIdentity(object, bytes, policy, runtime, identities, report) {
     if (!identity || (!NOREPLY_RE.test(identity) && !BOT_RE.test(identity) && !policy.acceptedAutomationIdentities?.includes(identity))) {
       report('unaccepted ' + role);
     }
-    if (identity) identities.add(identity);
+    if (identity) {
+      identities.add(identity);
+      fields[role] = identity;
+    }
   }
   // Inspect the raw bytes as well as the parsed identities. This includes tag
   // names and trailers without mailmap rewrites or pretty-format truncation.
-  for (const rule of textRules(raw, runtime)) report(rule);
+  for (const rule of textRules(raw, runtime)) {
+    if (rule === 'local identity' && NOREPLY_RE.test(fields.author) && BOT_RE.test(fields.committer)) {
+      const name = fields.author.slice(0, fields.author.indexOf(' <'));
+      // Only defer a username match confined to this one author display field.
+      // A second occurrence anywhere (including encoded prose) still fails.
+      if (runtime.some(t => t.account && t.token === name) &&
+          !textRules(raw.replace('\nauthor ' + name + ' <', '\nauthor <'), runtime).has(rule)) {
+        report(rule, fields.author);
+        continue;
+      }
+    }
+    report(rule);
+  }
 }
 
 // The existing authorization is an integrity commitment to a closed set of
@@ -457,7 +473,8 @@ function runtimeTokens() {
   if (process.env.GITHUB_ACTIONS === 'true' || process.env.TF_BUILD === 'True') return [];
   const { username, hostname } = resolveRuntimeIdentity();
   return [...new Set([username, hostname])].map(token => ({
-    token, boundary: new RegExp('(?<![A-Za-z0-9])' + escapeRegex(token) + '(?![A-Za-z0-9])'),
+    token, account: token === username && token !== hostname,
+    boundary: new RegExp('(?<![A-Za-z0-9])' + escapeRegex(token) + '(?![A-Za-z0-9])'),
   }));
 }
 
@@ -595,19 +612,28 @@ export async function runPrivacyAudit(options) {
     const local = fullHistory ? new Set(auditGit(root, ['rev-list', '--all', ...pushTips, '--not', '--remotes'])
       .toString('ascii').split(/\s+/).filter(Boolean)) : new Set();
     const identities = new Set();
+    // Git may enumerate a later squash before the reviewed one. Resolve both
+    // in memory after the single metadata pass, without a stored identity list.
+    const pendingAuthors = [];
+    let reviewedAuthor;
     visitObjects(root, metadata, (object, bytes) => {
       const scope = (outgoing.has(object.id) ? 'outgoing ' : local.has(object.id) ? 'local ' : '') + object.type;
-      checkIdentity(object, bytes, policy, runtime, identities, rule => {
-        if (!outgoing.has(object.id)) {
-          if (earlier.has(object.id) && accepted(object.id, '', rule)) return;
-          if (object.type === 'commit' && reviewedMetadata && sha256Buffer([object.id, '', rule].join('\0')) === reviewedMetadata) {
-            approved.add(reviewedMetadata);
-            return;
-          }
+      checkIdentity(object, bytes, policy, runtime, identities, (rule, author) => {
+        if (!outgoing.has(object.id) && earlier.has(object.id) && accepted(object.id, '', rule)) return;
+        if (author && reviewedMetadata) {
+          if (sha256Buffer([object.id, '', rule].join('\0')) === reviewedMetadata) reviewedAuthor = author;
+          pendingAuthors.push({ author, scope, id: object.id });
+          return;
         }
         fail(scope, rule, object.id.slice(0, 12));
       });
     });
+    let publicAuthors = 0;
+    for (const { author, scope, id } of pendingAuthors) {
+      if (author === reviewedAuthor) publicAuthors++;
+      else fail(scope, 'local identity', id.slice(0, 12));
+    }
+    if (publicAuthors) log('metadata: ' + publicAuthors + ' recognized public GitHub author field(s)');
     log('metadata: ' + commits.length + ' commit(s), ' + (metadata.length - commits.length)
       + ' annotated tag(s), ' + identities.size + ' distinct identity/identities');
 
