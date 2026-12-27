@@ -3,8 +3,10 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US development lead, native service and author entry points.
-- **Reviewed at:** 2026-12-20T04:05:11.7446978+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `cf0b739` and the [D5 phase clarification](docs/archive/0.8/p0.md#作者能依赖哪些含义). Checked condition construction and inherited fields against the maintainer's decision. No new client run, stable specification adoption or publication.
+- **Reviewed at:** 2026-12-28T01:29:36.8072140+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `cf0b739..c88da9f` and this evidence update. Reviewed the retained release records, [P0 delivery and migration](docs/archive/0.8/evidence.md#p0-开发候选), P0-7 changes, corrections, paired builds, independent observations and [native caller results](docs/archive/0.8/evidence.md#p0-7-配置兼容). Earlier runs retain their original scope. The US lead owns [remaining acceptance](TODO.md#p0-7-configuration-compatibility), including the final cache correction, failure paths and autonomous SR evidence. No adoption or publication.
+
+**Keep the saved choice and effective value separate.** On `4452308` the [source selector](Source/UniversalSqueaker.RimWorld.Entry/Management/SettingsSession.Behavior.cs) reused a view keyed by the edit generation and published configuration. A synchronous source commit could change neither key while updating the saved choice. Include the saved source when caching the selector. Keep effective values tied to successful publication. [The commit checks](tools/UniversalSqueakerSettingsMigrationTests/ModSaveCallerTests.cs) count disk writes and exercise publication repair, but do not render the window. **Seen:** 2026-12-28.
 
 **Keep both alternatives eligible when defaults change.** In 0.8.2 the [moving worker](tools/UniversalSqueakerAudioBindingTests/WorkCoreTests.cs) still picked Work with the table disabled. That result alone could no longer show priority over a playable Move. Explicitly enable the table for the existing comparison and check the default separately through the [native window](TODO.md#after-08). **Seen:** 2026-12-22.
 
@@ -46,9 +48,9 @@
 
 **Check isolation before spending a review.** The first two observers had prior context. The [third source review](docs/archive/0.7/evidence.md#独立观察覆盖了什么) had no evidence of dragging or resizing. Check what the reader can see and which interactions the evidence actually covers before handing over a candidate. **Seen:** 2026-12-16.
 
-**Validate the review source before copying.** A failed path conversion left an empty source and a recursive copy started at the filesystem root. Stop on conversion failure, require the intended directory and copy only listed files. Compare the resulting inventory before opening an isolated review. **Seen:** 2026-12-15.
+**Validate the review source before copying.** A failed path conversion left an empty source and a recursive copy started at the filesystem root. Stop on conversion failure, require the intended directory and copy only listed files. The copy for the first [P0-7 observation](docs/development/specification/p0-delta.md#p0-7-双向核对) omitted one Keyed file per language. Compare the inventory with the actual package before treating missing strings as a product defect. **Seen:** 2026-12-15, 2026-12-28.
 
-**Exercise the previous writer, not just a new file.** The native base-type writer can include a concrete class on the settings node. The Scribe double omits it. Loading and editing assignments did not expose the [full writer's refusal](docs/development/specification/implementation.md#改了设置下一次读什么). On the same v1 input, changing frequency failed on `a50f77f` and survived a restart on `a6059ea`. For a refusal, keep the stable reason distinct from path-bearing exception text. **Seen:** 2026-12-15.
+**Exercise the previous writer with a real document.** A native v1 file could carry a class marker omitted by the Scribe double. With that marker the [full writer](docs/development/specification/implementation.md#改了设置下一次读什么) rejected a frequency edit on `a50f77f` and recovered it on `a6059ea`. On `72adb06` the [replacement switch](docs/archive/0.8/evidence.md#前后对照) read a v2 file but could not save beside an unknown scalar. Compare presence and sibling values at the same address after an actual edit. In `462221a` a rejected source confirmation kept the file but hid the conflict behind a generic reason. Report a stable reason without leaking exception paths. **Seen:** 2026-12-15, 2026-12-28.
 
 **Capture the visible row before replacing the list.** In `a6059ea` the mixer still pointed at Steel on return, but the assignment list showed Kiiro at the top. Read the current row key and offset while that list is still on screen. Compare the rows on either side of the [round trip](docs/archive/0.7/evidence.md#icespar-03-的关窗和列表), not just the selected item. **Seen:** 2026-12-15.
 

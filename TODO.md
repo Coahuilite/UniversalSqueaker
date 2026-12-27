@@ -4,14 +4,14 @@
 
 ### P0-7 Configuration compatibility
 
-**Resume at 7A before implementing [P1](#p1-author-experience).** The direction is agreed. This handoff covers planning only. The [code paths](docs/development/subsystems.md#配置读写边界) were reviewed at `99747c4` on `0.8.x`. Check the current checkout before starting. The [acceptance criteria](docs/development/specification/p0-delta.md#p0-7-配置兼容性) have no implementation or runtime sign-off yet.
+**Implementation is in the local development pair at `c88da9f`. Resume with 7D before [P1](#p1-author-experience).** US 0.8.4 ships Framework and SDK 0.8.5 for RimWorld 1.7. [Evidence by revision](docs/archive/0.8/evidence.md#p0-7-配置兼容) separates native runs, offline checks and static review. [Specification adoption remains on hold](docs/development/specification/p0-delta.md#p0-7-审阅记录).
 
-- [ ] **7A · Define the baseline.** Once implementation is authorized, trace one persisted optional field from write to readback. Identify the first compatible SDK and Framework builds, the product format, required semantics and supported capabilities. Record what fails today. [Seal a separate delta](docs/development/specification/changes.md#什么时候走规格合入) before changing contracts or code. Keep the P0-2 review intact.
-- [ ] **7B · Restore independently of the UI.** Let the elected Framework interpret behavior sources. An older manager can still use known controls. Distinguish a new installation from failed recovery. A previously disabled product must never start playing on a failed read or UI startup.
-- [ ] **7C · Limit edits to their intended fields.** Apply the same preservation rules to official and embedded products. Check writer authority, unchanged sibling values, explicit resets and rejection. Distinguish queued edits, committed files, runtime publication and cold readback. Preserve existing full replacement semantics.
-- [ ] **7D · Verify delivered callers.** Check the official replacement switch and independent hosts separately. Complete the [autonomous SR round trip](docs/development/specification/p0-delta.md#自治-sr-卸载与装回-us) with one unchanged SR build. Record actual elected versions, ownership and readback at each start. Verify failure isolation and delegation separately.
+- [x] **7A · Define the baseline.** Seal P0-7 rev1 separately from P0-2 rev2. Reproduce the failed switch save on `72adb06`. Record the [first compatible builds](docs/framework-sdk-zh.md), v2 settings and format 1 / semantics 1 snapshots. A preserved extension alone cannot establish its effect.
+- [x] **7B · Restore independently of the UI.** Restore and publish before initializing official controls. Route source interpretation through the elected service. Keep older services on the grammar they understand. Distinguish a new installation from a failed read and allow recovery of the affected domain.
+- [x] **7C · Limit edits to their intended fields.** Merge official changes at the affected address. Add SDK `QueueFields` and `CommitFields` alongside the existing whole-row operations. Preserve unedited values and refuse unsafe replacements. Keep queueing, physical save and runtime publication distinct.
+- [ ] **7D · Verify delivered callers.** The [autonomous SR round trip](docs/development/specification/p0-delta.md#自治-sr-卸载与装回-us) remains mandatory. The host maintainer must provide an authorized, same-generation autonomous package with a real writer and a non-default optional value whose effect can be observed. Keep the SR binary and file unchanged between starts except for player edits. Record election, ownership, readback and effect at every step. [SR 1.0.0](docs/archive/0.8/evidence.md#分阶段对照) is a legacy control. Neither Worker nor Companion establishes SR compatibility.
 
-**Evidence still needed.** Use only authorized SR packages. Do not access SR source or sessions. [SR 1.0.0](docs/archive/0.8/evidence.md#分阶段对照) is a legacy control. The host maintainer must provide a same-generation autonomous build with a real way to persist the optional value. Companion and Worker can corroborate election and capabilities. Keep SR acceptance open until the round trip is observed. Leave Icespar offline.
+**Remaining US verification.** The US lead owns the [open conditions](docs/development/specification/p0-delta.md#p0-7-双向核对). Use an actual host without a view and a failing management entry to verify independent recovery. Check loss of write authority and an in-game publication failure after commit, including the saved choice in the same window, the last effective snapshot and publication-only retry. The last independent observation covered `4452308`. The subsequent cache correction still needs independent review when the gate resumes. Keep Icespar offline and leave SR source and sessions untouched.
 
 ### P1 author experience
 
@@ -48,7 +48,7 @@ Resume author work after [P0-7](#p0-7-configuration-compatibility). The [earlier
 
 #### Specification review across P0
 
-- [x] Reconcile the P0-2 rev2 delta for P0-1 through P0-6 with repository guidance, author and player instructions, existing gates and independent observations. Preserve the old corpus and baseline. See the [two-way review](docs/development/specification/p0-delta.md#现有约束与证据). [P0-7](#p0-7-configuration-compatibility) needs its own review.
+- [x] Reconcile the P0-2 rev2 delta for P0-1 through P0-6 with repository guidance, author and player instructions, existing gates and independent observations. Preserve the old corpus and baseline. See the [two-way review](docs/development/specification/p0-delta.md#现有约束与证据). [P0-7](docs/development/specification/p0-delta.md#p0-7-双向核对) has a separate review.
 - [ ] Before adopting the candidate as a new specification, resolve the [remaining evidence boundaries](docs/development/specification/p0-delta.md#审阅记录) and obtain adoption authority. Keep [the current specification](docs/specification.md) intact until then.
 
 #### P0-3 Retire audio fallback
