@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>一声两用 · Shared Recording</name>
+  <author>Example</author>
+  <packageId>example.sharedrecording</packageId>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <modDependencies>
+    <li>
+      <packageId>coahuilite.universalsqueaker</packageId>
+      <displayName>Universal Squeaker</displayName>
+      <downloadUrl>https://github.com/Coahuilite/UniversalSqueaker</downloadUrl>
+    </li>
+  </modDependencies>
+  <loadAfter><li>coahuilite.universalsqueaker</li></loadAfter>
+  <description>在「US 语音」里给人类分配「一声两用」。装备和闲置都可抽到同一声爆炸鼠短叫，闲置时这条声音更轻。两组都另有小鸡叫声。
+
+Assign Shared Recording to humans in US Voices. Equipping a weapon and idling can both play the same boomrat clip. It plays more quietly when idle. Both actions can also play a chick call.</description>
+</ModMetaData>

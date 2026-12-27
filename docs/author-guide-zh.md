@@ -10,6 +10,7 @@
 
 - **给已有动作配音**可用 [XML 简写](voice-packs-zh.md#给人类角色加一声选中回应)，在声明中写 `<subject>Human</subject>` 和 `<sounds><Select>Pawn_Boomrat_Call</Select></sounds>`，不用带 DLL。启用播放后，在 **US 语音** 给人类分配这个包。多种声音的写法见 [XML 声音包示例](examples/ResourcePack/)。进阶规则和自定义动作仍可用 `entries`。旧包见 [迁移已有声音包](voice-packs-zh.md#迁移已有声音包)。
 - **引用声音**时，直接写最终加载的 `SoundDef.defName`，例如 `Pawn_Boomrat_Call`。移除旧版 `core/`、`self/` 和模组标识前缀。依赖其他模组的声音时，在模组元数据里声明依赖。详见[声音引用](voice-packs-zh.md#引用哪一个声音)。
+- **复用一条录音**可直接安装[一声两用](examples/SharedRecording/)。它给装备和闲置引用同一个 `SoundDef`，只在闲置时把这条录音的音量设为 `0.77`。详见[按动作调权和替换录音](voice-packs-zh.md#同一条录音用于装备和闲置)。
 - **设置包默认音量**可参考 [Worker 声明](examples/Worker/Defs/WorkerVoice.xml)。Framework 0.8.4 支持与 `subject` 并列的 `<defaultVolume>0.65</defaultVolume>`，省略时为 `1`。单条 `volume` 直接覆盖默认值，显式零也有效。详见[整包与单条音量](voice-packs-zh.md#设置整包的默认音量)。需要兼容 0.8.3 时，省略新字段并逐条填写音量。
 - **报告新事件**由声明通知的模组在游戏主线程[上报实际对象](examples/DeclaredNotification.cs)。引用 `UniversalSqueaker.Bootstrap.dll`。C# 登记、上报、提供者回调和能力调用都要求模组已通过接入。通知在 Mod 构造期间获准后、收集定义前登记，使用登记时的同一个 `NotificationContract` 实例上报。XML 通知传完整 ID。返回 `true` 表示已处理输入，实际派发和听感另行确认。
 - **独立运行**可参考 [Worker 宿主示例](voice-packs-zh.md#把框架嵌入自己的模组)和[接入代码](examples/EmbeddedHost.cs)。各产品可共用 Framework，分别管理自己的配置。普通 XML 内容归官方产品。自定义动作和配音映射须归入同一产品。
