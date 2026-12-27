@@ -39,7 +39,7 @@ Squeaky Ratkin (`coahuilite.squeakyratkin`) is independent. Verify it at its own
 
 Select [existing checks](docs/build-and-debug.md#select-the-checks-affected-by-a-local-change) by risk and authority. Reuse valid evidence. No new unit tests, cases or equivalent probes. Never weaken goldens or thresholds. Separate headless, native and downstream evidence.
 
-Use pwsh 7 only, including children. Stay in this repository. External reads require path-specific authorization and remain read-only. Game runs, real Config or Saves, foreground input, installation and publication each require corresponding authority.
+Use pwsh 7 only, including children. Follow the workspace agreement for reversible local development. Read relevant dependencies, build packages and run isolated game checks within the assignment without separate path or launch approval. Coordinate shared resources, protect existing data and clean up your own jobs. Changes to other projects, irreversible actions and publication require specific authorization.
 
 Exclude personal paths, logs, diagnostic excerpts, credentials, keys, tokens, `PublishedFileId.txt` values and recovery trees from Git, staging, docs, artifacts and public output. Use repository-relative links and UTF-8 or BOM-marked UTF-16. Strip private frontmatter.
 
