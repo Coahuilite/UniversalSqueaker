@@ -50,7 +50,7 @@
   <US.Panel.NoRecords>没有匹配的记录</US.Panel.NoRecords>
   <US.Native.FindPacks>查找声音包</US.Native.FindPacks>
   <US.Native.Hide>收起详情</US.Native.Hide>
-  <US.Native.Checks>请检查播放开关、音量、动作设置和已分配的声音。「已派发」只表示 US 当时请求了播放，游戏选中音另计。</US.Native.Checks>
+  <US.Native.Checks>请检查播放开关、音量、动作设置和声音包分配。\n「已派发」只表示 US 请求了播放，未必能听见。游戏选中音另计。</US.Native.Checks>
   <US.Native.NoEventsTitle>还没有回应记录</US.Native.NoEventsTitle>
   <US.Native.NoEvents>开启 US 响应后，在游戏中选中一个支持的对象，再回来刷新列表。</US.Native.NoEvents>
   <US.Panel.Target>给哪个对象分配声音包？</US.Panel.Target>

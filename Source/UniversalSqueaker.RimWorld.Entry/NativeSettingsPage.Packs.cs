@@ -29,22 +29,19 @@ internal sealed partial class NativeSettingsPage
         if (Option(new Rect(x + 240f, area.y + 1f, 132f, 32f), f.KindLabel)) f = f.NextKind();
         if (f.Kind.HasValue && Option(new Rect(x + 374f, area.y + 1f, 34f, 32f), "×")) f = f with { Kind = null };
         assignments.Update(state);
-        float width = (area.width - 48f) / 5f;
-        Rect Facet(int i) => new(width * i, area.y + 38f, width, 32f);
-        if (Check(Facet(0), T("US.Panel.Assigned"), f.Assigned == true) != (f.Assigned == true))
+        // The last filter needs room for its clear button even when the label is disabled.
+        Rect Facet(float start, float end) => new(area.width * start, area.y + 38f, area.width * (end - start), 32f);
+        if (Check(Facet(0f, .15f), T("US.Panel.Assigned"), f.Assigned == true) != (f.Assigned == true))
             f = f.ToggleStatus(true);
-        if (Check(Facet(1), T("US.Native.Unassigned"), f.Assigned == false) != (f.Assigned == false))
+        if (Check(Facet(.15f, .32f), T("US.Native.Unassigned"), f.Assigned == false) != (f.Assigned == false))
             f = f.ToggleStatus(false);
-        if (Check(Facet(2), assignments.MissingLabel, f.Missing) != f.Missing)
+        if (Check(Facet(.32f, .52f), assignments.MissingLabel, f.Missing) != f.Missing)
             f = f.ToggleIssue(Assignments.Issue.MissingPack);
-        var unloaded = Facet(3);
-        unloaded.width += 48f;
-        if (Check(unloaded, assignments.UnloadedLabel, f.Unloaded) != f.Unloaded)
+        if (Check(Facet(.52f, .76f), assignments.UnloadedLabel, f.Unloaded) != f.Unloaded)
             f = f.ToggleIssue(Assignments.Issue.UnloadedTarget);
         // The check describes the visible rows. A separate × clears a saved
         // preference even when the current view cannot show packless objects.
-        var packless = Facet(4);
-        packless.x += 48f;
+        var packless = Facet(.76f, 1f);
         if (f.ShowPackless.HasValue)
         {
             packless.xMax -= 36f;

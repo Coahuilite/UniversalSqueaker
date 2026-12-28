@@ -182,8 +182,11 @@ internal sealed partial class NativeSettingsPage
         float y = rect.center.y - 10f;
         if (value) Widgets.CheckboxDraw(rect.x + 6f, y, true, !enabled, 20f);
         else Widgets.DrawBoxSolidWithOutline(new Rect(rect.x + 8f, y + 2f, 16f, 16f), Recess, Muted);
-        CenterLabel(new Rect(rect.x + 34f, rect.y, rect.width - 34f, rect.height), label,
-            !enabled ? Muted : value ? Gold : Color.white);
+        var caption = new Rect(rect.x + 34f, rect.y, rect.width - 34f, rect.height);
+        using (new TextBlock(TextAnchor.MiddleLeft, !enabled ? Muted : value ? Gold : Color.white))
+            Widgets.LabelEllipses(caption, label);
+        if (Mouse.IsOver(rect) && Text.CalcSize(label).x > caption.width)
+            TooltipHandler.TipRegion(rect, label);
         if (enabled) Widgets.ToggleInvisibleDraggable(rect, ref value, doMouseoverSound: true);
         return value;
     }

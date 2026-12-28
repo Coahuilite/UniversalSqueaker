@@ -50,7 +50,7 @@
   <US.Panel.NoRecords>No matching records</US.Panel.NoRecords>
   <US.Native.FindPacks>Find packs</US.Native.FindPacks>
   <US.Native.Hide>Hide details</US.Native.Hide>
-  <US.Native.Checks>Check playback, volume, action settings and assigned sounds. Dispatched means US requested playback at the time. The game’s selection click is separate.</US.Native.Checks>
+  <US.Native.Checks>Check playback, volume, action settings and assigned sounds.\nDispatched means US requested playback. It may be inaudible. The game’s selection click is separate.</US.Native.Checks>
   <US.Native.NoEventsTitle>No responses recorded yet</US.Native.NoEventsTitle>
   <US.Native.NoEvents>With US responses on, select a supported target in game, then refresh this list.</US.Native.NoEvents>
   <US.Panel.Target>Assign voice packs to</US.Panel.Target>
