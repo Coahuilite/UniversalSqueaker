@@ -2,7 +2,7 @@
 
 ## 0.8.x embedded framework
 
-**Stop at P1.** Local candidate `8c2b741` for RimWorld 1.7 pairs US 0.8.6 with Framework and SDK 0.8.7, Bootstrap protocol 1. [Native results](docs/archive/0.8/evidence.md#p1-原版窗口与宿主收尾) are local. Listening is pending. No release, remote issue closure or [specification adoption](#specification-review-across-p0).
+**P1 feature freeze.** The runtime at `8c2b741` pairs US 0.8.6 with Framework and SDK 0.8.7, Bootstrap protocol 1, for RimWorld 1.7. Prepare the `0.8.x` branch and [paired packages](docs/release-runbook-zh.md) from a clean commit. [Native results](docs/archive/0.8/evidence.md#p1-原版窗口与宿主收尾) cover local development builds. Listening and [release signing](#p0-6-verify-delivered-hosts) remain open. No release, remote issue closure or [specification adoption](#specification-review-across-p0).
 
 ### P1 author experience and open checks
 

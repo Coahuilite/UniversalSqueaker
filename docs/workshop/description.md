@@ -1,7 +1,5 @@
 # EVERY THING IN THE WORLD ANSWERS
 
-**Universal Squeaker 0.8.5 · Workshop draft for an unreleased development candidate**
-
 Click a colonist and hear a greeting.\
 Select a stack of steel and hear a crisp *clink*.\
 Pick a settlement on the world map and hear a bell ring out.
@@ -16,6 +14,8 @@ With a matching voice pack, Universal Squeaker (US) lets pawns, items, buildings
 1. Enable Harmony → Universal Squeaker → a compatible voice pack, in that order. Enable any required race mods too.
 1. Open **US Voices** from the main menu or Options, search for the race or pack, check the target and click **Assign**.
 1. For a pack with a selection sound, load a save and select an awake, player-controlled colonist of that race who isn’t downed. Too chatty? Lower response frequency in **Output** or switch off individual actions.
+
+**Want the pack author's timing?** Choose **Review** if the pack offers a recommendation. Assigning a pack only selects its sounds. Check the target and affected actions before you confirm. The change can affect other packs on that target too.
 
 **No sound?** Check **US Voices → Output → Enable** and raise the volume if muted. Open **Why no sound?**, refresh the records for this game and search for the colonist’s name.
 

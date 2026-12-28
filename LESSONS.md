@@ -3,8 +3,10 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US development lead, native service and author entry points.
-- **Reviewed at:** 2026-12-28T13:59:17.8041337+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `87ce1b1..8c2b741` and this documentation update. Reviewed the earlier authoring evidence and roadmap cleanup, [native settings and host changes](docs/development/specification/p1-authoring.md#原版窗口与宿主复核), both frozen pairs, external compilation, [isolated game runs](docs/archive/0.8/evidence.md#p1-原版窗口与宿主收尾), independent observations and follow-up corrections. The US lead retains [P1 gaps](TODO.md#p1-1-review-action-identity-and-tuning) and [P0-7 acceptance](TODO.md#p0-7-configuration-compatibility), including failure paths, the earlier cache fix and autonomous SR. No listening, distribution measurement, adoption or publication.
+- **Reviewed at:** 2026-12-29T01:48:38.3925540+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `9b3ea70` and the P1 freeze documentation. Reviewed the outgoing branch from `4030aa2`, the [runtime evidence at `8c2b741`](docs/archive/0.8/evidence.md#p1-原版窗口与宿主收尾), package versions and rendered Workshop copy. The US lead retains [P1 gaps](TODO.md#p1-1-review-action-identity-and-tuning) and [P0-7 acceptance](TODO.md#p0-7-configuration-compatibility), including failure paths, the earlier cache fix and autonomous SR. No listening, distribution measurement, adoption or publication.
+
+**Read the rendered Workshop copy.** The 0.8.6 checkout still advertised a 0.8.5 draft in both descriptions. The [renderer](scripts/workshop.mjs) preserves those lines even when it supplies the correct version in the changelog. Keep the description independent of the version and check both languages after rendering. **Seen:** 2026-12-29.
 
 **Check the first choice as well as the saved one.** At `054c1fe` the [source menu](Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Actions.cs) marked inheritance as current whenever the source ID was absent. New targets and explicit inheritance both had that representation. Compare the saved intent before disabling the row. At `8c2b741` the first confirmation saved inheritance, cancellation kept the file intact and reinstalling a recommended pack preserved the choice. **Seen:** 2026-12-28.
 
