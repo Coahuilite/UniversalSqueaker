@@ -18,15 +18,16 @@ internal static class ContractAdapter
 {
     // A rejected declaration never leaves a partially populated object on the native Def.
     // Record the short-ID decision only once the complete action parsed successfully.
-    private static readonly HashSet<UsActionDef> generated = new(ReferenceEqualityComparer.Instance);
-    internal static bool UsesDefName(UsActionDef def) => generated.Contains(def);
+    private static readonly HashSet<string> generated = new(StringComparer.Ordinal);
+    internal static bool UsesDefName(UsActionDef def)
+        => generated.Contains(UsPackageIdentity.Of(def.modContentPack) + "/" + def.defName);
 
     internal static ActionDeclaration Action(UsActionDef def, string identity)
     {
         var declaration = new ActionDeclaration();
         declaration.LoadDataFromXmlCustom(def.declaration.Node ?? throw new ArgumentException("MissingActionDeclaration"));
         var resolved = declaration.ForDef(identity);
-        if (declaration.Key.Length == 0 && resolved.Key == identity) generated.Add(def);
+        if (declaration.Key.Length == 0 && resolved.Key == identity) generated.Add(identity);
         return resolved;
     }
 

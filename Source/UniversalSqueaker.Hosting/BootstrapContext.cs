@@ -15,10 +15,10 @@ internal sealed class BootstrapContext : IBootstrapContext
 {
     private sealed class Package(ModContentPack mod, int slot)
     {
-        internal readonly ModContentPack Mod = mod;
+        internal volatile ModContentPack Mod = mod;
         internal readonly int Slot = slot;
         internal bool Duplicate;
-        internal bool Manifest;
+        internal FrameworkManifest.Identity Manifest;
         internal volatile bool Attached;
         internal volatile string? Rejection;
 
@@ -69,7 +69,7 @@ internal sealed class BootstrapContext : IBootstrapContext
 
     public bool AdmitsContent(string packageId) => Failure == null && !string.IsNullOrEmpty(packageId) &&
         packages.TryGetValue(Canonical(packageId), out var package) && !package.Duplicate &&
-        package.Rejection == null && (!package.Manifest || package.Attached) && package.Running();
+        package.Rejection == null && (!package.Manifest.Present || package.Attached) && package.Running();
 
     // Plain XML can contribute without a host. Code needs an actual accepted binding.
     public bool Admits(Assembly caller) => OwnerOf(caller) is string id && Active(id);
@@ -88,6 +88,7 @@ internal sealed class BootstrapContext : IBootstrapContext
                 continue;
             }
             var manifest = ReferenceEquals(package.Mod, trigger) ? first : FrameworkManifest.Read(package.Mod, id);
+            package.Manifest = manifest.Verified;
             if (manifest.Offer != null) verified.Add(manifest.Offer);
             if (earlierRejections.TryGetValue(id, out string? reason))
             {
@@ -95,7 +96,6 @@ internal sealed class BootstrapContext : IBootstrapContext
                 continue;
             }
             if (!manifest.Present) continue;
-            package.Manifest = true;
             if (manifest.Demand == null)
             {
                 if (manifest.DemandFailure.Length != 0) Reject(id, package, manifest.DemandFailure);
@@ -122,6 +122,33 @@ internal sealed class BootstrapContext : IBootstrapContext
                 $"admitted={string.Join(",", compatible.Keys)}");
         }
         return winner;
+    }
+
+    // LanguageDatabase replaces every ModContentPack but keeps the Mod instances.
+    // Renew the exact installation as a unit. Never re-elect, attach new callers,
+    // recover rejected packages or accept a Workshop alias for a different install.
+    internal bool RestoreRunningPackages()
+    {
+        var running = LoadedModManager.RunningModsListForReading.ToArray();
+        if (Failure != null || running.Length != packages.Count) return false;
+        foreach (var (id, package) in packages)
+        {
+            var previous = package.Mod;
+            var next = running[package.Slot];
+            if (package.Duplicate || Id(next) != id || next.PackageId != previous.PackageId ||
+                next.PackageIdPlayerFacing != previous.PackageIdPlayerFacing || next.RootDir != previous.RootDir ||
+                !next.foldersToLoadDescendingOrder.SequenceEqual(previous.foldersToLoadDescendingOrder) ||
+                !next.assemblies.loadedAssemblies.SequenceEqual(previous.assemblies.loadedAssemblies, ReferenceEqualityComparer.Instance) ||
+                FrameworkManifest.Read(next, id).Verified != package.Manifest)
+                return false;
+        }
+        if (!running.SequenceEqual(LoadedModManager.RunningModsListForReading, ReferenceEqualityComparer.Instance)) return false;
+        foreach (var (id, package) in packages)
+        {
+            package.Mod = running[package.Slot];
+            if (compatible.ContainsKey(id)) compatible[id] = package.Mod;
+        }
+        return true;
     }
 
     internal static bool ReferencesBootstrap(Assembly assembly)

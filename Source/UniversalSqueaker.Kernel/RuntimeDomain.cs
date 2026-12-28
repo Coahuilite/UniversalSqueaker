@@ -74,6 +74,16 @@ internal sealed partial class RuntimeDomain
     {
         targets = Inputs.Packs.Select(p => p.Domain).Distinct().ToArray();
         foreach (var p in Inputs.Packs) selections.Add(p.SelectionKey);
+        BindTargets();
+        Catalog.Issues.AddRange(Inputs.Issues);
+        Catalog.IssueRecords.AddRange(Inputs.IssueRecords);
+        Catalog.Publish();
+        RefreshAudio();
+    }
+
+    internal void BindTargets()
+    {
+        objects.Clear();
         foreach (var target in targets)
         {
             if (target.Family == "Pawn") races.Add(target.Target);
@@ -82,10 +92,6 @@ internal sealed partial class RuntimeDomain
             else if (target.Family == "WorldObject" && DefDatabase<WorldObjectDef>.GetNamedSilentFail(target.Target) is { } world)
                 objects.Add(world);
         }
-        Catalog.Issues.AddRange(Inputs.Issues);
-        Catalog.IssueRecords.AddRange(Inputs.IssueRecords);
-        Catalog.Publish();
-        RefreshAudio();
     }
 
     internal void RefreshAudio()
@@ -110,6 +116,22 @@ public static partial class SqueakerRuntime
 {
     internal static RuntimeDomain[] Domains { get; private set; } = Array.Empty<RuntimeDomain>();
     private static readonly Dictionary<string, RuntimeDomain> products = new(StringComparer.Ordinal);
+
+    // Keep declarations, original C# contracts, frozen routes and active
+    // configuration. Only the native resources behind those inputs changed.
+    internal static void RebindNativeObjects()
+    {
+        ApplyPendingMainThreadLifecycle();
+        UsInstanceOutput.ReleaseEndedGame();
+        if (sessions.Count != 0) throw new InvalidOperationException("ActiveResponseSessions");
+        UsAudioBindings.Rebind();
+        foreach (var domain in Domains) domain.BindTargets();
+        var admitted = Domains.SelectMany(r => r.Inputs.Packs).ToArray();
+        IndexNativeObjects(admitted);
+        VoicePackDirectory.RefreshWithAdmissions(Domains.SelectMany(r => r.Inputs.Entries).ToArray(), admitted);
+        RefreshAudio();
+    }
+
     private static void InitializeProductDomains()
     {
         products.Clear();

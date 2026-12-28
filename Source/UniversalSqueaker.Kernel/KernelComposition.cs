@@ -26,7 +26,9 @@ internal sealed partial class KernelComposition : Hosting.IFrameworkService
     private static readonly Dictionary<string, Action<string>> readers = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, string> failures = new(StringComparer.Ordinal);
     private static bool sealedRoutes, published;
+    private static volatile bool reloading;
     private static Harmony? harmony;
+    private static Func<bool>? restorePackages;
 
     private KernelComposition() { }
 
@@ -50,7 +52,7 @@ internal sealed partial class KernelComposition : Hosting.IFrameworkService
     internal static string? CallerId(Assembly caller) => authority.OwnerOf(caller);
     internal static bool IsHost(string id) => authority.Hosts.ContainsKey(id);
     internal static IEnumerable<string> Hosts => authority.Hosts.Keys;
-    private static bool Authorized(Assembly caller, string id) => authority.Active(id)
+    private static bool Authorized(Assembly caller, string id) => !reloading && authority.Active(id)
         && authority.OwnerOf(caller) == id && authority.Admits(caller);
     private static bool Owner(Assembly caller, string id) => Authorized(caller, id) && !delegated.ContainsKey(id);
     public bool ReadyFor(string packageId) => published && authority.Active(packageId)
@@ -64,6 +66,10 @@ internal sealed partial class KernelComposition : Hosting.IFrameworkService
 
     public Delegate? Resolve(Assembly caller, string id, int major)
     {
+        // Bootstrap is never an admitted host. Only the elected loader may
+        // register this callback, and only during the original bind.
+        if (id == "us.bootstrap.reload" && major == 1 && !sealedRoutes && caller == typeof(Hosting.UsHost).Assembly)
+            return new Action<Func<bool>>(restore => restorePackages ??= restore);
         if (major != 1 || CallerId(caller) is not { } product || !Authorized(caller, product)) return null;
         // The actual assembly and package are captured here. No operation takes an asserted source.
         bool Owns() => Owner(caller, product);
@@ -150,11 +156,45 @@ internal sealed partial class KernelComposition : Hosting.IFrameworkService
         readers.Clear();
         published = DiscoveryRuntime.Ready = true;
         DiscoveryRuntime.Failure = "";
+        UnityStubs.ModLoadingHooks.AfterAssembliesLoaded += OnAssembliesLoaded;
+    }
+
+    // This native callback also runs for in-place XML reloads. Only a fresh
+    // package list invalidates the old authority. Wait for native audio and
+    // translations on the main thread before making the service ready again.
+    private static void OnAssembliesLoaded(IReadOnlyList<Assembly> _)
+    {
+        if (!published || authority.Hosts.Values.All(LoadedModManager.RunningModsListForReading.Contains)) return;
+        // No writer, including a previously resolved delegate, can use the
+        // refreshed package references while native resources are incomplete.
+        reloading = true;
+        published = DiscoveryRuntime.Ready = false;
+        UsAudioBindings.InitializeAfterNativeAudioResolution(() =>
+        {
+            try
+            {
+                if (!GameRuntime.IsOwnerThread || !PlayDataLoader.Loaded || Current.Game != null ||
+                    Current.ProgramState != ProgramState.Entry || restorePackages?.Invoke() != true)
+                {
+                    Fail("HostInactive:ReloadRequiresRestart");
+                    return;
+                }
+                GameBootstrap.RefreshNativeDefinitions();
+                reloading = false;
+                published = DiscoveryRuntime.Ready = true;
+                Report(0, "nativeDefinitions=Reloaded");
+            }
+            catch (Exception error) when (SqueakLog.IsOrdinary(error))
+            {
+                Fail("HostInactive:ReloadFailed:" + error.GetType().Name);
+            }
+        });
     }
 
     internal static void Fail(string reason)
     {
         published = DiscoveryRuntime.Ready = false;
+        UnityStubs.ModLoadingHooks.AfterAssembliesLoaded -= OnAssembliesLoaded;
         readers.Clear();
         try { harmony?.UnpatchAll(HookId); }
         catch (Exception error) { Report(2, "UnpatchFailed:" + error.GetType().Name); }

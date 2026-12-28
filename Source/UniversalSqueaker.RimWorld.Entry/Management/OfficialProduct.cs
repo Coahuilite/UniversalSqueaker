@@ -17,6 +17,7 @@ internal sealed partial class OfficialProduct
     private string failure = "";
     private bool starting;
     private bool viewReady;
+    private LoadedLanguage? viewLanguage;
 
     internal static OfficialProduct? Instance { get; private set; }
     internal UsClient Client { get; }
@@ -140,17 +141,33 @@ internal sealed partial class OfficialProduct
         if (writer != null) InitializeView(writer.LocalSettings);
     }
 
+    // The language object changes on a complete Verse reload, even if the same
+    // language was selected again. Refresh after the service revalidated the
+    // installation. Keep the writer, saved proof, pending edits and active snapshot.
+    internal void RefreshLanguage()
+    {
+        if (viewReady && !ReferenceEquals(viewLanguage, LanguageDatabase.activeLanguage) &&
+            writer != null && Client.Ready && Current.ProgramState == ProgramState.Entry && Current.Game == null)
+            InitializeView(writer.LocalSettings, reloading: true);
+    }
+
     // A failed view must not drop the writer, retry a file commit or unpublish
     // an autonomous configuration that the service has already accepted.
-    private void InitializeView(GameSettings settings)
+    private void InitializeView(GameSettings settings, bool reloading = false)
     {
+        viewReady = false;
         try
         {
             VoicePackDirectory.Refresh(Catalog!.Packs);
             RaceDefinitionCatalog.CollectAndPublish();
             SqueakXenotypeCatalog.Refresh();
-            settings.ApplySettingsRuntimeSideEffects(false);
-            Patch_DebugTabMenu_Actions.SetEnabled(settings.localizeDebugActions);
+            if (reloading) UniversalSqueakerMod.Instance?.RefreshPresentation();
+            else
+            {
+                settings.ApplySettingsRuntimeSideEffects(false);
+                Patch_DebugTabMenu_Actions.SetEnabled(settings.localizeDebugActions);
+            }
+            viewLanguage = LanguageDatabase.activeLanguage;
             viewReady = true;
         }
         catch (Exception error) when (SqueakLog.IsOrdinary(error))

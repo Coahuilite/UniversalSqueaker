@@ -30,7 +30,9 @@ internal sealed partial class SettingsWindowOwner(string root, UsHostBinding bin
     internal bool SuggestAssignment => product?.IsReady == true && !IsOpen &&
         (suggestAssignment ??= product.SuggestPackAssignment);
     internal string Failure => product?.Failure ?? binding.Failure;
-    internal string FailureMessage => (product?.ViewUnavailable == true
+    internal bool RestartRequired => Failure.StartsWith("HostInactive", StringComparison.Ordinal);
+    internal string FailureMessage => RestartRequired ? "US.Basic.RestartAfterReload".Translate() + " · " + Failure
+        : (product?.ViewUnavailable == true
         ? "US.Basic.ViewUnavailable".Translate() : "US.Basic.Unavailable".Translate()) + " · " + Failure;
     internal void RetryInitialization() => product?.Retry();
     internal IUsRuntimeSettings? Session => session ??= product?.IsReady == true

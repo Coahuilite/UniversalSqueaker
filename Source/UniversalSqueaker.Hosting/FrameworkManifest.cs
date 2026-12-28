@@ -36,6 +36,11 @@ internal sealed class FrameworkManifest
     internal string DemandFailure { get; private set; } = "";
     internal bool Present { get; private set; }
 
+    // Keep only admission inputs for a play-data reload, never a second copy of the image.
+    internal readonly record struct Identity(bool Present, Requirement? Demand, string Failure,
+        string? Digest, DateTime? BuildTimeUtc);
+    internal Identity Verified => new(Present, Demand, DemandFailure, Offer?.Digest, Offer?.BuildTimeUtc);
+
     internal static FrameworkManifest Read(ModContentPack mod, string id)
     {
         var result = new FrameworkManifest();

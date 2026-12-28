@@ -51,6 +51,7 @@ public sealed class UniversalSqueakerMod : Mod
             ? windows.Acquire(Assembly.GetCallingAssembly(), show) : null;
 
     public void OpenSettings() => TryOpenSettings();
+    internal void RefreshPresentation() => windows.RefreshPresentation();
     internal bool TryOpenSettings() => Active && windows.TryOpen();
     internal static bool ShowMainMenu => Instance is { Active: true } mod && mod.product!.MainMenuEntry;
     internal static bool ShowOptions => Instance is { Active: true } mod && mod.product!.OptionsEntry;

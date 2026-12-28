@@ -884,6 +884,7 @@
   <US.B.Help.RosterPacks>按包名浏览语音包。一到两个域的包可直接操作准确行，更多域则打开可搜索的目标列表。查看包不会选择编辑目标、批量启用内容或改变播放开关。</US.B.Help.RosterPacks>
   <US.Basic.Mode>原版设置窗口</US.Basic.Mode>
   <US.Basic.Unavailable>声音服务不可用</US.Basic.Unavailable>
+  <US.Basic.RestartAfterReload>声音服务无法确认当前加载的模组。请完全退出游戏再启动。若刚切换语言，请保留现有设置，无需重置。</US.Basic.RestartAfterReload>
   <US.Basic.ViewUnavailable>US 设置界面初始化失败，已保存的选择仍然保留。请打开 US 语音设置并选择“重试”。</US.Basic.ViewUnavailable>
   <US.Basic.ReplacementFailed>播放设置窗口启动失败。请关闭该窗口，再打开 US 语音设置核对修改。</US.Basic.ReplacementFailed>
   <US.Basic.ExternalChange>设置文件已在游戏外更改。请重启游戏，再编辑这些设置。</US.Basic.ExternalChange>

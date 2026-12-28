@@ -10,7 +10,7 @@ namespace UniversalSqueaker.Sdk;
 internal sealed class EmbeddedSettings
 {
     private readonly UsClient client;
-    private readonly ModContentPack content;
+    private ModContentPack content;
     private UsCatalog? catalog;
     private UsConfigFormat.Snapshot? proof;
     private EmbeddedDocument? current;
@@ -51,7 +51,16 @@ internal sealed class EmbeddedSettings
                 StringComparison.OrdinalIgnoreCase) || path != FileFor(content))
             throw new InvalidDataException("StaleSettingsAuthority");
         var running = LoadedModManager.RunningModsListForReading;
-        if (!running.Contains(content)) throw new InvalidDataException("HostInactive");
+        if (!running.Contains(content))
+        {
+            // CanWrite has already authenticated this assembly on the renewed
+            // host. Follow only its exact installation and original file.
+            var active = running.SingleOrDefault(m => m.PackageId == content.PackageId &&
+                m.PackageIdPlayerFacing == content.PackageIdPlayerFacing && m.RootDir == content.RootDir &&
+                m.assemblies.loadedAssemblies.Contains(typeof(EmbeddedSettings).Assembly));
+            if (active == null || path != FileFor(active)) throw new InvalidDataException("HostInactive");
+            content = active;
+        }
         foreach (var other in running)
             if (other != content && catalog.OtherProducts.Contains(other.PackageIdPlayerFacing, StringComparer.OrdinalIgnoreCase)
                 && string.Equals(path, FileFor(other), StringComparison.OrdinalIgnoreCase))

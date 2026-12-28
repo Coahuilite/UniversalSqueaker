@@ -22,9 +22,7 @@ internal static class GameBootstrap
                 UsAudioBindings.Publish();
                 var policy = UsResponsePolicy.CreateOrdinary();
                 SqueakerRuntime.Initialize(policy);
-                SqueakXenotypeCatalog.Refresh();
-                GameRuntime.PublishDefinitions();
-                VoicePackCompAttach.Apply(SqueakXenotypeCatalog.Current, SqueakerRuntime.DeclaredRaces);
+                PublishNativeDefinitions();
                 SqueakerRuntime.InstallOrdinaryPolicy(policy);
                 KernelComposition.SupplyCatalogs();
                 SqueakLog.StartupReady(harmony.GetPatchedMethods().Count());
@@ -34,5 +32,18 @@ internal static class GameBootstrap
                 KernelComposition.Fail("FrameworkInitializationFailed:" + error.GetType().Name);
             }
         });
+    }
+
+    internal static void RefreshNativeDefinitions()
+    {
+        SqueakerRuntime.RebindNativeObjects();
+        PublishNativeDefinitions();
+    }
+
+    private static void PublishNativeDefinitions()
+    {
+        SqueakXenotypeCatalog.Refresh();
+        GameRuntime.PublishDefinitions();
+        VoicePackCompAttach.Apply(SqueakXenotypeCatalog.Current, SqueakerRuntime.DeclaredRaces);
     }
 }

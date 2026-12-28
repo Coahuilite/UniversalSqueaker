@@ -25,6 +25,14 @@ internal sealed partial class SettingsWindowOwner
     }
     private bool ActiveProduct => product != null && ReferenceEquals(product, OfficialProduct.Instance);
 
+    internal void RefreshPresentation()
+    {
+        // Only the launcher may survive a verified language reload. A delegate
+        // issued for a previous window must not regain authority.
+        replacement = null;
+        manager?.RefreshProvider();
+    }
+
     internal (Func<Window, Playback?> Open, Func<bool> Release)? Acquire(Assembly caller, Action show)
     {
         if (!UnityData.IsInMainThread || !ActiveProduct || manager != null || !Idle ||
@@ -83,6 +91,15 @@ internal sealed partial class SettingsWindowOwner
 
     private sealed class Manager(SettingsWindowOwner owner, Assembly caller, ModContentPack provider, Action show)
     {
+        internal void RefreshProvider()
+        {
+            var active = Provider(caller);
+            if (active != null && active.PackageId == provider.PackageId &&
+                active.PackageIdPlayerFacing == provider.PackageIdPlayerFacing && active.RootDir == provider.RootDir)
+                provider = active;
+            else owner.manager = null;
+        }
+
         internal void Show()
         {
             if (Authorized(caller)) show();

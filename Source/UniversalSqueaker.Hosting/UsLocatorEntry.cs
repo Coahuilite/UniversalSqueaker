@@ -145,10 +145,16 @@ internal static class UsLocatorEntry
         }
         DiscoveryRuntime.Kernel = service;
         context.Service = service;
+        // Optional private handshake. Earlier protocol-1 services return null and
+        // therefore cannot reacquire write authority over rebuilt native objects.
+        var bootstrap = typeof(UsHost).Assembly;
+        if (service.Resolve(bootstrap, "us.bootstrap.reload", 1) is Action<Func<bool>> register)
+            register(() => ReferenceEquals(AppDomain.CurrentDomain.GetData(SlotKey), bootstrap) &&
+                Conflict(assembly) == null && context.RestoreRunningPackages());
         Report(0, $"bound={context.Version} carrier={context.Carrier}");
     }
 
-    private static string? Conflict()
+    private static string? Conflict(Assembly? bound = null)
     {
         var bootstrap = typeof(UsHost).Assembly;
         var loaded = AppDomain.CurrentDomain.GetAssemblies();
@@ -161,7 +167,7 @@ internal static class UsLocatorEntry
         foreach (var assembly in loaded)
         {
             var name = assembly.GetName().Name;
-            if (name == FrameworkManifest.FrameworkName) return "FrameworkAlreadyLoaded";
+            if (name == FrameworkManifest.FrameworkName && !ReferenceEquals(assembly, bound)) return "FrameworkAlreadyLoaded";
             if (Legacy(name) || name == "UniversalSqueaker" && !BootstrapContext.ReferencesBootstrap(assembly))
                 return "LegacyLoaderConflict:" + name;
         }

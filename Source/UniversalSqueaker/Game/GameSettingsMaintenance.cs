@@ -26,7 +26,9 @@ internal static class GameSettingsMaintenance
         int frame = Waylith.Time.FrameCount;
         if (lastFrame == frame) return;
         lastFrame = frame;
-        if (writer.WindowWritable) writer.Tick();
+        if (!writer.WindowWritable) return;
+        writer.Tick();
+        OfficialProduct.Instance?.RefreshLanguage();
     }
 }
 

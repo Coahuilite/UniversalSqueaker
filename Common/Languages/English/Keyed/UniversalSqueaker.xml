@@ -891,6 +891,7 @@ Observed {3} · retained {2}/64 · overwritten {4} · capture failures {5}</US.D
   <US.B.Help.RosterPacks>Browse voice packs by name. For packs with one or two domains, switch the exact row directly; open longer packs for their searchable target list. Viewing a pack never selects an editing target, enables its contents or changes the playback switch.</US.B.Help.RosterPacks>
   <US.Basic.Mode>Native settings window</US.Basic.Mode>
   <US.Basic.Unavailable>Sound service unavailable</US.Basic.Unavailable>
+  <US.Basic.RestartAfterReload>The sound service could not verify the loaded mods. Exit and restart the game. If you just switched languages, keep your existing settings. No reset is needed.</US.Basic.RestartAfterReload>
   <US.Basic.ViewUnavailable>US could not open the settings controls. Your saved choices are intact. Open US Voices and select Retry.</US.Basic.ViewUnavailable>
   <US.Basic.ReplacementFailed>The playback window failed to open correctly. Close it and reopen US Voices to review your changes.</US.Basic.ReplacementFailed>
   <US.Basic.ExternalChange>The settings file changed outside the game. Restart RimWorld before editing these settings.</US.Basic.ExternalChange>
