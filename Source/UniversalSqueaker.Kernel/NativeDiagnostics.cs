@@ -56,8 +56,9 @@ public abstract partial class NativeResponseAdapter
             _ => "Thing"
         };
         string action = string.IsNullOrEmpty(LastOutcome.Action) ? requestedAction : LastOutcome.Action;
-        string Source(string field) => effectiveActions.TryGetValue(action, out var effective)
-            && effective.Origins.TryGetValue(field, out var source) ? source : "";
+        effectiveActions.TryGetValue(action, out var effective);
+        string Source(string field) => effective != null && effective.Origins.TryGetValue(field, out var source) ? source : "";
+        var tuning = effective?.Captured;
         // These are the intervals remaining immediately after settlement, not a prediction of
         // the next dispatch. In particular a paused game tick is not a stopped interaction clock.
         double? seconds = null;
@@ -75,7 +76,13 @@ public abstract partial class NativeResponseAdapter
             lastRequest?.Audio.SourceDomain.ToString() ?? "", lastRequest?.Audio.SourceTier?.ToString() ?? "",
             lastRequest?.Audio.PackKey ?? "", lastRequest?.Audio.EntryKey ?? "",
             lastRequest?.Audio.AudioId ?? "", Source(observedInteraction.HasValue
-                ? "interactionIntervalSeconds" : "simulationIntervalTicks"), Source("volume"), seconds, ticks);
+                ? "interactionIntervalSeconds" : "simulationIntervalTicks"), Source("volume"), seconds, ticks)
+        {
+            Gate = LastOutcome.Reason == "HardDeadline" ? state.LastGate : null,
+            SourceTiming = tuning is { HasSourceTiming: true } ? new UsSourceTiming(tuning.Chance, Source("chance"),
+                tuning.CheckSharedCooldown, Source("checkSharedCooldown"),
+                tuning.WriteSharedCooldown, Source("writeSharedCooldown")) : null
+        };
     }
 
     internal UsObservedInstance Describe()
@@ -135,7 +142,8 @@ public static partial class SqueakerRuntime
                 && previous.EvaluationOrder != row.Latest.EvaluationOrder && Recorded(previous);
         bool Recorded(UsDecision d) => Has(d.Action) || Has(d.Target) || Has(d.Child)
             || Has(d.SourceDomain) || Has(d.Tier) || Has(d.Pack) || Has(d.Entry) || Has(d.Sound)
-            || Has(d.Reason) || Has(d.Result) || Has(d.ReceiptReason)
+            || Has(d.Reason) || Has(d.Gate) || Has(d.Result) || Has(d.ReceiptReason)
+            || d.SourceTiming is { } timing && (Has(timing.ChanceSource) || Has(timing.CheckSource) || Has(timing.WriteSource))
             || Has(d.IntervalSource) || Has(d.VolumeSource) || Has(d.Tick.ToString())
             || Has(d.Ticks?.ToString()) || Has(d.Seconds?.ToString());
     }

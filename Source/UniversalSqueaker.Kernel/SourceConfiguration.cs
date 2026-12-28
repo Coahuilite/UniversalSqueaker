@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Xml;
 using System.Xml.Linq;
 using UniversalSqueaker.Sdk;
@@ -37,7 +38,8 @@ internal sealed partial class RuntimeDomain
         {
             var optional = node.Elements("snapshot").Elements("action").Attributes()
                 .Where(a => a.Name.Namespace == XNamespace.None && a.Name.LocalName.Length > "optional-".Length
-                    && a.Name.LocalName.StartsWith("optional-", StringComparison.Ordinal))
+                    && a.Name.LocalName.StartsWith("optional-", StringComparison.Ordinal)
+                    && !BehaviorSourceXml.KnownOptional(a.Name.LocalName))
                 .ToArray();
             if (optional.Length == 0) continue;
             retained.Add(Address(node));
@@ -126,7 +128,18 @@ internal sealed partial class RuntimeDomain
         Actions = row.Snapshot?.Contributions.Select(c => new UsSourceAction
         {
             Key = c.Action, Requires = c.RequiredFacts,
-            Values = JsonSerializer.SerializeToNode(c.Values, UsWire.Format)!.AsObject()
+            Values = DescribeValues(c.Values)
         }).ToArray() ?? Array.Empty<UsSourceAction>()
     };
+
+    // Only the read models expose author timing. The strict player submission
+    // parser and OverrideScalars keep their existing field set.
+    private static JsonObject DescribeValues(BehaviorValues values)
+    {
+        var result = JsonSerializer.SerializeToNode(values, UsWire.Format)!.AsObject();
+        if (values.Chance is { } chance) result[nameof(values.Chance)] = chance;
+        if (values.CheckSharedCooldown is { } check) result[nameof(values.CheckSharedCooldown)] = check;
+        if (values.WriteSharedCooldown is { } write) result[nameof(values.WriteSharedCooldown)] = write;
+        return result;
+    }
 }

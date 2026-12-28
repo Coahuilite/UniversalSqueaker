@@ -1,6 +1,6 @@
 # EVERY THING IN THE WORLD ANSWERS
 
-**Universal Squeaker 0.8.4 · Workshop draft for an unreleased development candidate**
+**Universal Squeaker 0.8.5 · Workshop draft for an unreleased development candidate**
 
 Click a colonist and hear a greeting.\
 Select a stack of steel and hear a crisp *clink*.\

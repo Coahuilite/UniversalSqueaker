@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [中文](author-guide-zh.md) · [Player guide](player-guide.md)
 
-**Unreleased Framework 0.8.5 development candidate for RimWorld 1.7.** This guide covers Bootstrap protocol 1. For a published build, use the documentation from its release tag.
+**Unreleased Framework 0.8.6 development candidate for RimWorld 1.7.** This guide covers Bootstrap protocol 1. For a published build, use the documentation from its release tag.
 
 The [Pocket Chirps example](examples/ResourcePack/) gives human pawns sounds for selection, movement and drafting. It uses RimWorld recordings and a local sound definition. Give your mod and its definitions unique IDs before distributing your own version.
 
@@ -24,6 +24,25 @@ Start with the [XML sample pack](examples/ResourcePack/). Its [About.xml](exampl
 - **Embed US.** Follow the [Worker setup](voice-packs-zh.md#把框架嵌入自己的模组) and [host code](examples/EmbeddedHost.cs). Independent products can share a Framework while retaining their own settings. Plain XML packs belong to the official product's catalog. A custom action and the pack mapping it must reach the same product.
 
 [More examples](examples/) · [Migrating earlier packs](voice-packs-zh.md#迁移已有声音包) · [Audio selection rules](voice-packs-zh.md#启用与选音) · [Fifteen official actions](examples/OfficialFifteen.xml)
+
+## Tune an action without copying it
+
+**All three attributes are optional.** With Framework 0.8.6 or later, add the ones you need to an action in a `UsBehaviorSourceDef`. [Quiet Patrol](examples/QuietPatrol/) includes [a complete pack and source](examples/QuietPatrol/Defs/QuietPatrol.xml).
+
+```xml
+<action key="us.core/Select" chance="0.45" interactionIntervalSeconds="3" writeSharedCooldown="false" />
+<action key="us.core/Wounded" checkSharedCooldown="false" />
+```
+
+Assign the pack to humans. Under **Actions → This target → Behaviour source for this target → Change**, choose `example.quietpatrol/QuietPatrol`. Assignment alone leaves the timing unchanged. The chosen source affects all packs for this target in this product. Unassigning a pack keeps the choice. Choose **Inherit** to clear it and its snapshot.
+
+- `chance` replaces the action’s base probability with a finite number from 0 to 1. Events still apply their probability factor and activity, capped at 1. States use the base probability and apply activity to the wait after success. Talking remains a separate check. A failed roll ends the opportunity, even at zero.
+- `checkSharedCooldown` controls whether a simulation attempt must wait for the cooldown shared by this subject’s actions. Wounded above can respond during that cooldown, but must still wait for its own interval. Selection, drafting and undrafting use real seconds. The ordinary policy also exempts Death and MentalBreak. Explicitly setting this attribute where checking is impossible rejects that target’s source. Mixed-clock actions can use it for simulation attempts.
+- `writeSharedCooldown` controls whether dispatch or an indeterminate result extends that cooldown. Selection above can respond after three real seconds without delaying the next simulation response. Neither flag clears an existing deadline or brings a scheduled state check forward.
+
+Omitted fields retain broader target or action defaults. An exact xenotype can change one field without replacing the rest. Explicit zero and false survive. These source attributes apply only to the named ID. In `UsActionDef`, the element names remain `chance`, `checkShared` and `writeShared`, and declaration probability can still follow `baseAction`. Existing player overrides retain priority. Check **Why no sound? → Details** for the original decision and source.
+
+An older Framework rejects new declaration attributes independently of valid audio mappings. Framework 0.8.5 can retain optional saved fields while ignoring their effects. On downgrade even `chance="0"` can allow sound again. Use the player’s action switch to keep an action off. Hosts relying on the new behaviour should require Framework 0.8.6.
 
 ## Hosting a product
 

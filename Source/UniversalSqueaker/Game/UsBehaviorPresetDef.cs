@@ -39,7 +39,7 @@ public sealed class PresetActionValues
     public PresetActionValues() { }
     public PresetActionValues(string actionId, BehaviorValues values)
     {
-        if (!Authoring.AuthorXml.ActionId(actionId) || !values.Valid || !values.ApplicableTo("Pawn"))
+        if (!Authoring.AuthorXml.ActionId(actionId) || values.HasSourceTiming || !values.Valid || !values.ApplicableTo("Pawn"))
             throw new ArgumentException("InvalidPlayerTemplate");
         ActionId = actionId; Values = values.Copy();
     }
@@ -51,7 +51,7 @@ public sealed class PresetActionValues
         foreach (XmlAttribute attribute in node.Attributes!) action.SetAttribute(attribute.Name, attribute.Value);
         foreach (XmlNode child in node.ChildNodes) action.AppendChild(document.ImportNode(child, true));
         source.AppendChild(action);
-        var parsed = BehaviorSourceXml.ReadSource(source, new BehaviorDomain("Pawn", "", "template"), "template").Contributions.Single();
+        var parsed = BehaviorSourceXml.ReadSource(source, new BehaviorDomain("Pawn", "", "template"), "template", preset: true).Contributions.Single();
         if (parsed.RequiredFacts.Length != 0) throw new ArgumentException("PlayerTemplateCannotChangeFixedCondition");
         var checkedValue = new PresetActionValues(parsed.Action, parsed.Values);
         ActionId = checkedValue.ActionId; Values = checkedValue.Values;

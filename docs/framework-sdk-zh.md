@@ -1,6 +1,6 @@
 # Universal Squeaker 嵌入宿主指南
 
-**本文对应未发布的 Framework 0.8.5 开发候选。** 适用于 RimWorld 1.7、.NET 10 和 Bootstrap 协议 1。独立宿主随自己的 Mod 分发引导器和候选镜像，自己管理设置。玩家无需另装官方 Universal Squeaker。游戏仍需加载 Harmony。
+**本文对应未发布的 Framework 0.8.6 开发候选。** 适用于 RimWorld 1.7、.NET 10 和 Bootstrap 协议 1。独立宿主随自己的 Mod 分发引导器和候选镜像，自己管理设置。玩家无需另装官方 Universal Squeaker。游戏仍需加载 Harmony。
 
 ## 从交付包编译
 
@@ -114,6 +114,18 @@ bool committed = settings.CommitFields(edit, out string detail);
 - `Sources` 通过 `Func<string, string>` 传递请求和结果。`catalog` 返回本域候选，`scope` 从已保存内容投影本域快照，`change` 和 `refresh` 准备更新后的来源文本。缺少能力时返回 `null`。保留产品文件中的完整文本，勿用 `scope` 的结果覆盖原件。只有 `Publish` 采用完整运行快照。
 - `UsCatalog.OverrideScalars` 声明可识别的标量名称、类型与默认值。SDK 对照记录中的存在标记和值。旧服务看不懂的可选字段由产品随原行保留，恢复支持的服务后可重新投影。没有声明的字段不能通过编辑命令写入。老版本没有这项往返保证。
 - 已保存的来源动作可携带不影响旧语义的 `optional-*` 属性。旧服务只在解释时跳过它们，自动刷新保留该绑定。显式改选来源或恢复继承会替换该目标的绑定。这条规则不扩展作者声明语法，也不允许改变既有字段含义或绕过必需事实。
+
+**行为来源的动作概率和共享冷却。** Framework 0.8.6 的 `UsBehaviorSourceDef` 支持三个可省略的动作属性。它们属于玩家主动选择的目标来源。只影响本产品中该目标点名的动作，不随声音包分配自动启用，也不传给子动作。保持 `UsActionDef` 的既有拼写与继承。依赖下列效果时请声明 `min="0.8.6"`。
+
+| 声明属性和用途 | 快照动作属性 | `Sources` 和 `Explain` 的 `Values` 键 |
+| --- | --- | --- |
+| `chance`，有限基础概率 0 到 1 | `optional-chance` | `Chance` |
+| `checkSharedCooldown`，模拟机会是否检查本主体共享冷却 | `optional-checkSharedCooldown` | `CheckSharedCooldown` |
+| `writeSharedCooldown`，派发或结果不确定时是否延长共享冷却 | `optional-writeSharedCooldown` | `WriteSharedCooldown` |
+
+只在来源提供了值时读取这些键，保留显式零和关闭。`Explain.Origins` 用声明属性名标明来源。`UsDecision` 可带 `SourceTiming` 记录当时的作者值和来源，`Reason=HardDeadline` 时可用 `Gate` 区分 `OwnGameTickInterval` 和 `SharedGameTickInterval`。缺少字段时沿用旧版信息。三项均不属于 `UsOverride`、`OverrideScalars` 或玩家预设。交互只检查自身真实秒间隔，仍可写共享冷却。不要为只用真实秒或策略免查的动作设置 `checkSharedCooldown`。
+
+通过 `Sources` 的 `catalog` 查询，旧 `SourceDescriptions` 不列出含新属性的来源。0.8.5 可保留快照属性，但会按旧规则回应，`chance="0"` 在该版本也可能不再静默。重新升级时，仍须核对原绑定是否被替换、有无同 ID 的有效现场声明。纯 XML 模组不能指定胜选版本，须告知玩家依赖，或提供省略新属性的兼容声明。
 
 **自愿委托。** Worker 将偏好另存于自身的 `ModSettings`，重启后尝试 `client.DelegateTo("coahuilite.universalsqueaker")`。成功时由接收方管理，本次会话不打开或覆盖 Worker 的私有声音文件。未能委托或重启撤回后，恢复独立设置。替换同一产品的管理界面则沿用该产品原有写入者和文件，不另建运行域。
 

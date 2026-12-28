@@ -57,10 +57,19 @@ internal sealed class ProductCatalog
                 Contributions = row.Actions.Select(c => new BehaviorContribution
                 {
                     Action = c.Key, RequiredFacts = c.Requires,
-                    Values = c.Values.Deserialize<BehaviorValues>(UsWire.Format) ?? throw new JsonException("InvalidSource")
+                    Values = ReadSourceValues(c.Values)
                 }).ToList()
             }
         };
+    }
+
+    private static BehaviorValues ReadSourceValues(JsonObject row)
+    {
+        var values = row.Deserialize<BehaviorValues>(UsWire.Format) ?? throw new JsonException("InvalidSource");
+        values.Chance = row[nameof(values.Chance)]?.GetValue<double>();
+        values.CheckSharedCooldown = row[nameof(values.CheckSharedCooldown)]?.GetValue<bool>();
+        values.WriteSharedCooldown = row[nameof(values.WriteSharedCooldown)]?.GetValue<bool>();
+        return values;
     }
 
     internal UsSourceResult? Prepare(UsSourceRequest request) => client.Sources(request);

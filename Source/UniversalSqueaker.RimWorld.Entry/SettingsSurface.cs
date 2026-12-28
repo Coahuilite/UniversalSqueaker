@@ -115,6 +115,10 @@ namespace UniversalSqueaker
     {
         internal long EvaluationOrder { get; init; }
         internal long? OperationId { get; init; }
+        internal string Gate { get; init; } = "";
+        internal (double Value, string Source)? Chance { get; init; }
+        internal (bool Value, string Source)? CheckSharedCooldown { get; init; }
+        internal (bool Value, string Source)? WriteSharedCooldown { get; init; }
     }
     internal sealed record SettingsInstance(string Id, string Label, SettingsDecision Latest,
         SettingsDecision? LastEvent);

@@ -53,7 +53,7 @@ internal static class ContractAdapter
         foreach (XmlAttribute attribute in node.Attributes) action.SetAttribute(attribute.Name, attribute.Value);
         foreach (XmlNode child in node.ChildNodes) action.AppendChild(document.ImportNode(child, true));
         snapshot.AppendChild(action);
-        var parsed = BehaviorSourceXml.ReadSource(snapshot, new BehaviorDomain("Pawn", "", "template"), "template")
+        var parsed = BehaviorSourceXml.ReadSource(snapshot, new BehaviorDomain("Pawn", "", "template"), "template", preset: true)
             .Contributions.Single();
         if (parsed.RequiredFacts.Length != 0) throw new ArgumentException("PlayerTemplateCannotChangeFixedCondition");
         if (!AuthorXml.ActionId(parsed.Action) || !parsed.Values.Valid || !parsed.Values.ApplicableTo("Pawn"))

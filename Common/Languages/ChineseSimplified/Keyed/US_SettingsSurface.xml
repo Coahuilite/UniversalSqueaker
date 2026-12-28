@@ -43,7 +43,7 @@
   <US.Native.ActionsNote>所有符合该定义的对象都用这套设置。选「继承」只撤掉这一项的覆盖。</US.Native.ActionsNote>
   <US.Native.CurrentSource>当前选择</US.Native.CurrentSource>
   <US.Native.MissingSource>当前行为来源未加载。此前保存的有效调音仍可生效。</US.Native.MissingSource>
-  <US.Native.ConfirmSource>更改这个对象的行为来源将替换原有快照。选择继承将清除该绑定和快照。声音包分配和玩家覆盖保留。确认后立即保存当前设置，包括待保存的修改。</US.Native.ConfirmSource>
+  <US.Native.ConfirmSource>此来源影响这个目标使用的所有声音包。更换会替换原快照，继承会清除绑定和快照。声音包分配和玩家覆盖保留。确认后立即保存当前设置，包括待保存的修改。</US.Native.ConfirmSource>
   <US.Native.DefaultsNote>正在调整这类对象的通用设置。单独设置过的对象仍按自己的设置回应。</US.Native.DefaultsNote>
   <US.Native.Recent>本局最近的判定</US.Native.Recent>
   <US.Native.RecentSearch>搜索称呼、实例编号或动作 ID</US.Native.RecentSearch>
@@ -158,6 +158,15 @@
   <US.Panel.SoundEntry>声音条目</US.Panel.SoundEntry>
   <US.Panel.Remaining>本次判定后剩余冷却</US.Panel.Remaining>
   <US.Panel.Reason.Cooldown>冷却尚未结束，本次没有再次发声。</US.Panel.Reason.Cooldown>
+  <US.Panel.Reason.InteractionCooldown>这个动作自身的真实时间冷却尚未结束。</US.Panel.Reason.InteractionCooldown>
+  <US.Panel.Reason.OwnCooldown>这个动作自身的游戏刻冷却尚未结束。</US.Panel.Reason.OwnCooldown>
+  <US.Panel.Reason.SharedCooldown>这个对象的共享冷却尚未结束，其他动作也会延长它。</US.Panel.Reason.SharedCooldown>
+  <US.Panel.Reason.Talking>这次没有通过语言能力判定。</US.Panel.Reason.Talking>
+  <US.Panel.BaseChance>基础概率</US.Panel.BaseChance>
+  <US.Panel.CheckShared>模拟动作检查共享冷却</US.Panel.CheckShared>
+  <US.Panel.IgnoreShared>模拟动作忽略共享冷却</US.Panel.IgnoreShared>
+  <US.Panel.WriteShared>派发时延长共享冷却</US.Panel.WriteShared>
+  <US.Panel.SkipSharedWrite>派发时不延长共享冷却</US.Panel.SkipSharedWrite>
   <US.Panel.Reason.NoAudio>没有找到可用声音。请检查已分配的声音包是否包含该动作的声音。</US.Panel.Reason.NoAudio>
   <US.Panel.Reason.NoAction>没有符合条件的动作。</US.Panel.Reason.NoAction>
   <US.Panel.Reason.Ineligible>对象当前不符合响应条件。</US.Panel.Reason.Ineligible>

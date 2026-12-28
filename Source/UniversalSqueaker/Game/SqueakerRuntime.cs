@@ -856,7 +856,7 @@ public static partial class SqueakerRuntime
         var defaults = policy == null ? BehaviorContract.DeclaredDefaults(action, family) : BehaviorContract.Defaults(action, policy, family);
         var effective = target == "" ? configuration.ResolveProfile(family, "", action.Key, defaults, sources, available, action.RequiredFacts)
             : configuration.Resolve(new BehaviorDomain(family, "", target, child), action.Key, defaults, sources, available, action.RequiredFacts);
-        string invalid = BehaviorContract.InvalidParameters(action, effective.Captured);
+        string invalid = BehaviorContract.InvalidParameters(action, effective.Captured, policy);
         return !effective.Paused && invalid != "" ? new EffectiveBehavior(effective.Captured, true, invalid,
             effective.Origins.ToDictionary(x => x.Key, x => x.Value, StringComparer.Ordinal), effective.Dependencies) : effective;
     }

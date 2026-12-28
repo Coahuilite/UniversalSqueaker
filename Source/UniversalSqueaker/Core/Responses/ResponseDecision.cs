@@ -295,8 +295,9 @@ public sealed class ActionPlan
     internal ActionPlan(ActionPlan action, BehaviorValues behavior, UsResponsePolicy policy, bool stateOpportunity,
         string? blockReason, string? sourceRejection)
         : this(action.Key, action.Priority, BehaviorContract.EffectiveCondition(action, behavior),
-            behavior.SimulationIntervalTicks ?? action.Interval, policy.ChecksShared(action), action.WriteShared,
-            stateOpportunity ? action.Chance : action.Chance * policy.EventProbability, action.BaseAction,
+            behavior.SimulationIntervalTicks ?? action.Interval, policy.ChecksShared(action, behavior.CheckSharedCooldown),
+            behavior.WriteSharedCooldown ?? action.WriteShared,
+            (behavior.Chance ?? action.Chance) * (stateOpportunity ? 1 : policy.EventProbability), action.BaseAction,
             behavior.TalkingEnabled != true, behavior.Volume ?? 1, behavior.Pitch ?? 1, action.Sustained,
             action.RequiresVocal, action.SubjectRole, action.Scope, blockReason == null ? behavior.InteractionIntervalSeconds ?? 0 : 0)
     {

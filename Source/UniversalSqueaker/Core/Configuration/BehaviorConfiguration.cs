@@ -13,6 +13,7 @@ public sealed class BehaviorPlayerOverride
     public readonly bool ValidScope;
     public BehaviorPlayerOverride(string family, string targetNamespace, string target, string child, string action, BehaviorValues values, bool validScope = true)
     {
+        if (values.HasSourceTiming) throw new ArgumentException("AuthorTimingInPlayerOverride");
         Family = family; Namespace = targetNamespace; Target = target; Child = child; Action = action;
         this.values = values.Copy(); ValidScope = validScope;
     }

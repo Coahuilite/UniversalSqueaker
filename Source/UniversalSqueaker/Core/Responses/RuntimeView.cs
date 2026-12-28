@@ -91,9 +91,22 @@ public static partial class BehaviorContract
         => policy.RuntimePolicy.Defaults(action, family);
     public static BehaviorValues Defaults(ActionPlan action, UsResponsePolicy policy, string family) => policy.Defaults(action, family);
     public static string InvalidParameters(ActionPlan action, BehaviorValues behavior)
+        => InvalidParameters(action, behavior, null);
+
+    internal static string InvalidSharedCooldown(ActionPlan action, BehaviorValues behavior, UsResponsePolicy? policy)
+    {
+        if (!behavior.CheckSharedCooldown.HasValue) return "";
+        // A declared false is overridable. A clock or policy exemption is not.
+        if (!action.AcceptsTicks) return "SharedCooldownCheckRequiresSimulation";
+        return policy?.ExemptsSharedCooldown(action) == true ? "SharedCooldownCheckExempt" : "";
+    }
+
+    internal static string InvalidParameters(ActionPlan action, BehaviorValues behavior, UsResponsePolicy? policy)
     {
         string timing = InvalidTimingUnit(action.Key, behavior);
         if (timing != "") return timing;
+        string shared = InvalidSharedCooldown(action, behavior, policy);
+        if (shared != "") return shared;
         return !UsesEat(action.Condition) && (behavior.Phase.HasValue || behavior.NutritionScope.HasValue || behavior.DrugScope.HasValue)
             ? "EatParametersRequireIngestionContract"
             : !SelectConditions.UsesSelection(action.Condition) && SelectPolicy.HasParameters(behavior)

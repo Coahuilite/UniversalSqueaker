@@ -68,7 +68,11 @@ internal sealed partial class RuntimeDomain
             OtherProducts = LoadedModManager.RunningModsListForReading.Select(UsPackageIdentity.Of)
                 .Where(OutsideProduct).Distinct(StringComparer.Ordinal).ToArray(),
             UnavailablePacks = SqueakerRuntime.Domains.Where(d => d != this).SelectMany(d => d.selections).ToArray(),
-            SourceDescriptions = SourceCandidates().Select(candidate => candidate.ToXml()).ToArray(),
+            // Pre-sources clients parse every XML description with a closed grammar.
+            // Offer an extended choice only through the service-owned source catalog.
+            SourceDescriptions = SourceCandidates()
+                .Where(state => !state.Bindings.Any(b => b.Snapshot!.Contributions.Any(c => c.Values.HasSourceTiming)))
+                .Select(candidate => candidate.ToXml()).ToArray(),
             AvailableFacts = Catalog.FactKeys.Where(f => SqueakerRuntime.ImplementationAvailable(Catalog, f)).ToArray()
         });
     }
@@ -195,7 +199,7 @@ internal sealed partial class RuntimeDomain
                     .Select(s => s.ToString()).ToArray(),
                 CanEditTicks = action.AcceptsTicks && (family == "Pawn" || action.RequiredFacts.Any(Catalog.IsNotificationFact)),
                 UsesSelection = SelectConditions.UsesSelection(action.Condition), UsesEat = BehaviorContract.UsesEat(action.Condition),
-                Values = JsonSerializer.SerializeToNode(effective.Read(), UsWire.Format)!.AsObject(),
+                Values = DescribeValues(effective.Captured),
                 Failure = effective.Failure, Paused = effective.Paused,
                 Origins = new(effective.Origins, StringComparer.Ordinal), Dependencies = effective.Dependencies.ToArray()
             });

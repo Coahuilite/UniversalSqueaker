@@ -1,12 +1,13 @@
 # 为 US 0.8.x 制作声音包与嵌入框架
 
-**适用于 RimWorld 1.7、Bootstrap 协议 1 和未发布的 Framework 0.8.5 开发候选。** 已发布的旧宿主与开发候选有不同的加载契约。使用旧版时请查对应发行标签，升级前阅读[宿主迁移说明](#把框架嵌入自己的模组)。第一次制作声音包，可先看[创作与技术指南](author-guide-zh.md)。
+**适用于 RimWorld 1.7、Bootstrap 协议 1 和未发布的 Framework 0.8.6 开发候选。** 已发布的旧宿主与开发候选有不同的加载契约。使用旧版时请查对应发行标签，升级前阅读[宿主迁移说明](#把框架嵌入自己的模组)。第一次制作声音包，可先看[创作与技术指南](author-guide-zh.md)。
 
 | 想做什么 | 从哪里开始 |
 | --- | --- |
 | 不录音、不编译，先让 Human 选中时发声 | 将[短鸣](examples/ResourcePack/)整个目录复制到 Mods，启用 Harmony、官方 US 和短鸣。按下节分配，搜索「短鸣」。 |
 | 给已有动作换录音 | [录音模板](#给选中回应加几条备选录音)需要放入自己的音频。仅写 XML。 |
 | 同一条录音用于两个动作 | [一声两用](#同一条录音用于装备和闲置)直接引用游戏录音，分别设置权重和音量。 |
+| 调整现有动作多久响一次 | [安静巡逻](#只改动作的概率和共享冷却)保持原动作和声音映射，按目标调概率和共享冷却。 |
 | 给其他模组的事件配音 | [引用动作 ID](#给别人已经声明的事件配音)，由事件提供者报告时机。 |
 | 增加新事件 | [声明和通知](#从自己的代码报告事件)，需从真实代码上报。 |
 | 不依赖官方模组独立运行 | 按 [Worker](#把框架嵌入自己的模组) 编译宿主，随模组带上嵌入框架。 |
@@ -205,13 +206,44 @@ Framework 0.8.4 新增 `defaultVolume`。在 `declaration` 中与 `subject` 并�
 - `age` 可填 `Baby`、`Toddler`、`Child`、`Adult`。同包同动作先找精确年龄组，没有才用全年龄。已存在的精确组因彩蛋许可或资源缺失而筛空时，不再用同包全年龄。上例的 `Skip` 跳过年龄调制，仍做年龄筛选。
 - `egg` 标记彩蛋，玩家可在**输出 → 彩蛋音效**开启，默认关闭。`weight`、`pitch` 要用有限正数，`volume` 用有限非负数。简写中的展开变体也能设置年龄、彩蛋、启用、音量、音调和调制参与。
 
+### 只改动作的概率和共享冷却
+
+**默认都不用填。** 同一产品里，同一个角色的多个动作共用一段冷却时间。选中回应可能因此推迟紧随其后的受伤声。想让选中少响，又不延长共享冷却，可以在行为来源里这样写。需要实际胜选的 Framework 0.8.6 或更新的兼容版。
+
+```xml
+<UniversalSqueaker.UsBehaviorSourceDef>
+  <defName>QuietPatrol</defName>
+  <declaration family="Pawn" target="Human">
+    <action key="us.core/Select" chance="0.45" interactionIntervalSeconds="3" writeSharedCooldown="false" />
+    <action key="us.core/Move" writeSharedCooldown="false" />
+    <action key="us.core/Wounded" checkSharedCooldown="false" />
+  </declaration>
+</UniversalSqueaker.UsBehaviorSourceDef>
+```
+
+把[安静巡逻](examples/QuietPatrol/)复制到 Mods，启用 Harmony、官方 US 和示例。给人类分配声音，然后在 **动作 → 仅此对象 → 此目标的行为来源 → 更换** 选 `example.quietpatrol/QuietPatrol`。只分配声音保留原节奏。玩家选用后，来源会影响**同一产品内这个目标的所有包**，也可用于别人的录音。取消分配仍会保留来源。想恢复上层设置，选**继承／不指定来源**。
+
+| 可省略的动作属性 | 何时生效 |
+| --- | --- |
+| `chance` | 从 0 到 1 的有限基础概率，替代该动作原有的基础概率。上例的选中是 45% 起算，事件系数和活动度仍会影响结果，最高为 100%。状态直接使用基础概率，活动度影响成功后的等待。语言能力仍单独判定。 |
+| `checkSharedCooldown` | `true` 要求已有共享冷却结束，`false` 允许该模拟动作忽略它。上例的受伤回应仍受自己的间隔限制。 |
+| `writeSharedCooldown` | `true` 允许派发时延长共享冷却，`false` 保持原期限。上例的移动只改写入，仍按原规则检查。原生派发结果不确定时同样按写入设置保护，拒绝和维持已有持续音不会刷新冷却。 |
+
+**两个时钟。** 选中、征召和解除征召只检查自己的真实秒间隔。它们可以写共享冷却，不能设置 `checkSharedCooldown`。普通策略还豁免死亡和精神崩溃。对确定无法检查的动作填写该属性会拒绝该目标的来源。能同时响应交互与模拟的自定义动作只在模拟时检查。既有期限不会被清零，已经推迟的状态检查也不会提前。
+
+**哪些动作会跟着变。** 同一动作的种族值可由精确异种逐项覆盖，省略保留上层或原动作的值。显式 `0` 和 `false` 有效。这三个属性不会传给其他 ID 的子动作。`UsActionDef` 中的元素名仍为 `chance`、`checkShared` 和 `writeShared`，声明概率的父子继承不变。玩家已有的开关、间隔和其他覆盖保持优先。
+
+**怎样核对。** [完整示例](examples/QuietPatrol/Defs/QuietPatrol.xml)还把闲置 `Call` 的基础概率设为零。动作有声并胜出后，概率未中也结束本次机会，不改投其他动作或包。在**为什么没响？ → 查看详情**中核对当时的动作、来源和判定原因。一次派发无法证明概率分布或实际听感。
+
+**旧版兼容。** 旧服务会拒绝含新属性的行为来源，仍可单独加载合法声音包。兼容基线 0.8.5 能在保存时保留快照里的可选值，但降级期间可能忽略它们，连 `chance="0"` 也可能恢复出声。需要持续关闭时请用玩家动作开关。详见[版本与快照](framework-sdk-zh.md#同代版本与扩展)。
+
 ### 改条件、继承和调制
 
 **动作身份。** `UsActionDef` 的 `declaration` 省略 `key` 时，ID 为声明模组的 `packageId/defName`。显式填写时按原样使用。`us.core/` 留给内置动作。动作与通知共用 ID。跨产品重复声明也会冲突，冲突项都无法注册。使用别人的动作时直接引用，无需重新声明。动作、条件实现和配音要能在同一运行域找到。
 
 **触发条件。** `baseAction` 只继承通用设置。受伤选中的子动作须自己声明 `<condition><all><ref>us.core/SelectEvent</ref><ref>us.core/HasCurrentInjury</ref></all></condition>`。声音、条件、发声器官要求、优先级、播放形态、共享冷却开关和动作专属资格均不继承。缺少父动作或形成环时，依赖该链的动作不可用。要让子动作优先响，应明确提高 `priority` 并提供可用的声音。
 
-**省略与零。** 省略 `chance`、`talkingEnabled` 和适用间隔可沿父动作取值。选中、征召、解除征召使用真实秒 `interactionIntervalSeconds`。模拟事件和状态用游戏刻 `intervalTicks`，在行为设置中叫 `simulationIntervalTicks`。父子只传递同类时钟。显式 `0` 取消该间隔，其他限制仍生效。
+**省略与零。** 在动作声明里省略 `chance`、`talkingEnabled` 和适用间隔可沿父动作取值。选中、征召、解除征召使用真实秒 `interactionIntervalSeconds`。模拟事件和状态用游戏刻 `intervalTicks`，在行为设置中叫 `simulationIntervalTicks`。父子只传递同类时钟。显式 `0` 取消该间隔，其他限制仍生效。
 
 **玩家设置优先。** 玩家设置可以覆盖行为来源的默认值。每一方先从通用到具体，同一目标内再从父动作到子动作。例如玩家关闭父项，作者开启子项也不会响，玩家单独开启子项可覆盖父项。调制参与由包的 `participation`、动作的 `actionParticipation`、条目的 `participation` 逐层细化。见[继承规则](archive/0.8/p0.md#作者能依赖哪些含义)。
 

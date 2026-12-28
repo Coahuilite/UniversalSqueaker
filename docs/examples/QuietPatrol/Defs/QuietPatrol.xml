@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <!-- Assigning this pack alone leaves the usual response rules in place. -->
+  <UniversalSqueaker.UsVoicePackDef>
+    <defName>QuietPatrolVoices</defName>
+    <label>安静巡逻 · Quiet Patrol</label>
+    <declaration>
+      <subject>Human</subject>
+      <sounds>
+        <Select>Pawn_Boomrat_Call</Select>
+        <Draft>Pawn_Boomrat_Call</Draft>
+        <Move>Pawn_Chick_Call</Move>
+        <Call>Pawn_Chick_Call</Call>
+        <Social>Pawn_Chick_Call</Social>
+        <Equip>Pawn_Boomrat_Call</Equip>
+        <Wounded>Pawn_Boomrat_Call</Wounded>
+      </sounds>
+    </declaration>
+  </UniversalSqueaker.UsVoicePackDef>
+
+  <!-- Optional, target-wide behaviour. Every omitted field keeps its previous default. -->
+  <UniversalSqueaker.UsBehaviorSourceDef>
+    <defName>QuietPatrol</defName>
+    <declaration family="Pawn" target="Human">
+      <!-- Selection has its own real-time interval. It no longer delays simulation events. -->
+      <action key="us.core/Select" chance="0.45" interactionIntervalSeconds="3" writeSharedCooldown="false" />
+      <action key="us.core/Social" chance="0.05" simulationIntervalTicks="1800" />
+      <action key="us.core/Call" chance="0" />
+      <!-- Movement respects the shared cooldown without extending it. -->
+      <action key="us.core/Move" checkSharedCooldown="true" writeSharedCooldown="false" />
+      <!-- Urgent events keep their own intervals and the original write policy. -->
+      <action key="us.core/Wounded" checkSharedCooldown="false" />
+      <action key="us.core/Equip" checkSharedCooldown="false" />
+    </declaration>
+  </UniversalSqueaker.UsBehaviorSourceDef>
+</Defs>

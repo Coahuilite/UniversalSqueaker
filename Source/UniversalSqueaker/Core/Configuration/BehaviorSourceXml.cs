@@ -9,10 +9,17 @@ namespace UniversalSqueaker;
 // Shared declaration syntax; no configuration ownership or effective behavior.
 internal static class BehaviorSourceXml
 {
+    // These are ignorable by the first compatible saved-source reader. Never
+    // accept the optional-* spelling in an author declaration or a template.
+    internal const string SavedChance = "optional-chance", SavedCheck = "optional-checkSharedCooldown",
+        SavedWrite = "optional-writeSharedCooldown";
+    internal static bool KnownOptional(string key) => key is SavedChance or SavedCheck or SavedWrite;
+
     public static BehaviorDomain ReadDomain(XmlElement node) => new(node.GetAttribute("family"), node.GetAttribute("namespace"), node.GetAttribute("target"), node.GetAttribute("child"));
-    public static BehaviorSource ReadSource(XmlElement node, BehaviorDomain domain, string id)
+    public static BehaviorSource ReadSource(XmlElement node, BehaviorDomain domain, string id, bool preset = false)
     {
-        if (node.Name == "snapshot")
+        bool snapshot = node.Name == "snapshot";
+        if (snapshot)
         {
             CheckAttributes(node, "semantics");
         }
@@ -31,7 +38,8 @@ internal static class BehaviorSourceXml
             if (action.HasAttribute("hardIntervalTicks"))
                 throw new ArgumentException("UnsupportedBehaviorTiming:" + id + ":" + action.GetAttribute("key")
                     + ":hardIntervalTicks; explicitly update to simulationIntervalTicks or interactionIntervalSeconds; no automatic conversion");
-            CheckAttributes(action, "key", "enabled", "scope", "simulationIntervalTicks", "interactionIntervalSeconds", "talkingEnabled", "ageEnabled", "moodEnabled", "volume", "pitch", "phase", "nutritionScope", "drugScope", "selectRequirePlayerControlled", "selectRequireAwake", "selectRequireNotDowned", "requires");
+            CheckAttributes(action, "key", "enabled", "scope", "simulationIntervalTicks", "interactionIntervalSeconds", "talkingEnabled", "ageEnabled", "moodEnabled", "volume", "pitch", "phase", "nutritionScope", "drugScope", "selectRequirePlayerControlled", "selectRequireAwake", "selectRequireNotDowned", "requires",
+                snapshot ? SavedChance : "chance", snapshot ? SavedCheck : "checkSharedCooldown", snapshot ? SavedWrite : "writeSharedCooldown");
             if (action.Name != "action")
             {
                 throw new ArgumentException("Invalid behavior action shape");
@@ -62,6 +70,19 @@ internal static class BehaviorSourceXml
                     case "interactionIntervalSeconds":
                         values.InteractionIntervalSeconds = double.Parse(text, CultureInfo.InvariantCulture);
                         break;
+                    case "chance" or SavedChance:
+                        if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double chance)
+                            || !(chance >= 0 && chance <= 1))
+                            throw new ArgumentException("InvalidBehaviorChance:" + key + ":expected 0..1");
+                        values.Chance = chance;
+                        break;
+                    case "checkSharedCooldown" or SavedCheck:
+                    case "writeSharedCooldown" or SavedWrite:
+                        if (!bool.TryParse(text, out bool enabled))
+                            throw new ArgumentException("InvalidBehaviorFlag:" + key + ":" + field.Name);
+                        if (field.Name is "checkSharedCooldown" or SavedCheck) values.CheckSharedCooldown = enabled;
+                        else values.WriteSharedCooldown = enabled;
+                        break;
                     case "talkingEnabled":
                         values.TalkingEnabled = bool.Parse(text);
                         break;
@@ -87,6 +108,7 @@ internal static class BehaviorSourceXml
                         throw new ArgumentException("Unknown behavior parameter " + field.Name);
                 }
             }
+            if (preset && values.HasSourceTiming) throw new ArgumentException("AuthorTimingInPlayerTemplate:" + key);
             var seenSettings = new HashSet<string>(StringComparer.Ordinal);
             foreach (XmlElement setting in action.ChildNodes.OfType<XmlElement>())
             {

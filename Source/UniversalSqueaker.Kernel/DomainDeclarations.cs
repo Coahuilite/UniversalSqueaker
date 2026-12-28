@@ -64,7 +64,9 @@ public static partial class SqueakerRuntime
 
     /// <summary>Collect identity claims across the load once. Resolve inheritance, facts, packs and
     /// author callbacks only against the recipient's own catalog, including its built-in actions.</summary>
-    public static void Initialize()
+    public static void Initialize() => Initialize(UsResponsePolicy.CreateOrdinary());
+
+    internal static void Initialize(UsResponsePolicy startupPolicy)
     {
         var pending = KernelComposition.CloseDeclarations();
         ordinaryPolicy = null;
@@ -135,7 +137,7 @@ public static partial class SqueakerRuntime
                 foreach (var source in ContractAdapter.Sources(def.declaration))
                 {
                     source.Id = Identity(def);
-                    owner.RegisterSource(source);
+                    owner.RegisterSource(source, CurrentPolicy ?? startupPolicy);
                 }
             }
             catch (Exception error) { Invalid(owner, def, "InvalidSource", error); }

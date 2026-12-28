@@ -20,11 +20,12 @@ internal static class GameBootstrap
             {
                 GameRuntime.InitializeMainThread();
                 UsAudioBindings.Publish();
-                SqueakerRuntime.Initialize();
+                var policy = UsResponsePolicy.CreateOrdinary();
+                SqueakerRuntime.Initialize(policy);
                 SqueakXenotypeCatalog.Refresh();
                 GameRuntime.PublishDefinitions();
                 VoicePackCompAttach.Apply(SqueakXenotypeCatalog.Current, SqueakerRuntime.DeclaredRaces);
-                SqueakerRuntime.InstallOrdinaryPolicy(UsResponsePolicy.CreateOrdinary());
+                SqueakerRuntime.InstallOrdinaryPolicy(policy);
                 KernelComposition.SupplyCatalogs();
                 SqueakLog.StartupReady(harmony.GetPatchedMethods().Count());
             }

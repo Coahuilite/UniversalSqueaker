@@ -92,5 +92,8 @@ public sealed partial class UsResponsePolicy
         return values;
     }
 
-    internal bool ChecksShared(ActionPlan action) => action.CheckShared && !sharedExemptions.Contains(action.Key);
+    internal bool ExemptsSharedCooldown(ActionPlan action) => sharedExemptions.Contains(action.Key);
+
+    internal bool ChecksShared(ActionPlan action, bool? requested = null)
+        => (requested ?? action.CheckShared) && !ExemptsSharedCooldown(action);
 }

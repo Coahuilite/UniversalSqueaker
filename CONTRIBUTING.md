@@ -1,8 +1,8 @@
 # 贡献指南 · Contributing
 
-**未发布的开发候选，仅限 RimWorld 1.7 / net10.0。** 官方产品 0.8.4，Framework 0.8.5，Bootstrap 程序集 `1.0.0.0`（协议 1）。从[声音包指南](docs/voice-packs-zh.md)、[宿主 SDK](docs/framework-sdk-zh.md)、[仓库与包结构](docs/mod-structure-reference-zh.md)或[实际调用方](docs/development/specification/implementation.md)开始。按[规格索引](docs/specification.md)核对适用范围，区分[架构目标](docs/archive/0.8/design.md)与[未完成事项](TODO.md)。
+**未发布的开发候选，仅限 RimWorld 1.7 / net10.0。** 官方产品 0.8.5，Framework 0.8.6，Bootstrap 程序集 `1.0.0.0`（协议 1）。从[声音包指南](docs/voice-packs-zh.md)、[宿主 SDK](docs/framework-sdk-zh.md)、[仓库与包结构](docs/mod-structure-reference-zh.md)或[实际调用方](docs/development/specification/implementation.md)开始。按[规格索引](docs/specification.md)核对适用范围，区分[架构目标](docs/archive/0.8/design.md)与[未完成事项](TODO.md)。
 
-**Unreleased development candidate for RimWorld 1.7 / net10.0.** The official Mod is 0.8.4, Framework is 0.8.5 and Bootstrap uses assembly version `1.0.0.0` with protocol 1. Start with the [author guide](docs/author-guide.md), [host SDK](docs/framework-sdk-zh.md), [package layout](docs/mod-structure-reference-zh.md) or [implementation map](docs/development/specification/implementation.md). Check the [scope of each specification](docs/specification.md) and the [open work](TODO.md) before relying on a design goal.
+**Unreleased development candidate for RimWorld 1.7 / net10.0.** The official Mod is 0.8.5, Framework is 0.8.6 and Bootstrap uses assembly version `1.0.0.0` with protocol 1. Start with the [author guide](docs/author-guide.md), [host SDK](docs/framework-sdk-zh.md), [package layout](docs/mod-structure-reference-zh.md) or [implementation map](docs/development/specification/implementation.md). Check the [scope of each specification](docs/specification.md) and the [open work](TODO.md) before relying on a design goal.
 
 ## 代码与内容 / Code and content
 

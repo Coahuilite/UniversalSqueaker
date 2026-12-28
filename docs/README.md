@@ -1,6 +1,6 @@
 # Universal Squeaker 文档
 
-**未发布开发候选 · RimWorld 1.7 · .NET 10**。官方 US 0.8.4、Framework 0.8.5、Bootstrap 程序集 `1.0.0.0`（协议 1）。[查看两个包的用途与目录](mod-structure-reference-zh.md#安装包由脚本构造)。
+**未发布开发候选 · RimWorld 1.7 · .NET 10**。官方 US 0.8.5、Framework 0.8.6、Bootstrap 程序集 `1.0.0.0`（协议 1）。[查看两个包的用途与目录](mod-structure-reference-zh.md#安装包由脚本构造)。
 
 - [玩家指南](player-guide-zh.md) · [Player guide](player-guide.md) · [排查为什么没响](player-guide-zh.md#没听到声音)
 - [创作与技术指南](author-guide-zh.md) · [Creating voice packs and mods](author-guide.md) · [声音包与宿主接入详解](voice-packs-zh.md)
@@ -15,6 +15,7 @@
 | 使用自己的录音 | [目录模板](examples/RecordedVoice/) · [单文件模板](examples/RecordedVoice/Defs/RecordedVoice.xml) · [放置录音](voice-packs-zh.md#给选中回应加几条备选录音) · [跨动作复用](voice-packs-zh.md#同一条录音用于装备和闲置) · [只调一条声音](voice-packs-zh.md#只调一条声音) · [整包默认音量](voice-packs-zh.md#设置整包的默认音量) |
 | 给自己的事件配音 | [完工时回应](voice-packs-zh.md#让工作者在完工时回应) · [XML 声明与地图音](examples/DeclaredNotification.xml) · [C# 声明](examples/DeclaredNotification.cs) |
 | 改条件、继承或调制 | [已有动作的变化](voice-packs-zh.md#在已有动作上做变化) · [进阶示例与离线用例](voice-packs-zh.md#改条件继承和调制) |
+| 让选中少响，保留紧接着的受伤回应 | [基础概率与共享冷却](voice-packs-zh.md#只改动作的概率和共享冷却) · [安静巡逻](examples/QuietPatrol/) |
 | 独立承载声音服务 | [嵌入宿主指南](framework-sdk-zh.md) · [组装 Worker](voice-packs-zh.md#组装-worker) · [宿主代码](examples/EmbeddedHost.cs) · [配套元数据与声音声明](examples/Worker/) · [独立工程 Companion](examples/Companion/) |
 | 了解设置权限 | [自治与委托](framework-sdk-zh.md#能力与独立管理) · [启用自有包](voice-packs-zh.md#启用自己声明的包) · [动作覆盖](examples/CommittedOverride.cs) · [替换官方管理端](examples/SwitchManager/) |
 | 分清供音和分配 | [引用哪一个声音](voice-packs-zh.md#引用哪一个声音) · [启用与选音](voice-packs-zh.md#启用与选音) · [官方管理端与声音来源](mod-structure-reference-zh.md#官方管理端与声音来源) |

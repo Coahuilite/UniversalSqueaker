@@ -27,12 +27,17 @@ internal sealed partial class SettingsSession
     private static SettingsDecision ProjectDecision(UsDecision decision)
     {
         var target = new SettingsTarget(Enum.Parse<SettingsKind>(decision.Family), decision.Target, decision.Child);
+        var timing = decision.SourceTiming;
         return new(target, decision.Tick, decision.Action, decision.Reason, decision.Result, decision.ReceiptReason,
             decision.SourceDomain, decision.Tier, decision.Pack, decision.Entry, decision.Sound, decision.IntervalSource,
             decision.VolumeSource, decision.Seconds, decision.Ticks)
         {
             EvaluationOrder = decision.EvaluationOrder,
-            OperationId = decision.OperationId
+            OperationId = decision.OperationId,
+            Gate = decision.Gate ?? "",
+            Chance = timing?.Chance is { } chance ? (chance, timing.ChanceSource) : null,
+            CheckSharedCooldown = timing?.CheckSharedCooldown is { } check ? (check, timing.CheckSource) : null,
+            WriteSharedCooldown = timing?.WriteSharedCooldown is { } write ? (write, timing.WriteSource) : null
         };
     }
 }

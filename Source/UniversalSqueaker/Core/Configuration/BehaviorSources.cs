@@ -62,6 +62,10 @@ public sealed class BehaviorValues
     private const string AgeResponse = "us.core/Age", MoodResponse = "us.core/Mood";
     // Rejection evidence only, never an executable old-format contribution or a serialized new field.
     internal string UnsupportedTiming = "";
+    // Author-only. The public fields also form the SDK's player override input.
+    internal double? Chance;
+    internal bool? CheckSharedCooldown, WriteSharedCooldown;
+    internal bool HasSourceTiming => Chance.HasValue || CheckSharedCooldown.HasValue || WriteSharedCooldown.HasValue;
     public bool? Enabled;
     public bool? TalkingEnabled;
     public bool? AgeEnabled;
@@ -89,6 +93,7 @@ public sealed class BehaviorValues
 #if !US_DISCOVERY_CONTRACT
     internal bool SameDisplayInputs(BehaviorValues other)
         => UnsupportedTiming == other.UnsupportedTiming && Enabled == other.Enabled
+            && Chance == other.Chance && CheckSharedCooldown == other.CheckSharedCooldown && WriteSharedCooldown == other.WriteSharedCooldown
             && TalkingEnabled == other.TalkingEnabled && AgeEnabled == other.AgeEnabled && MoodEnabled == other.MoodEnabled
             && Scope == other.Scope && Nullable.Equals(SimulationIntervalTicks, other.SimulationIntervalTicks)
             && Nullable.Equals(InteractionIntervalSeconds, other.InteractionIntervalSeconds)
@@ -106,6 +111,9 @@ public sealed class BehaviorValues
         Scope = value.Scope ?? Scope;
         SimulationIntervalTicks = value.SimulationIntervalTicks ?? SimulationIntervalTicks;
         InteractionIntervalSeconds = value.InteractionIntervalSeconds ?? InteractionIntervalSeconds;
+        Chance = value.Chance ?? Chance;
+        CheckSharedCooldown = value.CheckSharedCooldown ?? CheckSharedCooldown;
+        WriteSharedCooldown = value.WriteSharedCooldown ?? WriteSharedCooldown;
         TalkingEnabled = value.TalkingEnabled ?? TalkingEnabled;
         AgeEnabled = value.AgeEnabled ?? AgeEnabled;
         MoodEnabled = value.MoodEnabled ?? MoodEnabled;
@@ -144,6 +152,7 @@ public sealed class BehaviorValues
         && (!NutritionScope.HasValue || Enum.IsDefined(typeof(EatNutritionScope), NutritionScope.Value))
         && (!DrugScope.HasValue || Enum.IsDefined(typeof(EatDrugScope), DrugScope.Value))
         && (!SimulationIntervalTicks.HasValue || SimulationIntervalTicks.Value >= 0)
+        && (!Chance.HasValue || Chance.Value is >= 0 and <= 1)
         && (!InteractionIntervalSeconds.HasValue || Finite(InteractionIntervalSeconds.Value) && InteractionIntervalSeconds.Value >= 0)
         && (!Volume.HasValue || Finite(Volume.Value) && Volume.Value >= 0 && Volume.Value <= float.MaxValue)
         && (!Pitch.HasValue || Finite(Pitch.Value) && Pitch.Value > 0 && Pitch.Value <= float.MaxValue)
@@ -166,6 +175,9 @@ public sealed class BehaviorValues
         if (Scope.HasValue) yield return "scope";
         if (SimulationIntervalTicks.HasValue) yield return "simulationIntervalTicks";
         if (InteractionIntervalSeconds.HasValue) yield return "interactionIntervalSeconds";
+        if (Chance.HasValue) yield return "chance";
+        if (CheckSharedCooldown.HasValue) yield return "checkSharedCooldown";
+        if (WriteSharedCooldown.HasValue) yield return "writeSharedCooldown";
         if (TalkingEnabled.HasValue) yield return "talkingEnabled";
         if (Volume.HasValue) yield return "volume";
         if (Pitch.HasValue) yield return "pitch";
@@ -406,7 +418,7 @@ public sealed class BehaviorSourceState
         foreach (var player in playerLayers)
         {
             if (player.UnsupportedTiming != "") throw new ArgumentException(player.UnsupportedTiming);
-            if (!player.Valid || !player.ApplicableTo(domain.Family))
+            if (player.HasSourceTiming || !player.Valid || !player.ApplicableTo(domain.Family))
             {
                 throw new ArgumentException("InvalidPlayerBehaviorContribution");
             }
@@ -585,6 +597,9 @@ public sealed class BehaviorSourceState
             Field(action, "scope", v.Scope);
             Field(action, "simulationIntervalTicks", v.SimulationIntervalTicks);
             Field(action, "interactionIntervalSeconds", v.InteractionIntervalSeconds);
+            Field(action, BehaviorSourceXml.SavedChance, v.Chance);
+            Field(action, BehaviorSourceXml.SavedCheck, v.CheckSharedCooldown);
+            Field(action, BehaviorSourceXml.SavedWrite, v.WriteSharedCooldown);
             Field(action, "talkingEnabled", v.TalkingEnabled);
             Field(action, "ageEnabled", v.AgeEnabled);
             Field(action, "moodEnabled", v.MoodEnabled);

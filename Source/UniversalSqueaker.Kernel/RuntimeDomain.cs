@@ -51,8 +51,20 @@ internal sealed partial class RuntimeDomain
         if (Catalog.DeclareNotification(contract)) notifications.Add(contract.ActionId, package);
     }
 
-    internal void RegisterSource(BehaviorSource source)
+    internal void RegisterSource(BehaviorSource source, UsResponsePolicy policy)
     {
+        foreach (var row in source.Contributions)
+        {
+            if (!row.Values.CheckSharedCooldown.HasValue || Catalog.FindAction(row.Action) is not { } action) continue;
+            string invalid = Responses.BehaviorContract.InvalidSharedCooldown(action, row.Values, policy);
+            if (invalid == "" && source.Domain.Family is "Thing" or "WorldObject"
+                && !action.RequiredFacts.Any(Catalog.IsNotificationFact))
+                invalid = "SharedCooldownCheckRequiresSimulation";
+            if (invalid == "") continue;
+            Catalog.AddIssue(source.Id + ":" + row.Action + ":" + invalid, source.Id, invalid,
+                detail: "Remove checkSharedCooldown", action: row.Action);
+            return;
+        }
         Catalog.AddBehaviorSource(source, source.Id);
         sources.Add(source.Id);
         sourceDomains.Add(source.Domain);

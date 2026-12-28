@@ -136,7 +136,7 @@ public sealed class ResponseSession
                 : view.Configuration.ResolveAction(domain, action, selectedPolicy, view.Definitions.BehaviorSources, frame.AvailableFacts.Contains);
             if (previous == null) effectiveActions.Add(action.Key, effective);
             var behavior = effective.Captured;
-            string invalid = BehaviorContract.InvalidParameters(action, behavior);
+            string invalid = BehaviorContract.InvalidParameters(action, behavior, selectedPolicy);
             string? block = null, source = null;
             if (!BehaviorContract.ConfigurationAllows(view.Configuration, effective, behavior) || invalid != "")
                 block = effective.Paused ? effective.Failure : invalid != "" ? invalid : "ActionOrScopeRejected";
@@ -198,7 +198,7 @@ public sealed class ResponseSession
         }
         return Review(frame.Tick, frame.Facts, BehaviorContract.EffectiveCondition(action, behavior),
             frame.Eligible && BehaviorContract.Authorized(view.Configuration, effective, behavior, frame)
-            && BehaviorContract.InvalidParameters(action, behavior) == "" && (!action.RequiresVocal || frame.HasVocalOrgans), force);
+            && BehaviorContract.InvalidParameters(action, behavior, selectedPolicy) == "" && (!action.RequiresVocal || frame.HasVocalOrgans), force);
     }
 
     private bool AudioAuthorized(RuntimeView view, ResponseFrame frame, AudioCandidate active,

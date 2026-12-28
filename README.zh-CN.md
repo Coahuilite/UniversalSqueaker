@@ -6,7 +6,7 @@
 
 选中殖民者时听见一声招呼，点选钢材时听见一声脆响。Universal Squeaker（US）让声音包能响应角色、物品、建筑和世界对象的动作。
 
-**本分支是尚未发布的 US 0.8.4 开发候选，使用 Framework 0.8.5。** 从 0.8.2 升级之前，请先备份设置并阅读[升级说明](docs/player-guide-zh.md)。
+**本分支是尚未发布的 US 0.8.5 开发候选，使用 Framework 0.8.6。** 从 0.8.2 升级之前，请先备份设置并阅读[升级说明](docs/player-guide-zh.md)。
 
 **[马上试试](#让殖民者回应你)** · **[制作声音包](#制作声音包)** · **[工作原理](#工作原理)** · [反馈问题](https://github.com/Coahuilite/UniversalSqueaker/issues)
 
