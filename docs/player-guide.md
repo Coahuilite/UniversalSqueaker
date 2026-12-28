@@ -65,6 +65,12 @@ In the native **US Voices** window, click the version beside the title to open *
 - **Assign** chooses audio. For optional tuning, open **Actions → This target** and choose **Change** beside **Behaviour source for this target**. Check the race or xenotype and the source ID. The source can affect other packs on that target in the same product. Unassigning a pack keeps the source choice.
 - Confirmation replaces this target's snapshot and saves all current settings immediately, including pending edits. Pack choices and player overrides stay in place. If the source is missing, a valid snapshot can still supply tuning. Cancel to keep it. **Inherit / no explicit source** clears this target's binding and snapshot. Broader settings can still apply.
 
+**Why does another pack play less often?** Starting with Framework 0.8.6, a source can change an action’s base chance or how it shares a cooldown with other actions on the same pawn or object. Checking that cooldown decides whether this action must wait for it to end. Extending it on dispatch can delay other actions. The action still has its own interval. Leave the source unselected to keep the usual rules.
+
+Open **Why no sound? → Details** to review a decision. If a source changed the base chance or shared cooldown, the details show those settings and their origin at the time. Changing sources leaves earlier decisions intact. An older Framework may ignore the new settings and play an action even when its base chance was zero. To keep it silent, set it to **Off** in **Actions**.
+
+If the window reports `HostInactive` just after changing the game language, quit and restart RimWorld in the new language. Keep your settings file.
+
 Click away or press Enter to save a valid number. Esc cancels the current entry. **If US rejects a value or recovers an interrupted edit**, check the field and click **Apply**, or cancel just that edit. Until you decide, Esc, switching pages and closing the window leave the field open.
 
 If US couldn't write the file, check that the settings folder is writable, then click **Retry**. Discarding this window's unsaved changes won't undo a completed write. **Saved but not yet applied** means the file was written. Playback can still reflect earlier settings while US retries. If the message persists, restart the game to reload the saved choices.

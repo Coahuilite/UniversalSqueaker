@@ -90,6 +90,8 @@ dotnet build tools/UniversalSqueakerExternalAuthorTests -c Release -f net10.0 --
 
 Use the same Harmony override as the packer, if any. Copy only `Example.Worker.dll` from the example output into the host's `1.7/Assemblies/`. Keep the delivered `SDK/` directory beside `1.7/` while compiling. The project finds it relative to the selected Bootstrap DLL. Include `UsConfigFormat.cs` and `UsAtomicConfigFile.cs` with the rest of the SDK sources. Only Bootstrap is statically referenced across the service boundary. A successful build does not establish in-game registration or playback.
 
+For a local host copy, inspect the separately compiled DLL as well. The default external build can embed an absolute PDB path in the DLL even when the PDB stays behind. One option is to repeat the build against the extracted delivery with `-p:DebugType=None -p:DebugSymbols=false` and `-o` pointing to a fresh private directory. Inspect that host and record its own digest separately from the Gate 37 result. See the [paired run](archive/0.8/evidence.md#p1-目标动作调参).
+
 ## Select the checks affected by a local change
 
 For host discovery, admission or management, start at the [subsystem index](development/subsystems.md#接入与发现). Gate 37 compiles callers. Verify the actual load order and settings ownership [in game](#focused-game-verification).

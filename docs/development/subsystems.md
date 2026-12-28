@@ -1,6 +1,6 @@
 # 子系统导航
 
-先按发生故障的产品查入口，再按加载阶段查程序集。这里描述 [P0 开发候选](../../TODO.md#p0-kernel-boundaries-and-host-compatibility)。[现行规格](../specification.md)和[已发布的 0.8.2](https://github.com/Coahuilite/UniversalSqueaker/tree/v0.8.2)保留原意。变更范围见[规格差异审阅](specification/p0-delta.md)，实测看[运行记录](../archive/0.8/evidence.md#p0-开发候选)。
+先按发生故障的产品查入口，再按加载阶段查程序集。这里描述 [P0 内核](../../TODO.md#p0-kernel-boundaries-and-host-compatibility)及 [P1 作者调参](specification/p1-authoring.md)的本地开发版本。[现行规格](../specification.md)和[已发布的 0.8.2](https://github.com/Coahuilite/UniversalSqueaker/tree/v0.8.2)保留原意。另见 [P0 规格差异审阅](specification/p0-delta.md)及[按版本归档的运行记录](../archive/README.md)。
 
 ## 目标交付
 
@@ -43,6 +43,7 @@
 | --- | --- | --- |
 | 换录音、跨动作复用或调整单条权重 | [在已有动作上做变化](../voice-packs-zh.md#在已有动作上做变化) · [一声两用](../voice-packs-zh.md#同一条录音用于装备和闲置) | [选音与供给](specification/implementation.md#选不到声音先分清准入和供给) |
 | 给不同目标设置选中资格、间隔或调制 | [用甲的录音和乙的调音](../voice-packs-zh.md#用甲的录音和乙的调音) · [行为来源示例](../examples/BehaviorSource.xml) | [可用字段](../../Source/UniversalSqueaker/Core/Configuration/BehaviorSourceXml.cs) · [生效值](../../Source/UniversalSqueaker/Core/Configuration/BehaviorConfiguration.cs) |
+| 只改目标中某个动作的概率、检查或写入共享冷却 | [安静巡逻](../voice-packs-zh.md#只改动作的概率和共享冷却) · [0.8.6 实机读回](../archive/0.8/evidence.md#p1-目标动作调参) | [作者声明与快照](../../Source/UniversalSqueaker/Core/Configuration/BehaviorSourceXml.cs) · [兼容投影](../../Source/UniversalSqueaker.Kernel/SourceConfiguration.cs) · [机会与重试](../../Source/UniversalSqueaker/Core/Responses/ResponseSession.cs) · [历史判定](../../Source/UniversalSqueaker.Kernel/NativeDiagnostics.cs) |
 | 声明独立条件或上报新事件 | [条件与继承](../voice-packs-zh.md#改条件继承和调制) · [完工通知](../voice-packs-zh.md#让工作者在完工时回应) | [动作声明](../../Source/UniversalSqueaker/Core/Definitions/DefinitionCatalog.cs) · [判定与结算](../../Source/UniversalSqueaker/Core/Responses/ResponseDecision.cs) |
 
 再按声明进入游戏的方式定位程序集。
@@ -113,6 +114,8 @@
 ### 配置读写边界
 
 先查实际获准的产品、编入的 SDK、胜选 Framework 与文件格式，再区分配置是否恢复、服务是否就绪、窗口能否打开。下表跟踪 [P0-7 开发候选](../../TODO.md#p0-7-configuration-compatibility)。配置兼容基线为 SDK 与 Framework 0.8.5，文件 v2，来源快照格式 1、语义 1。[较早宿主](../framework-sdk-zh.md#同代版本与扩展)仍按原能力接入。
+
+Framework 0.8.6 沿用这套格式。行为来源中的 `chance`、`checkSharedCooldown`、`writeSharedCooldown` 只出现在点名动作。核对[声明、快照和 SDK 读模型](../framework-sdk-zh.md#同代版本与扩展)时，分别看已保存的原件、服务解释的副本和当次决定。玩家覆盖与预设不接受这三个字段。
 
 | 现象 | 从哪里查 |
 | --- | --- |

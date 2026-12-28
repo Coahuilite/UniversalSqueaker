@@ -15,22 +15,24 @@
 
 ### P1 author experience
 
-Proceed with author work independent of [P0-7 host acceptance](#p0-7-configuration-compatibility). The [earlier native P1 window](#candidate-results) belongs to the frozen release. [P0 listening and release checks](#p0-6-verify-delivered-hosts) and [specification adoption](#specification-review-across-p0) remain open.
+The local P1 authoring pair is `87ce1b1` for RimWorld 1.7, US 0.8.5 with Framework and SDK 0.8.6. The [earlier native P1 window](#candidate-results) belongs to the frozen release. [P0-7 host acceptance](#p0-7-configuration-compatibility), [listening and release checks](#p0-6-verify-delivered-hosts) and [specification adoption](#specification-review-across-p0) remain separate.
 
 #### P1-1 Review action identity and tuning
 
-See the [author examples and implementation paths](docs/development/subsystems.md#作者接入) and [design proposal](docs/development/specification/p1-authoring.md). No new behavior fields have been adopted.
+See the [author examples and implementation paths](docs/development/subsystems.md#作者接入), [development changes](docs/development/specification/p1-authoring.md) and [native results](docs/archive/0.8/evidence.md#p1-目标动作调参). The maintainer approved the three optional fields together for implementation. The published contract is unchanged.
 
-- [x] **[Issue #9](https://github.com/Coahuilite/UniversalSqueaker/issues/9).** Target behavior already supports selection eligibility and intervals. `chance`, `checkShared` and `writeShared` still belong to actions. `Lift` has its own notification. Preserve vocal requirements and competition semantics.
+- [x] **[Issue #9](https://github.com/Coahuilite/UniversalSqueaker/issues/9).** Keep action identity, eligibility, intervals, vocal requirements and competition semantics. `Lift` has its own notification. Existing `UsActionDef` names remain `chance`, `checkShared` and `writeShared`.
 - [x] **[Recommended behavior](https://github.com/Coahuilite/UniversalSqueaker/issues/9#issuecomment-8037514843).** Assigning a pack and choosing a behavior source are separate. A source affects the target across packs. Preserve explicit choices and player overrides. Review Pawn list visibility separately from action identity.
 - [x] **[Issue #10](https://github.com/Coahuilite/UniversalSqueaker/issues/10) recording example.** [Shared Recording](docs/examples/SharedRecording/) at `ad71914` uses one clip for `Equip` and `Call` with distinct weights and volume. [Native records](docs/archive/0.8/evidence.md#p1-作者示例) cover dispatch, cold readback and removal. The [offline tools](#delivery-follow-up) remain separate.
 - [x] Describe how to [select and repair a source](docs/development/specification/p1-authoring.md#选择与修复) and keep overrides, missing sources and the full action catalog reachable. Preserve action identity when organizing the list.
-- [ ] The maintainer decides whether to expose `chance`, `checkShared` and `writeShared` through explicitly chosen target behavior sources. [Silencing one pack after selection](docs/development/specification/p1-authoring.md#两个等权包会怎样) would solve a different problem. Preserve inherited defaults and distinguish shared cooldown checks, writes and state scheduling. Keep the [compatibility boundaries](docs/development/specification/p1-authoring.md#兼容边界) explicit.
+- [x] **[Quiet Patrol](docs/examples/QuietPatrol/).** Support `chance`, `checkSharedCooldown` and `writeSharedCooldown` independently on a named action in a chosen target source. Check defaults, zero and false, cancellation, cross-pack dispatch, an absent source, an older reader and writer, re-upgrade, inheritance and independent Worker operation. Keep [pack-specific probability](docs/development/specification/p1-authoring.md#两个等权包会怎样) and the [view proposals](docs/development/specification/p1-authoring.md#选择与修复) separate.
+- [ ] **[Contract review](docs/development/specification/p1-authoring.md#双向核对).** Keep formal adoption on hold. The US lead owns outstanding evidence for rejected declarations, mixed clocks, target inheritance, optional extension handling and failure outcomes. Reuse appropriate existing callers when available. The source-only findings do not establish native coverage.
 
 ### Delivery follow-up
 
 - [ ] [#10 · Offline authoring tools](https://github.com/Coahuilite/UniversalSqueaker/issues/10). Consider generation, validation and auditioning separately from the recording example, alongside the [modulation editor](#after-08).
 - [ ] [#5 · Native Chinese text wrapping](https://github.com/Coahuilite/UniversalSqueaker/issues/5). Revisit the original 1024 × 768 UI when working on the native view. Keep the optional Icespar adapter offline until it is ready.
+- [ ] **Language change during a session.** Investigate the [`HostInactive` result](docs/archive/0.8/evidence.md#冷启动降级及跨宿主) after switching from English to Simplified Chinese in the main menu. Reproduced on both `c88da9f` and `5ae280c`. A fresh start in Chinese worked on the new pair. Keep the original settings and verify the owning host before any repair.
 - [ ] **After P0** — Evaluate [SignPath Foundation](https://signpath.org/terms) for Authenticode on official DLLs. Check [GitHub-hosted build requirements](https://docs.signpath.io/trusted-build-systems/github) against the [native references](Source/UsNativeReferences.props) without uploading private game files. If adopted, sign binaries before hashing the final Framework and signing its manifest offline. This is optional and independent of P0 admission.
 
 ### P0 kernel boundaries and host compatibility
