@@ -49,7 +49,7 @@
   <US.Native.SourceActions>Actions named by either source</US.Native.SourceActions>
   <US.Native.CurrentSource>Current</US.Native.CurrentSource>
   <US.Native.MissingSource>The selected behaviour source is missing. Valid saved tuning can still apply.</US.Native.MissingSource>
-  <US.Native.ConfirmSource>This source affects all packs on this target. Changing it replaces the snapshot. Inherit clears the binding and snapshot. Pack choices and player overrides stay in place. Confirming saves all settings now, including pending edits.</US.Native.ConfirmSource>
+  <US.Native.ConfirmSource>This source affects all packs on this target. Child actions can inherit settings such as compatible intervals. They do not inherit base chance or shared cooldown rules.\n\nChanging the source replaces the snapshot. Inherit clears the binding and snapshot. Pack choices and player overrides stay in place. Confirming saves all settings now, including pending edits.</US.Native.ConfirmSource>
   <US.Native.DefaultsNote>These defaults apply to the whole type. Individual target overrides still take priority.</US.Native.DefaultsNote>
   <US.Native.Recent>Recent decisions in this game</US.Native.Recent>
   <US.Native.RecentSearch>Search by name, instance ID or action ID</US.Native.RecentSearch>
@@ -65,6 +65,7 @@
   <US.Panel.Kind.Thing>Thing</US.Panel.Kind.Thing>
   <US.Panel.Kind.WorldObject>World object</US.Panel.Kind.WorldObject>
   <US.Panel.Rejected>Change rejected.</US.Panel.Rejected>
+  <US.Native.SourceNotSaved>Could not save the behaviour source. Your choice is unchanged. Check file access and try again.</US.Native.SourceNotSaved>
   <US.Panel.CommittedPending>Saved but not yet applied.</US.Panel.CommittedPending>
   <US.Panel.Applying>Waiting to apply</US.Panel.Applying>
   <US.Footer.SaveStatus.Dirty>Unsaved changes</US.Footer.SaveStatus.Dirty>

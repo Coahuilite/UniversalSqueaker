@@ -227,7 +227,7 @@ internal sealed partial class NativeSettingsPage
 
         void Offer(SettingsOption? option)
         {
-            bool active = behavior.SourceId == option?.Key;
+            bool active = !behavior.Unconfigured && behavior.SourceId == option?.Key;
             if (Button(option?.Label ?? inherit, T(active ? "US.Native.CurrentSource" : "US.Panel.Choose"), active))
                 ConfirmSource(selected, behavior, option);
         }

@@ -126,6 +126,8 @@ internal sealed class SettingsWindow : Window
             {
                 SettingsOutcome.Rejected when result.Detail == "ConfigDocumentChangedSinceLoad" =>
                     "US.Basic.ExternalChange".Translate().ToString(),
+                SettingsOutcome.Rejected when result.Detail == "BehaviorSourceCandidateRejected" =>
+                    "US.Native.SourceNotSaved".Translate().ToString(),
                 SettingsOutcome.Rejected when result.Detail is "ProtectedOverrideContent"
                     or "ProtectedSelectionContent" or "ProtectedSettingsContent" =>
                     "US.Basic.ProtectedContent".Translate().ToString(),

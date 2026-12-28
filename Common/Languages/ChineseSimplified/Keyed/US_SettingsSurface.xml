@@ -49,7 +49,7 @@
   <US.Native.SourceActions>新旧来源直接指定的动作</US.Native.SourceActions>
   <US.Native.CurrentSource>当前选择</US.Native.CurrentSource>
   <US.Native.MissingSource>当前行为来源未加载。此前保存的有效调音仍可生效。</US.Native.MissingSource>
-  <US.Native.ConfirmSource>此来源影响这个目标使用的所有声音包。更换会替换原快照，继承会清除绑定和快照。声音包分配和玩家覆盖保留。确认后立即保存当前设置，包括待保存的修改。</US.Native.ConfirmSource>
+  <US.Native.ConfirmSource>此来源影响这个目标使用的所有声音包。子动作可继承适用的间隔等设置，不继承基础概率和共享冷却规则。\n\n更换会替换原快照，继承会清除绑定和快照。声音包分配和玩家覆盖保留。确认后立即保存当前设置，包括待保存的修改。</US.Native.ConfirmSource>
   <US.Native.DefaultsNote>正在调整这类对象的通用设置。单独设置过的对象仍按自己的设置回应。</US.Native.DefaultsNote>
   <US.Native.Recent>本局最近的判定</US.Native.Recent>
   <US.Native.RecentSearch>搜索称呼、实例编号或动作 ID</US.Native.RecentSearch>
@@ -65,6 +65,7 @@
   <US.Panel.Kind.Thing>物品与建筑</US.Panel.Kind.Thing>
   <US.Panel.Kind.WorldObject>世界对象</US.Panel.Kind.WorldObject>
   <US.Panel.Rejected>未应用更改。</US.Panel.Rejected>
+  <US.Native.SourceNotSaved>行为来源未保存，原选择未变。请检查设置文件是否可写，再试一次。</US.Native.SourceNotSaved>
   <US.Panel.CommittedPending>已写入，尚未应用。</US.Panel.CommittedPending>
   <US.Panel.Applying>等待应用</US.Panel.Applying>
   <US.Footer.SaveStatus.Dirty>待保存</US.Footer.SaveStatus.Dirty>
