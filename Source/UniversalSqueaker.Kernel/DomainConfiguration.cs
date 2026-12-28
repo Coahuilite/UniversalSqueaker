@@ -21,6 +21,14 @@ internal sealed partial class RuntimeDomain
     };
     private long revision;
     private string? description;
+    private readonly Dictionary<string, string> recommendations = new(StringComparer.Ordinal);
+
+    // A hint is never a binding. Unknown IDs, conflicts and recommendations for a
+    // different target must not affect admission, playback or other packs.
+    internal void Recommend(string key, string? id)
+    {
+        if (!string.IsNullOrWhiteSpace(id)) recommendations[key] = id;
+    }
     private SqueakDevLoggingMode logging;
     internal bool TraceEnabled => logging == SqueakDevLoggingMode.Enabled
 #if US_DEV
@@ -46,6 +54,8 @@ internal sealed partial class RuntimeDomain
         {
             Key = pack.SelectionKey, PackageId = names[0], DefName = names[1], Weight = pack.Weight,
             Family = target.Family, Namespace = target.Namespace, Target = target.Target, Child = target.Child,
+            RecommendedBehaviorSource = recommendations.TryGetValue(pack.SelectionKey, out var id)
+                && new BehaviorSourceState().Bind(target, id, BehaviorSources) ? id : null,
             HasAudio = entries[pack.SelectionKey].Any(e => e.SoundIds.Count != 0),
             MappedActions = entries[pack.SelectionKey].Select(e => e.Action).Distinct(StringComparer.Ordinal).ToArray()
         };
@@ -194,6 +204,7 @@ internal sealed partial class RuntimeDomain
             rows.Add(new UsExplanation
             {
                 Action = action.Key, CanEditSeconds = action.AcceptsSeconds,
+                BaseAction = action.BaseAction == action.Key || action.BaseAction.Length == 0 ? null : action.BaseAction,
                 AllowedScopes = family != "Pawn" ? Array.Empty<string>() : Enum.GetValues<BehaviorScope>()
                     .Where(s => !BuiltInActionKeys.Contains(action.Key) || BuiltInPawnContracts.NormalizeScope(action.Key, s) == s)
                     .Select(s => s.ToString()).ToArray(),

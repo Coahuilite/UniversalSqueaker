@@ -41,6 +41,18 @@ internal sealed partial class SettingsSession
         var current = (target, runtime, runtime.Configuration, persistence.Owner.Generation,
             settings.behaviorSourcesXml, LanguageDatabase.activeLanguage);
         if (behavior != null && behaviorKey == current) return behavior;
+        // Mappings describe potential supply. A particular age, cooldown or failed
+        // draw must never remove a control from the editor.
+        var mapped = new HashSet<string>(StringComparer.Ordinal);
+        if (target.DefName != "")
+        {
+            var root = target with { Child = "" };
+            foreach (var domain in Domains())
+                if (domain.Target == target || domain.Target == root)
+                    foreach (var pack in domain.Packs)
+                        if (pack.Selected && runtime.FindPack(pack.Key) is { } admitted)
+                            mapped.UnionWith(admitted.MappedActions);
+        }
         var actions = new List<A.SettingsAction>();
         var explanations = runtime.Explain(target.Kind.ToString(), target.DefName, target.Child);
         foreach (var action in explanations.OrderByDescending(a => a.Action == CoreActions.Select))
@@ -50,8 +62,15 @@ internal sealed partial class SettingsSession
             try
             {
                 var fields = new List<A.ActionField>();
-                VisitFields(target, action, Own(target, key), fields, null);
-                actions.Add(new(key, Label(key), fields.AsReadOnly(), action.Failure));
+                var own = Own(target, key);
+                VisitFields(target, action, own, fields, null);
+                bool edited = own.PresentKeys().Any() || own.UnsupportedTiming.Length != 0;
+                actions.Add(new(key, Label(key), fields.AsReadOnly(), action.Failure)
+                {
+                    Parent = action.BaseAction, HasOverride = edited,
+                    Relevant = mapped.Contains(key) || action.Paused || action.Origins.Values.Any(x =>
+                        x.StartsWith("author:", StringComparison.Ordinal) || x.StartsWith("player:", StringComparison.Ordinal))
+                });
             }
             catch (ArgumentException)
             {
@@ -67,18 +86,27 @@ internal sealed partial class SettingsSession
         string? sourceId = null;
         string status = "";
         bool canBind = false;
+        bool unconfigured = false, rejectedTiming = false;
+        string[] boundActions = Array.Empty<string>();
         if (target.DefName != "")
         {
             var domain = Domain(target);
             try
             {
                 foreach (var source in runtime.BehaviorSources.Candidates(domain))
-                    sources.Add(new(source.Id, source.Id));
+                    sources.Add(new(source.Id, source.Id) { Actions = source.Contributions.Select(c => c.Action).ToArray() });
                 var binding = settings.ReadBinding(runtime, domain);
-                if (binding.Intent == BehaviorSourceIntent.Bound) sourceId = binding.SourceId;
+                unconfigured = binding.Intent == BehaviorSourceIntent.Unconfigured;
+                rejectedTiming = binding.RejectedTimingXml.Length != 0;
+                if (binding.Intent == BehaviorSourceIntent.Bound)
+                {
+                    sourceId = binding.SourceId;
+                    boundActions = (binding.Snapshot?.Contributions.Select(c => c.Action) ?? Enumerable.Empty<string>())
+                        .Concat(binding.RejectedTimingActions).Distinct(StringComparer.Ordinal).ToArray();
+                }
                 canBind = sourceId != null || sources.Count > 0;
                 if (sourceId != null && !sources.Any(x => x.Key == sourceId)) status = "MissingBehaviorSource";
-                else if (binding.RejectedTimingXml.Length != 0) status = "SourceTimingRejected";
+                else if (rejectedTiming) status = "SourceTimingRejected";
             }
             catch (Exception error) when (SqueakLog.IsOrdinary(error)) { status = "UnreadableBehaviorConfig"; }
         }
@@ -88,7 +116,8 @@ internal sealed partial class SettingsSession
                 if (ContributionAccess.Allows(preset) && Applicable(preset, target))
                     presets.Add(new(preset.defName, string.IsNullOrWhiteSpace(preset.presetLabel) ? preset.defName : preset.presetLabel));
 
-        behavior = new(actions.AsReadOnly(), sources.AsReadOnly(), sourceId, canBind, presets.AsReadOnly(), status);
+        behavior = new(actions.AsReadOnly(), sources.AsReadOnly(), sourceId, canBind, presets.AsReadOnly(), status)
+            { Unconfigured = unconfigured, RejectedTiming = rejectedTiming, BoundActions = boundActions };
         behaviorKey = current;
         return behavior;
     }

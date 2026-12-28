@@ -41,6 +41,12 @@
   <US.Native.PacklessActions>Include packless targets to review their action settings.</US.Native.PacklessActions>
   <US.Native.Muted>US volume is zero. Click + or drag the slider to the right to unmute.</US.Native.Muted>
   <US.Native.ActionsNote>Changes apply to all instances of this target. Inherit removes only the selected override.</US.Native.ActionsNote>
+  <US.Native.ActionSearch>Search all actions by name or full ID</US.Native.ActionSearch>
+  <US.Native.Related>Relevant actions</US.Native.Related>
+  <US.Native.AllActions>All actions</US.Native.AllActions>
+  <US.Native.ReviewTuning>Review</US.Native.ReviewTuning>
+  <US.Native.Recommended>Suggested tuning</US.Native.Recommended>
+  <US.Native.SourceActions>Actions named by either source</US.Native.SourceActions>
   <US.Native.CurrentSource>Current</US.Native.CurrentSource>
   <US.Native.MissingSource>The selected behaviour source is missing. Valid saved tuning can still apply.</US.Native.MissingSource>
   <US.Native.ConfirmSource>This source affects all packs on this target. Changing it replaces the snapshot. Inherit clears the binding and snapshot. Pack choices and player overrides stay in place. Confirming saves all settings now, including pending edits.</US.Native.ConfirmSource>

@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [中文](author-guide-zh.md) · [Player guide](player-guide.md)
 
-**Unreleased Framework 0.8.6 development candidate for RimWorld 1.7.** This guide covers Bootstrap protocol 1. For a published build, use the documentation from its release tag.
+**Unreleased Framework 0.8.7 development candidate for RimWorld 1.7.** This guide covers Bootstrap protocol 1. For a published build, use the documentation from its release tag.
 
 The [Pocket Chirps example](examples/ResourcePack/) gives human pawns sounds for selection, movement and drafting. It uses RimWorld recordings and a local sound definition. Give your mod and its definitions unique IDs before distributing your own version.
 
@@ -35,6 +35,8 @@ Start with the [XML sample pack](examples/ResourcePack/). Its [About.xml](exampl
 ```
 
 Assign the pack to humans. Under **Actions → This target → Behaviour source for this target → Change**, choose `example.quietpatrol/QuietPatrol`. Assignment alone leaves the timing unchanged. The chosen source affects all packs for this target in this product. Unassigning a pack keeps the choice. Choose **Inherit** to clear it and its snapshot.
+
+To offer a shortcut, use `<declaration recommendedBehaviorSource="example.quietpatrol/QuietPatrol">` on the **voice pack**. US 0.8.6 with Framework 0.8.7 shows **Review** for an available source at the exact target in the same product. Supply the full source ID. The hint is optional. Missing or conflicting source definitions leave the audio usable. Older services ignore this attribute. Choosing a source still requires player confirmation.
 
 - `chance` replaces the action’s base probability with a finite number from 0 to 1. Events still apply their probability factor and activity, capped at 1. States use the base probability and apply activity to the wait after success. Talking remains a separate check. A failed roll ends the opportunity, even at zero.
 - `checkSharedCooldown` controls whether a simulation attempt must wait for the cooldown shared by this subject’s actions. Wounded above can respond during that cooldown, but must still wait for its own interval. Selection, drafting and undrafting use real seconds. The ordinary policy also exempts Death and MentalBreak. Explicitly setting this attribute where checking is impossible rejects that target’s source. Mixed-clock actions can use it for simulation attempts.

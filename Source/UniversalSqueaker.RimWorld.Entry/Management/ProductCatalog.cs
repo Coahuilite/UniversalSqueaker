@@ -82,6 +82,7 @@ internal sealed class ProductCatalog
     }
 
     internal bool OwnsPack(string key) => selections.ContainsKey(key);
+    internal UsPack? FindPack(string key) => selections.GetValueOrDefault(key);
 
     // Keep optional scalars outside the manager's compiled BehaviorValues. Fold
     // their presence by exact address, in the same order as the known controls.

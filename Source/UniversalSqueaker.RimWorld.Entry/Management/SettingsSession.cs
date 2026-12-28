@@ -268,7 +268,7 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
             var source = pack.modContentPack;
             packs.Add(new(id, string.IsNullOrWhiteSpace(pack.LabelCap) ? pack.defName : pack.LabelCap,
                 missing.Remove(id), available, source?.ModMetaData?.AuthorsString ?? "", source?.Name ?? "",
-                pack.HasBoundSounds));
+                pack.HasBoundSounds) { Recommendation = settings.RuntimeDomain?.FindPack(id)?.RecommendedBehaviorSource });
         }
         // A dormant or absent target cannot establish that its selection is stale.
         // Also retain admitted packs hidden by a duplicate key or a failed catalog refresh.

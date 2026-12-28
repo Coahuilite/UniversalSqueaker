@@ -54,6 +54,12 @@ internal sealed partial class NativeSettingsPage
 
     internal bool Back()
     {
+        if (target != null)
+        {
+            if (actionSearch.CurrentlyFocused()) { actionSearch.Unfocus(); return true; }
+            if (actionSearch.filter.Active) { actionSearch.Reset(); Details.Reset(); return true; }
+            if (choosingSource) { choosingSource = false; return true; }
+        }
         if (page == Page.Recent)
         {
             if (recentSearch.CurrentlyFocused()) { recentSearch.Unfocus(); return true; }
@@ -72,10 +78,16 @@ internal sealed partial class NativeSettingsPage
         if (!owner.ResolveDraft()) return;
         search.Unfocus();
         recentSearch.Unfocus();
+        actionSearch.Unfocus();
+        actionSearch.Reset();
+        allActions = false;
+        expandedGroups.Clear();
+        grouped = null;
         page = next;
         target = selection;
         layer = Layer.Target;
         choosingSource = false;
+        if (selection != null) Details.Reset();
         observations = null;
         expanded = null;
     }
@@ -108,7 +120,7 @@ internal sealed partial class NativeSettingsPage
             if (page == Page.Playback) return Playback(area, state) ?? volume;
             if (page == Page.Recent) { Recent(area, state, queries); return volume; }
             if (target is { } selected) return Actions(area, state, queries, selected) ?? volume;
-            return Packs(area, state) ?? volume;
+            return Packs(area, state, queries) ?? volume;
         }
         finally { Widgets.EndGroup(); }
     }

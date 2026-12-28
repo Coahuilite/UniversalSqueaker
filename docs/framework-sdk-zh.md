@@ -1,6 +1,6 @@
 # Universal Squeaker 嵌入宿主指南
 
-**本文对应未发布的 Framework 0.8.6 开发候选。** 适用于 RimWorld 1.7、.NET 10 和 Bootstrap 协议 1。独立宿主随自己的 Mod 分发引导器和候选镜像，自己管理设置。玩家无需另装官方 Universal Squeaker。游戏仍需加载 Harmony。
+**本文对应未发布的 Framework 0.8.7 开发候选。** 适用于 RimWorld 1.7、.NET 10 和 Bootstrap 协议 1。独立宿主随自己的 Mod 分发引导器和候选镜像，自己管理设置。玩家无需另装官方 Universal Squeaker。游戏仍需加载 Harmony。
 
 ## 从交付包编译
 

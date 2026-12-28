@@ -35,6 +35,7 @@ internal sealed class UsPack : UsTarget
     public string Key { get; set; } = "";
     public double Weight { get; set; }
     public string[] MappedActions { get; set; } = Array.Empty<string>();
+    public string? RecommendedBehaviorSource { get; set; }
     public bool HasAudio { get; set; }
 }
 
@@ -130,6 +131,7 @@ internal sealed record UsScalar(string Name, string Kind, string Default)
 internal sealed class UsExplanation
 {
     public string Action { get; set; } = "";
+    public string? BaseAction { get; set; }
     public string[]? AllowedScopes { get; set; }
     public bool CanEditSeconds { get; set; }
     public bool CanEditTicks { get; set; }

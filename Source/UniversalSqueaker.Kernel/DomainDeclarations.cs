@@ -152,7 +152,10 @@ public static partial class SqueakerRuntime
                 if (target == null) continue;
                 var pack = new VoicePackInfo { defName = def.defName, modContentPack = def.modContentPack };
                 if (pack.TryGetPackKey(out string key))
-                    owner.Inputs.AddPack(pack.OwnerId, def.defName, declaration, target, UsAudioBindings.KeyForName, key, def.defName);
+                {
+                    if (owner.Inputs.AddPack(pack.OwnerId, def.defName, declaration, target, UsAudioBindings.KeyForName, key, def.defName))
+                        owner.Recommend(key, def.declaration.Node?.Attributes?["recommendedBehaviorSource"]?.Value);
+                }
                 else owner.Catalog.AddIssue(def.defName + ":SelectionIdentityUnavailable", def.defName, "SelectionIdentityUnavailable");
             }
             catch (Exception error) { Invalid(owner, def, "InvalidTarget", error); }

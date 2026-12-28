@@ -4,7 +4,7 @@
   <UniversalSqueaker.UsVoicePackDef>
     <defName>QuietPatrolVoices</defName>
     <label>安静巡逻 · Quiet Patrol</label>
-    <declaration>
+    <declaration recommendedBehaviorSource="example.quietpatrol/QuietPatrol">
       <subject>Human</subject>
       <sounds>
         <Select>Pawn_Boomrat_Call</Select>

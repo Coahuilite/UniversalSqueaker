@@ -23,7 +23,10 @@ namespace UniversalSqueaker
     internal enum SettingsKind { Pawn, Thing, WorldObject }
     internal readonly record struct SettingsTarget(SettingsKind Kind, string DefName, string Child = "");
     internal sealed record SettingsPack(string Key, string Label, bool Selected, bool Available,
-        string Author = "", string Source = "", bool HasBoundSounds = false, bool Missing = false);
+        string Author = "", string Source = "", bool HasBoundSounds = false, bool Missing = false)
+    {
+        internal string? Recommendation { get; init; }
+    }
     internal sealed record SettingsDomain(SettingsTarget Target, string Label, string Status,
         bool Editable, IReadOnlyList<SettingsPack> Packs)
     {
@@ -96,11 +99,24 @@ namespace UniversalSqueaker
     internal sealed record ActionField<T>(SettingsField Key, T? Own, T? Effective,
         string Source = "", IReadOnlyList<T>? Choices = null) : ActionField(Key, Source) where T : struct;
     internal sealed record SettingsAction(string Id, string Label, IReadOnlyList<ActionField> Fields,
-        string Status = "");
-    internal sealed record SettingsOption(string Key, string Label);
+        string Status = "")
+    {
+        internal string? Parent { get; init; }
+        internal bool Relevant { get; init; }
+        internal bool HasOverride { get; init; }
+    }
+    internal sealed record SettingsOption(string Key, string Label)
+    {
+        internal IReadOnlyList<string> Actions { get; init; } = System.Array.Empty<string>();
+    }
     internal sealed record SettingsBehavior(IReadOnlyList<SettingsAction> Actions,
         IReadOnlyList<SettingsOption> Sources, string? SourceId, bool CanChangeSource,
-        IReadOnlyList<SettingsOption> Presets, string Status = "");
+        IReadOnlyList<SettingsOption> Presets, string Status = "")
+    {
+        internal bool Unconfigured { get; init; }
+        internal bool RejectedTiming { get; init; }
+        internal IReadOnlyList<string> BoundActions { get; init; } = System.Array.Empty<string>();
+    }
     internal interface IFieldEdit { SettingsField Field { get; } }
     internal sealed record SetAction<T>(SettingsTarget Target, string Action, SettingsField Field,
         T? Value) : SettingsCommand, IFieldEdit where T : struct;

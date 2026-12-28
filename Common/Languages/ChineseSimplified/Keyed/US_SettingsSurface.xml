@@ -41,6 +41,12 @@
   <US.Native.PacklessActions>显示无包目标后，可查看这些目标的动作设置。</US.Native.PacklessActions>
   <US.Native.Muted>US 音量为零。点击上方的「+」或向右拖动滑块即可解除总静音。</US.Native.Muted>
   <US.Native.ActionsNote>所有符合该定义的对象都用这套设置。选「继承」只撤掉这一项的覆盖。</US.Native.ActionsNote>
+  <US.Native.ActionSearch>搜索所有动作的名称或完整 ID</US.Native.ActionSearch>
+  <US.Native.Related>相关动作</US.Native.Related>
+  <US.Native.AllActions>全部动作</US.Native.AllActions>
+  <US.Native.ReviewTuning>查看推荐</US.Native.ReviewTuning>
+  <US.Native.Recommended>作者推荐调参</US.Native.Recommended>
+  <US.Native.SourceActions>新旧来源直接指定的动作</US.Native.SourceActions>
   <US.Native.CurrentSource>当前选择</US.Native.CurrentSource>
   <US.Native.MissingSource>当前行为来源未加载。此前保存的有效调音仍可生效。</US.Native.MissingSource>
   <US.Native.ConfirmSource>此来源影响这个目标使用的所有声音包。更换会替换原快照，继承会清除绑定和快照。声音包分配和玩家覆盖保留。确认后立即保存当前设置，包括待保存的修改。</US.Native.ConfirmSource>

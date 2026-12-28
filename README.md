@@ -6,7 +6,7 @@
 
 With a matching voice pack, Universal Squeaker (US) lets pawns, items, buildings and world objects respond to you. Click a colonist to hear a greeting, a stack of steel for a clink or a settlement for a bell.
 
-**This branch covers the unreleased US 0.8.5 development candidate with Framework 0.8.6.** Before switching from 0.8.2, [back up your settings and check the upgrade steps](docs/player-guide.md#install-us-for-rimworld-17).
+**This branch covers the unreleased US 0.8.6 development candidate with Framework 0.8.7.** Before switching from 0.8.2, [back up your settings and check the upgrade steps](docs/player-guide.md#install-us-for-rimworld-17).
 
 **[Try it now](#hear-your-first-response)** · **[Make a voice pack](#make-a-voice-pack)** · **[How it works](#how-it-works)** · [Report an issue](https://github.com/Coahuilite/UniversalSqueaker/issues)
 

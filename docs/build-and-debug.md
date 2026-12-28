@@ -44,11 +44,11 @@ The [metadata reader](../scripts/engine/identity-bridge.mjs) reports resources, 
 
 The first development build creates two local P-256 keys in `%LOCALAPPDATA%/UniversalSqueaker/Signing/development-v1/` on Windows or `~/.local/share/UniversalSqueaker/Signing/development-v1/` elsewhere. Keep this private directory outside Git, logs and deliveries. Later builds reuse the same keys. For a mixed-version check, build both candidates under the same profile and use separate output roots. The development Bootstrap trusts those local public keys. Development artifacts cannot be used for a release.
 
-The [build properties](../Directory.Build.props) set the product version (`UsVersion`, 0.8.5) and Framework version (`UsFrameworkVersion`, 0.8.6) independently. To change only the version label of a development candidate, override the Framework version. This leaves the protocol, product and official requirement unchanged. For compatibility work, retain a real earlier build and its compiled caller. Changing the version on newer code cannot reproduce the old implementation.
+The [build properties](../Directory.Build.props) set the product version (`UsVersion`, 0.8.6) and Framework version (`UsFrameworkVersion`, 0.8.7) independently. To change only the version label of a development candidate, override the Framework version. This leaves the protocol, product and official requirement unchanged. For compatibility work, retain a real earlier build and its compiled caller. Changing the version on newer code cannot reproduce the old implementation.
 
 ```powershell
 $alternate = "dist/us08-alternate-$([guid]::NewGuid())"
-node scripts/pack-dev.mjs --framework-version 0.8.7 --output-root $alternate --rimworld17-dir $rw17 --zip
+node scripts/pack-dev.mjs --framework-version 0.8.8 --output-root $alternate --rimworld17-dir $rw17 --zip
 ```
 
 The PowerShell option is `-FrameworkVersion`. A candidate outside the supported interval can be built for local inspection. Admission still depends on each client's requirement.

@@ -15,7 +15,7 @@ internal sealed partial class NativeSettingsPage
         roster.Reset();
     }
 
-    private SettingsCommand? Packs(Rect area, SettingsSnapshot state)
+    private SettingsCommand? Packs(Rect area, SettingsSnapshot state, IUsRuntimeQueries queries)
     {
         var f = assignments.Current;
         float x = area.width - 408f;
@@ -170,7 +170,20 @@ internal sealed partial class NativeSettingsPage
                 Cell(packCell, item.Status, line.Detail);
                 continue;
             }
-            Link(columns.LinkX, rect.center.y, assigned ? ink : new Color32(113, 129, 136, 255));
+            if (state.Readable && item.Domain is { Editable: true } editable && pack.Available &&
+                !item.CanRemove && pack.Recommendation is { } source)
+            {
+                var review = new Rect(columns.LinkX - 35f, rect.center.y - 16f, 70f, 32f);
+                if (Option(review, T("US.Native.ReviewTuning")))
+                {
+                    var behavior = queries.Behavior(editable.Target);
+                    var offer = behavior.Sources.FirstOrDefault(s => s.Key == source);
+                    if (!behavior.CanChangeSource || offer == null || behavior.SourceId == source)
+                        Navigate(Page.Packs, editable.Target);
+                    else ConfirmSource(editable.Target, behavior, offer, pack);
+                }
+            }
+            else Link(columns.LinkX, rect.center.y, assigned ? ink : new Color32(113, 129, 136, 255));
             if (item.CanRemove)
             {
                 var tag = new Rect(packCell.x, packCell.y, 82f, packCell.height);
@@ -284,8 +297,9 @@ internal sealed partial class NativeSettingsPage
             var icon = item.Domain != null ? Thumbnail(item.Domain.Target) : pawnIcons.Get(d!.DefName, d.IsXenotype);
             string detail = p == null ? item.Source : item.Status;
             if (item.Alternative && p is { Selected: false }) detail = T("US.Panel.Alternative") + " · " + detail;
+            if (p?.Recommendation != null) detail += " · " + T("US.Native.Recommended");
             string tip = string.Join("\n", new[] { item.Label, item.Identity, item.Source, d?.PackageId, item.Baseline?.PackageId,
-                p?.Label, p?.Key, p?.Author, p?.Source, item.Domain?.Status }.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct());
+                p?.Label, p?.Key, p?.Author, p?.Source, p?.Recommendation, item.Domain?.Status }.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct());
             lines.Add(new(item, icon, item.Identity, item.PackLabel, detail, tip, shaded));
         }
         measured = assignments.Rows;

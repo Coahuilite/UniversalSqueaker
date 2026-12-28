@@ -2,7 +2,7 @@
 
 [首页](../README.zh-CN.md) · [English](author-guide.md) · [玩家指南](player-guide-zh.md)
 
-**本文适用于 RimWorld 1.7、Bootstrap 协议 1 和未发布的 Framework 0.8.6 开发候选。** 使用已发布版本时，请查看对应发行标签中的文档。
+**本文适用于 RimWorld 1.7、Bootstrap 协议 1 和未发布的 Framework 0.8.7 开发候选。** 使用已发布版本时，请查看对应发行标签中的文档。
 
 从[短鸣示例](examples/ResourcePack/)开始。它用游戏录音和包内声音定义，给人类角色的选中、移动和征召动作配音。复制示例后，请为自己的模组和定义换用唯一标识。
 
@@ -12,6 +12,7 @@
 - **引用声音**时，直接写最终加载的 `SoundDef.defName`，例如 `Pawn_Boomrat_Call`。移除旧版 `core/`、`self/` 和模组标识前缀。依赖其他模组的声音时，在模组元数据里声明依赖。详见[声音引用](voice-packs-zh.md#引用哪一个声音)。
 - **复用一条录音**可直接安装[一声两用](examples/SharedRecording/)。它给装备和闲置引用同一个 `SoundDef`，只在闲置时把这条录音的音量设为 `0.77`。详见[按动作调权和替换录音](voice-packs-zh.md#同一条录音用于装备和闲置)。
 - **只改回应节奏**可参考[安静巡逻](examples/QuietPatrol/)。Framework 0.8.6 允许行为来源为点名的动作设置 `chance`、`checkSharedCooldown` 和 `writeSharedCooldown`。三个属性都可省略。若只想让选中不推迟受伤，在 `us.core/Select` 上写 `writeSharedCooldown="false"` 即可。玩家需选用该来源，同目标其他包也受影响。详见[概率和共享冷却](voice-packs-zh.md#只改动作的概率和共享冷却)。
+- **推荐调参**可在声音包的 `declaration` 上填 `recommendedBehaviorSource="example.quietpatrol/QuietPatrol"`。US 0.8.6 与 Framework 0.8.7 为同产品、同目标的有效候选显示**查看推荐**。仍需玩家确认。省略此属性不影响声音包。
 - **设置包默认音量**可参考 [Worker 声明](examples/Worker/Defs/WorkerVoice.xml)。Framework 0.8.4 支持与 `subject` 并列的 `<defaultVolume>0.65</defaultVolume>`，省略时为 `1`。单条 `volume` 直接覆盖默认值，显式零也有效。详见[整包与单条音量](voice-packs-zh.md#设置整包的默认音量)。需要兼容 0.8.3 时，省略新字段并逐条填写音量。
 - **报告新事件**由声明通知的模组在游戏主线程[上报实际对象](examples/DeclaredNotification.cs)。引用 `UniversalSqueaker.Bootstrap.dll`。C# 登记、上报、提供者回调和能力调用都要求模组已通过接入。通知在 Mod 构造期间获准后、收集定义前登记，使用登记时的同一个 `NotificationContract` 实例上报。XML 通知传完整 ID。返回 `true` 表示已处理输入，实际派发和听感另行确认。
 - **独立运行**可参考 [Worker 宿主示例](voice-packs-zh.md#把框架嵌入自己的模组)和[接入代码](examples/EmbeddedHost.cs)。各产品可共用 Framework，分别管理自己的配置。普通 XML 内容归官方产品。自定义动作和配音映射须归入同一产品。
