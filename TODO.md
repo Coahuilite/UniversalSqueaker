@@ -2,29 +2,31 @@
 
 ## 0.8.x embedded framework
 
-Local RimWorld 1.7 build `87ce1b1` pairs US 0.8.5 with Framework and SDK 0.8.6, Bootstrap protocol 1. P1 authoring is implemented. [P0 and P1 adoption](#specification-review-across-p0) remains on hold.
-
-### Next features
-
-P2 and P3 are the remaining numbered features. No P4 or release date is scheduled. Track [delivery work](#delivery-follow-up) and [longer-term options](#after-08) separately. Use `ec6c711` and the [offline results](docs/archive/0.8/evidence.md#p1-到-p3-的离线核对) as historical references. Verify both features on the current native client.
-
-- [ ] **[P2 session voices](docs/development/specification/implementation.md#本局角色配音).** Resolve personal, namesake and ordinary assignments in Kernel. Scope choices to the current game and actual Pawn. Keep saves and persistent settings unchanged. Check rename, different xenotypes, inheritance, exclusion, disable, slot reuse and reload. Verify the chosen sound, receipt and sustained source without replay.
-- [ ] **[P3 action lookup](docs/development/specification/implementation.md#从判定回查当前动作).** Find an older instance beyond 100 results by name or full ID. Switch between event and state. Compare history with the live resolver's read-only result, including sources, inherited defaults, child tuning over race audio, layered age/mood attributes and `response`, snapshots, overrides and pending publication. Check long IDs and return position. Preserve history, filters, selections and drafts. Never trigger playback.
+**Stop at P1.** Local candidate `8c2b741` for RimWorld 1.7 pairs US 0.8.6 with Framework and SDK 0.8.7, Bootstrap protocol 1. [Native results](docs/archive/0.8/evidence.md#p1-原版窗口与宿主收尾) are local. Listening is pending. No release, remote issue closure or [specification adoption](#specification-review-across-p0).
 
 ### P1 author experience and open checks
 
 #### P1-1 Review action identity and tuning
 
-[#9](https://github.com/Coahuilite/UniversalSqueaker/issues/9) · [Quiet Patrol](docs/examples/QuietPatrol/) demonstrates optional `chance`, `checkSharedCooldown` and `writeSharedCooldown` on a named action in a chosen target source. [Shared Recording](docs/examples/SharedRecording/) covers the recording example for [#10](#delivery-follow-up). See [native results](docs/archive/0.8/evidence.md#p1-目标动作调参). [Pack-specific probability](docs/development/specification/p1-authoring.md#两个等权包会怎样) and [view proposals](docs/development/specification/p1-authoring.md#选择与修复) remain separate.
+- [#5](https://github.com/Coahuilite/UniversalSqueaker/issues/5) · Native filter wrapping and the distinction between a dispatch, the game click and actual sound.
+- [#9](https://github.com/Coahuilite/UniversalSqueaker/issues/9) · [Optional source fields](docs/voice-packs-zh.md#只改动作的概率和共享冷却), target lists, parent groups, search and explicit recommendation review. [Quiet Patrol](docs/examples/QuietPatrol/) demonstrates the complete path.
+- [#11](https://github.com/Coahuilite/UniversalSqueaker/issues/11) · Same-generation hosts and [language reload](docs/framework-sdk-zh.md#主菜单切换语言). Older Bootstrap or SDK builds can still require restart or a host update. Keep legacy migration separate.
 
-- [ ] **US lead · [D1–D5](docs/development/specification/p1-authoring.md#双向核对).** Obtain native evidence from suitable existing callers or seek an explicit scope decision. Suggested opportunities below do not change acceptance.
+- [ ] **US lead.** Close [authoring](docs/development/specification/p1-authoring.md#双向核对) and [native review](docs/development/specification/p1-authoring.md#原版窗口与宿主复核) gaps with existing callers or obtain an explicit scope decision.
 
-| Opportunity | Open P1 checks |
-| --- | --- |
-| P2 | Mixed clocks, activity, retries, uncertain receipts and sustained playback |
-| P3 | Race to xenotype inheritance, isolation of parent and child actions, Talking rejection, `Explain` and history |
-| #10 or an earlier native caller | Malformed and out-of-range values, invalid clock checks |
-| P0-7 | Older `SourceDescriptions`, unrelated unknown extensions, unauthorized player or preset edits and failure paths |
+### Offline authoring project
+
+**[#10](https://github.com/Coahuilite/UniversalSqueaker/issues/10) is a separate project, deferred this cycle.** The [example](docs/examples/SharedRecording/) and [recording workflow](docs/voice-packs-zh.md#同一条录音用于装备和闲置) are complete. Keep tools independent of the runtime.
+
+- [ ] Generate existing XML from a recording inventory and action assignments. List uses per recording. Flag duplicate definitions, missing files and unused clips. Separate load errors from creative choices.
+- [ ] Optionally use FFmpeg to check encoding, true peaks, duplicate content and loudness differences within a group. Audition by action with and without variant gain. Verify triggers and spatial mixing in the game.
+
+### Next features
+
+**P2 and P3 are paused.** No P4 or release date is scheduled. Historical [offline results](docs/archive/0.8/evidence.md#p1-到-p3-的离线核对) at `ec6c711` require native verification on resumption.
+
+- [ ] **[P2 session voices](docs/development/specification/implementation.md#本局角色配音).** Resolve personal, namesake and ordinary choices per game and Pawn in Kernel, without persistence. Check rename, xenotypes, inheritance, exclusion, disable, slot reuse and reload. Observe sound, receipt and sustained source without replay.
+- [ ] **[P3 action lookup](docs/development/specification/implementation.md#从判定回查当前动作).** Search past 100 instances by name or full ID. Compare event/state history with live read-only resolution of sources, inheritance, child tuning over race audio, age/mood layers, `response`, snapshots, overrides and pending publication. Retain long IDs, position, history, filters, selection and drafts. Never trigger playback.
 
 ### P0 kernel boundaries and host compatibility
 
@@ -32,15 +34,15 @@ P2 and P3 are the remaining numbered features. No P4 or release date is schedule
 
 7A–7C implemented in `c88da9f` (US 0.8.4, Framework and SDK 0.8.5). [7D remains open](docs/archive/0.8/evidence.md#p0-7-配置兼容).
 
-- [ ] **SR maintainer · [autonomous round trip](docs/development/specification/p0-delta.md#自治-sr-卸载与装回-us).** Supply an authorized same-generation host with a real writer and an observable non-default option. Keep the binary and file unchanged except for player edits. Record election, ownership, readback and effect at each step. Legacy SR 1.0.0, Worker and Companion cannot establish this. Leave SR source and sessions untouched.
+- [ ] **SR maintainer · [autonomous round trip](docs/development/specification/p0-delta.md#自治-sr-卸载与装回-us).** Supply the same-generation build and a real writer for a non-default setting. Keep the binary and file unchanged except for player edits. Record election, ownership, readback and effect. Legacy SR, Worker and Companion cannot substitute. Leave SR source and sessions untouched.
 - [ ] **US lead · [recovery and write authority](docs/development/specification/p0-delta.md#p0-7-双向核对).** Check a host without a view, a failing management entry, revocation between queue and replacement, Scribe contention and in-game publication failure after commit. Verify file ownership, same-window saved choice, last effective snapshot and publication-only retry. Gate 35 uses doubles.
 - [ ] **US lead · [independent review](docs/development/specification/p0-delta.md#p0-7-审阅记录).** The third review stopped at `4452308`. Include the subsequent cache fix when review resumes with missing evidence.
 
 #### P0-6 Verify delivered hosts
 
-The [delivered combinations](docs/archive/0.8/evidence.md#同代成品和实际入口) cover SwitchManager removal and independent Worker dispatch. The isolated client had no audio device.
+[Delivered hosts](docs/archive/0.8/evidence.md#同代成品和实际入口) cover SwitchManager removal and independent Worker dispatch.
 
-- [ ] **Listening.** On a client with audio, hear both products on one subject, disable and re-enable one while the other sustains, and check unrelated game sounds.
+- [ ] **Listening.** Follow the [P1 listening steps](docs/archive/0.8/evidence.md#实机试听). Also hear both products on one subject, toggle one during sustained output from the other and check unrelated game sounds.
 - [ ] **Release trust.** The maintainer supplies reviewed public keys and an offline signed candidate. Verify the actual files against the [runbook](docs/release-runbook-zh.md). Development signatures cover local builds only.
 
 #### Specification review across P0
@@ -49,11 +51,6 @@ The [delivered combinations](docs/archive/0.8/evidence.md#同代成品和实际�
 
 ### Delivery follow-up
 
-No fixed sequence. Revisit each item when its dependencies are met.
-
-- [ ] **Language switching.** Investigate [`HostInactive`](docs/archive/0.8/evidence.md#冷启动降级及跨宿主) before P2 if possible. Main-menu English to Simplified Chinese reproduced on `c88da9f` and `5ae280c`. Chinese cold start worked on the latter. Preserve settings and identify the owning host first.
-- [ ] **[#5 native wrapping](https://github.com/Coahuilite/UniversalSqueaker/issues/5).** Recheck Chinese at 1024 × 768 when editing the native view.
-- [ ] **[#10 offline authoring](https://github.com/Coahuilite/UniversalSqueaker/issues/10).** Evaluate generation, validation and auditioning alongside the [modulation editor](#after-08).
 - [ ] **Optional Icespar sidebar.** Stay offline until provider and SDK are ready. Check layout, switching, recovery, drafts and development features separately. Share one settings session and writer, preserve native fallback and keep adapter resources optional.
 - [ ] **Distribution.** On the next authorized push check both hosted workflows for Node 24 and visible receipts. On the next authorized stable release verify GitHub PR and draft steps. Keep Steam upload and visibility manual.
 - [ ] **Steam duplicates.** Verify recovery of selections with duplicate embedded hosts and XML packs under Steam installation suffixes.
@@ -64,7 +61,7 @@ No fixed sequence. Revisit each item when its dependencies are met.
 Carry forward [frozen candidate gaps](docs/archive/0.8/evidence.md#原生-p1-候选收尾) only where evidence affects a decision. Write failures are tracked under [7D](#p0-7-configuration-compatibility).
 
 - [ ] **External callers.** Check a third-party veto of `Pawn.DeSpawn` and a delayed sample reusing a retired source with affected callers. Two live C# callers and independent third-party integration remain outside RC2 evidence.
-- [ ] **Player experience.** A person must judge playback, suitability, repetition, physical input and unaided discovery. Check Talking and Easter egg effects with qualifying material.
+- [ ] **Player experience.** Listen for repetition and suitability. Check unaided discovery, physical input and Easter egg effects with qualifying material. The [Talking control](docs/archive/0.8/evidence.md#说话能力与基础概率) has a native contrast.
 
 ### After 0.8
 

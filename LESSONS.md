@@ -3,8 +3,10 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US development lead, native service and author entry points.
-- **Reviewed at:** 2026-12-28T11:11:44.3630532+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `3239fbb..87ce1b1` and this documentation update. Reviewed the [P1 source and caller changes](docs/development/specification/p1-authoring.md#双向核对), both packaged builds, external compilation, [native readback and cross-version results](docs/archive/0.8/evidence.md#p1-目标动作调参) and the English correction after independent observation of `5ae280c`. The US lead retains [P1 evidence gaps](TODO.md#p1-1-review-action-identity-and-tuning), [language switching](TODO.md#delivery-follow-up) and [P0-7 acceptance](TODO.md#p0-7-configuration-compatibility), including failure paths, the earlier cache repair and autonomous SR. No listening, distribution measurement, adoption or publication.
+- **Reviewed at:** 2026-12-28T13:59:17.8041337+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `87ce1b1..8c2b741` and this documentation update. Reviewed the earlier authoring evidence and roadmap cleanup, [native settings and host changes](docs/development/specification/p1-authoring.md#原版窗口与宿主复核), both frozen pairs, external compilation, [isolated game runs](docs/archive/0.8/evidence.md#p1-原版窗口与宿主收尾), independent observations and follow-up corrections. The US lead retains [P1 gaps](TODO.md#p1-1-review-action-identity-and-tuning) and [P0-7 acceptance](TODO.md#p0-7-configuration-compatibility), including failure paths, the earlier cache fix and autonomous SR. No listening, distribution measurement, adoption or publication.
+
+**Check the first choice as well as the saved one.** At `054c1fe` the [source menu](Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Actions.cs) marked inheritance as current whenever the source ID was absent. New targets and explicit inheritance both had that representation. Compare the saved intent before disabling the row. At `8c2b741` the first confirmation saved inheritance, cancellation kept the file intact and reinstalling a recommended pack preserved the choice. **Seen:** 2026-12-28.
 
 **Inspect the separately built caller.** At `5ae280c` Gate 37 compiled successfully, but the example DLL retained a local PDB path even without a PDB in its Mod folder. [Rebuilding against the delivered SDK without debug symbols](docs/build-and-debug.md#compile-against-the-dll-the-author-receives) produced a clean host. Identify the exact bytes used for native observations. **Seen:** 2026-12-28.
 

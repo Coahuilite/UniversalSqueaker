@@ -36,7 +36,7 @@ The embedded framework adds no US window by itself. If your build includes the o
 
 **Uninstalled a race?** Choose **Target not loaded**. Check the saved target and pack keys. Keep the assignment for a reinstall, or use **Remove…** and confirm just that pair. Other assignments and tuning stay in place.
 
-**Can't find a race?** In **By target**, search by name, Def or source, or turn on **Include packless** above the list. Open **Actions** there to review tuning even without a pack. Use **+ Variants** to see the race’s xenotypes. With Biotech, **Human** and **Baseliner** share a heading but remain a race and a xenotype. Browsing never assigns a pack.
+**Can't find a race?** In **By target**, search by name, Def or source, or turn on **Include packless** above the list. A race listed only for browsing shows **No voice pack**. Only editable targets have an **Actions** button. Use **+ Variants** to see the race’s xenotypes. With Biotech, **Human** and **Baseliner** share a heading but remain a race and a xenotype. Browsing never assigns a pack.
 
 ## Nothing playing?
 
