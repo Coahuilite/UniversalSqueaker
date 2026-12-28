@@ -129,6 +129,19 @@ bool committed = settings.CommitFields(edit, out string detail);
 
 **自愿委托。** Worker 将偏好另存于自身的 `ModSettings`，重启后尝试 `client.DelegateTo("coahuilite.universalsqueaker")`。成功时由接收方管理，本次会话不打开或覆盖 Worker 的私有声音文件。未能委托或重启撤回后，恢复独立设置。替换同一产品的管理界面则沿用该产品原有写入者和文件，不另建运行域。
 
+### 为动作列表提供提示
+
+Framework 0.8.7 的 SDK 增加了两项可空的读取结果。早期服务可省略它们，原有动作和包仍然可用。
+
+- `UsPack.RecommendedBehaviorSource` 读取已准入包的 `<declaration recommendedBehaviorSource="example.quietpatrol/QuietPatrol">`。服务只提供可绑定到同一运行域、同一精确目标的完整来源 ID。每个包可以有自己的建议。展示时说明更换来源会影响该目标的其他包，先显示当前选择和涉及的动作，等玩家确认后再提交。分配声音包本身不修改行为来源。
+- `UsExplanation.BaseAction` 给出已注册的父动作 ID。可按 `UsPack.MappedActions` 和选用的来源筛选相关动作，为异种纳入种族包。保留玩家覆盖、异常和完整列表的入口。缺少父动作时平铺。分组不改变动作身份、判定或覆盖范围。
+
+### 主菜单切换语言
+
+RimWorld 1.7 切换语言时会重建原生模组和定义对象。随 0.8.7 交付的引导器与 Framework 会在主菜单重新核对同一批模组、载入顺序、路径、程序集和清单，等原生音频就绪后更新引用。已有选举、委托关系和配置继续生效。宿主沿用原绑定，无需再次调用 `Attach` 或注册回调。自行缓存的原生对象也要按新的定义表更新。
+
+较早加载的旧引导器可能无法完成这项核对。若出现 `HostInactive` 或 `HostInactive:ReloadRequiresRestart`，请保持所选语言，完全退出并重启游戏。保留现有设置。旧 SDK 编译的宿主即使能继续播放，也可能在保存时拒绝旧对象。使用 `EmbeddedSettings` 的宿主要把 0.8.7 SDK 重新编入自己的产品，并整包更新。仅提高镜像版本下界无法选择进程已加载的引导器。
+
 ## 升级与故障定位
 
 退出游戏，备份 Config。旧宿主需重编并整套替换旧 Hosting、Authoring、Kernel 和清单，保留 Mod 身份和原设置路径。自治 SDK 在游戏 Config 下使用经游戏清理的 `Mod_<FolderName>_UniversalSqueaker.xml`。首次获权保存 v1 文件时先保留原始字节，再写 v2。遇到不支持的格式、文件已变或写权丢失时，保留原件并先解决冲突。

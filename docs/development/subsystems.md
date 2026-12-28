@@ -35,6 +35,8 @@
 3. [BootstrapContext](../../Source/UniversalSqueaker.Hosting/BootstrapContext.cs)按活动包核对入口和需求。[FrameworkManifest](../../Source/UniversalSqueaker.Hosting/FrameworkManifest.cs)分别读取需求和候选，校验目标、签名、摘要和镜像身份。[FrameworkElection](../../Source/UniversalSqueaker.Hosting/FrameworkElection.cs)只在核验后的镜像内排序。
 4. [FrameworkEntry.Bind](../../Source/UniversalSqueaker.Kernel/KernelComposition.cs)建立进程服务。[GameBootstrap](../../Source/UniversalSqueaker/Game/GameBootstrap.cs)安装共享补丁。后续宿主复用绑定，失败时查 `Failure`、拒绝提示及 `usdiag US Bootstrap` 事件。
 
+主菜单切换语言时，[KernelComposition](../../Source/UniversalSqueaker.Kernel/KernelComposition.cs)在原生程序集重载后暂停写权，等音频就绪，由原引导器核对同一安装。[原生资源重绑](../../Source/UniversalSqueaker.Kernel/RuntimeDomain.cs)沿用既有运行域、配置和声明，重新定位目标与声音。官方产品重建显示目录，自治 [EmbeddedSettings](../../Source/UniversalSqueaker.SDK/EmbeddedSettings.cs)重新核对原文件和写入者。查 [旧引导器及 SDK 的限制](../framework-sdk-zh.md#主菜单切换语言)。不要重新选举、重装补丁或重读默认设置。
+
 ### 作者接入
 
 先按作者想改的内容查示例。下表对应当前开发候选。
