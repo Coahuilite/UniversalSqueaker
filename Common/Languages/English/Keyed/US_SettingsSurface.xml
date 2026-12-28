@@ -171,7 +171,7 @@
   <US.Panel.Reason.NoAction>No action met its conditions.</US.Panel.Reason.NoAction>
   <US.Panel.Reason.Ineligible>The target was ineligible.</US.Panel.Reason.Ineligible>
   <US.Panel.Reason.Scope>The action was disabled or out of scope.</US.Panel.Reason.Scope>
-  <US.Panel.Reason.Chance>The chance roll skipped this response.</US.Panel.Reason.Chance>
+  <US.Panel.Reason.Chance>The chance check blocked this response.</US.Panel.Reason.Chance>
   <US.Panel.Reason.Vocal>This action needs a voice, but the pawn cannot vocalize.</US.Panel.Reason.Vocal>
   <US.Panel.Reason.Busy>This target already tried to respond on the same game tick.</US.Panel.Reason.Busy>
   <US.Panel.NoBoundEntries>No usable sounds</US.Panel.NoBoundEntries>
