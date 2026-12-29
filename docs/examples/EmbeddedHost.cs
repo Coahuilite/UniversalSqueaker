@@ -150,11 +150,24 @@ public sealed class WorkerMod : Mod
             diagnostic = "SettingsAuthorityUnavailable";
             return false;
         }
+        if (Scribe.mode != LoadSaveMode.Inactive)
+        {
+            diagnostic = "ScribeBusy";
+            return false;
+        }
+        bool previousHas = preferences.hasWorkVolume;
+        double previousValue = preferences.workVolume;
         preferences.hasWorkVolume = volume.HasValue;
         preferences.workVolume = volume ?? 1.0;
         diagnostic = Publish();
-        if (diagnostic.Length == 0) WriteSettings();
-        return diagnostic.Length == 0;
+        if (diagnostic.Length != 0)
+        {
+            preferences.hasWorkVolume = previousHas;
+            preferences.workVolume = previousValue;
+            return false;
+        }
+        WriteSettings();
+        return true;
     }
 
     internal string Publish()
@@ -194,8 +207,11 @@ public sealed class WorkerMod : Mod
     public bool SetPack(bool enabled)
     {
         if (preferences == null || !HasPack("WorkerVoice")) return false;
+        bool previous = preferences.workerVoice;
         preferences.workerVoice = enabled;
-        return Publish().Length == 0;
+        if (Publish().Length == 0) return true;
+        preferences.workerVoice = previous;
+        return false;
     }
 }
 

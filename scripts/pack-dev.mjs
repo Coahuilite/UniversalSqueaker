@@ -54,6 +54,7 @@ const entryRefs = [...metadata, 'System.Text.Json', '0Harmony'];
 const entry = 'UniversalSqueaker';
 const adapter = 'UniversalSqueaker.UI.Icespar';
 const worker = 'Example.Worker';
+const companion = 'Example.Companion';
 
 // PatchAll discovers these in the elected assembly. Management patches belong to the product.
 const servicePatches = [
@@ -94,10 +95,7 @@ function checkRole(simple, shape) {
   const nativeTypes = simple === bootstrap ? shells : simple === entry ? ['SettingsWindow', 'AboutWindow'] : [];
   exact('native types', discovery.map(t => t.name), nativeTypes.map(name => entry + '.' + name));
   const allowed = simple === frameworkImage ? servicePatches : simple === entry ? productPatches : [];
-  for (const type of shape.patchTypes) {
-    if (!allowed.some(name => type === entry + '.' + name))
-      throw new Error('Unexpected HarmonyPatch owner in ' + simple + ': ' + type);
-  }
+  exact('patch types', shape.patchTypes, allowed.map(name => entry + '.' + name));
   const disallowed = new Set([
     'Authoring.ControlledExampleProvider',
     ...(simple === entry ? [] : productTypes),
@@ -188,7 +186,9 @@ function readShape(file, simple, version, allowed, required, stamps) {
     }
   }
   const mods = shape.types.filter(type => type.base === 'Verse.Mod');
-  const mod = simple === entry ? 'UniversalSqueaker.UniversalSqueakerMod' : simple === worker ? 'Example.Worker.WorkerMod' : null;
+  const mod = simple === entry ? 'UniversalSqueaker.UniversalSqueakerMod'
+    : simple === worker ? 'Example.Worker.WorkerMod'
+      : simple === companion ? 'Example.Companion.CompanionMod' : null;
   if (mods.length !== (mod ? 1 : 0) || (mod && mods[0].name !== mod)) {
     throw new Error('Unexpected Mod entry: ' + simple);
   }
@@ -199,8 +199,8 @@ function readShape(file, simple, version, allowed, required, stamps) {
     informationalVersion: identity.informationalVersion };
 }
 
-export function checkExternalAuthor(file) {
-  return readShape(file, worker, null, serviceRefs, [bootstrap, '0Harmony'], {});
+export function checkExternalAuthor(file, expectedName = worker) {
+  return readShape(file, expectedName, null, serviceRefs, [bootstrap, '0Harmony'], {});
 }
 
 function checkRevision(product, version, commit) {
