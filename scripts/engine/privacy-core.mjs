@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { resolveGitExe, sha256Buffer } from './runtime.mjs';
 
 const BS = String.fromCharCode(92);
@@ -478,11 +479,74 @@ function runtimeTokens() {
   }));
 }
 
+const HISTORY_CACHE_VERSION = 1;
+const HISTORY_CACHE_FILE = 'us-privacy-audit-cache.json';
+
+function isMarkdownDoc(name, fileMode) {
+  return fileMode !== '120000' && /\.md$/i.test(name) && !/^dist[\\/]/i.test(name);
+}
+
+// Local-only, content-addressed cache for clean immutable historical blobs.
+// Any change in audit scripts, policy, historical exceptions, or runtime identity
+// invalidates the entire cache via its combined SHA-256 key; no raw identity is stored.
+function openHistoryCache(root, policy, runtime, cacheInputs) {
+  try {
+    const rawDir = auditGit(root, ['rev-parse', '--git-common-dir']).toString('utf8').trim();
+    if (!rawDir) return null;
+    const gitDir = path.isAbsolute(rawDir) ? rawDir : path.resolve(root, rawDir);
+    const file = path.join(gitDir, HISTORY_CACHE_FILE);
+    const parts = [Buffer.from('us-privacy-cache-v' + HISTORY_CACHE_VERSION + '\0')];
+    const sources = [
+      fileURLToPath(import.meta.url),
+      ...cacheInputs,
+      path.join(root, 'scripts/repo.config.json'),
+      ...(policy.historyExceptionsFile ? [path.join(root, policy.historyExceptionsFile)] : []),
+    ];
+    for (const src of sources) {
+      parts.push(Buffer.from(path.basename(src) + '\0'), fs.readFileSync(src), Buffer.from('\0'));
+    }
+    for (const item of runtime) parts.push(Buffer.from(item.token + '\0'));
+    const key = sha256Buffer(Buffer.concat(parts));
+    const blobs = new Map();
+    if (fs.existsSync(file)) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+        if (parsed && parsed.version === HISTORY_CACHE_VERSION && parsed.key === key && parsed.blobs && typeof parsed.blobs === 'object') {
+          for (const [id, flags] of Object.entries(parsed.blobs)) {
+            if (oid.test(id) && (flags === 1 || flags === 3)) blobs.set(id, flags);
+          }
+        }
+      } catch {
+        // Treat a corrupted cache file as an empty cache and self-heal on write.
+      }
+    }
+    return { file, key, blobs, dirty: false };
+  } catch {
+    return null;
+  }
+}
+
+function saveHistoryCache(cache, activeBlobIds) {
+  if (!cache || !cache.dirty) return;
+  try {
+    const entries = {};
+    for (const [id, flags] of cache.blobs) {
+      if (activeBlobIds.has(id)) entries[id] = flags;
+    }
+    const tmp = cache.file + '.tmp.' + process.pid;
+    fs.writeFileSync(tmp, JSON.stringify({ version: HISTORY_CACHE_VERSION, key: cache.key, blobs: entries }));
+    fs.renameSync(tmp, cache.file);
+  } catch {
+    // Non-fatal (e.g. read-only .git directory in sandboxed runs).
+  }
+}
+
 export async function runPrivacyAudit(options) {
   const {
     repoRoot: root, policy = {}, fullHistory = false, prePush = false, staged = false, candidateList = '',
     publicDocRules, approvalSeal, historicalPolicyBlob, reviewedThrough, reviewedMetadata, validatePolicy,
     pushTips = [], outgoing = new Set(), supplemental = new Set(), refNames = new Set(), log = console.log,
+    noCache = false, showPaths = false, cacheInputs = [],
   } = options;
   if ((candidateList && (staged || fullHistory || prePush)) || (staged && (fullHistory || prePush))) {
     throw new AuditError('Run candidate, index and history reviews separately.');
@@ -491,6 +555,7 @@ export async function runPrivacyAudit(options) {
   const mode = candidateList ? 'candidate-list' : staged ? 'staged' : 'working-tree';
   const findings = new Map();
   const runtime = runtimeTokens();
+  const allowPaths = Boolean(showPaths && runtime.length);
   const approved = new Set();
   let approvals, selected = 0, binaries = 0, historyBinaries = 0, historyDocs = 0;
   function fail(scope, rule, location) {
@@ -512,21 +577,33 @@ export async function runPrivacyAudit(options) {
     // A rename may also change how bytes should be interpreted. Reuse the
     // text scan, but always evaluate names, exact exceptions and link bases.
     const views = new Map();
+    let cacheable = true;
+    let checkedNonPubDoc = false;
     for (const entry of entries) {
       const { name, mode: fileMode, historic } = entry;
       const scope = !historic ? mode : entry.outgoing ? 'outgoing' : entry.local ? 'local history' : 'history';
       const eligible = historic && entry.reviewed && !entry.outgoing;
-      const location = id ? 'blob ' + id.slice(0, 12) : 'file #' + entry.number;
-      const report = rule => fail(scope, rule, location);
-      for (const rule of filenameRules(name, policy.filenamePolicy, runtime)) report('name: ' + rule);
+      const nameHits = filenameRules(name, policy.filenamePolicy, runtime);
+      const redactedLocation = id ? 'blob ' + id.slice(0, 12) : 'file #' + entry.number;
+      const contentLocation = allowPaths && nameHits.size === 0
+        ? (historic && id ? name + ' (' + id.slice(0, 12) + ')' : name)
+        : redactedLocation;
+      for (const rule of nameHits) fail(scope, 'name: ' + rule, redactedLocation);
       if (!['100644', '100755', '120000'].includes(fileMode)) {
-        report('unsupported file mode');
+        fail(scope, 'unsupported file mode', contentLocation);
+        cacheable = false;
         continue;
       }
-      if (name === 'scripts/repo.config.json' && validatePolicy) validatePolicy(JSON.parse(utf8.decode(bytes)).privacy);
+      if (name === 'scripts/repo.config.json' && validatePolicy) {
+        validatePolicy(JSON.parse(utf8.decode(bytes)).privacy);
+        cacheable = false;
+      }
       if (name === policy.historyExceptionsFile && !(eligible && id === historicalPolicyBlob)) {
         const policySet = historyApprovals(bytes, approvalSeal);
         if (!historic) approvals = policySet;
+        cacheable = false;
+      } else if (name === policy.historyExceptionsFile) {
+        cacheable = false;
       }
       const kind = /\.png$/i.test(name) ? 'png' : BINARY_EXT_RE.test(name) ? 'binary' : 'auto';
       if (!views.has(kind)) {
@@ -537,25 +614,35 @@ export async function runPrivacyAudit(options) {
       if (binary) {
         if (historic) historyBinaries++;
         else binaries++;
+        cacheable = false;
       }
-      if (malformed) report(binary ? 'unreadable binary metadata' : 'invalid text encoding');
+      if (malformed) {
+        fail(scope, binary ? 'unreadable binary metadata' : 'invalid text encoding', contentLocation);
+        cacheable = false;
+      }
+      if (rules.size > 0) cacheable = false;
       for (const rule of rules) {
         const label = (binary ? 'metadata: ' : '') + rule;
         if (eligible && accepted(id, name, label)) continue;
-        report(label);
+        fail(scope, label, contentLocation);
       }
-      if (publicDocRules && fileMode !== '120000' && /\.md$/i.test(name) && !/^dist[\\/]/i.test(name)) {
+      if (publicDocRules && isMarkdownDoc(name, fileMode)) {
         if (historic) historyDocs++;
         // Link layout and encoding are publication checks for the selected
         // bytes and changed outgoing documents, not retroactive format rules.
         const publication = !historic || entry.outgoing || entry.supplemental;
         if (binary || malformed || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(text)) {
-          if (publication) report('public-doc: unreadable or binary Markdown');
+          if (publication) fail(scope, 'public-doc: unreadable or binary Markdown', contentLocation);
+          cacheable = false;
         } else {
-          for (const rule of publicDocRules(name, text, publication)) report('public-doc: ' + rule);
+          const docHits = publicDocRules(name, text, publication);
+          if (docHits.size > 0) cacheable = false;
+          else if (!publication) checkedNonPubDoc = true;
+          for (const rule of docHits) fail(scope, 'public-doc: ' + rule, contentLocation);
         }
       }
     }
+    return cacheable ? (checkedNonPubDoc ? 3 : 1) : 0;
   }
 
   const entries = candidateList ? candidatesFromList(candidateList) : indexEntries(root);
@@ -649,14 +736,55 @@ export async function runPrivacyAudit(options) {
           [...outgoing, ...supplemental].some(id => !commitIds.has(id))) {
         throw new AuditError('Reachable objects and historical path inventory disagree.');
       }
-      let pairs = 0;
-      visitObjects(root, blobs, ({ id }, bytes) => {
+      const cache = !noCache && runtime.length ? openHistoryCache(root, policy, runtime, cacheInputs) : null;
+      const blobsToScan = [];
+      let pairs = 0, cachedBlobs = 0;
+      for (const blob of blobs) {
+        const list = [...paths.get(blob.id).values()];
+        const flags = cache ? (cache.blobs.get(blob.id) || 0) : 0;
+        const needsDoc = Boolean(publicDocRules) && list.some(e => isMarkdownDoc(e.name, e.mode));
+        const canSkip = (flags & 1) !== 0 && (!needsDoc || (flags & 2) !== 0) && list.every(e =>
+          !e.outgoing && !e.supplemental &&
+          e.name !== 'scripts/repo.config.json' && e.name !== policy.historyExceptionsFile &&
+          !/\.png$/i.test(e.name) && !BINARY_EXT_RE.test(e.name));
+        if (canSkip) {
+          cachedBlobs++;
+          pairs += list.length;
+          for (const entry of list) {
+            const scope = entry.local ? 'local history' : 'history';
+            const redactedLocation = 'blob ' + blob.id.slice(0, 12);
+            const nameHits = filenameRules(entry.name, policy.filenamePolicy, runtime);
+            for (const rule of nameHits) fail(scope, 'name: ' + rule, redactedLocation);
+            if (!['100644', '100755', '120000'].includes(entry.mode)) {
+              const loc = allowPaths && nameHits.size === 0 ? entry.name + ' (' + blob.id.slice(0, 12) + ')' : redactedLocation;
+              fail(scope, 'unsupported file mode', loc);
+              continue;
+            }
+            if (publicDocRules && isMarkdownDoc(entry.name, entry.mode)) historyDocs++;
+          }
+        } else {
+          blobsToScan.push(blob);
+        }
+      }
+      visitObjects(root, blobsToScan, ({ id }, bytes) => {
         const names = paths.get(id);
-        scan(bytes, names.values(), id);
+        const cleanFlags = scan(bytes, names.values(), id);
+        if (cache && cleanFlags) {
+          const merged = (cache.blobs.get(id) || 0) | cleanFlags;
+          if (cache.blobs.get(id) !== merged) {
+            cache.blobs.set(id, merged);
+            cache.dirty = true;
+          }
+        }
         pairs += names.size;
       });
+      if (cache) {
+        if (cache.blobs.size > paths.size) cache.dirty = true;
+        saveHistoryCache(cache, new Set(paths.keys()));
+      }
       log('history: ' + blobs.length + ' unique blob(s), ' + pairs + ' blob/path pair(s), '
         + historyDocs + ' Markdown, ' + historyBinaries + ' binary metadata source(s)');
+      if (cache) log('history-cache: ' + cachedBlobs + ' cached, ' + blobsToScan.length + ' scanned');
       log('history: ' + approved.size + ' exact accepted historical debt tuple(s)');
       log('history: ' + local.size + ' commit(s) outside locally recorded remote-tracking history');
     }
