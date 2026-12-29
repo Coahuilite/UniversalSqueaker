@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace Verse
 {
@@ -69,5 +70,14 @@ namespace UniversalSqueaker.Hosting
         }
         internal static UsHostBinding Attach(Verse.ModContentPack content, Assembly caller)
             => throw new NotSupportedException("Attach is exercised via BootstrapContext in offline Hosting tests.");
+    }
+
+    /// <summary>Executes Resolve from UniversalSqueaker.Bootstrap.dll (a distinct CLR assembly from the host)
+    /// so UsHostBinding's Assembly.GetCallingAssembly() caller-identity guard is proven independently.</summary>
+    internal static class ForeignCallerProbe
+    {
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static Delegate? InvokeResolve(UsHostBinding binding, string id, int major)
+            => binding.Resolve(id, major);
     }
 }

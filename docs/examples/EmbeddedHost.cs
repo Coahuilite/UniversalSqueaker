@@ -105,15 +105,21 @@ public sealed class WorkerMod : Mod
             {
                 bool enabled = preferences.enabled;
                 layout.CheckboxLabeled("Enable Worker playback", ref enabled);
-                if (enabled != preferences.enabled) { preferences.enabled = enabled; Publish(); }
+                if (enabled != preferences.enabled) ApplyWindowEdit(preferences.enabled, () => preferences.enabled = enabled, old => preferences.enabled = old);
 
                 if (HasPack("WorkerVoice"))
                 {
                     bool value = preferences.workerVoice;
                     layout.CheckboxLabeled("Worker voice for humans", ref value);
-                    if (value != preferences.workerVoice) { preferences.workerVoice = value; Publish(); }
-                    if (layout.ButtonText("Set selection volume to 50%")) { preferences.hasSelectVolume = true; preferences.selectVolume = 0.5; Publish(); }
-                    if (layout.ButtonText("Inherit selection volume")) { preferences.hasSelectVolume = false; Publish(); }
+                    if (value != preferences.workerVoice) SetPack(value);
+                    if (layout.ButtonText("Set selection volume to 50%"))
+                        ApplyWindowEdit((preferences.hasSelectVolume, preferences.selectVolume),
+                            () => { preferences.hasSelectVolume = true; preferences.selectVolume = 0.5; },
+                            old => { preferences.hasSelectVolume = old.Item1; preferences.selectVolume = old.Item2; });
+                    if (layout.ButtonText("Inherit selection volume"))
+                        ApplyWindowEdit((preferences.hasSelectVolume, preferences.selectVolume),
+                            () => { preferences.hasSelectVolume = false; },
+                            old => { preferences.hasSelectVolume = old.Item1; preferences.selectVolume = old.Item2; });
                 }
                 else layout.Label("WorkerVoice is unavailable.");
 
@@ -121,13 +127,13 @@ public sealed class WorkerMod : Mod
                 {
                     bool value = preferences.workerSettlement;
                     layout.CheckboxLabeled("Signal when selecting a settlement", ref value);
-                    if (value != preferences.workerSettlement) { preferences.workerSettlement = value; Publish(); }
+                    if (value != preferences.workerSettlement) ApplyWindowEdit(preferences.workerSettlement, () => preferences.workerSettlement = value, old => preferences.workerSettlement = old);
                 }
 
                 if (layout.ButtonText($"Worker diagnostics · {preferences.logging} (click to change)"))
                 {
-                    preferences.logging = preferences.logging switch { "Auto" => "Enabled", "Enabled" => "Disabled", _ => "Auto" };
-                    Publish();
+                    string next = preferences.logging switch { "Auto" => "Enabled", "Enabled" => "Disabled", _ => "Auto" };
+                    ApplyWindowEdit(preferences.logging, () => preferences.logging = next, old => preferences.logging = old);
                 }
             }
             if (publishFailure.Length != 0) layout.Label("Could not apply settings: " + publishFailure);
@@ -203,15 +209,19 @@ public sealed class WorkerMod : Mod
         });
     }
 
+    private bool ApplyWindowEdit<T>(T previous, Action apply, Action<T> restore)
+    {
+        apply();
+        if (Publish().Length == 0) return true;
+        restore(previous);
+        return false;
+    }
+
     public bool? PackState => catalog != null && HasPack("WorkerVoice") ? preferences?.workerVoice : null;
     public bool SetPack(bool enabled)
     {
         if (preferences == null || !HasPack("WorkerVoice")) return false;
-        bool previous = preferences.workerVoice;
-        preferences.workerVoice = enabled;
-        if (Publish().Length == 0) return true;
-        preferences.workerVoice = previous;
-        return false;
+        return ApplyWindowEdit(preferences.workerVoice, () => preferences.workerVoice = enabled, old => preferences.workerVoice = old);
     }
 }
 

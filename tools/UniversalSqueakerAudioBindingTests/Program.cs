@@ -73,6 +73,13 @@ internal static partial class Program
             Console.WriteLine("Core Work production fixture PASS: " + checks);
             return;
         }
+        if (args.Contains("--equip-dev-entry"))
+        {
+            Console.Error.WriteLine("[DEPRECATED 0.8.x -> remove in 0.9.x] ResponseDebugActions Dev menu was retired; running --dc-native equip checks.");
+            InitializationOrder(); CompleteBinding(); DcNative(false, false);
+            Console.WriteLine("DC production native candidate fixture PASS: " + checks);
+            return;
+        }
         if (args.Contains("--dc-select-settings"))
         {
             InitializationOrder(); CompleteBinding(); DcSelectSettings();

@@ -6,13 +6,19 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using UniversalSqueaker;
 using UniversalSqueaker.Hosting;
 using UniversalSqueaker.Sdk;
 using Verse;
 
 namespace UniversalSqueaker.HostingTests;
+
+/// <summary>Genuine Verse.Mod subclass inside a distinct client assembly referencing UniversalSqueaker.Bootstrap 1.0.0.0
+/// so BootstrapContext.HasHostEntry, Elect, Register, UsHostBinding.Resolve, and UsClient run end-to-end.</summary>
+public sealed class FixtureHostMod : Mod
+{
+    public FixtureHostMod(ModContentPack content) : base(content) { }
+}
 
 internal static class Program
 {
@@ -36,7 +42,7 @@ internal static class Program
             TestBootstrapConflict(tempRoot);
             TestElectionRules();
             TestBootstrapContextAdmissionAndReload(tempRoot);
-            TestHostBindingCallerGateAndSdkClient();
+            TestHostBindingCallerGateAndSdkClient(tempRoot);
             TestSdkWireAndStrictDomainContract();
             Console.WriteLine($"Hosting & SDK pure-BCL checks: PASS={checks - failures} FAIL={failures}");
             return failures == 0 ? 0 : 1;
@@ -332,58 +338,97 @@ internal static class Program
         }
     }
 
-    private static void TestHostBindingCallerGateAndSdkClient()
+    private static void TestHostBindingCallerGateAndSdkClient(string root)
     {
-        Console.WriteLine("Hosting & SDK: UsHostBinding caller-assembly gate and UsClient...");
-        string dummyDir = Path.GetTempPath();
-        var hostAsm = typeof(Program).Assembly;
-        var hostPack = MakePack("example.host", dummyDir, hostAsm);
-        LoadedModManager.RunningModsListForReading = new List<ModContentPack> { hostPack };
+        Console.WriteLine("Hosting & SDK: real multi-assembly Elect -> Register -> UsHostBinding caller gate -> UsClient...");
+        UsLocatorEntry.Reset();
+        var bootstrapAsm = typeof(UsHost).Assembly;
+        var hostAsm = typeof(FixtureHostMod).Assembly;
+        Check(!ReferenceEquals(bootstrapAsm, hostAsm),
+            "test host assembly is distinct from UniversalSqueaker.Bootstrap");
+        Check(BootstrapContext.ReferencesBootstrap(hostAsm) && BootstrapContext.HasHostEntry(hostAsm),
+            "BootstrapContext.HasHostEntry accepts a distinct assembly referencing Bootstrap 1.0.0.0 with public Mod(ModContentPack)");
 
+        byte[] goodPe = ValidFrameworkPe(new Version(0, 8, 7));
+        string goodHash = Sha256Hex(goodPe);
+        string hostDir = WriteCarrier(root, "real-host",
+            $"<UsFramework><Requirement packageId=\"example.host\" target=\"RimWorld17\" protocol=\"1\" min=\"0.8.0\" maxExclusive=\"0.9.0\" />" +
+            $"<Candidate target=\"RimWorld17\" protocol=\"1\" version=\"0.8.7\" buildTimeUtc=\"2026-12-29T10:00:00Z\" sha256=\"{goodHash}\" /></UsFramework>",
+            goodPe);
+        var hostPack = MakePack("example.host", hostDir, bootstrapAsm, hostAsm);
+        // First verify Bootstrap itself is never owned as a client assembly, while hostAsm IS owned by example.host.
+        LoadedModManager.RunningModsListForReading = new List<ModContentPack> { hostPack };
         var ctx = new BootstrapContext(new[] { hostPack });
-        Check(ctx.BootstrapCarrier == "example.host" && ctx.OwnerOf(hostAsm) == null,
-            "Bootstrap assembly itself is recorded as BootstrapCarrier and never owned as a client assembly");
-        // Mark hostPack active via reflection-free path: test direct rejection + foreign caller check + live service.
+        Check(ctx.BootstrapCarrier == "example.host" && ctx.OwnerOf(bootstrapAsm) == null && ctx.OwnerOf(hostAsm) == "example.host",
+            "Bootstrap assembly is recorded as BootstrapCarrier and never owned; distinct client assembly is owned by example.host");
+
+        var winner = ctx.Elect(hostPack, FrameworkManifest.Read(hostPack, "example.host"),
+            new Dictionary<string, string>(StringComparer.Ordinal));
+        Check(winner != null && winner.Digest == goodHash && ctx.Hosts.ContainsKey("example.host"),
+            "real Elect admits example.host into compatible Hosts");
+
         var service = new FakeFrameworkService();
         service.Capabilities[("us.audio.packVolume", 1)] = new Func<string, double?>(name => name == "WorkerVoice" ? 0.65 : null);
         service.Capabilities[("us.configuration.owner", 1)] = new Func<bool>(() => true);
-        service.Capabilities[("us.configuration.delegate", 1)] = new Func<string, bool>(target => target == "coahuilite.universalsqueaker");
+        string? delegatedTo = null;
+        service.Capabilities[("us.configuration.delegate", 1)] = new Func<string, bool>(target => { delegatedTo = target; return target == "coahuilite.universalsqueaker"; });
+        Action<string>? catalogCallback = null;
+        service.Capabilities[("us.configuration.catalog", 1)] = new Action<Action<string>>(cb => catalogCallback = cb);
         string? capturedPublish = null;
         service.Capabilities[("us.configuration.publish", 1)] = new Func<string, string>(json => { capturedPublish = json; return ""; });
         ctx.Service = service;
 
-        // Foreign caller binding: created for System.Private.CoreLib, invoked from HostingTests -> Resolve MUST return null!
-        var foreignBinding = new UsHostBinding("example.host", typeof(string).Assembly, "", ctx);
-        Check(foreignBinding.Resolve("us.audio.packVolume", 1) == null,
-            "UsHostBinding.Resolve refuses caller assembly mismatch");
+        // Before Register: host is compatible, NOT yet Attached -> Active is false -> Publish must fail closed!
+        var preAttachBinding = new UsHostBinding("example.host", hostAsm, "", ctx);
+        var preAttachClient = new UsClient(preAttachBinding);
+        Check(!preAttachBinding.IsAccepted && preAttachClient.Publish(new UsSnapshot()) == "ConfigurationUnavailable" && capturedPublish == null,
+            "unattached compatible host cannot resolve or publish before Register");
 
-        // Rejected binding: IsAccepted false, Failure preserves exact reason, UsClient gracefully degrades.
+        // Register succeeds -> host becomes Active -> UsClient reaches FakeFrameworkService!
+        Check(ctx.Register(hostPack, hostAsm) == "" && ctx.Active("example.host") && ctx.Admits(hostAsm),
+            "Register activates example.host and admits client assembly");
+        var activeBinding = new UsHostBinding("example.host", hostAsm, "", ctx);
+        var activeClient = new UsClient(activeBinding);
+        Check(activeBinding.IsAccepted && activeBinding.IsReady && activeClient.CanWrite,
+            "accepted registered host binding reports IsAccepted, IsReady, and CanWrite");
+        Check(activeClient.PackVolume("WorkerVoice") == 0.65 && activeClient.PackVolume("Unknown") == null,
+            "active UsClient.PackVolume returns real volume and null (never 0) for unknown pack");
+        Check(activeClient.DelegateTo("coahuilite.universalsqueaker") && delegatedTo == "coahuilite.universalsqueaker"
+            && !activeClient.DelegateTo("other.mod"),
+            "active UsClient.DelegateTo invokes service capability with exact target");
+
+        UsCatalog? receivedCatalog = null;
+        activeClient.OnCatalog(c => receivedCatalog = c);
+        Check(catalogCallback != null, "active UsClient.OnCatalog registers callback with service");
+        catalogCallback!(UsWire.Write(new UsCatalog { Actions = new[] { CoreActions.Select } }));
+        Check(receivedCatalog != null && receivedCatalog.Actions.SequenceEqual(new[] { CoreActions.Select }),
+            "OnCatalog deserializes pushed catalog JSON cleanly");
+
+        var publishSnap = new UsSnapshot { Volume = 0.72, Activity = 1.25, Logging = "Enabled" };
+        Check(activeClient.Publish(publishSnap) == "" && capturedPublish != null && ReferenceEquals(service.LastCaller, hostAsm),
+            "active UsClient.Publish reaches service with exact caller assembly");
+        var strictParsed = SubmissionWire.ReadSnapshot(capturedPublish!);
+        Check(strictParsed != null && strictParsed.Volume == 0.72 && strictParsed.Activity == 1.25,
+            "published UsClient payload is accepted by production SubmissionWire.ReadSnapshot");
+
+        // KILLER CALLER-IDENTITY GATE: invoke Resolve on the EXACT SAME ACTIVE, ACCEPTED binding
+        // from a DIFFERENT CLR assembly (BootstrapUnderTest.ForeignCallerProbe). Only ReferenceEquals(GetCallingAssembly(), caller) stops this!
+        Check(ForeignCallerProbe.InvokeResolve(activeBinding, "us.audio.packVolume", 1) == null
+            && ForeignCallerProbe.InvokeResolve(activeBinding, "us.configuration.publish", 1) == null,
+            "active accepted UsHostBinding.Resolve refuses calls from a foreign CLR assembly");
+
+        // Rejected binding degrades UsClient cleanly.
         var rejectedBinding = new UsHostBinding("example.host", hostAsm, "IncompatibleRange[0.8.0,0.9.0)", ctx);
         var rejectedClient = new UsClient(rejectedBinding);
         Check(!rejectedClient.Accepted && rejectedClient.Failure == "IncompatibleRange[0.8.0,0.9.0)"
             && rejectedClient.PackVolume("WorkerVoice") == null && !rejectedClient.CanWrite
             && rejectedClient.Publish(new UsSnapshot()) == "ConfigurationUnavailable",
             "rejected UsHostBinding degrades UsClient cleanly without fabricating zero volume or write authority");
-
-        // Unattached binding (not registered in compatible): Active is false -> Resolve returns null.
-        var unattached = new UsHostBinding("example.host", hostAsm, "", ctx);
-        Check(!unattached.IsAccepted && unattached.Resolve("us.audio.packVolume", 1) == null,
-            "unattached host cannot resolve Framework capabilities");
-
-        // Verify UsClient capability delegation when UsHostBinding cannot bypass BootstrapContext.Active.
-        Check(capturedPublish == null, "unattached client cannot invoke publish capability");
     }
 
     private static void TestSdkWireAndStrictDomainContract()
     {
-        Console.WriteLine("SDK: UsWire round-trip and strict DomainConfiguration JSON contract...");
-        // Mirror DomainConfiguration.cs:17-21 exact strict submission options.
-        var strict = new JsonSerializerOptions(UsWire.Format)
-        {
-            UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-            AllowDuplicateProperties = false
-        };
-
+        Console.WriteLine("SDK: UsWire round-trip and production SubmissionWire strict JSON contract...");
         var snapshot = new UsSnapshot
         {
             Enabled = true,
@@ -405,38 +450,38 @@ internal static class Program
             }
         };
         string json = UsWire.Write(snapshot);
-        var parsedStrict = JsonSerializer.Deserialize<UsSnapshot>(json, strict)!;
+        var parsedStrict = SubmissionWire.ReadSnapshot(json)!;
         Check(parsedStrict.Volume == 0.65 && parsedStrict.Activity == 1.5 && parsedStrict.Logging == "Enabled"
             && parsedStrict.Selections.Length == 1 && parsedStrict.Overrides.Length == 1,
-            "UsWire.Write(UsSnapshot) round-trips cleanly through strict DomainConfiguration options");
+            "UsWire.Write(UsSnapshot) round-trips cleanly through production SubmissionWire.ReadSnapshot");
 
-        var strictValues = parsedStrict.Overrides[0].Values.Deserialize<BehaviorValues>(strict)!;
+        var strictValues = SubmissionWire.ReadValues(parsedStrict.Overrides[0].Values)!;
         Check(strictValues.Volume == 0.5 && strictValues.Scope == BehaviorScope.ActiveCommand && strictValues.Valid,
-            "UsOverride.Values deserializes cleanly into Core BehaviorValues under strict options");
+            "UsOverride.Values deserializes cleanly into Core BehaviorValues via production SubmissionWire.ReadValues");
 
-        // Unknown field in UsSnapshot MUST be rejected by strict options.
+        // Unknown field in UsSnapshot MUST be rejected by production SubmissionWire.
         bool rejectedUnknownSnapshot = false;
-        try { JsonSerializer.Deserialize<UsSnapshot>("{\"Enabled\":true,\"UnknownLegacyField\":123}", strict); }
+        try { SubmissionWire.ReadSnapshot("{\"Enabled\":true,\"UnknownLegacyField\":123}"); }
         catch (JsonException) { rejectedUnknownSnapshot = true; }
-        Check(rejectedUnknownSnapshot, "strict contract rejects unknown field in UsSnapshot");
+        Check(rejectedUnknownSnapshot, "production SubmissionWire rejects unknown field in UsSnapshot");
 
-        // Unknown field in BehaviorValues MUST be rejected by strict options.
+        // Unknown field in BehaviorValues MUST be rejected by production SubmissionWire.
         bool rejectedUnknownValues = false;
-        try { JsonSerializer.Deserialize<BehaviorValues>("{\"Volume\":0.5,\"LegacyFallbackMode\":\"Remix\"}", strict); }
+        try { SubmissionWire.ReadValues(JsonNode.Parse("{\"Volume\":0.5,\"LegacyFallbackMode\":\"Remix\"}")!.AsObject()); }
         catch (JsonException) { rejectedUnknownValues = true; }
-        Check(rejectedUnknownValues, "strict contract rejects unknown field in BehaviorValues");
+        Check(rejectedUnknownValues, "production SubmissionWire rejects unknown field in BehaviorValues");
 
-        // Duplicate JSON property MUST be rejected by strict options.
+        // Duplicate JSON property MUST be rejected by production SubmissionWire.
         bool rejectedDuplicate = false;
-        try { JsonSerializer.Deserialize<UsSnapshot>("{\"Volume\":0.5,\"Volume\":0.8}", strict); }
+        try { SubmissionWire.ReadSnapshot("{\"Volume\":0.5,\"Volume\":0.8}"); }
         catch (JsonException) { rejectedDuplicate = true; }
-        Check(rejectedDuplicate, "strict contract rejects duplicate JSON properties");
+        Check(rejectedDuplicate, "production SubmissionWire rejects duplicate JSON properties");
 
-        // Integer enum value MUST be rejected (allowIntegerValues: false).
+        // Integer enum value MUST be rejected by production SubmissionWire (allowIntegerValues: false).
         bool rejectedIntEnum = false;
-        try { JsonSerializer.Deserialize<BehaviorValues>("{\"Scope\":1}", strict); }
+        try { SubmissionWire.ReadValues(JsonNode.Parse("{\"Scope\":1}")!.AsObject()); }
         catch (JsonException) { rejectedIntEnum = true; }
-        Check(rejectedIntEnum, "strict contract rejects integer enum spelling");
+        Check(rejectedIntEnum, "production SubmissionWire rejects integer enum spelling");
 
         // Observations DTO round-trip (UsHistory / UsObservedInstance / UsDecision / UsSourceTiming).
         var history = new UsHistory(new[]

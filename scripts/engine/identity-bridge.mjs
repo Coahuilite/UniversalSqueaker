@@ -134,7 +134,7 @@ try {
                         })
                     }
                 }
-                $typeRows.Add([ordered]@{ name = $name; base = $base; methods = @($methodRows.ToArray()) })
+                $typeRows.Add([ordered]@{ name = $name; base = $base; attributes = [int]$td.Attributes; genericParameters = $td.GetGenericParameters().Count; methods = @($methodRows.ToArray()) })
             }
             $result.peShape = [ordered]@{
                 hasMetadata = $pe.HasMetadata

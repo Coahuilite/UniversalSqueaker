@@ -79,21 +79,24 @@ internal static partial class Program
             Assert(writer.State == SettingsSaveState.Idle && !writer.StatusVisible(13.5),
                 "persistence: Saved banner returns to Idle after 2.0s");
 
-            // 5. PublishQueuedSettings failure -> PublicationPending=true -> automatic Tick repair without data loss.
+            // 5. PublishQueuedSettings failure -> PublicationPending=true -> automatic Tick repair delivers to GameRuntime.
             settings.globalVolumeFactor = 0.42f;
             writer.Queue();
             GameRuntime.FailPublish = true;
+            int pubsBefore = GameRuntime.PublishedCount;
             writer.PublishQueuedSettings();
-            Assert(writer.PublicationPending, "persistence: publish exception sets PublicationPending");
+            Assert(writer.PublicationPending && GameRuntime.PublishedCount == pubsBefore,
+                "persistence: publish exception sets PublicationPending without reporting runtime delivery");
             writer.Flush(force: true);
             Assert(!writer.Dirty && writer.PhysicalSaveCount == 2 && writer.PublicationPending,
                 "persistence: disk save still succeeds while publication repair remains pending");
             GameRuntime.FailPublish = false;
             writer.Tick();
-            Assert(!writer.PublicationPending && Math.Abs((float)settings.CaptureBehaviorConfiguration().SystemVolume - 0.42f) < 0.0001f,
-                "persistence: Tick repairs PublicationPending once runtime publish recovers");
+            Assert(!writer.PublicationPending && GameRuntime.PublishedCount == pubsBefore + 1
+                && Math.Abs(GameRuntime.LastPublishedVolume - 0.42) < 0.0001,
+                "persistence: Tick repairs PublicationPending and delivers updated volume to GameRuntime");
 
-            // 6. TryCommitBehaviorSource distinguishes SettingsWriterBusy, Committed:<pubFailure>, and clean commit.
+            // 6. TryCommitBehaviorSource distinguishes SettingsWriterBusy, Committed:<pubFailure> (verified on disk!), and clean repair.
             var domain = new BehaviorDomain("Pawn", "", "Human");
             var source = new BehaviorSource
             {
@@ -112,16 +115,27 @@ internal static partial class Program
             GameRuntime.FailPublish = true;
             long genBefore = writer.Generation;
             long savesBefore = writer.PhysicalSaveCount;
+            int pubsBeforeSource = GameRuntime.PublishedCount;
             bool committedPending = writer.TryCommitBehaviorSource(domain, source.Id, out string pendingDiag);
             Assert(committedPending && pendingDiag.StartsWith("Committed:", StringComparison.Ordinal)
                 && writer.Generation == genBefore + 1 && writer.PhysicalSaveCount == savesBefore + 1
-                && writer.PublicationPending && BehaviorSourceState.FromXml(settings.behaviorSourcesXml).Read(domain).SourceId == source.Id,
+                && writer.PublicationPending && GameRuntime.PublishedCount == pubsBeforeSource
+                && BehaviorSourceState.FromXml(settings.behaviorSourcesXml).Read(domain).SourceId == source.Id,
                 "persistence: TryCommitBehaviorSource commits disk and reports Committed:<reason> when publication fails");
+
+            // Independent disk reload BEFORE Retry() proves staged behaviorSourcesXml (not stale pre-edit XML) reached disk!
+            GameSettings reloadedSource = null!;
+            Scribe.loader.InitLoading(expectedPath);
+            Scribe_Deep.Look(ref reloadedSource, "ModSettings");
+            Scribe.loader.FinalizeLoading();
+            Assert(BehaviorSourceState.FromXml(reloadedSource.behaviorSourcesXml).Read(domain).SourceId == source.Id,
+                "persistence: TryCommitBehaviorSource actually persisted staged behaviorSourcesXml to disk before Retry");
 
             GameRuntime.FailPublish = false;
             writer.Retry();
-            Assert(!writer.PublicationPending,
-                "persistence: Retry clears PublicationPending after committed behavior-source publish recovery");
+            Assert(!writer.PublicationPending && writer.PhysicalSaveCount == savesBefore + 1
+                && GameRuntime.PublishedCount == pubsBeforeSource + 1,
+                "persistence: Retry repairs publication without redundant disk write and delivers to GameRuntime");
 
             // 7. Revoked authority or unreadable future format refuses both Queue and TryCommitBehaviorSource.
             authority = false;

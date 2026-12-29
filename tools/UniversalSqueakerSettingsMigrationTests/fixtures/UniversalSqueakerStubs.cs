@@ -58,10 +58,14 @@ namespace UniversalSqueaker
     public static class GameRuntime
     {
         public static bool FailPublish;
+        public static int PublishedCount;
+        public static double LastPublishedVolume;
         public static void PublishConfiguration(GameSettings settings)
         {
             if (FailPublish) throw new InvalidOperationException("injected native publication failure");
             settings.PublishBehaviorConfiguration();
+            PublishedCount++;
+            LastPublishedVolume = settings.CaptureBehaviorConfiguration().SystemVolume;
         }
     }
     public static class Patch_DebugTabMenu_Actions { public static void SetEnabled(bool enabled) { } }

@@ -181,17 +181,22 @@ internal static class Program
         AssertEqual(SqueakDiagnosticLogResult.SinkReturned, okResult, "fmt=3 normal response returns SinkReturned");
         AssertEqual(1, Verse.Log.Captured.Count, "fmt=3 emits one response line");
         string line = Verse.Log.Captured[0].Text;
-        AssertEqual(true, line.Contains("usdiag fmt=3 lvl=info vis=dev_only evt=kernel.response", StringComparison.Ordinal)
-            && line.Contains("subject=Pawn/7", StringComparison.Ordinal)
-            && line.Contains("action=us.core/Select", StringComparison.Ordinal)
-            && line.Contains("receipt=Dispatched", StringComparison.Ordinal)
-            && line.Contains("details=runtimeDomain%3Dcoahuilite.universalsqueaker", StringComparison.Ordinal)
-            && !line.Contains("diagnostic_budget=", StringComparison.Ordinal),
-            "fmt=3 normal response preserves structured fields without budget warning");
+        AssertEqual("3", LogField(line, "fmt"), "fmt=3 header version");
+        AssertEqual("info", LogField(line, "lvl"), "fmt=3 response level");
+        AssertEqual("dev_only", LogField(line, "vis"), "fmt=3 response visibility");
+        AssertEqual("kernel.response", LogField(line, "evt"), "fmt=3 response event id");
+        AssertEqual("Pawn/7", LogField(line, "subject"), "fmt=3 subject token");
+        AssertEqual("us.core/Work", LogField(line, "requested_action"), "fmt=3 requested_action distinct from action");
+        AssertEqual("us.core/Select", LogField(line, "action"), "fmt=3 action token independently verified");
+        AssertEqual("Dispatched", LogField(line, "receipt"), "fmt=3 receipt token");
+        AssertEqual("runtimeDomain=coahuilite.universalsqueaker", LogField(line, "details"), "fmt=3 details preserves escaped domain");
+        AssertEqual(true, line.Contains("details=runtimeDomain%3Dcoahuilite.universalsqueaker", StringComparison.Ordinal),
+            "fmt=3 details percent-encodes '=' on the wire");
+        AssertEqual<string?>(null, LogField(line, "diagnostic_budget"), "fmt=3 normal response omits diagnostic_budget");
 
         Verse.Log.Reset();
         SqueakLog.TryKernelResponse(SampleResponse, exhausted: true);
-        AssertEqual(true, Verse.Log.Captured[0].Text.Contains("diagnostic_budget=exhausted", StringComparison.Ordinal),
+        AssertEqual("exhausted", LogField(Verse.Log.Captured[0].Text, "diagnostic_budget"),
             "fmt=3 exhausted without renewal window marks diagnostic_budget=exhausted");
 
         Verse.Log.Reset();
@@ -203,10 +208,10 @@ internal static class Program
             return data;
         }, exhausted: true);
         string rateLine = Verse.Log.Captured[0].Text;
-        AssertEqual(true, rateLine.Contains("diagnostic_budget=rate_limited_until_window_renewal", StringComparison.Ordinal)
-            && rateLine.Contains("rate_window_until_seconds=42.5", StringComparison.Ordinal)
-            && rateLine.Contains("previous_window_suppressed=9", StringComparison.Ordinal),
-            "fmt=3 rate-limited response reports renewal window and suppressed count");
+        AssertEqual("rate_limited_until_window_renewal", LogField(rateLine, "diagnostic_budget"),
+            "fmt=3 rate-limited response reports renewal window budget");
+        AssertEqual("42.5", LogField(rateLine, "rate_window_until_seconds"), "fmt=3 renewal window seconds");
+        AssertEqual("9", LogField(rateLine, "previous_window_suppressed"), "fmt=3 previous window suppressed count");
 
         // 3. Fault isolation: capture exception -> FormatFailed; sink exception -> SinkFailed (never escapes).
         Verse.Log.Reset();
@@ -265,23 +270,35 @@ internal static class Program
         catch (Exception ex) { Fail("fmt=3 production failure escaped sink exception: " + ex.Message); }
         Verse.Log.ThrowOnEmit = false;
 
-        // 3. Rolling 1024-key once-ledger: duplicates suppressed, 1025th distinct fault evicts oldest and reports counters.
+        // 3. Rolling 1024-key FIFO once-ledger: duplicates suppressed, 1025th evicts oldest (Sound_0) while keeping Sound_1!
         Reset(SqueakDevLoggingMode.Disabled);
         for (int i = 0; i < 1024; i++) SqueakLog.AudioBindingRejected("Sound_" + i, "UnsafePool");
         SqueakLog.AudioBindingRejected("Sound_0", "UnsafePool"); // duplicate -> suppressed
         SqueakLog.AudioBindingRejected("Sound_1024", "UnsafePool"); // evicts Sound_0 -> reports rolling counters
         AssertEqual(1025, Verse.Log.Captured.Count, "fmt=3 rolling 1024-key ledger suppresses duplicate and admits 1025th fault");
         string evictedLine = Verse.Log.Captured[^1].Text;
-        AssertEqual(true, evictedLine.Contains("once_budget=rolling_recent", StringComparison.Ordinal)
-            && evictedLine.Contains("once_keys_evicted=1", StringComparison.Ordinal)
-            && evictedLine.Contains("once_repeats_suppressed=1", StringComparison.Ordinal),
-            "fmt=3 eviction line reports once_budget=rolling_recent and exact counters");
+        AssertEqual("rolling_recent", LogField(evictedLine, "once_budget"), "fmt=3 eviction reports rolling_recent");
+        AssertEqual("1", LogField(evictedLine, "once_keys_evicted"), "fmt=3 eviction reports evicted count=1");
+        AssertEqual("1", LogField(evictedLine, "once_repeats_suppressed"), "fmt=3 eviction reports suppressed count=1");
+        SqueakLog.AudioBindingRejected("Sound_1", "UnsafePool"); // still inside 1024-window -> must stay suppressed!
+        AssertEqual(1025, Verse.Log.Captured.Count, "fmt=3 FIFO retains second-oldest key (Sound_1) rather than clearing ledger");
+        SqueakLog.AudioBindingRejected("Sound_0", "UnsafePool"); // evicted oldest key -> must be admitted again!
+        AssertEqual(1026, Verse.Log.Captured.Count, "fmt=3 FIFO evicted oldest key (Sound_0) so it can report again");
+    }
+
+    private static string? LogField(string line, string field)
+    {
+        int start = line.IndexOf("usdiag fmt=", StringComparison.Ordinal);
+        if (start < 0) return null;
+        string prefix = field + "=";
+        string? token = line.Substring(start).Split(' ').SingleOrDefault(part => part.StartsWith(prefix, StringComparison.Ordinal));
+        return token == null ? null : Uri.UnescapeDataString(token.Substring(prefix.Length));
     }
 
     private static SqueakResponseLogData SampleResponse() => new()
     {
         Subject = "Pawn/7",
-        RequestedAction = "us.core/Select",
+        RequestedAction = "us.core/Work",
         Action = "us.core/Select",
         Opportunity = "AcceptedInteraction",
         EventFact = "us.core/SelectEvent",

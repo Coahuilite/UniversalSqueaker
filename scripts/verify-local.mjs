@@ -13,38 +13,38 @@ const tempGates = new Set([3, 38, 39]);
 // Functional-domain verification registry. Legacy Gate IDs are preserved through 0.8.x (retired 2, 19, 35).
 const gateCatalog = [
   // Core (L1a Pure BCL)
-  { id: 1, domain: 'core', name: 'Kernel selection and ordinary corpus' },
-  { id: 17, domain: 'core', name: 'S1 OneShot and author declarations' },
-  { id: 32, domain: 'core', name: 'Whole production Core without platform references' },
+  { id: 1, domain: 'core', configuration: 'Release', name: 'Kernel selection and ordinary corpus' },
+  { id: 17, domain: 'core', configuration: 'Release', name: 'S1 OneShot and author declarations' },
+  { id: 32, domain: 'core', configuration: 'Release', name: 'Whole production Core without platform references' },
   // Hosting & SDK (L1a Pure BCL)
-  { id: 38, domain: 'hosting', name: 'Hosting manifest, SHA-256 PE, election and SDK wire contract' },
+  { id: 38, domain: 'hosting', configuration: 'Release', name: 'Hosting manifest, SHA-256 PE, election and SDK wire contract' },
   // Settings & Persistence (L1a/L1b)
-  { id: 3, domain: 'settings', name: 'Settings v2 baseline, persistence state machine and Scribe round-trip' },
-  { id: 36, domain: 'settings', name: 'Public template through production loader' },
-  { id: 39, domain: 'settings', name: 'Settings reset and persistence queue isolation' },
+  { id: 3, domain: 'settings', configuration: 'Release', name: 'Settings v2 baseline, persistence state machine and Scribe round-trip' },
+  { id: 36, domain: 'settings', configuration: 'Release', name: 'Public template through production loader' },
+  { id: 39, domain: 'settings', configuration: 'Release', name: 'Settings reset and persistence queue isolation' },
   // Observability & Localization (L1a Pure BCL)
-  { id: 4, domain: 'observability', name: 'Release log protocol (active fmt=1/2 and fmt=3)' },
-  { id: 5, domain: 'observability', name: 'Dev log protocol (active fmt=1/2 and fmt=3)' },
-  { id: 12, domain: 'observability', name: 'ActionPresentations, Keyed localization and Icespar layout styles' },
+  { id: 4, domain: 'observability', configuration: 'Release', name: 'Release log protocol (active fmt=1/2 and fmt=3)' },
+  { id: 5, domain: 'observability', configuration: 'Dev', name: 'Dev log protocol (active fmt=1/2 and fmt=3)' },
+  { id: 12, domain: 'observability', configuration: 'Release', name: 'ActionPresentations, Keyed localization and Icespar layout styles' },
   // Native Adapters & Fault Isolation (L1b Controlled Doubles + Missing-Target Builds)
-  { id: 18, domain: 'adapters', name: 'S2 native bindings, final objects and pool adapters' },
-  { id: 20, domain: 'adapters', name: 'D-A actual Select production chain' },
-  { id: 21, domain: 'adapters', name: 'D-C Select settings and accepted feedback' },
-  { id: 22, domain: 'adapters', name: 'D-A Select missing internal target' },
-  { id: 23, domain: 'adapters', name: 'D-A Select missing feedback target' },
-  { id: 24, domain: 'adapters', name: 'D-B native Eat owner and independent result' },
-  { id: 25, domain: 'adapters', name: 'D-B missing Chew isolates precision' },
-  { id: 26, domain: 'adapters', name: 'D-B fixed-contract result routing' },
-  { id: 27, domain: 'adapters', name: 'D-C fifteen native-shape production callers' },
-  { id: 28, domain: 'adapters', name: 'D-C Release unselected runtime gate' },
-  { id: 29, domain: 'adapters', name: 'D-C missing Wounded and melee marker' },
-  { id: 30, domain: 'adapters', name: 'Core Work processes and care lifecycles' },
-  { id: 31, domain: 'adapters', name: 'Core Work missing Sow isolates mechanism' },
-  { id: 33, domain: 'adapters', name: 'Canonical-domain GameRuntime adapter' },
-  { id: 34, domain: 'adapters', name: 'Select, Eat and Attack through-chain' },
+  { id: 18, domain: 'adapters', configuration: 'Release', name: 'S2 native bindings, final objects and pool adapters' },
+  { id: 20, domain: 'adapters', configuration: 'Release', name: 'D-A actual Select production chain' },
+  { id: 21, domain: 'adapters', configuration: 'Release', name: 'D-C Select settings and accepted feedback' },
+  { id: 22, domain: 'adapters', configuration: 'Release', name: 'D-A Select missing internal target' },
+  { id: 23, domain: 'adapters', configuration: 'Release', name: 'D-A Select missing feedback target' },
+  { id: 24, domain: 'adapters', configuration: 'Release', name: 'D-B native Eat owner and independent result' },
+  { id: 25, domain: 'adapters', configuration: 'Release', name: 'D-B missing Chew isolates precision' },
+  { id: 26, domain: 'adapters', configuration: 'Release', name: 'D-B fixed-contract result routing' },
+  { id: 27, domain: 'adapters', configuration: 'Release', name: 'D-C fifteen native-shape production callers' },
+  { id: 28, domain: 'adapters', configuration: 'Release', name: 'D-C Release unselected runtime gate' },
+  { id: 29, domain: 'adapters', configuration: 'Release', name: 'D-C missing Wounded and melee marker' },
+  { id: 30, domain: 'adapters', configuration: 'Release', name: 'Core Work processes and care lifecycles' },
+  { id: 31, domain: 'adapters', configuration: 'Release', name: 'Core Work missing Sow isolates mechanism' },
+  { id: 33, domain: 'adapters', configuration: 'Release', name: 'Canonical-domain GameRuntime adapter' },
+  { id: 34, domain: 'adapters', configuration: 'Release', name: 'Select, Eat and Attack through-chain' },
   // Delivery & External ABI (L2)
-  { id: 10, domain: 'delivery', name: 'MPL-2.0 license' },
-  { id: 37, domain: 'delivery', name: 'RimWorld 1.7 external Worker and Companion ABI', nativeOnly: true },
+  { id: 10, domain: 'delivery', configuration: 'n/a', name: 'MPL-2.0 license' },
+  { id: 37, domain: 'delivery', configuration: 'Release', name: 'RimWorld 1.7 external Worker and Companion ABI', nativeOnly: true },
 ];
 
 const domainOrder = ['core', 'hosting', 'settings', 'observability', 'adapters', 'delivery'];
@@ -79,13 +79,21 @@ function listDomains() {
 async function runPool(items, concurrency, workerFn) {
   const limit = Math.max(1, Math.min(concurrency, items.length || 1));
   let cursor = 0;
+  let aborted = false;
   const workers = Array.from({ length: limit }, async () => {
-    while (cursor < items.length) {
+    while (!aborted && cursor < items.length) {
       const index = cursor++;
-      await workerFn(items[index]);
+      try {
+        await workerFn(items[index]);
+      } catch (error) {
+        aborted = true;
+        throw error;
+      }
     }
   });
-  await Promise.all(workers);
+  const settled = await Promise.allSettled(workers);
+  const rejected = settled.find((r) => r.status === 'rejected');
+  if (rejected) throw rejected.reason;
 }
 
 function checkCiProjection(root, dir) {
@@ -109,6 +117,7 @@ function checkCiProjection(root, dir) {
     const meta = gateById.get(g.id);
     if (!exactKeys(g, ['id', 'domain', 'name', 'status', 'exit', 'error_class', 'configuration', 'elapsed_ms']) ||
         g.id !== offlineIds[seen.size] || !meta || meta.name !== g.name || meta.domain !== g.domain ||
+        g.configuration !== meta.configuration ||
         !['PASS', 'FAIL', 'BLOCKED'].includes(g.status) || !['Dev', 'Release', 'n/a'].includes(g.configuration) || !integer(g.elapsed_ms) ||
         !(g.status === 'PASS' ? g.exit === 0 && g.error_class === null :
           g.status === 'BLOCKED' ? g.exit === null && g.error_class === null :
@@ -141,6 +150,11 @@ function checkCiProjection(root, dir) {
 
 async function verify(f) {
   if (f['list-domains']) {
+    const incompatible = ['domain', 'ci-mode', 'ci-projection-dir', 'check-ci-projection', 'pack-dev',
+      'zip', 'steam', 'evidence-footer', 'skip-temp-fixture-gates', ...nativeInputs].filter((key) => Boolean(f[key]));
+    if (incompatible.length) {
+      throw new Error('--list-domains cannot be combined with execution, projection, or packaging options: ' + incompatible.join(', '));
+    }
     listDomains();
     return;
   }
@@ -216,7 +230,7 @@ async function verify(f) {
       retryHint: 'Build ' + audioName + ' with -p:' + property + '=' + target + ' and isolated output/obj; run ' + arg,
     });
 
-    const offlineSpecs = [
+    const allOfflineSpecs = [
       toolSpec(1, kernelName),
       toolSpec(17, kernelName, 'Release', ['--oneshot']),
       toolSpec(32, refactorName),
@@ -243,7 +257,29 @@ async function verify(f) {
       toolSpec(33, domainAdapterName),
       toolSpec(34, audioName, 'Release', ['--refactor-through']),
       { id: 10, kind: 'license', configuration: 'n/a', retryHint: 'node scripts/verify-license.mjs' },
-    ].filter((spec) => orderIndex.has(spec.id));
+    ];
+    // Bidirectional registry integrity check BEFORE any domain filter: prevents silent omissions in either direction.
+    if (gateById.size !== gateCatalog.length) throw new Error('Duplicate Gate ID in gateCatalog.');
+    for (const domain of domainOrder) {
+      if (!gateCatalog.some((g) => g.domain === domain)) throw new Error('Empty verification domain: ' + domain);
+    }
+    const gate37 = gateById.get(37);
+    if (!gate37?.nativeOnly) throw new Error('Gate 37 must be declared nativeOnly in gateCatalog.');
+    const specIds = allOfflineSpecs.map((s) => s.id);
+    if (new Set(specIds).size !== specIds.length) throw new Error('Duplicate Gate ID in offlineSpecs.');
+    const missingFromSpecs = offlineIds.filter((id) => !specIds.includes(id));
+    const missingFromCatalog = specIds.filter((id) => !offlineIds.includes(id));
+    if (missingFromSpecs.length || missingFromCatalog.length) {
+      throw new Error('Registry mismatch: missingFromSpecs=[' + missingFromSpecs + '] missingFromCatalog=[' + missingFromCatalog + ']');
+    }
+    for (const spec of allOfflineSpecs) {
+      const meta = gateById.get(spec.id);
+      if (meta.configuration !== spec.configuration) {
+        throw new Error('Gate ' + spec.id + ' configuration mismatch: catalog=' + meta.configuration + ' spec=' + spec.configuration);
+      }
+    }
+    const offlineSpecs = allOfflineSpecs.filter((spec) => orderIndex.has(spec.id));
+    if (!offlineSpecs.length && !native) throw new Error('Selected verification scope resolved to zero executable gates.');
 
     // Phase A: Pre-restore & pre-build each distinct project once (parallel across distinct projects,
     // serialized across configs of the same project to avoid obj/ lock contention).
@@ -363,6 +399,7 @@ async function verify(f) {
           const compObj = path.join(logs, 'external', 'companion-obj');
           await run(dotnet, [...commonArgs, '-p:UsExternalExample=Companion',
             '-p:OutputPath=' + compOut + '/', '-p:IntermediateOutputPath=' + compObj + '/']);
+          delivery.verifyConsumerInputs();
           const companion = path.join(compOut, 'Example.Companion.dll');
           const companionImage = checkExternalAuthor(companion, 'Example.Companion');
           record(companion);

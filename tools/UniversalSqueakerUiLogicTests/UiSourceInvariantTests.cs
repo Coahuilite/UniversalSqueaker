@@ -69,7 +69,7 @@ internal static class UiSourceInvariantTests
         var stylesDoc = new XmlDocument { XmlResolver = null };
         stylesDoc.Load(stylesPath);
         var declaredStyles = new HashSet<string>(StringComparer.Ordinal);
-        foreach (XmlNode node in stylesDoc.SelectNodes("/Defs/*/defName")!)
+        foreach (XmlNode node in stylesDoc.SelectNodes("/Defs/Icespar.RimWorld.Defs.UIStyleDef/defName")!)
         {
             string defName = node.InnerText.Trim();
             if (defName.Length > 0) declaredStyles.Add(defName);

@@ -17,7 +17,7 @@ internal sealed partial class RuntimeDomain
     // and this operation cannot publish, adopt a candidate or change an active domain.
     internal string PrepareSources(string body)
     {
-        var request = JsonSerializer.Deserialize<UsSourceRequest>(body, submission)
+        var request = SubmissionWire.ReadSourceRequest(body)
             ?? throw new ArgumentException("MissingSourceRequest");
         if (request.Operation == "catalog" && request.Xml == "" && request.Address == null && request.Source == null)
         {

@@ -158,10 +158,40 @@ function requireBind(shape) {
   if (at !== bytes.length) throw new Error('Bind signature has trailing bytes.');
 }
 
+function requireHostModCtor(shape, modName) {
+  const type = shape.types.find(t => t.name === modName);
+  if (!type) throw new Error('Missing Mod type metadata: ' + modName);
+  if ((type.attributes & 0x80) !== 0 || type.genericParameters !== 0) {
+    throw new Error('Mod host entry must be non-abstract and non-generic: ' + modName);
+  }
+  const hasPublicModContentPackCtor = type.methods.some(method => {
+    if (method.name !== '.ctor') return false;
+    if ((method.attributes & 0x07) !== 0x06 || (method.attributes & 0x10) !== 0) return false; // public instance
+    const bytes = Buffer.from(method.signature, 'base64');
+    if (bytes.length < 5 || bytes[0] !== 0x20 || bytes[1] !== 1 || bytes[2] !== 0x01 || bytes[3] !== 0x12) return false;
+    let at = 4;
+    const first = bytes[at++];
+    let coded;
+    if ((first & 0x80) === 0) coded = first;
+    else if ((first & 0xc0) === 0x80 && at < bytes.length) coded = ((first & 0x3f) << 8) | bytes[at++];
+    else if ((first & 0xe0) === 0xc0 && at + 2 < bytes.length) coded = ((first & 0x1f) << 24) | (bytes[at++] << 16) | (bytes[at++] << 8) | bytes[at++];
+    else return false;
+    if (at !== bytes.length || (coded & 3) !== 1) return false;
+    const tr = shape.typeReferences.find(row => row.row === (coded >>> 2));
+    return Boolean(tr && tr.namespace === 'Verse' && tr.name === 'ModContentPack' && tr.assembly === 'Assembly-CSharp');
+  });
+  if (!hasPublicModContentPackCtor) {
+    throw new Error('Mod host entry lacks public .ctor(Verse.ModContentPack) required by BootstrapContext.HasHostEntry: ' + modName);
+  }
+}
+
 function readShape(file, simple, version, allowed, required, stamps) {
   const hash = sha256File(file);
+  const expectedMod = simple === entry ? 'UniversalSqueaker.UniversalSqueakerMod'
+    : simple === worker ? 'Example.Worker.WorkerMod'
+      : simple === companion ? 'Example.Companion.CompanionMod' : null;
   const identity = readFileIdentity(file, {
-    includeShape: true, shapeType: simple === frameworkImage ? frameworkEntry : '',
+    includeShape: true, shapeType: simple === frameworkImage ? frameworkEntry : (expectedMod || ''),
   });
   const shape = identity.peShape;
   if (!shape.hasMetadata || !['I386', 'Amd64'].includes(shape.machine)
@@ -186,12 +216,10 @@ function readShape(file, simple, version, allowed, required, stamps) {
     }
   }
   const mods = shape.types.filter(type => type.base === 'Verse.Mod');
-  const mod = simple === entry ? 'UniversalSqueaker.UniversalSqueakerMod'
-    : simple === worker ? 'Example.Worker.WorkerMod'
-      : simple === companion ? 'Example.Companion.CompanionMod' : null;
-  if (mods.length !== (mod ? 1 : 0) || (mod && mods[0].name !== mod)) {
+  if (mods.length !== (expectedMod ? 1 : 0) || (expectedMod && mods[0].name !== expectedMod)) {
     throw new Error('Unexpected Mod entry: ' + simple);
   }
+  if (expectedMod) requireHostModCtor(shape, expectedMod);
   if ([bootstrap, frameworkImage, entry, adapter].includes(simple)) checkRole(simple, shape);
   if (simple === frameworkImage) requireBind(shape);
   if (sha256File(file) !== hash) throw new Error('Image changed while reading metadata: ' + simple);

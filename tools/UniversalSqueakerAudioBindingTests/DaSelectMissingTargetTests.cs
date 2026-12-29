@@ -19,7 +19,16 @@ internal static partial class Program
     {
         var selection = AccessTools.Method(typeof(Selector), "SelectInternal", new[] { typeof(object), typeof(bool), typeof(bool) });
         var feedback = AccessTools.Method(typeof(Selector), "PlaySelectionSoundFor", new[] { typeof(object) });
-        Check((selection == null) != (feedback == null), "exactly one actual Selector target is absent from this compiled platform double");
+#if US_FIXTURE_SELECT_MISSING_INTERNAL && !US_FIXTURE_SELECT_MISSING_FEEDBACK
+        Check(selection == null && feedback != null, "Gate 22 compiled fixture omits SelectInternal and keeps PlaySelectionSoundFor");
+        string missingTarget = "RimWorld.Selector.SelectInternal(object,bool,bool)";
+#elif US_FIXTURE_SELECT_MISSING_FEEDBACK && !US_FIXTURE_SELECT_MISSING_INTERNAL
+        Check(selection != null && feedback == null, "Gate 23 compiled fixture keeps SelectInternal and omits PlaySelectionSoundFor");
+        string missingTarget = "RimWorld.Selector.PlaySelectionSoundFor(object)";
+#else
+        Check(false, "DaSelectMissingTarget requires exactly one explicit SelectFixtureTarget variant (MissingInternal or MissingFeedback)");
+        string missingTarget = "UnexpectedVariant";
+#endif
         Console.WriteLine("Actual target presence: SelectInternal=" + (selection != null) + " PlaySelectionSoundFor=" + (feedback != null));
         Exception? patchFailure = null;
         var harmony = new Harmony("us.s2.controlled.adapter.fixture");
@@ -39,8 +48,6 @@ internal static partial class Program
         foreach (var target in new[] { selection, feedback }.Where(x => x != null))
             Check(Harmony.GetPatchInfo(target)?.Owners.Contains(harmony.Id) != true,
                 "the surviving Select target is not left with a half observer");
-        string missingTarget = selection == null ? "RimWorld.Selector.SelectInternal(object,bool,bool)"
-            : "RimWorld.Selector.PlaySelectionSoundFor(object)";
         var notices = EventRecords("game.capability.unavailable")
             .Where(line => LogField(line, "source") == "SelectObservation").ToArray();
         foreach (string line in notices) Console.WriteLine(line);

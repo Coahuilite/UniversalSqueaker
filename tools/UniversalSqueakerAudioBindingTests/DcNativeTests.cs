@@ -201,16 +201,24 @@ internal static partial class Program
         RejectEquip("forced non-Core Equip", p => p.CurJob!.def = new JobDef { defName = "Equip" });
         RejectEquip("missing current Job", p => p.CurJob = null);
         {
-            var brokenActor = Pawn();
-            brokenActor.CurJob = new Job { def = JobDefOf.Equip, playerForced = true };
-            var brokenTracker = new Pawn_EquipmentTracker { pawn = brokenActor, ThrowNotification = true };
-            int before = SoundStarter.Played.Count;
-            bool observedThrow = false;
-            try { brokenTracker.AddEquipment(new ThingWithComps()); }
-            catch (InvalidOperationException e) { observedThrow = e.Message == "NativeEquipmentFailure"; }
-            Check(observedThrow && !SqueakerRuntime.IsControlled(brokenActor)
-                && brokenActor.Comp.LastCandidateRequest == null && SoundStarter.Played.Count == before,
-                "DC throwing Notify_EquipmentAdded publishes no Postfix event or owner");
+            foreach (bool throwing in new[] { false, true })
+            {
+                var freshActor = Pawn();
+                freshActor.CurJob = new Job { def = JobDefOf.Equip, playerForced = true };
+                var brokenTracker = new Pawn_EquipmentTracker { pawn = freshActor, ThrowNotification = throwing };
+                int before = SoundStarter.Played.Count;
+                bool observedThrow = false;
+                try
+                {
+                    if (throwing) brokenTracker.AddEquipment(new ThingWithComps());
+                    else brokenTracker.Notify_EquipmentAdded(new ThingWithComps()); // No actual equipment membership.
+                }
+                catch (InvalidOperationException e) { observedThrow = e.Message == "NativeEquipmentFailure"; }
+                Check(observedThrow == throwing && !SqueakerRuntime.IsControlled(freshActor)
+                    && freshActor.Comp.LastCandidateRequest == null && SoundStarter.Played.Count == before,
+                    "DC " + (throwing ? "throwing Notify_EquipmentAdded" : "notification without equipment relation")
+                    + " creates no owner, request, or sound on fresh Pawn");
+            }
         }
         actor.CurJob = null; actor.Drafted = false;
         var toggle = new Command_Toggle { hotKey = KeyBindingDefOf.Command_ColonistDraft, tutorTag = "Draft", toggleAction = () => actor.Drafted = !actor.Drafted };
