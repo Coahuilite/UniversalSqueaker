@@ -175,9 +175,16 @@ internal static class Program
             "configuration publisher supplies revision identity; neutral core has no process-global revision counter");
         Check(configuration.HasDomain(exact.Identity) && !configuration.HasDomain(otherRace.Identity),
             "current configuration declares only its exact race/child domain, not a global xenotype permission");
-        var selected = new[] { new UniversalSqueaker.Kernel.AudioPackSelection(exact.Identity, new[] { "pack/A" }) };
+        var selected = new[] {
+            new UniversalSqueaker.Kernel.AudioPackSelection(exact.Identity, new[] { "pack/A" }),
+            new UniversalSqueaker.Kernel.AudioPackSelection(otherRace.Identity, Array.Empty<string>())
+        };
         var selection = new BehaviorConfiguration("", Array.Empty<BehaviorPlayerOverride>(), true, 1, 1, selection: selected);
         Check(selection.HasDomain(exact.Identity) && !selection.HasDomain(otherRace.Identity), "exact audio selection membership never crosses race");
+        Check(selection.HasAnySelectedPack(exact.Identity) && !selection.HasAnySelectedPack(otherRace.Identity)
+            && !selection.HasAnySelectedPack(UniversalSqueaker.Kernel.AudioDomains.RaceOnly("Human"))
+            && configuration.HasAnySelectedPack(otherRace.Identity),
+            "HasAnySelectedPack distinguishes assigned targets from explicit empty and unassigned domains");
         var source = new BehaviorSource { Id = "author/Source", Domain = exact, Contributions = new()
             { new() { Action = CoreActions.Work, Values = new BehaviorValues { Volume = .8 } } } };
         var directory = new BehaviorSourceDirectory(new[] { source });

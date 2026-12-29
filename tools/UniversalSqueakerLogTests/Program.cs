@@ -305,15 +305,18 @@ internal static class Program
             AssertEqual(false, foldExhausted, "folded silent poll does not report exhaustion");
         }
 
-        // 2. Changing race/child domain, action/reason, gate, diagnostics, or configuration breaks folding immediately.
-        AssertEqual(true, throttle.TryBeginEmit(38.0, false, false, "Human", "Baseliner", "", "NoEligibleAction", "", null, 1, out _, out _, out _),
+        // 2. Changing race/child domain, action/reason, gate, diagnostics, or configuration breaks folding immediately
+        //    and surfaces the accumulated suppressed count (50) on that next emitted line.
+        AssertEqual(true, throttle.TryBeginEmit(38.0, false, false, "Human", "Baseliner", "", "NoEligibleAction", "", null, 1, out long afterFoldPrev, out _, out _),
             "changed xenotype child domain breaks folding");
+        AssertEqual(50L, afterFoldPrev, "next emitted line carries exact folded silent poll count (50)");
         AssertEqual(true, throttle.TryBeginEmit(39.0, false, false, "Human", "Baseliner", "us.core/Work", "UnknownFacts", "", "us.core/Job|Missing|Native", 1, out _, out _, out _),
             "first UnknownFacts diagnostic emits");
         AssertEqual(false, throttle.TryBeginEmit(39.5, false, false, "Human", "Baseliner", "us.core/Work", "UnknownFacts", "", "us.core/Job|Missing|Native", 1, out _, out _, out _),
             "identical UnknownFacts diagnostic folds");
-        AssertEqual(true, throttle.TryBeginEmit(39.8, false, false, "Human", "Baseliner", "us.core/Work", "UnknownFacts", "", "us.core/Mood|Fault|Author", 1, out _, out _, out _),
+        AssertEqual(true, throttle.TryBeginEmit(39.8, false, false, "Human", "Baseliner", "us.core/Work", "UnknownFacts", "", "us.core/Mood|Fault|Author", 1, out long diagPrev, out _, out _),
             "different UnknownFacts diagnostic identity breaks folding");
+        AssertEqual(1L, diagPrev, "changed diagnostic line carries prior single folded repeat");
         AssertEqual(true, throttle.TryBeginEmit(40.0, false, false, "Human", "Baseliner", "us.core/Move", "HardDeadline", "SharedGameTickInterval", null, 1, out _, out _, out _),
             "changed action/reason emits immediately");
         AssertEqual(false, throttle.TryBeginEmit(41.0, false, false, "Human", "Baseliner", "us.core/Move", "HardDeadline", "SharedGameTickInterval", null, 1, out _, out _, out _),
@@ -331,11 +334,16 @@ internal static class Program
         AssertEqual(true, throttle.TryBeginEmit(46.0, false, false, "Human", "Baseliner", "us.core/Move", "HardDeadline", "OwnGameTickInterval", null, 2, out _, out _, out _),
             "returning to silent state after event/receipt emits once");
 
-        // 4. Window rollover emits one heartbeat carrying exact folded suppressed count (50 + 1 + 1 = 52).
-        AssertEqual(true, throttle.TryBeginEmit(70.0, false, false, "Human", "Baseliner", "us.core/Move", "HardDeadline", "OwnGameTickInterval", null, 2, out long rolledPrev, out double rolledUntil, out _),
-            "window rollover emits heartbeat for continuing silent state");
-        AssertEqual(52L, rolledPrev, "window rollover carries exact folded silent poll count");
-        AssertEqual(130.0, rolledUntil, "rolled window spans next 60s");
+        // 4. Window rollover does NOT emit empty heartbeats for continuing identical silent polls;
+        //    suppressed repeats accumulate cleanly across windows until a real event or state change occurs.
+        AssertEqual(false, throttle.TryBeginEmit(70.0, false, false, "Human", "Baseliner", "us.core/Move", "HardDeadline", "OwnGameTickInterval", null, 2, out _, out double rolledUntil, out _),
+            "60s rollover keeps identical silent state folded (no empty heartbeat)");
+        AssertEqual(130.0, rolledUntil, "rolled window still advances windowUntil cleanly");
+        AssertEqual(false, throttle.TryBeginEmit(135.0, false, false, "Human", "Baseliner", "us.core/Move", "HardDeadline", "OwnGameTickInterval", null, 2, out _, out _, out _),
+            "second 60s rollover still suppresses identical silent state");
+        AssertEqual(true, throttle.TryBeginEmit(140.0, true, true, "Human", "Baseliner", "us.core/Select", "Accepted", "", null, 2, out long crossWindowPrev, out _, out _),
+            "real event after quiet windows emits immediately");
+        AssertEqual(2L, crossWindowPrev, "real event carries suppressed count accumulated across quiet windows");
 
         // 5. Hard 64-emit ceiling (pinned independently of production constant) still caps storms.
         const int expectedContractLimit = 64;

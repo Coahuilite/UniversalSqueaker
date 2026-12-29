@@ -4,10 +4,10 @@ namespace UniversalSqueaker;
 
 /// <summary>
 /// Per-subject rate limiter and silent-state-poll deduplicator for detailed kernel response traces.
-/// Within each 60-second window, identical silent state polls (no explicit event, no playback receipt,
-/// same race/child/action/reason/gate/diagnostics/configuration) emit once and fold subsequent repeats
-/// into the suppressed count; events, playback receipts, changed outcomes, and window rollovers always
-/// emit (up to 64 per 60s).
+/// Identical silent state polls (no explicit event, no playback receipt, same race/child/action/
+/// reason/gate/diagnostics/configuration) emit once and stay folded across windows with no empty
+/// heartbeat; accumulated suppressed counts are reported on the next emitted event, receipt, or
+/// state transition (subject to the 64-emit-per-60s ceiling).
 /// </summary>
 internal struct ResponseTraceThrottle
 {
@@ -94,20 +94,16 @@ internal struct ResponseTraceThrottle
         out bool exhausted)
     {
         double now = NormalizeClock(nowSeconds);
-        previousSuppressed = 0;
         if (!hasWindow || now >= until || now < windowStart)
         {
-            previousSuppressed = suppressed;
             hasWindow = true;
             attempts = 0;
-            suppressed = 0;
             windowStart = now;
             until = now + WindowSeconds;
-            hasLastSilentState = false;
-            lastSilentState = default;
         }
 
         windowUntil = until;
+        previousSuppressed = 0;
         if (attempts >= WindowLimit)
         {
             suppressed++;
@@ -140,6 +136,8 @@ internal struct ResponseTraceThrottle
             lastSilentState = default;
         }
 
+        previousSuppressed = suppressed;
+        suppressed = 0;
         attempts++;
         exhausted = attempts == WindowLimit;
         return true;

@@ -41,7 +41,7 @@
   <US.Native.Frequency>Response frequency</US.Native.Frequency>
   <US.Native.FinishNumber>Enter or click elsewhere to save. Esc cancels.</US.Native.FinishNumber>
   <US.Native.FrequencyNote>1× is normal. Higher values encourage more responses without changing conditions or cooldowns.</US.Native.FrequencyNote>
-  <US.Native.LoggingNote>Auto stays quiet in Release; use "Why no sound?" for ordinary checks. Enabled writes detailed decisions to the game log (repeated silent polls are folded).</US.Native.LoggingNote>
+  <US.Native.LoggingNote>Auto stays quiet in Release; use "Why no sound?" for ordinary checks. Enabled logs detailed decisions for assigned targets only and folds repeated silent polls.</US.Native.LoggingNote>
   <US.Native.HasSounds>Has sounds</US.Native.HasSounds>
   <US.Native.NoPacks>Enable a sound pack in Mods, then assign it to a target here.</US.Native.NoPacks>
   <US.Native.PacklessActions>Include packless targets to review their action settings.</US.Native.PacklessActions>
