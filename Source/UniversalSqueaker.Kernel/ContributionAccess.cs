@@ -6,5 +6,5 @@ namespace UniversalSqueaker;
 internal static class ContributionAccess
 {
     internal static bool Allows(Def declaration)
-        => declaration.modContentPack is { } source && DiscoveryRuntime.AcceptsPackage?.Invoke(UsPackageIdentity.Of(source)) == true;
+        => declaration.modContentPack is { } source && KernelComposition.AdmitsContent(UsPackageIdentity.Of(source));
 }

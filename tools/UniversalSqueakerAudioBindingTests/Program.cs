@@ -46,9 +46,24 @@ internal static partial class Program
     private static void Run(string[] args)
     {
         Console.WriteLine("Adapter args=[" + string.Join(",", args) + "]");
+        if (args.Length > 1)
+            throw new ArgumentException("Pass at most one adapter mode flag (prevents silent short-circuiting): " + string.Join(",", args));
+        if (args.Contains("--da-select-missing-internal"))
+        {
+            DaSelectMissingTarget("MissingInternal");
+            Console.WriteLine("DA Select missing-target fixture PASS: " + checks);
+            return;
+        }
+        if (args.Contains("--da-select-missing-feedback"))
+        {
+            DaSelectMissingTarget("MissingFeedback");
+            Console.WriteLine("DA Select missing-target fixture PASS: " + checks);
+            return;
+        }
         if (args.Contains("--da-select-missing-target"))
         {
-            DaSelectMissingTarget();
+            Console.Error.WriteLine("[DEPRECATED 0.8.x -> remove in 0.9.x] Prefer --da-select-missing-internal or --da-select-missing-feedback.");
+            DaSelectMissingTarget(null);
             Console.WriteLine("DA Select missing-target fixture PASS: " + checks);
             return;
         }
@@ -73,13 +88,10 @@ internal static partial class Program
         }
         if (args.Contains("--equip-dev-entry"))
         {
-#if US_DEV
-            InitializationOrder(); CompleteBinding(); EquipDevEntry();
-            Console.WriteLine("Equip GLOBAL Dev menu production fixture PASS: " + checks);
+            Console.Error.WriteLine("[DEPRECATED 0.8.x -> remove in 0.9.x] ResponseDebugActions Dev menu was retired; running --dc-native equip checks.");
+            InitializationOrder(); CompleteBinding(); DcNative(false, false);
+            Console.WriteLine("DC production native candidate fixture PASS: " + checks);
             return;
-#else
-            throw new InvalidOperationException("--equip-dev-entry requires the Dev configuration and actual US_DEV menu source");
-#endif
         }
         if (args.Contains("--dc-select-settings"))
         {
@@ -125,7 +137,8 @@ internal static partial class Program
         }
         else if (args.Contains("--partial-observation"))
         {
-            PartialObservation();
+            Console.Error.WriteLine("[DEPRECATED 0.8.x -> remove in 0.9.x] Final-object binding runs in default Gate 18; raw XML observation fault injection was retired.");
+            FinalObjectBindingIndependentOfOriginalXml();
         }
         else
         {
@@ -133,6 +146,7 @@ internal static partial class Program
             InitializationOrder();
             NativePools();
             CompleteBinding();
+            FinalObjectBindingIndependentOfOriginalXml();
             CallerConsumption();
             S3PawnFactAdapter();
             S3NewAuthorDoesNotNeedLegacyTable();
@@ -293,34 +307,31 @@ internal static partial class Program
             "entry author cannot claim resource ownership");
     }
 
-    private static void PartialObservation()
+    private static void FinalObjectBindingIndependentOfOriginalXml()
     {
         var document = new XmlDocument();
         document.LoadXml("<Defs />");
         var owner = new ModContentPack { PackageId = "actual.provider" };
         var known = Add(document, "HiddenConflict");
-        var failure = document.CreateElement("FixtureFailure");
-        document.DocumentElement!.AppendChild(failure);
         var duplicate = Add(document, "HiddenConflict");
         var assets = new Dictionary<XmlNode, LoadableXmlAsset>
         {
             [known] = new LoadableXmlAsset { mod = owner },
             [duplicate] = new LoadableXmlAsset { mod = new ModContentPack { PackageId = "other.provider" } }
         };
-        LoadedModManager.FixtureDocument = document;
-        GenTypes.FailOnFixtureType = true;
-        LoadedModManager.CombineIntoUnifiedXML(new List<LoadableXmlAsset>(), assets);
-        document.DocumentElement.RemoveChild(duplicate);
+        document.DocumentElement!.RemoveChild(duplicate);
         var sound = (SoundDef)DirectXmlLoader.DefFromNode(known, assets[known])!;
         DefDatabase<SoundDef>.AllDefsListForReading.Add(sound);
+        int priorFailures = EventRecords("audio.observation.failed").Length;
+        int priorRejections = EventRecords("audio.binding.rejected").Length;
         UsAudioBindings.Publish();
         Check(UsAudioBindings.KeyForName("HiddenConflict") == "HiddenConflict"
             && ReferenceEquals(UsAudioBindings.Resolve("HiddenConflict"), sound),
-            "the surviving native object binds independently of the incomplete original batch");
-        var failures = EventRecords("audio.observation.failed");
+            "surviving final SoundDef binds directly by defName without raw XML observation");
+        var failures = EventRecords("audio.observation.failed").Skip(priorFailures).ToArray();
         Check(failures.Length == 0, "binding final objects emits no original XML observation failure");
-        var rejections = EventRecords("audio.binding.rejected");
-        Check(rejections.Length == 0, "the deleted duplicate causes no spurious binding rejection");
+        var rejections = EventRecords("audio.binding.rejected").Skip(priorRejections).Where(line => line.Contains("HiddenConflict", StringComparison.Ordinal)).ToArray();
+        Check(rejections.Length == 0, "removed duplicate causes no spurious binding rejection");
         foreach (string line in failures.Concat(rejections)) Console.WriteLine(line);
     }
     // Read the actual sink records using the adopted fmt=3 wire contract. Decode fields

@@ -16,9 +16,8 @@ public static partial class UnitTests
         VerseEventBindingContract(ref failures);
         ActionSync(ref failures);
         PoolOrdering(ref failures);
-        DirectLifeStageContract(ref failures);
         SelectPackChain(ref failures);
-        RemixEmptyTierRegression.RunAll(ref failures);
+        OrdinaryTierDrawRegression.RunAll(ref failures);
         DistributionBounds(ref failures);
         Determinism(ref failures);
         SoundLevelFilter(ref failures);
@@ -94,20 +93,7 @@ public static partial class UnitTests
         Check(ActionKeyMirror.Count == 15, "three-way sync: fifteen official actions", ref failures);
     }
 
-    private static void DirectLifeStageContract(ref int failures)
-    {
-        // The adapter maps RimWorld's DevelopmentalStage directly; this pure mirror locks the
-        // Contract decision without linking Verse into the kernel characterization project.
-        Check(DirectLifeStageBucket("Newborn") == AgeBucket.Baby && DirectLifeStageBucket("Baby") == AgeBucket.Baby,
-            "life-stage Newborn/Baby map to Baby", ref failures);
-        Check(DirectLifeStageBucket("Child") == AgeBucket.Child,
-            "life-stage Child maps to Child", ref failures);
-        Check(DirectLifeStageBucket("Adult") == AgeBucket.Adult && DirectLifeStageBucket("None") == AgeBucket.Adult,
-            "life-stage Adult and other states map to Adult", ref failures);
-    }
-
-    private static AgeBucket DirectLifeStageBucket(string stage) => stage == "Newborn" || stage == "Baby"
-        ? AgeBucket.Baby : stage == "Child" ? AgeBucket.Child : AgeBucket.Adult;
+    // Native life-stage mapping (DevelopmentalStage -> AgeBucket) lives in SqueakLifeStageResolver and is verified at L3.
 
     private static void PoolOrdering(ref int failures)
     {
@@ -241,14 +227,17 @@ public static partial class UnitTests
 
     private static void DomainStatus(ref int failures)
     {
+#pragma warning disable CS0618 // Legacy 0.8.x compatibility surface scheduled for removal in 0.9.x.
         Check(AudioDomainStatuses.Classify(new AudioDomain(Scenarios.RaceA, null), true, true, true) == AudioDomainStatus.Available, "status available", ref failures);
         Check(AudioDomainStatuses.Classify(new AudioDomain(Scenarios.RaceA, null), true, false, true) == AudioDomainStatus.Orphan, "status orphan (assembled, no selection)", ref failures);
         Check(AudioDomainStatuses.Classify(new AudioDomain(Scenarios.RaceA, new XenotypeKey("US_Xeno_A")), false, true, true) == AudioDomainStatus.TargetUnavailable, "status target unavailable", ref failures);
         Check(AudioDomainStatuses.Classify(new AudioDomain(Scenarios.RaceA, new XenotypeKey("US_Xeno_A")), false, true, false) == AudioDomainStatus.Dormant, "status dormant (biotech off)", ref failures);
+#pragma warning restore CS0618
     }
 
     private static void ModulationRules(ref int failures)
     {
+#pragma warning disable CS0618 // Legacy 0.8.x compatibility surface scheduled for removal in 0.9.x.
         ModulationAxis mood = new(true, 0.8f, false, 1f, false, (1f, 1f));
         ModulationAxis age = new(false, 1f, true, 1.2f, true, (0.9f, 1.1f));
         ModulationAxis composed = Modulation.ComposeModulation(mood, age);
@@ -257,6 +246,7 @@ public static partial class UnitTests
         Check(composed.HasJitter && composed.Jitter == (0.9f, 1.1f), "age jitter inherited", ref failures);
         ModulationAxis identity = Modulation.ComposeModulation(ModulationAxis.Identity, ModulationAxis.Identity);
         Check(!identity.HasPitch && !identity.HasVolume && !identity.HasJitter, "identity when nothing present", ref failures);
+#pragma warning restore CS0618
     }
 
     private static void AgeDefault(ref int failures)

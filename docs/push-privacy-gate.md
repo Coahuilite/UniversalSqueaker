@@ -94,11 +94,23 @@ confirming it is executable in the index; clones already using
 ## Investigating a finding without copying it
 
 Use the rule and scope in the diagnostic. Local locations are short Git object
-IDs or one-based file numbers in Git index order (list order for drafts).
-Inspect the indicated object privately. Do not paste its contents, a personal
-filename or the failing command line into an issue, a commit or a rule file.
-Hosted diagnostics omit these locations. Fix new disclosures before sharing;
-discovering a historical match does not authorize rewriting history.
+IDs or one-based file numbers in Git index order (list order for drafts). For
+local interactive runs, pass `--show-paths` (PowerShell `-ShowPaths`) to print
+repository-relative paths for content findings whose filenames themselves passed
+privacy checks; failing filenames remain redacted and `--show-paths` is refused
+in CI and `--git-hook`. Inspect the indicated object privately. Do not paste its
+contents, a personal filename or the failing command line into an issue, a commit
+or a rule file. Hosted diagnostics omit these locations. Fix new disclosures
+before sharing; discovering a historical match does not authorize rewriting
+history.
+
+For local `--full-history` and `--pre-push` runs, clean non-binary historical
+blobs outside the outgoing range are cached inside `.git/us-privacy-audit-cache.json`
+under a combined SHA-256 key of the audit scripts, policy, historical exceptions
+and runtime identity (no raw identity is written). Working-tree, staged,
+candidate, outgoing, binary, policy and excepted blobs always scan live. Pass
+`--no-cache` (PowerShell `-NoCache`) to force a cold scan; CI runners always
+perform cold scans without caching.
 
 ## What the historical exceptions cover
 

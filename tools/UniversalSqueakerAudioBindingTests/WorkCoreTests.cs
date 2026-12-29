@@ -151,14 +151,6 @@ internal static partial class Program
             var p = Actor(sow); p.CurJob!.def = new JobDef { defName = job }; p.CurJob.workGiverDef = new WorkGiverDef { defName = "Train" }; Current(p);
             Check(Fact(p) == Truth.Unknown, job + " is not inferred from an unrelated job/WorkGiver/name fragment");
         }
-#if US_LEGACY_PLAYBACK
-        // Only the historical replay at 68dbd5c supplies Move through VF1.
-        SqueakerMod.Settings.useFallbackTable = true;
-        SqueakerMod.Settings.PublishBehaviorConfiguration();
-        // Move still has no pack entry. Only the final table can supply it during preparation.
-        SqueakerRuntime.PublishFallbackAudio(new BuiltInFallbackTable(new[] { new FallbackProfile(new RaceKey(race.defName), 1,
-            new Dictionary<string, string> { [CoreActions.Move] = "Ratkin2" }) }));
-#endif
         var overlap = Actor(sow); Current(overlap); overlap.pather!.Moving = true;
         Check(Fact(overlap) == Truth.True && UsPawnFacts.Capture(overlap, null)["us.core/MoveState"] == Truth.True, "preparation movement is genuinely Work plus Move");
         Find.TickManager.TicksGame += 100; starts = SoundStarter.Played.Count; overlap.Comp.CompTick();

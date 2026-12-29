@@ -9,12 +9,12 @@ import { auditPublicArchiveBytes, auditPublicDirectoryBytes } from './engine/sof
 import { scanBinaryBufferForPrivacy } from './engine/privacy-core.mjs';
 import { readAndValidateZipBuffer } from './engine/archive.mjs';
 import { writeWorkshop } from './workshop.mjs';
-import { bootstrapPath, checkReleaseImages, entryPath, imagePath, manifestPath,
-  packageVersions, productFiles, sdkFiles } from './pack-dev.mjs';
-import { frameworkManifest, releaseTrust, verifiedCandidate } from './engine/framework-signing.mjs';
+import { bootstrapPath, checkReleaseImages, entryPath, frameworkManifest, imagePath, manifestPath,
+  packageVersions, productFiles, sdkFiles, verifiedCandidate } from './pack-dev.mjs';
 
 const repo = config.repository;
 const names = ['UniversalSqueaker.zip', 'UniversalSqueaker.Framework.zip'];
+const checksumFile = 'SHA256SUMS.txt';
 const read = file => fs.readFileSync(file, 'utf8');
 const save = (file, text) => fs.writeFileSync(file, text, { flag: 'wx' });
 const run = (exe, argv, capture = false) => execFileSync(exe, argv, {
@@ -51,14 +51,13 @@ function checkPackages(dir, version, commit) {
       throw new Error('Steam source content mismatch: ' + p);
   }
 
-  const trust = releaseTrust();
   const versions = packageVersions(repoRoot);
   if (versions.version !== version) throw new Error('Release version differs from checkout.');
-  const image = checkReleaseImages(steam, version, versions.frameworkVersion, trust.stamps, rev(commit + '^{commit}'));
+  const images = checkReleaseImages(steam, version, versions.frameworkVersion, rev(commit + '^{commit}'));
   const manifest = path.join(steam, manifestPath);
   const candidate = xml(manifest).children.find(node => node.name === 'Candidate');
-  if (!candidate) throw new Error('Missing signed release candidate.');
-  const record = verifiedCandidate(candidate.attributes, versions.frameworkVersion, image.hash, trust);
+  if (!candidate) throw new Error('Missing release candidate.');
+  const record = verifiedCandidate(candidate.attributes, versions.frameworkVersion, images.framework.hash);
   if (read(manifest) !== frameworkManifest(record, true)) throw new Error('Wrong official Framework manifest.');
 
   for (const name of names) {
@@ -86,7 +85,7 @@ function checkPackages(dir, version, commit) {
       } else if (!original.equals(data)) throw new Error('Payload mismatch: ' + p);
     }
   }
-  return warnings;
+  return { warnings, images };
 }
 
 function hashes(dir) {
@@ -96,13 +95,14 @@ function hashes(dir) {
 
 function verifyPublished(tag, dir) {
   const source = path.join(dir, 'GitHub');
+  const expected = [...names, ...(fs.existsSync(path.join(source, checksumFile)) ? [checksumFile] : [])];
   node('verify-release', '--tag', tag, '--delivery-dir', source);
   const downloaded = fs.mkdtempSync(path.join(path.dirname(dir), 'download-'));
   gh('release', 'download', tag, '--dir', downloaded);
-  for (const name of names) {
+  for (const name of expected) {
     if (sha256File(path.join(source, name)) !== sha256File(path.join(downloaded, name))) throw new Error('Download differs: ' + name);
   }
-  console.log('[PASS] Both public downloads match the local release.');
+  console.log('[PASS] All ' + expected.length + ' public release asset(s) match the local release.');
 }
 
 function cleanHead() {
@@ -138,10 +138,21 @@ function prepare(f, version, replay) {
   git(repoRoot, ['merge-base', '--is-ancestor', rev(commit), head]);
   for (const name of names) fs.copyFileSync(path.join(build, name), path.join(dir, 'GitHub', name), fs.constants.COPYFILE_EXCL);
   fs.cpSync(staged, path.join(dir, 'Steam/UniversalSqueaker'), { recursive: true });
-  const warnings = checkPackages(dir, version, commit);
+  const { warnings, images } = checkPackages(dir, version, commit);
   for (const message of warnings) console.warn('[review] ' + message);
+  const componentChecksums = {
+    [bootstrapPath]: images.bootstrap.hash,
+    [imagePath]: images.framework.hash,
+    [entryPath]: images.entry.hash,
+  };
+  const checksumPath = path.join(dir, replay ? checksumFile : path.join('GitHub', checksumFile));
+  save(checksumPath, [
+    ...Object.entries(componentChecksums).map(([file, digest]) => digest + '  ' + file),
+    ...names.map(name => sha256File(path.join(dir, 'GitHub', name)) + '  ' + name),
+    '',
+  ].join('\n'));
   if (replay) verifyPublished(tag, dir);
-  const receipt = { tag, head, build: rev(commit), replay, warnings, files: hashes(dir) };
+  const receipt = { tag, head, build: rev(commit), replay, warnings, componentChecksums, files: hashes(dir) };
   save(path.join(dir, 'Delivery.json'), JSON.stringify(receipt, null, 2) + '\n');
   console.log((replay ? '[READ ONLY]' : warnings.length ? '[REVIEW]' : '[PREPARED]') + ' ' + dir);
 }
@@ -162,7 +173,7 @@ function publish(dir, version) {
     if (JSON.stringify(ticket.files) !== JSON.stringify(hashes(dir))) throw new Error('Delivery changed since preparation.');
   };
   check();
-  if (ticket.warnings.length || checkPackages(dir, version, gitHere('rev-parse', '--short', 'HEAD')).length)
+  if (ticket.warnings.length || checkPackages(dir, version, gitHere('rev-parse', '--short', 'HEAD')).warnings.length)
     throw new Error('Unresolved package audit findings. Review this batch before manual release.');
   node('privacy-audit', '--full-history', '--pre-push');
   const target = JSON.parse(run('gh', ['repo', 'view', repo, '--json', 'url,sshUrl'], true));
@@ -195,11 +206,12 @@ function publish(dir, version) {
     if (!mainMatches()) throw new Error('Merged tree differs from the reviewed version branch.');
   }
   check();
+  const releaseAssets = [...names, checksumFile];
   if (!draft) gh('release', 'create', tag, '--draft', '--target', head, '--title', 'Universal Squeaker ' + version +
-    ' · RimWorld 1.7', '--notes-file', notes, ...names.map(name => path.join(payload, name)));
+    ' · RimWorld 1.7', '--notes-file', notes, ...releaseAssets.map(name => path.join(payload, name)));
   const data = JSON.parse(gh('release', 'view', tag, '--json', 'isDraft,isPrerelease,targetCommitish,body,assets'));
   if (!data.isDraft || data.isPrerelease || data.targetCommitish !== head || normalize(data.body) !== normalize(read(notes)) ||
-      data.assets.length !== names.length || !names.every(name => data.assets.some(a => a.name === name &&
+      data.assets.length !== releaseAssets.length || !releaseAssets.every(name => data.assets.some(a => a.name === name &&
         a.state === 'uploaded' && a.digest === 'sha256:' + ticket.files['GitHub/' + name])))
     throw new Error('Draft differs from the reviewed delivery. No attachments were replaced.');
   gh('release', 'edit', tag, '--draft=false', '--latest');
@@ -215,7 +227,6 @@ cli(import.meta.url, ([action, ...argv]) => {
     throw new Error('Expected --version X.Y.Z and --' + options[action].join(' --'));
   if (action === 'replay' && packageVersions(repoRoot).version !== f.version)
     throw new Error('Use the matching source checkout and verifier for historical deliveries.');
-  releaseTrust();
   if (action === 'publish') return publish(underDist(f.from), f.version);
   prepare(f, f.version, action === 'replay');
 });

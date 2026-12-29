@@ -7,7 +7,6 @@ using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Security.Cryptography;
-using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 using Verse;
@@ -92,7 +91,7 @@ internal sealed class FrameworkManifest
 
         if (offers.Count == 1)
         {
-            try { result.Offer = Authenticate(id, offers[0].Element, offers[0].Folder); }
+            try { result.Offer = LoadCandidate(id, offers[0].Element, offers[0].Folder); }
             catch (Exception error) when (InputError(error))
             {
                 UsLocatorEntry.Report(1, $"package={id} candidate=Rejected reason={Reason(error)}");
@@ -137,21 +136,18 @@ internal sealed class FrameworkManifest
         return bytes;
     }
 
-    private static FrameworkImage Authenticate(string id, XElement node, string folder)
+    private static FrameworkImage LoadCandidate(string id, XElement node, string folder)
     {
-        Fields(node, "target", "protocol", "version", "buildTimeUtc", "keyId", "sha256", "signature");
+        Fields(node, "target", "protocol", "version", "buildTimeUtc", "sha256");
         var text = Value(node, "version");
         var version = Release(text);
         var time = Value(node, "buildTimeUtc");
         if (!DateTime.TryParseExact(time, Timestamp, CultureInfo.InvariantCulture,
                 DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var utc))
             throw new InvalidDataException("InvalidBuildTime");
-        var key = Value(node, "keyId");
         var digest = Value(node, "sha256");
         if (digest.Length != 64 || !digest.All(char.IsAsciiHexDigitLower))
             throw new InvalidDataException("InvalidDigest");
-        var signed = Encoding.UTF8.GetBytes($"UniversalSqueaker.Framework/1\n{Target}\n{Protocol}\n{text}\n{time}\n{key}\n{digest}\n");
-        VerifySignature(key, signed, Value(node, "signature"));
 
         // The exact bytes hashed here travel to LoadFromStream. Never reopen the selected file.
         var bytes = ReadBounded(Path.Combine(folder, FrameworkName + ".dll"), 64 * 1024 * 1024);
@@ -171,14 +167,15 @@ internal sealed class FrameworkManifest
         return new FrameworkImage(id, version, utc, digest, bytes);
     }
 
-    private const string MetadataPrefix = "US.";
-    private static readonly string[] TrustFields = { "TrustChannel", "PrimarySpki", "BackupSpki" };
-
-    internal static string Stamp(string name) => typeof(UsHost).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-        .Where(x => x.Key == MetadataPrefix + name).Select(x => x.Value).ToArray() is [string value] ? value : "";
+    internal static string FileDigest(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return "";
+        try { return Convert.ToHexStringLower(SHA256.HashData(ReadBounded(path, 64 * 1024 * 1024))); }
+        catch (Exception error) when (InputError(error)) { return ""; }
+    }
 
     // A second discovery copy can be unified by the default load context before Attach.
-    // Inspect its metadata without loading it. The signed key ID makes the two roles distinct.
+    // Inspect its PE identity without loading it.
     internal static string? BootstrapConflict(string path)
     {
         try
@@ -187,58 +184,9 @@ internal sealed class FrameworkManifest
             using var pe = new PEReader(file);
             var metadata = pe.GetMetadataReader();
             var definition = metadata.GetAssemblyDefinition();
-            if (definition.GetAssemblyName().FullName != typeof(UsHost).Assembly.FullName)
-                return "BootstrapIdentityConflict";
-            var expected = TrustFields.ToDictionary(k => k, Stamp, StringComparer.Ordinal);
-            foreach (var handle in definition.GetCustomAttributes())
-            {
-                var attribute = metadata.GetCustomAttribute(handle);
-                if (attribute.Constructor.Kind != HandleKind.MemberReference) continue;
-                var constructor = metadata.GetMemberReference((MemberReferenceHandle)attribute.Constructor);
-                if (constructor.Parent.Kind != HandleKind.TypeReference) continue;
-                var type = metadata.GetTypeReference((TypeReferenceHandle)constructor.Parent);
-                if (!metadata.StringComparer.Equals(type.Namespace, "System.Reflection") ||
-                    !metadata.StringComparer.Equals(type.Name, nameof(AssemblyMetadataAttribute))) continue;
-                var data = metadata.GetBlobReader(attribute.Value);
-                if (data.ReadUInt16() != 1) return "BootstrapTrustConflict";
-                var key = data.ReadSerializedString();
-                if (key == null || !key.StartsWith(MetadataPrefix, StringComparison.Ordinal)) continue;
-                string field = key[MetadataPrefix.Length..];
-                if (!TrustFields.Contains(field, StringComparer.Ordinal)) continue;
-                if (!expected.Remove(field, out var value) || value.Length == 0 || data.ReadSerializedString() != value ||
-                    data.ReadUInt16() != 0 || data.RemainingBytes != 0) return "BootstrapTrustConflict";
-            }
-            return expected.Count == 0 ? null : "BootstrapTrustConflict";
+            return definition.GetAssemblyName().FullName == typeof(UsHost).Assembly.FullName
+                ? null : "BootstrapIdentityConflict";
         }
         catch (Exception error) when (InputError(error)) { return "BootstrapIdentityConflict"; }
-    }
-
-    private static byte[] CanonicalBase64(string value)
-    {
-        var bytes = Convert.FromBase64String(value);
-        if (Convert.ToBase64String(bytes) != value) throw new InvalidDataException("NoncanonicalBase64");
-        return bytes;
-    }
-
-    private static void VerifySignature(string key, byte[] signed, string signatureText)
-    {
-        string primary = Stamp("PrimarySpki"), backup = Stamp("BackupSpki");
-        if (Stamp("TrustChannel") is not ("development" or "release") || primary.Length == 0 ||
-            backup.Length == 0 || primary == backup) throw new InvalidDataException("TrustUnavailable");
-        var publicKey = CanonicalBase64(key switch
-        {
-            "primary" => primary,
-            "backup" => backup,
-            _ => throw new InvalidDataException("UnknownSigningKey")
-        });
-        using var verifier = ECDsa.Create();
-        verifier.ImportSubjectPublicKeyInfo(publicKey, out int read);
-        if (read != publicKey.Length ||
-            verifier.ExportParameters(false).Curve.Oid.Value != ECCurve.NamedCurves.nistP256.Oid.Value)
-            throw new InvalidDataException("InvalidSigningKey");
-        var signature = CanonicalBase64(signatureText);
-        if (signature.Length != 64 || !verifier.VerifyData(signed, signature, HashAlgorithmName.SHA256,
-                DSASignatureFormat.IeeeP1363FixedFieldConcatenation))
-            throw new InvalidDataException("InvalidSignature");
     }
 }

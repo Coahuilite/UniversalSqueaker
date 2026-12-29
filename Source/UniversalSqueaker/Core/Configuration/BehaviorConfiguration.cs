@@ -66,6 +66,8 @@ public sealed partial class BehaviorConfiguration
     private readonly Dictionary<Kernel.AudioDomain, HashSet<string>>? selectedPacks;
     public bool IsPackSelected(Kernel.AudioDomain domain, string key) => selectedPacks == null
         || selectedPacks.TryGetValue(domain, out var keys) && keys.Contains(key);
+    public bool HasAnySelectedPack(Kernel.AudioDomain domain) => selectedPacks == null
+        || selectedPacks.TryGetValue(domain, out var keys) && keys.Count != 0;
     private readonly Dictionary<BehaviorDomain, BehaviorBinding>? sources;
     private readonly string sourcesXml;
     private readonly BehaviorPlayerOverride[] players;

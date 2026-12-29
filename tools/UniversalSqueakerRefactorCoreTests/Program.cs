@@ -63,7 +63,6 @@ internal static class Program
         }
         AllFifteen();
         DomainAndPublication();
-        SaveOwner();
         AuthorExamples();
         Console.WriteLine("REFACTOR neutral production Core PASS " + checks);
     }
@@ -165,33 +164,6 @@ internal static class Program
         Check(immutable && !definitions.HasAction("external/TooLate"), "published definition revision cannot be mutated by a late declaration");
     }
 
-    private static void SaveOwner()
-    {
-        var save = new SettingsSaveOwner();
-        int writes = 0;
-        save.Edited(0); save.Edited(.1);
-        Check(!save.Flush(.44, () => writes++) && writes == 0, "ordinary physical save waits for last edit + 0.35 realtime");
-        Check(save.Flush(.46, () => writes++) && writes == 1 && !save.Dirty, "ordinary edits coalesce into one actual completed write");
-        save.Edited(1);
-        Check(!save.Flush(1.36, () => { writes++; throw new Exception("disk"); }) && save.State == SettingsSaveState.Failed && save.Dirty, "failed physical save remains dirty");
-        Check(!save.Flush(2, () => writes++, true) && writes == 2, "debounce/framework force does not spin a failed generation");
-        save.Flush(2, () => { writes++; throw new Exception("close disk"); }, true, true);
-        save.Flush(2, () => writes++, true, true);
-        Check(writes == 3 && save.Dirty, "closing retries failed generation once, not again on following framework close");
-        save.Retry(); save.Flush(3, () => writes++, true);
-        Check(writes == 4 && !save.Dirty, "explicit retry confirms same dirty generation");
-        var atomic = new SettingsSaveOwner();
-        int persisted = 0, published = 0;
-        Check(!atomic.CommitAtomic(0, () => false, out _) && atomic.PhysicalSaveCount == 0, "rejected atomic candidate does not claim disk commit");
-        Check(atomic.CommitAtomic(0, () => { persisted++; return true; }, out _), "atomic result is committed only after actual persistence returns");
-        Check(!atomic.PublishCommitted(() => { published++; throw new Exception("publish"); }, out string failure)
-            && failure.StartsWith("Committed:", StringComparison.Ordinal) && atomic.PublicationPending && persisted == 1, "publish failure preserves committed disk result and marks repair");
-        Check(atomic.RepairPublication(() => published++, out _) && !atomic.PublicationPending && persisted == 1 && published == 2,
-            "publication repair does not repeat successful disk transaction");
-        atomic.Edited(1);
-        atomic.Flush(1.4, () => atomic.Edited(1.4), true);
-        Check(atomic.Dirty && !atomic.Flush(1.5, () => persisted++), "edit during synchronous save retains its own generation/debounce deadline");
-    }
     private static void DomainAndPublication()
     {
         var exact = new BehaviorDomain("Pawn", "", "RaceA", "X");
@@ -203,9 +175,16 @@ internal static class Program
             "configuration publisher supplies revision identity; neutral core has no process-global revision counter");
         Check(configuration.HasDomain(exact.Identity) && !configuration.HasDomain(otherRace.Identity),
             "current configuration declares only its exact race/child domain, not a global xenotype permission");
-        var selected = new[] { new UniversalSqueaker.Kernel.AudioPackSelection(exact.Identity, new[] { "pack/A" }) };
+        var selected = new[] {
+            new UniversalSqueaker.Kernel.AudioPackSelection(exact.Identity, new[] { "pack/A" }),
+            new UniversalSqueaker.Kernel.AudioPackSelection(otherRace.Identity, Array.Empty<string>())
+        };
         var selection = new BehaviorConfiguration("", Array.Empty<BehaviorPlayerOverride>(), true, 1, 1, selection: selected);
         Check(selection.HasDomain(exact.Identity) && !selection.HasDomain(otherRace.Identity), "exact audio selection membership never crosses race");
+        Check(selection.HasAnySelectedPack(exact.Identity) && !selection.HasAnySelectedPack(otherRace.Identity)
+            && !selection.HasAnySelectedPack(UniversalSqueaker.Kernel.AudioDomains.RaceOnly("Human"))
+            && configuration.HasAnySelectedPack(otherRace.Identity),
+            "HasAnySelectedPack distinguishes assigned targets from explicit empty and unassigned domains");
         var source = new BehaviorSource { Id = "author/Source", Domain = exact, Contributions = new()
             { new() { Action = CoreActions.Work, Values = new BehaviorValues { Volume = .8 } } } };
         var directory = new BehaviorSourceDirectory(new[] { source });

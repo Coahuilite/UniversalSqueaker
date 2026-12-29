@@ -31,7 +31,7 @@ For existing actions, XML is enough. Start with [PocketChirps.xml](docs/examples
 
 A pack targets a definition such as `Human`. Only regular sounds from assigned packs can play. The old playback modes, backup sounds and fallback tables have been retired.
 
-Independent mods can share one Framework while keeping their own settings and cooldowns. Use each mod’s controls for its voices. The official US switch also covers voices explicitly delegated to US. An [alternative editor](docs/examples/SwitchManager/) changes those same US settings.
+Independent mods can share one Framework while keeping their own settings and cooldowns. Use each mod’s controls for its voices. The official US switch also covers voices explicitly delegated to US.
 
 **Embedding US in a mod?** Compile the SDK sources from `UniversalSqueaker.Framework.zip` into your mod. Reference only Bootstrap `1.0.0.0` (protocol 1) among the US assemblies. See the [host guide](docs/author-guide.md#hosting-a-product), [SDK instructions in Chinese](docs/framework-sdk-zh.md) and [Companion example](docs/examples/Companion/).
 

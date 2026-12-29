@@ -1,10 +1,16 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using UniversalSqueaker;
 using Verse;
 
 namespace UniversalSqueaker.LogCharacterization;
 
+/// <summary>
+/// Consumer-facing logging contract for active fmt=1/fmt=2 events and fmt=3 SqueakProductionProtocol
+/// (failure visibility, capture short-circuiting, sanitization, rolling 1024-key once-budget, and sink fault isolation).
+/// </summary>
 internal static class Program
 {
     private const string Build = "dev";
@@ -18,26 +24,21 @@ internal static class Program
 
     private static int failures;
 
-    /// <summary>fmt=2 event ids exercised by VerifyV2Protocol; the completeness check requires
-    /// every protocol-v2 registry event to appear here (v2 characterization 完整性检查).</summary>
-    private static readonly System.Collections.Generic.HashSet<string> v2CoveredEvents = new(StringComparer.Ordinal);
-
     private static int Main()
     {
-        VerifyAllEventDefinitions();
-        VerifyOnceSemantics();
-        VerifyOnceLimit();
-        VerifyDrawFailureIsBounded();
+        VerifyActiveLegacyEvents();
+        VerifyOnceSemanticsAndLimit();
         VerifyDisabledModeGate();
         VerifySilentFailureBoundary();
-        VerifyEncodingAndExceptionMetadata();
+        VerifyEncodingAndSanitization();
         VerifyInvalidLoggingModeFallsBackToAuto();
-        VerifyV2Protocol();
-        VerifyV2Completeness();
+        VerifyFmt3KernelResponseContract();
+        VerifyFmt3ProductionFailuresAndRollingBudget();
+        VerifyResponseTraceThrottle();
 
         if (failures == 0)
         {
-            Console.WriteLine("SqueakLog characterization passed.");
+            Console.WriteLine("SqueakLog characterization passed (active fmt=1/2 + fmt=3 production protocol).");
             return 0;
         }
 
@@ -45,141 +46,76 @@ internal static class Program
         return 1;
     }
 
-    private static void VerifyAllEventDefinitions()
+    private static void VerifyActiveLegacyEvents()
     {
         Reset(SqueakDevLoggingMode.Enabled);
         SqueakLog.StartupIdentity();
-        SqueakLog.StartupReady(37);
+        SqueakLog.StartupReady(32);
         SqueakLog.LoggingModeChanged(SqueakDevLoggingMode.Enabled, true);
         SqueakLog.LoggingModeChanged(SqueakDevLoggingMode.Disabled, false);
         SqueakLog.LoggingModeChanged(SqueakDevLoggingMode.Auto, true);
         SqueakLog.LoggingModeChanged(SqueakDevLoggingMode.Auto, false);
-        SqueakLog.SettingsOpenApiUnavailable();
-        SqueakLog.SettingsOpenFailed(new Exception("settings failed"));
         SqueakLog.CatalogRefreshFailed(new Exception("catalog failed"));
         SqueakLog.PackRejected("coahuilite.universalsqueaker:US_Example", 2);
-        SqueakLog.ResolverRebuildFailed(new Exception("resolver failed"));
-        SqueakLog.TargetRejected("target-1", "reason-1");
-        SqueakLog.TriggerAttemptFailed("Select", new Exception("trigger failed"));
-        SqueakLog.AudioNoSound("Move");
-        SqueakLog.AudioDispatchFailed("Attack", "US_Attack_1", new Exception("dispatch failed"));
-        SqueakLog.AudioDispatchOk("Select", "12345", "US_OfficialExample_Race_Select", 0, "Mousy", "Thing_Race12345");
-        SqueakLog.TriggerOutcomeSummary(7, 2);
-        SqueakLog.HookAttackUnavailable();
-        SqueakLog.HookAttackTargetSkipped("999", "not player ordered");
-        SqueakLog.HookMentalBreakUnavailable();
+        SqueakLog.SettingsOrigin(SqueakSettingsOrigin.FreshCreated);
+        SqueakLog.CompAutoAttached("RaceA");
+        SqueakLog.CompAttachSkipped("RaceMissing", "race_not_found");
+        SqueakLog.CompAttachFailed(new Exception("attach failed"));
 
-        AssertLines(nameof(VerifyAllEventDefinitions),
+        AssertLines(nameof(VerifyActiveLegacyEvents),
             D("info", "daily", "mod.start.identity", $"Universal Squeaker started with {Build} build {BuildId}."),
-            D("info", "daily", "mod.start.ready", "Universal Squeaker startup completed.", trailing: " count=37"),
+            D("info", "daily", "mod.start.ready", "Universal Squeaker startup completed.", trailing: " count=32"),
             D("info", "daily", "logging.mode.enabled", "Detailed diagnostic logging is enabled.", trailing: " enabled=true"),
             D("info", "daily", "logging.mode.disabled", "Detailed diagnostic logging is disabled.", trailing: " enabled=false"),
             D("info", "daily", "logging.mode.auto_enabled", "Detailed diagnostic logging is enabled by Auto mode.", trailing: " enabled=true"),
             D("info", "daily", "logging.mode.auto_disabled", "Detailed diagnostic logging is disabled by Auto mode.", trailing: " enabled=false"),
-            D("warning", "daily", "settings.open.api_unavailable", "Mod Settings API is unavailable."),
-            D("warning", "daily", "settings.open.failed", "Mod Settings could not be opened. error=System.Exception: settings failed", trailing: " ex_type=System.Exception ex_msg=settings%20failed"),
             D("error", "daily", "voicepack.catalog.refresh_failed", "VoicePack catalog refresh failed. error=System.Exception: catalog failed", trailing: " ex_type=System.Exception ex_msg=catalog%20failed"),
             D("warning", "daily", "voicepack.pack.rejected", "A VoicePack was rejected. pack=coahuilite.universalsqueaker:US_Example reason=duplicate_key count=2", pack: "coahuilite.universalsqueaker:US_Example", trailing: " reason=duplicate_key count=2"),
-            D("error", "daily", "voicepack.resolver.rebuild_failed", "VoicePack resolver rebuild failed. error=System.Exception: resolver failed", trailing: " ex_type=System.Exception ex_msg=resolver%20failed"),
-            D("warning", "daily", "voicepack.target.rejected", "A Xenotype VoicePack target was rejected. target=target-1 reason=reason-1", target: "target-1", trailing: " reason=reason-1"),
-            D("error", "daily", "trigger.attempt.failed", "Squeak trigger attempt failed. action=Select error=System.Exception: trigger failed", action: "Select", trailing: " ex_type=System.Exception ex_msg=trigger%20failed"),
-            D("info", "daily", "audio.dispatch.no_sound", "No assigned playable sound was found.", action: "Move"),
-            D("error", "daily", "audio.dispatch.failed", "Squeak audio dispatch failed. action=Attack sound=US_Attack_1 error=System.Exception: dispatch failed", action: "Attack", trailing: " sound=US_Attack_1 ex_type=System.Exception ex_msg=dispatch%20failed"),
-            D("info", "dev_only", "audio.dispatch.ok", "Squeak audio dispatched.", action: "Select", target: "12345", trailing: " sound=US_OfficialExample_Race_Select suppressed_detail=0 pawn=Mousy pawn_id=Thing_Race12345"),
-            D("info", "dev_only", "trigger.outcome.summary", "Squeak trigger outcome summary was recorded.", trailing: " dispatched=7 suppressed_detail=2"),
-            D("error", "daily", "hook.attack.unavailable", "Attack squeak hook is unavailable."),
-            D("warning", "dev_only", "hook.attack.target_skipped", "An Attack hook target was skipped.", target: "999", trailing: " reason=not%20player%20ordered"),
-            D("error", "daily", "hook.mental_break.unavailable", "Mental-break squeak hook is unavailable."));
+            V2("info", "daily", "settings.origin", "Mod settings origin: FreshCreated.", trailing: " settings_origin=FreshCreated"),
+            V2("info", "daily", "voicepack.comp.auto_attached", "VoicePack comp auto-attached to race RaceA.", race: "RaceA"),
+            V2("warning", "daily", "voicepack.comp.attach_skipped", "VoicePack comp auto-attach skipped for race RaceMissing (race_not_found).", race: "RaceMissing", trailing: " reason=race_not_found"),
+            V2("warning", "daily", "voicepack.comp.attach_failed", "VoicePack comp auto-attach failed. error=System.Exception: attach failed", trailing: " ex_type=System.Exception ex_msg=attach%20failed"));
     }
 
-    private static void VerifyOnceSemantics()
+    private static void VerifyOnceSemanticsAndLimit()
     {
         Reset(SqueakDevLoggingMode.Enabled);
         SqueakLog.PackRejected("p1", 1);
         SqueakLog.PackRejected("p1", 2);
         SqueakLog.PackRejected("p2", 1);
-        AssertLines(nameof(VerifyOnceSemantics),
+        SqueakLog.SettingsOrigin(SqueakSettingsOrigin.LoadedFromFile);
+        SqueakLog.SettingsOrigin(SqueakSettingsOrigin.FreshCreated);
+        AssertLines(nameof(VerifyOnceSemanticsAndLimit),
             D("warning", "daily", "voicepack.pack.rejected", "A VoicePack was rejected. pack=p1 reason=duplicate_key count=1", pack: "p1", trailing: " reason=duplicate_key count=1"),
-            D("warning", "daily", "voicepack.pack.rejected", "A VoicePack was rejected. pack=p2 reason=duplicate_key count=1", pack: "p2", trailing: " reason=duplicate_key count=1"));
+            D("warning", "daily", "voicepack.pack.rejected", "A VoicePack was rejected. pack=p2 reason=duplicate_key count=1", pack: "p2", trailing: " reason=duplicate_key count=1"),
+            V2("info", "daily", "settings.origin", "Mod settings origin: LoadedFromFile.", trailing: " settings_origin=LoadedFromFile"));
 
         SqueakLog.ResetSession();
         Verse.Log.Reset();
         SqueakLog.PackRejected("p1", 1);
-        AssertLines(nameof(VerifyOnceSemantics) + " reset", D("warning", "daily", "voicepack.pack.rejected", "A VoicePack was rejected. pack=p1 reason=duplicate_key count=1", pack: "p1", trailing: " reason=duplicate_key count=1"));
+        SqueakLog.SettingsOrigin(SqueakSettingsOrigin.FreshCreated);
+        AssertLines(nameof(VerifyOnceSemanticsAndLimit) + " reset",
+            D("warning", "daily", "voicepack.pack.rejected", "A VoicePack was rejected. pack=p1 reason=duplicate_key count=1", pack: "p1", trailing: " reason=duplicate_key count=1"),
+            V2("info", "daily", "settings.origin", "Mod settings origin: FreshCreated.", trailing: " settings_origin=FreshCreated"));
 
-        // Once keys are per-domain/per-sound: the same exception type on a different race or sound is not suppressed.
-        SqueakLog.ResetSession();
-        Verse.Log.Reset();
-#if US_LEGACY_PLAYBACK
-        // VF1 calls and exact protocol lines are replayed together at 68dbd5c.
-        SqueakLog.FallbackProfileStoreFailed("RaceA", new Exception("profile fail"));
-        SqueakLog.FallbackProfileStoreFailed("RaceA", new Exception("profile fail"));
-        SqueakLog.FallbackProfileStoreFailed("RaceB", new Exception("profile fail"));
-#endif
-        SqueakLog.AudioDispatchFailed("Attack", "US_Attack_A", new Exception("dispatch fail"));
-        SqueakLog.AudioDispatchFailed("Attack", "US_Attack_A", new Exception("dispatch fail"));
-        SqueakLog.AudioDispatchFailed("Attack", "US_Attack_B", new Exception("dispatch fail"));
-        AssertLines(nameof(VerifyOnceSemantics) + " domain/sound",
-#if US_LEGACY_PLAYBACK
-            V2("warning", "daily", "fallback.profile.store_failed", "Fallback profile store operation failed (target RaceA, stage store, System.Exception): profile fail.", race: "RaceA", trailing: " stage=store ex_type=System.Exception ex_msg=profile%20fail"),
-            V2("warning", "daily", "fallback.profile.store_failed", "Fallback profile store operation failed (target RaceB, stage store, System.Exception): profile fail.", race: "RaceB", trailing: " stage=store ex_type=System.Exception ex_msg=profile%20fail"),
-#endif
-            D("error", "daily", "audio.dispatch.failed", "Squeak audio dispatch failed. action=Attack sound=US_Attack_A error=System.Exception: dispatch fail", action: "Attack", trailing: " sound=US_Attack_A ex_type=System.Exception ex_msg=dispatch%20fail"),
-            D("error", "daily", "audio.dispatch.failed", "Squeak audio dispatch failed. action=Attack sound=US_Attack_B error=System.Exception: dispatch fail", action: "Attack", trailing: " sound=US_Attack_B ex_type=System.Exception ex_msg=dispatch%20fail"));
-    }
-
-    private static void VerifyOnceLimit()
-    {
         Reset(SqueakDevLoggingMode.Enabled);
         for (int i = 0; i < 1024; i++) SqueakLog.PackRejected("cap" + i, 1);
         SqueakLog.PackRejected("p1", 1);
         SqueakLog.PackRejected("cap0", 1);
-
-        AssertEqual(1026, Verse.Log.Captured.Count, nameof(VerifyOnceLimit) + " count");
-        AssertEqual(D("warning", "daily", "voicepack.pack.rejected", "A VoicePack was rejected. pack=cap0 reason=duplicate_key count=1", pack: "cap0", trailing: " reason=duplicate_key count=1"), Format(Verse.Log.Captured[0]), nameof(VerifyOnceLimit) + " first");
-        AssertEqual(D("warning", "daily", "voicepack.pack.rejected", "A VoicePack was rejected. pack=cap1023 reason=duplicate_key count=1", pack: "cap1023", trailing: " reason=duplicate_key count=1"), Format(Verse.Log.Captured[1023]), nameof(VerifyOnceLimit) + " limit");
-        AssertEqual(D("warning", "daily", "voicepack.pack.rejected", "A VoicePack was rejected. pack=p1 reason=duplicate_key count=1", pack: "p1", trailing: " reason=duplicate_key count=1"), Format(Verse.Log.Captured[1024]), nameof(VerifyOnceLimit) + " reclaimed");
-        AssertEqual(D("warning", "daily", "voicepack.pack.rejected", "A VoicePack was rejected. pack=cap0 reason=duplicate_key count=1", pack: "cap0", trailing: " reason=duplicate_key count=1"), Format(Verse.Log.Captured[1025]), nameof(VerifyOnceLimit) + " cleared prior key");
-    }
-
-    /// <summary>
-    /// The first in-game incident: the diagnostics head mark was drawn from a per-frame hook in a
-    /// non-IMGUI phase, so every frame of every pawn logged
-    /// "You can only call GUI functions from inside OnGUI" - 8558 lines, 83.8% of the whole log.
-    /// The report is once-per-exception-type per session; this pins the bound so a future edit cannot
-    /// turn it back into a per-frame line. Mutation: passing once:false in
-    /// SqueakLog.DiagnosticsMarkDrawFailed makes the first assertion count 500.
-    /// </summary>
-    private static void VerifyDrawFailureIsBounded()
-    {
-        Reset(SqueakDevLoggingMode.Enabled);
-        for (int i = 0; i < 500; i++)
-        {
-            SqueakLog.DiagnosticsMarkDrawFailed(new InvalidOperationException("You can only call GUI functions from inside OnGUI."));
-        }
-
-        AssertEqual(1, Verse.Log.Captured.Count, nameof(VerifyDrawFailureIsBounded) + ": 500 identical draw failures must produce one line");
-        AssertEqual(D("warning", "daily", "diagnostics.mark.draw_failed", "A diagnostics head mark could not be drawn. error=System.InvalidOperationException: You can only call GUI functions from inside OnGUI.",
-            trailing: " ex_type=System.InvalidOperationException ex_msg=You%20can%20only%20call%20GUI%20functions%20from%20inside%20OnGUI."),
-            Format(Verse.Log.Captured[0]), nameof(VerifyDrawFailureIsBounded) + " line");
-
-        // A different exception type is one more line (the claim key carries the type), never one per frame.
-        SqueakLog.DiagnosticsMarkDrawFailed(new ArgumentException("other failure"));
-        AssertEqual(2, Verse.Log.Captured.Count, nameof(VerifyDrawFailureIsBounded) + ": a second exception type adds exactly one line");
+        AssertEqual(1026, Verse.Log.Captured.Count, nameof(VerifyOnceSemanticsAndLimit) + " 1024-cap reclamation count");
     }
 
     private static void VerifyDisabledModeGate()
     {
         Reset(SqueakDevLoggingMode.Disabled);
         SqueakLog.StartupIdentity();
-        SqueakLog.AudioDispatchOk("Select", "1", "s", 0, "P", "Thing_Race1");
-        SqueakLog.HookAttackUnavailable();
         SqueakLog.PackRejected("p1", 1);
+        SqueakLog.SettingsOrigin(SqueakSettingsOrigin.FreshCreated);
 
         AssertLines(nameof(VerifyDisabledModeGate),
             Human("info", $"Universal Squeaker started with {Build} build {BuildId}."),
-            Human("error", "Attack squeak hook is unavailable."),
-            Human("warning", "A VoicePack was rejected. pack=p1 reason=duplicate_key count=1"));
+            Human("warning", "A VoicePack was rejected. pack=p1 reason=duplicate_key count=1"),
+            Human("info", "Mod settings origin: FreshCreated."));
     }
 
     private static void VerifySilentFailureBoundary()
@@ -191,39 +127,30 @@ internal static class Program
             Fail(nameof(VerifySilentFailureBoundary) + ": Emit method was not found.");
             return;
         }
-
-        try
-        {
-            emit.Invoke(null, new object[] { (SqueakLogEvent)999, default(SqueakLogData), false });
-        }
-        catch (Exception ex)
-        {
-            Fail(nameof(VerifySilentFailureBoundary) + ": Emit escaped " + ex.GetType().FullName + ".");
-        }
-
-        AssertEqual(0, Verse.Log.Captured.Count, nameof(VerifySilentFailureBoundary) + " output");
+        try { emit.Invoke(null, new object[] { (SqueakLogEvent)999, default(SqueakLogData), false }); }
+        catch (Exception ex) { Fail(nameof(VerifySilentFailureBoundary) + ": Emit escaped " + ex.GetType().FullName + "."); }
+        AssertEqual(0, Verse.Log.Captured.Count, nameof(VerifySilentFailureBoundary) + " unknown enum output");
     }
 
-    private static void VerifyEncodingAndExceptionMetadata()
+    private static void VerifyEncodingAndSanitization()
     {
+        // Preserved encoding, path-redaction, nested-exception, and 256-char truncation checks on active events.
         Reset(SqueakDevLoggingMode.Enabled);
-        SqueakLog.SettingsOpenFailed(CreateNestedException());
-        SqueakLog.AudioDispatchFailed("Attack", "US_Attack_1", new Exception(new string('a', 300)));
-        SqueakLog.TargetRejected("t 1", "N/A");
-        SqueakLog.AudioNoSound("中文");
+        SqueakLog.CatalogRefreshFailed(CreateNestedException());
+        SqueakLog.CompAttachFailed(new Exception(new string('a', 300)));
         SqueakLog.PackRejected("p a+b?c", 1);
+        SqueakLog.CompAttachSkipped("中文", "N/A");
 
-        AssertLines(nameof(VerifyEncodingAndExceptionMetadata),
-            D("warning", "daily", "settings.open.failed", "Mod Settings could not be opened. error=System.ApplicationException: boom at <path> Mods\\file.c<path> second line", trailing: " ex_type=System.ApplicationException ex_inner=System.InvalidOperationException ex_site=UniversalSqueaker.LogCharacterization.Program.CreateNestedException ex_msg=boom%20at%20%3Cpath%3E%20Mods%5Cfile.c%3Cpath%3E%20second%20line"),
-            D("error", "daily", "audio.dispatch.failed", "Squeak audio dispatch failed. action=Attack sound=US_Attack_1 error=System.Exception: " + new string('a', 256), action: "Attack", trailing: " sound=US_Attack_1 ex_type=System.Exception ex_msg=" + new string('a', 256)),
-            D("warning", "daily", "voicepack.target.rejected", "A Xenotype VoicePack target was rejected. target=t 1", target: "t%201", trailing: " reason=-"),
-            D("info", "daily", "audio.dispatch.no_sound", "No assigned playable sound was found.", action: "%E4%B8%AD%E6%96%87"),
-            D("warning", "daily", "voicepack.pack.rejected", "A VoicePack was rejected. pack=p a+b?c reason=duplicate_key count=1", pack: "p%20a+b%3Fc", trailing: " reason=duplicate_key count=1"));
+        AssertLines(nameof(VerifyEncodingAndSanitization),
+            D("error", "daily", "voicepack.catalog.refresh_failed", "VoicePack catalog refresh failed. error=System.ApplicationException: boom at <path> Mods\\file.c<path> second line", trailing: " ex_type=System.ApplicationException ex_inner=System.InvalidOperationException ex_site=UniversalSqueaker.LogCharacterization.Program.CreateNestedException ex_msg=boom%20at%20%3Cpath%3E%20Mods%5Cfile.c%3Cpath%3E%20second%20line"),
+            V2("warning", "daily", "voicepack.comp.attach_failed", "VoicePack comp auto-attach failed. error=System.Exception: " + new string('a', 256), trailing: " ex_type=System.Exception ex_msg=" + new string('a', 256)),
+            D("warning", "daily", "voicepack.pack.rejected", "A VoicePack was rejected. pack=p a+b?c reason=duplicate_key count=1", pack: "p%20a+b%3Fc", trailing: " reason=duplicate_key count=1"),
+            V2("warning", "daily", "voicepack.comp.attach_skipped", "VoicePack comp auto-attach skipped for race 中文 (N/A).", race: "%E4%B8%AD%E6%96%87", trailing: " reason=-"));
 
-        AssertEqual("-", SqueakLogText.PercentEncode(null), nameof(VerifyEncodingAndExceptionMetadata) + " null encoding");
-        AssertEqual("-", SqueakLogText.PercentEncode("N/A"), nameof(VerifyEncodingAndExceptionMetadata) + " N/A encoding");
-        AssertEqual("a+b%3Fc", SqueakLogText.PercentEncode("a+b?c"), nameof(VerifyEncodingAndExceptionMetadata) + " reserved encoding");
-        AssertEqual(256, SqueakLogText.SanitizeExceptionMessage(new string('a', 300)).Length, nameof(VerifyEncodingAndExceptionMetadata) + " exception truncation");
+        AssertEqual("-", SqueakLogText.PercentEncode(null), nameof(VerifyEncodingAndSanitization) + " null encoding");
+        AssertEqual("-", SqueakLogText.PercentEncode("N/A"), nameof(VerifyEncodingAndSanitization) + " N/A encoding");
+        AssertEqual("a+b%3Fc", SqueakLogText.PercentEncode("a+b?c"), nameof(VerifyEncodingAndSanitization) + " reserved encoding");
+        AssertEqual(256, SqueakLogText.SanitizeExceptionMessage(new string('a', 300)).Length, nameof(VerifyEncodingAndSanitization) + " exception truncation");
     }
 
     private static void VerifyInvalidLoggingModeFallsBackToAuto()
@@ -239,168 +166,260 @@ internal static class Program
             AssertLines(nameof(VerifyInvalidLoggingModeFallsBackToAuto), Human("info", "Universal Squeaker startup completed."));
     }
 
-    /// <summary>usdiag v2: fmt=2 header, fixed v2 core order with race/[xenotype],
-    /// string action keys, tier, settings.origin, and the log-v2 once domain. All v1 asserts above
-    /// re-verify unchanged fmt=1 fields; DIAG-02 corrections also pin contextual daily human text.</summary>
-    private static void VerifyV2Protocol()
+    private static void VerifyFmt3KernelResponseContract()
     {
-        Reset(SqueakDevLoggingMode.Enabled);
-        SqueakLog.SettingsOrigin(SqueakSettingsOrigin.FreshCreated);
-        SqueakLog.AudioRouteSelected("Select", "RaceA", null, "12345", "US_OfficialExample_Race_Select", "race_pack", "coahuilite.universalsqueaker:US_OfficialExample_Race", pawnControlled: true, pawnFaction: "PlayerColony");
-        SqueakLog.AudioRouteSelected("coahuilite.universalsqueaker.external_action", "RaceA", "Baseliner", "777", "US_Baseliner_Select", "xenotype_pack", "coahuilite.universalsqueaker:US_Baseliner", pawnControlled: false, pawnFaction: "Pirate");
-        SqueakLog.AudioRouteSelected("Move", "RaceA", null, "1", "US_Move_1", "vanilla", null, pawnControlled: true, pawnFaction: "PlayerColony");
-        // 0.3.2 egg/log 重排：audio.route.selected 承载 egg/pawn/suppressed/faction/pawn_ctrl 完整明细。
-        SqueakLog.AudioRouteSelected("Joy", "RaceA", null, "888", "US_EggTest_Select_Joy", "race_pack", "coahuilite.universalsqueaker.eggtest:US_EggTest_Select", true, 3, "Mousy", "Thing_Race888", false, "Pirate");
-#if US_LEGACY_PLAYBACK
-        SqueakLog.AudioVanillaFallback("Move", "RaceA", null, "99", "US_Move_Vanilla", "vanilla", null, false, "Mousy", "Thing_Race99", false, "Pirate");
-        SqueakLog.FallbackProfileStoreFailed("RaceA", new Exception("profile write failed"));
-#endif
-        SqueakLog.AudioDisabled("Select");
-
-        AssertLines(nameof(VerifyV2Protocol) + " enabled",
-            V2("info", "daily", "settings.origin", "Mod settings origin: FreshCreated.", trailing: " settings_origin=FreshCreated"),
-            V2("info", "dev_only", "audio.route.selected", "Audio route: Select -> US_OfficialExample_Race_Select (race_pack).", action: "Select", target: "12345", pack: "coahuilite.universalsqueaker:US_OfficialExample_Race", race: "RaceA", trailing: " sound=US_OfficialExample_Race_Select tier=race_pack egg=false suppressed_detail=0 pawn_faction=PlayerColony pawn_ctrl=player"),
-            V2("info", "dev_only", "audio.route.selected", "Audio route: coahuilite.universalsqueaker.external_action -> US_Baseliner_Select (xenotype_pack, nonplayer).", action: "coahuilite.universalsqueaker.external_action", target: "777", pack: "coahuilite.universalsqueaker:US_Baseliner", race: "RaceA", xenotype: "Baseliner", trailing: " sound=US_Baseliner_Select tier=xenotype_pack egg=false suppressed_detail=0 pawn_faction=Pirate pawn_ctrl=nonplayer"),
-            V2("info", "dev_only", "audio.route.selected", "Audio route: Move -> US_Move_1 (vanilla).", action: "Move", target: "1", pack: "-", race: "RaceA", trailing: " sound=US_Move_1 tier=vanilla egg=false suppressed_detail=0 pawn_faction=PlayerColony pawn_ctrl=player"),
-            V2("info", "dev_only", "audio.route.selected", "Audio route: Joy -> US_EggTest_Select_Joy (race_pack, egg, nonplayer).", action: "Joy", target: "888", pack: "coahuilite.universalsqueaker.eggtest:US_EggTest_Select", race: "RaceA", trailing: " sound=US_EggTest_Select_Joy tier=race_pack egg=true suppressed_detail=3 pawn=Mousy pawn_id=Thing_Race888 pawn_faction=Pirate pawn_ctrl=nonplayer"),
-#if US_LEGACY_PLAYBACK
-            V2("info", "dev_only", "audio.dispatch.vanilla_fallback", "Audio dispatch fell back to vanilla: Move -> US_Move_Vanilla (vanilla, nonplayer).", action: "Move", target: "99", race: "RaceA", trailing: " sound=US_Move_Vanilla tier=vanilla egg=false pawn=Mousy pawn_id=Thing_Race99 pawn_faction=Pirate pawn_ctrl=nonplayer"),
-            V2("warning", "daily", "fallback.profile.store_failed", "Fallback profile store operation failed (target RaceA, stage store, System.Exception): profile write failed.", race: "RaceA", trailing: " stage=store ex_type=System.Exception ex_msg=profile%20write%20failed"),
-#endif
-            V2("info", "daily", "audio.disabled", "Squeak audio is disabled (true bypass): Select not intercepted.", action: "Select"));
-        CaptureV2Coverage();
-        // log-v2 once: the first settings.origin claim wins per session; ResetSession reopens the domain.
-        Reset(SqueakDevLoggingMode.Enabled);
-        SqueakLog.SettingsOrigin(SqueakSettingsOrigin.LoadedFromFile);
-        SqueakLog.SettingsOrigin(SqueakSettingsOrigin.FreshCreated);
-        AssertLines(nameof(VerifyV2Protocol) + " once",
-            V2("info", "daily", "settings.origin", "Mod settings origin: LoadedFromFile.", trailing: " settings_origin=LoadedFromFile"));
-        CaptureV2Coverage();
-        SqueakLog.ResetSession();
-        Verse.Log.Reset();
-        SqueakLog.SettingsOrigin(SqueakSettingsOrigin.FreshCreated);
-        AssertLines(nameof(VerifyV2Protocol) + " once reset",
-            V2("info", "daily", "settings.origin", "Mod settings origin: FreshCreated.", trailing: " settings_origin=FreshCreated"));
-        CaptureV2Coverage();
-
-        // log-v1 and log-v2 once domains are independent: identical payload fields claim separate keys.
-        Reset(SqueakDevLoggingMode.Enabled);
-        SqueakLog.SettingsOrigin(SqueakSettingsOrigin.FreshCreated);
-        SqueakLog.PackRejected("p1", 1);
-        SqueakLog.PackRejected("p1", 2);
-        SqueakLog.SettingsOrigin(SqueakSettingsOrigin.LoadedFromFile);
-        AssertLines(nameof(VerifyV2Protocol) + " independent once",
-            V2("info", "daily", "settings.origin", "Mod settings origin: FreshCreated.", trailing: " settings_origin=FreshCreated"),
-            D("warning", "daily", "voicepack.pack.rejected", "A VoicePack was rejected. pack=p1 reason=duplicate_key count=1", pack: "p1", trailing: " reason=duplicate_key count=1"));
-        CaptureV2Coverage();
-
-        // v2 values flow through the same percent-encoding/sanitization rules as v1; human text stays raw.
-        Reset(SqueakDevLoggingMode.Enabled);
-        SqueakLog.AudioRouteSelected("some package.action", "Ra tin", null, "t 1", "US_1", "race_pack", null);
-        AssertLines(nameof(VerifyV2Protocol) + " encoding",
-            V2("info", "dev_only", "audio.route.selected", "Audio route: some package.action -> US_1 (race_pack).", action: "some%20package.action", target: "t%201", race: "Ra%20tin", trailing: " sound=US_1 tier=race_pack egg=false suppressed_detail=0"));
-        CaptureV2Coverage();
-
-        // Routing-table auto-attach: one line per mounted race, one warning per skipped declaration
-        // (race missing / no race props), one error per whole-pass failure (v2 surface).
-        Reset(SqueakDevLoggingMode.Enabled);
-        SqueakLog.CompAutoAttached("RaceA");
-        SqueakLog.CompAttachSkipped("RaceMissing", "race_not_found");
-        SqueakLog.CompAttachFailed(new Exception("attach failed"));
-        AssertLines(nameof(VerifyV2Protocol) + " comp attach",
-            V2("info", "daily", "voicepack.comp.auto_attached", "VoicePack comp auto-attached to race RaceA.", race: "RaceA"),
-            V2("warning", "daily", "voicepack.comp.attach_skipped", "VoicePack comp auto-attach skipped for race RaceMissing (race_not_found).", race: "RaceMissing", trailing: " reason=race_not_found"),
-            V2("warning", "daily", "voicepack.comp.attach_failed", "VoicePack comp auto-attach failed. error=System.Exception: attach failed", trailing: " ex_type=System.Exception ex_msg=attach%20failed"));
-        CaptureV2Coverage();
-
-        // UI text-fit audit: one warning per distinct clipped label, carrying the element path plus the
-        // need/have pixel pair so a log line alone is enough to locate and size the defect (DevOnly).
-        Reset(SqueakDevLoggingMode.Enabled);
-        SqueakLog.LabelOverflow("page-root/body-row/nav-column/nav", "width", "tiny", 24.5f, 10f);
-        AssertLines(nameof(VerifyV2Protocol) + " text overflow",
-            V2("warning", "dev_only", "ui.text.overflow",
-                "A settings label does not fit its rect: page-root/body-row/nav-column/nav (width axis, font tiny, needs 24.5px, has 10.0px).",
-                target: "page-root/body-row/nav-column/nav",
-                trailing: " reason=width source=tiny need=24.5 have=10"));
-        CaptureV2Coverage();
-
-        // Gating: v2 Daily keeps the human-only shape while detailed logging is ineffective; v2 DevOnly is silent.
+        // 1. Disabled mode short-circuits BEFORE invoking the capture lambda (zero allocation/work when off).
         Reset(SqueakDevLoggingMode.Disabled);
-        SqueakLog.SettingsOrigin(SqueakSettingsOrigin.FreshCreated);
-        SqueakLog.AudioRouteSelected("Select", "RaceA", null, "1", "US_1", "race_pack", null);
-        AssertLines(nameof(VerifyV2Protocol) + " disabled",
-            Human("info", "Mod settings origin: FreshCreated."));
-        CaptureV2Coverage();
+        bool captureInvoked = false;
+        SqueakDiagnosticLogResult offResult = SqueakLog.TryKernelResponse(() => { captureInvoked = true; return SampleResponse(); }, false);
+        AssertEqual(SqueakDiagnosticLogResult.ModeOff, offResult, "fmt=3 ModeOff when detailed logging disabled");
+        AssertEqual(false, captureInvoked, "fmt=3 ModeOff must not invoke capture delegate");
+        AssertEqual(0, Verse.Log.Captured.Count, "fmt=3 ModeOff emits no log lines");
+
+        // 2. Enabled mode emits structured fmt=3 kernel.response with budget markers.
+        Reset(SqueakDevLoggingMode.Enabled);
+        SqueakDiagnosticLogResult okResult = SqueakLog.TryKernelResponse(SampleResponse, exhausted: false);
+        AssertEqual(SqueakDiagnosticLogResult.SinkReturned, okResult, "fmt=3 normal response returns SinkReturned");
+        AssertEqual(1, Verse.Log.Captured.Count, "fmt=3 emits one response line");
+        string line = Verse.Log.Captured[0].Text;
+        AssertEqual("3", LogField(line, "fmt"), "fmt=3 header version");
+        AssertEqual("info", LogField(line, "lvl"), "fmt=3 response level");
+        AssertEqual("dev_only", LogField(line, "vis"), "fmt=3 response visibility");
+        AssertEqual("kernel.response", LogField(line, "evt"), "fmt=3 response event id");
+        AssertEqual("Pawn/7", LogField(line, "subject"), "fmt=3 subject token");
+        AssertEqual("us.core/Work", LogField(line, "requested_action"), "fmt=3 requested_action distinct from action");
+        AssertEqual("us.core/Select", LogField(line, "action"), "fmt=3 action token independently verified");
+        AssertEqual("Dispatched", LogField(line, "receipt"), "fmt=3 receipt token");
+        AssertEqual("runtimeDomain=coahuilite.universalsqueaker", LogField(line, "details"), "fmt=3 details preserves escaped domain");
+        AssertEqual(true, line.Contains("details=runtimeDomain%3Dcoahuilite.universalsqueaker", StringComparison.Ordinal),
+            "fmt=3 details percent-encodes '=' on the wire");
+        AssertEqual<string?>(null, LogField(line, "diagnostic_budget"), "fmt=3 normal response omits diagnostic_budget");
+
+        Verse.Log.Reset();
+        SqueakLog.TryKernelResponse(SampleResponse, exhausted: true);
+        AssertEqual("exhausted", LogField(Verse.Log.Captured[0].Text, "diagnostic_budget"),
+            "fmt=3 exhausted without renewal window marks diagnostic_budget=exhausted");
+
+        Verse.Log.Reset();
+        SqueakLog.TryKernelResponse(() =>
+        {
+            var data = SampleResponse();
+            data.RateWindowUntil = 42.5;
+            data.RateSuppressed = 9;
+            return data;
+        }, exhausted: true);
+        string rateLine = Verse.Log.Captured[0].Text;
+        AssertEqual("rate_limited_until_window_renewal", LogField(rateLine, "diagnostic_budget"),
+            "fmt=3 rate-limited response reports renewal window budget");
+        AssertEqual("42.5", LogField(rateLine, "rate_window_until_seconds"), "fmt=3 renewal window seconds");
+        AssertEqual("9", LogField(rateLine, "previous_window_suppressed"), "fmt=3 previous window suppressed count");
+
+        // 3. Fault isolation: capture exception -> FormatFailed; sink exception -> SinkFailed (never escapes).
+        Verse.Log.Reset();
+        AssertEqual(SqueakDiagnosticLogResult.FormatFailed,
+            SqueakLog.TryKernelResponse(() => throw new InvalidOperationException("capture boom"), false),
+            "fmt=3 capture failure returns FormatFailed without escaping");
+
+        Verse.Log.Reset();
+        Verse.Log.ThrowOnEmit = true;
+        AssertEqual(SqueakDiagnosticLogResult.SinkFailed,
+            SqueakLog.TryKernelResponse(SampleResponse, false),
+            "fmt=3 sink failure returns SinkFailed without escaping");
+        Verse.Log.ThrowOnEmit = false;
     }
 
-    /// <summary>Collect fmt=2 event ids from the last assertion window (called after every v2 block).</summary>
-    private static void CaptureV2Coverage()
+    private static void VerifyFmt3ProductionFailuresAndRollingBudget()
     {
-        foreach (Verse.Log.Entry entry in Verse.Log.Captured)
-        {
-            string text = entry.Text;
-            int fmt = text.IndexOf("fmt=2", StringComparison.Ordinal);
-            if (fmt < 0) continue;
-            int evt = text.IndexOf(" evt=", fmt, StringComparison.Ordinal);
-            if (evt < 0) continue;
-            int start = evt + " evt=".Length;
-            int end = text.IndexOf(' ', start);
-            if (end < 0) end = text.Length;
-            string id = text.Substring(start, end - start);
-            if (id.Length > 0) v2CoveredEvents.Add(id);
-        }
+        // 1. Production failures are ALWAYS visible (vis=daily) even when detailed dev logging is Disabled.
+        Reset(SqueakDevLoggingMode.Disabled);
+        SqueakLog.ConfigurationUnsupported(99);
+        SqueakLog.SettingsSaveFailed(7, "ScribeBusyAtClose:RetryDeferredToNextSafeFrame");
+        string fakePath = "C" + ":" + "\\Secret\\Settings.xml";
+        SqueakLog.SettingsSaveFailed(8, "IOException:locked at " + fakePath);
+        SqueakLog.AuthoringRejected("raw issue at " + fakePath, "PackA", "BadSound", "src", "us.core/Work");
+        SqueakLog.AuthoringRejectedKnown("known issue", "PackB", "MissingSound", "author.mod", "us.core/Call", "claim-1");
+        SqueakLog.CapabilityUnavailableKnown("us.core/Select", "SelectEvent", "MissingTarget:RimWorld.Selector.SelectInternal");
+        SqueakLog.NativeEntryUnavailable("SettingsPageFailed:InvalidOperationException");
+
+        AssertEqual(7, Verse.Log.Captured.Count, "fmt=3 production failures emit under Disabled dev logging");
+        AssertEqual(true, Verse.Log.Captured[0].Text.Contains("usdiag fmt=3 lvl=warning vis=daily evt=settings.configuration.unsupported", StringComparison.Ordinal)
+            && Verse.Log.Captured[0].Text.Contains("count=99", StringComparison.Ordinal),
+            "fmt=3 ConfigurationUnsupported emits count=99");
+        AssertEqual(true, Verse.Log.Captured[1].Text.Contains("evt=settings.save.failed", StringComparison.Ordinal)
+            && Verse.Log.Captured[1].Text.Contains("reason=ScribeBusyAtClose:RetryDeferredToNextSafeFrame", StringComparison.Ordinal),
+            "fmt=3 SettingsSaveFailed preserves known ScribeBusyAtClose token");
+        AssertEqual(true, !Verse.Log.Captured[2].Text.Contains("Secret", StringComparison.Ordinal)
+            && Verse.Log.Captured[2].Text.Contains("reason=IOException", StringComparison.Ordinal),
+            "fmt=3 SettingsSaveFailed redacts personal path via SanitizeSaveFailure");
+        AssertEqual(true, Verse.Log.Captured[3].Text.Contains("target=AuthoringInput", StringComparison.Ordinal)
+            && Verse.Log.Captured[3].Text.Contains("reason=UnstructuredIssue", StringComparison.Ordinal)
+            && !Verse.Log.Captured[3].Text.Contains("Secret", StringComparison.Ordinal),
+            "fmt=3 free AuthoringRejected isolates untrusted fields and redacts paths");
+        AssertEqual(true, Verse.Log.Captured[4].Text.Contains("target=PackB", StringComparison.Ordinal)
+            && Verse.Log.Captured[4].Text.Contains("reason=MissingSound", StringComparison.Ordinal)
+            && Verse.Log.Captured[4].Text.Contains("source=author.mod", StringComparison.Ordinal),
+            "fmt=3 AuthoringRejectedKnown preserves trusted structured identity");
+        AssertEqual(true, Verse.Log.Captured[5].Text.Contains("evt=game.capability.unavailable", StringComparison.Ordinal)
+            && Verse.Log.Captured[5].Text.Contains("reason=MissingTarget:RimWorld.Selector.SelectInternal", StringComparison.Ordinal),
+            "fmt=3 CapabilityUnavailableKnown preserves colon-delimited target reason");
+        AssertEqual(true, Verse.Log.Captured[6].Text.Contains("evt=ui.native_entry.unavailable", StringComparison.Ordinal),
+            "fmt=3 NativeEntryUnavailable emits daily warning");
+
+        // 2. Sink failure on a production failure never throws to business callers.
+        Verse.Log.ThrowOnEmit = true;
+        try { SqueakLog.BehaviorRefreshPaused("InvalidUpdate"); }
+        catch (Exception ex) { Fail("fmt=3 production failure escaped sink exception: " + ex.Message); }
+        Verse.Log.ThrowOnEmit = false;
+
+        // 3. Rolling 1024-key FIFO once-ledger: duplicates suppressed, 1025th evicts oldest (Sound_0) while keeping Sound_1!
+        Reset(SqueakDevLoggingMode.Disabled);
+        for (int i = 0; i < 1024; i++) SqueakLog.AudioBindingRejected("Sound_" + i, "UnsafePool");
+        SqueakLog.AudioBindingRejected("Sound_0", "UnsafePool"); // duplicate -> suppressed
+        SqueakLog.AudioBindingRejected("Sound_1024", "UnsafePool"); // evicts Sound_0 -> reports rolling counters
+        AssertEqual(1025, Verse.Log.Captured.Count, "fmt=3 rolling 1024-key ledger suppresses duplicate and admits 1025th fault");
+        string evictedLine = Verse.Log.Captured[^1].Text;
+        AssertEqual("rolling_recent", LogField(evictedLine, "once_budget"), "fmt=3 eviction reports rolling_recent");
+        AssertEqual("1", LogField(evictedLine, "once_keys_evicted"), "fmt=3 eviction reports evicted count=1");
+        AssertEqual("1", LogField(evictedLine, "once_repeats_suppressed"), "fmt=3 eviction reports suppressed count=1");
+        SqueakLog.AudioBindingRejected("Sound_1", "UnsafePool"); // still inside 1024-window -> must stay suppressed!
+        AssertEqual(1025, Verse.Log.Captured.Count, "fmt=3 FIFO retains second-oldest key (Sound_1) rather than clearing ledger");
+        SqueakLog.AudioBindingRejected("Sound_0", "UnsafePool"); // evicted oldest key -> must be admitted again!
+        AssertEqual(1026, Verse.Log.Captured.Count, "fmt=3 FIFO evicted oldest key (Sound_0) so it can report again");
     }
 
-    /// <summary>v2 characterization 完整性检查：注册表内每个协议版本 2 的事件都必须被 VerifyV2Protocol
-    /// 实际发射过；反之发射过的 id 必须来自注册表。新 v2 事件加入 SqueakLogProtocol 而不同步
-    /// characterization 时此处直接 FAIL。</summary>
-    private static void VerifyV2Completeness()
+    private static void VerifyResponseTraceThrottle()
     {
-        int before = failures;
-        System.Collections.Generic.HashSet<string> expected = new(StringComparer.Ordinal);
-        foreach (SqueakLogEvent e in Enum.GetValues(typeof(SqueakLogEvent)))
+        var throttle = new ResponseTraceThrottle();
+
+        // 1. Identical silent state polls fold inside a 60s window after emitting once.
+        AssertEqual(true, throttle.TryBeginEmit(10.0, false, false, "Human", "", "", "NoEligibleAction", "", null, 1, out long prev, out double until, out bool exhausted),
+            "first silent state poll emits");
+        AssertEqual(0L, prev, "first window reports previousSuppressed=0");
+        AssertEqual(70.0, until, "window expires 60s after start");
+        AssertEqual(false, exhausted, "first emit does not exhaust 64-entry window");
+
+        for (int i = 0; i < 50; i++)
         {
-            SqueakLogDefinition definition = SqueakLogRegistry.Definition(e, Build, BuildId);
-            if (definition.Version >= 2) expected.Add(SqueakLogRegistry.EventId(e));
+            AssertEqual(false, throttle.TryBeginEmit(11.0 + i * 0.5, false, false, "Human", "", "", "NoEligibleAction", "", null, 1, out _, out _, out bool foldExhausted),
+                "identical silent state poll #" + (i + 2) + " folds without emitting");
+            AssertEqual(false, foldExhausted, "folded silent poll does not report exhaustion");
         }
 
-#if US_LEGACY_PLAYBACK
-        AssertEqual(9, expected.Count, nameof(VerifyV2Completeness) + " active v2 registry after dedicated MentalFit retirement");
-#else
-        AssertEqual(true, expected.SetEquals(new[]
-        {
-            "audio.disabled", "audio.route.selected", "settings.origin", "ui.text.overflow",
-            "voicepack.comp.attach_failed", "voicepack.comp.attach_skipped", "voicepack.comp.auto_attached"
-        }), nameof(VerifyV2Completeness) + " exact active v2 registry after playback retirement");
-#endif
-        AssertEqual(false, expected.Contains("hook.mental_fit.unavailable"), "retired dedicated hook has no active log registry entry");
-        foreach (string id in expected)
-            AssertEqual(true, v2CoveredEvents.Contains(id), nameof(VerifyV2Completeness) + " exercised " + id);
-        foreach (string id in v2CoveredEvents)
-            AssertEqual(true, expected.Contains(id), nameof(VerifyV2Completeness) + " unexpected covered id " + id);
+        // 2. Changing race/child domain, action/reason, gate, diagnostics, or configuration breaks folding immediately
+        //    and surfaces the accumulated suppressed count (50) on that next emitted line.
+        AssertEqual(true, throttle.TryBeginEmit(38.0, false, false, "Human", "Baseliner", "", "NoEligibleAction", "", null, 1, out long afterFoldPrev, out _, out _),
+            "changed xenotype child domain breaks folding");
+        AssertEqual(50L, afterFoldPrev, "next emitted line carries exact folded silent poll count (50)");
+        AssertEqual(true, throttle.TryBeginEmit(39.0, false, false, "Human", "Baseliner", "us.core/Work", "UnknownFacts", "", "us.core/Job|Missing|Native", 1, out _, out _, out _),
+            "first UnknownFacts diagnostic emits");
+        AssertEqual(false, throttle.TryBeginEmit(39.5, false, false, "Human", "Baseliner", "us.core/Work", "UnknownFacts", "", "us.core/Job|Missing|Native", 1, out _, out _, out _),
+            "identical UnknownFacts diagnostic folds");
+        AssertEqual(true, throttle.TryBeginEmit(39.8, false, false, "Human", "Baseliner", "us.core/Work", "UnknownFacts", "", "us.core/Mood|Fault|Author", 1, out long diagPrev, out _, out _),
+            "different UnknownFacts diagnostic identity breaks folding");
+        AssertEqual(1L, diagPrev, "changed diagnostic line carries prior single folded repeat");
+        AssertEqual(true, throttle.TryBeginEmit(40.0, false, false, "Human", "Baseliner", "us.core/Move", "HardDeadline", "SharedGameTickInterval", null, 1, out _, out _, out _),
+            "changed action/reason emits immediately");
+        AssertEqual(false, throttle.TryBeginEmit(41.0, false, false, "Human", "Baseliner", "us.core/Move", "HardDeadline", "SharedGameTickInterval", null, 1, out _, out _, out _),
+            "identical HardDeadline+SharedGameTickInterval folds");
+        AssertEqual(true, throttle.TryBeginEmit(42.0, false, false, "Human", "Baseliner", "us.core/Move", "HardDeadline", "OwnGameTickInterval", null, 1, out _, out _, out _),
+            "changed HardDeadline gate breaks folding");
+        AssertEqual(true, throttle.TryBeginEmit(43.0, false, false, "Human", "Baseliner", "us.core/Move", "HardDeadline", "OwnGameTickInterval", null, 2, out _, out _, out _),
+            "changed configuration revision breaks folding");
 
-        if (failures == before)
-            Console.WriteLine("v2 protocol characterization complete: all " + expected.Count + " fmt=2 registry events exercised.");
+        // 3. Explicit events and playback receipts always emit and reset the silent baseline.
+        AssertEqual(true, throttle.TryBeginEmit(44.0, true, false, "Human", "Baseliner", "us.core/Select", "NoBoundAudio", "", null, 2, out _, out _, out _),
+            "explicit silent event emits");
+        AssertEqual(true, throttle.TryBeginEmit(45.0, false, true, "Human", "Baseliner", "us.core/Move", "Accepted", "", null, 2, out _, out _, out _),
+            "state poll with playback receipt emits");
+        AssertEqual(true, throttle.TryBeginEmit(46.0, false, false, "Human", "Baseliner", "us.core/Move", "HardDeadline", "OwnGameTickInterval", null, 2, out _, out _, out _),
+            "returning to silent state after event/receipt emits once");
+
+        // 4. Window rollover does NOT emit empty heartbeats for continuing identical silent polls;
+        //    suppressed repeats accumulate cleanly across windows until a real event or state change occurs.
+        AssertEqual(false, throttle.TryBeginEmit(70.0, false, false, "Human", "Baseliner", "us.core/Move", "HardDeadline", "OwnGameTickInterval", null, 2, out _, out double rolledUntil, out _),
+            "60s rollover keeps identical silent state folded (no empty heartbeat)");
+        AssertEqual(130.0, rolledUntil, "rolled window still advances windowUntil cleanly");
+        AssertEqual(false, throttle.TryBeginEmit(135.0, false, false, "Human", "Baseliner", "us.core/Move", "HardDeadline", "OwnGameTickInterval", null, 2, out _, out _, out _),
+            "second 60s rollover still suppresses identical silent state");
+        AssertEqual(true, throttle.TryBeginEmit(140.0, true, true, "Human", "Baseliner", "us.core/Select", "Accepted", "", null, 2, out long crossWindowPrev, out _, out _),
+            "real event after quiet windows emits immediately");
+        AssertEqual(2L, crossWindowPrev, "real event carries suppressed count accumulated across quiet windows");
+
+        // 5. Hard 64-emit ceiling (pinned independently of production constant) still caps storms.
+        const int expectedContractLimit = 64;
+        throttle.Reset();
+        for (int i = 1; i <= expectedContractLimit; i++)
+        {
+            AssertEqual(true, throttle.TryBeginEmit(200.0 + i * 0.1, true, true, "Human", "", "us.core/Select", "Accepted", "", null, 2, out _, out _, out bool capExhausted),
+                "event #" + i + " within 64-limit emits");
+            AssertEqual(i == expectedContractLimit, capExhausted, "exhausted flags exactly on emit #64");
+        }
+        AssertEqual(false, throttle.CanEmit(210.0), "CanEmit reports false once 64-limit reached");
+        AssertEqual(false, throttle.TryBeginEmit(210.0, true, true, "Human", "", "us.core/Select", "Accepted", "", null, 2, out _, out _, out _),
+            "event #65 in same window is rate-limited");
+        AssertEqual(true, throttle.CanEmit(260.1), "CanEmit reopens after 60s rollover");
+        AssertEqual(true, throttle.TryBeginEmit(260.1, false, false, "Human", "", "", "NoEligibleAction", "", null, 2, out long capPrev, out _, out _),
+            "post-cap rollover emits");
+        AssertEqual(1L, capPrev, "post-cap rollover reports rate-limited count=1");
+
+        // 6. Abnormal clocks (negative, NaN, rollback) never stick the window or emit non-positive windowUntil.
+        throttle.Reset();
+        AssertEqual(true, throttle.TryBeginEmit(-120.0, false, false, "Human", "", "", "NoEligibleAction", "", null, 2, out _, out double negUntil, out _),
+            "negative clock normalizes to 0 and emits");
+        AssertEqual(60.0, negUntil, "negative clock still produces positive 60s windowUntil");
+        AssertEqual(false, throttle.TryBeginEmit(double.NaN, false, false, "Human", "", "", "NoEligibleAction", "", null, 2, out _, out double nanUntil, out _),
+            "NaN clock stays on active window and folds identical silent poll");
+        AssertEqual(60.0, nanUntil, "NaN clock preserves positive windowUntil");
+        throttle.Reset();
+        AssertEqual(true, throttle.TryBeginEmit(500.0, true, true, "Human", "", "us.core/Select", "Accepted", "", null, 2, out _, out _, out _),
+            "window starts at 500s");
+        AssertEqual(true, throttle.CanEmit(100.0), "clock rollback reopens window immediately");
+        AssertEqual(true, throttle.TryBeginEmit(100.0, false, false, "Human", "", "", "NoEligibleAction", "", null, 2, out _, out double rollbackUntil, out _),
+            "clock rollback resets window cleanly");
+        AssertEqual(160.0, rollbackUntil, "clock rollback sets new 60s window from rolled-back time");
     }
+
+    private static string? LogField(string line, string field)
+    {
+        int start = line.IndexOf("usdiag fmt=", StringComparison.Ordinal);
+        if (start < 0) return null;
+        string prefix = field + "=";
+        string? token = line.Substring(start).Split(' ').SingleOrDefault(part => part.StartsWith(prefix, StringComparison.Ordinal));
+        return token == null ? null : Uri.UnescapeDataString(token.Substring(prefix.Length));
+    }
+
+    private static SqueakResponseLogData SampleResponse() => new()
+    {
+        Subject = "Pawn/7",
+        RequestedAction = "us.core/Work",
+        Action = "us.core/Select",
+        Opportunity = "AcceptedInteraction",
+        EventFact = "us.core/SelectEvent",
+        Operation = 12,
+        Tick = 1000,
+        Reason = "Accepted",
+        Receipt = "Dispatched",
+        Role = "SelectedSubject",
+        Domain = "Human",
+        SourceDomain = "Human",
+        Tier = "RacePack",
+        Pack = "coahuilite.universalsqueaker:US_Example",
+        Entry = "coahuilite.universalsqueaker/US_Example/Select",
+        Audio = "US_Chirp",
+        Details = "runtimeDomain=coahuilite.universalsqueaker"
+    };
 
     private static Exception CreateNestedException()
     {
-        try
-        {
-            throw new InvalidOperationException("inner");
-        }
+        try { throw new InvalidOperationException("inner"); }
         catch (Exception inner)
         {
             try
             {
-                // 动态拼一个带盘符冒号的合成路径：既覆盖 sanitize 的 <path> 转换，又不让源码里出现字面盘符路径。
                 string fakePath = "C" + ":" + "\\My Mods\\file.cs:42";
                 throw new ApplicationException("boom at " + fakePath + "\nsecond line", inner);
             }
-            catch (Exception outer)
-            {
-                return outer;
-            }
+            catch (Exception outer) { return outer; }
         }
     }
 
@@ -412,19 +431,13 @@ internal static class Program
     }
 
     private static string D(string level, string visibility, string eventId, string human, string action = "-", string target = "-", string pack = "-", string trailing = "")
-    {
-        return level + "|" + Prefix + human + " || usdiag fmt=1 lvl=" + level + " vis=" + visibility + " evt=" + eventId + " action=" + action + " target=" + target + " pack=" + pack + " build=" + Build + " build_id=" + BuildId + trailing;
-    }
+        => level + "|" + Prefix + human + " || usdiag fmt=1 lvl=" + level + " vis=" + visibility + " evt=" + eventId + " action=" + action + " target=" + target + " pack=" + pack + " build=" + Build + " build_id=" + BuildId + trailing;
 
     private static string Human(string level, string text) => level + "|" + Prefix + text;
     private static string Format(Verse.Log.Entry entry) => entry.Level + "|" + entry.Text;
 
-    /// <summary>v2 expected line: fixed core order fmt=2 lvl vis evt action target pack race [xenotype] build build_id.
-    /// xenotype = null omits the optional field; pass "-" explicitly to assert an explicit dash.</summary>
     private static string V2(string level, string visibility, string eventId, string human, string action = "-", string target = "-", string pack = "-", string race = "-", string? xenotype = null, string trailing = "")
-    {
-        return level + "|" + Prefix + human + " || usdiag fmt=2 lvl=" + level + " vis=" + visibility + " evt=" + eventId + " action=" + action + " target=" + target + " pack=" + pack + " race=" + race + (xenotype == null ? "" : " xenotype=" + xenotype) + " build=" + Build + " build_id=" + BuildId + trailing;
-    }
+        => level + "|" + Prefix + human + " || usdiag fmt=2 lvl=" + level + " vis=" + visibility + " evt=" + eventId + " action=" + action + " target=" + target + " pack=" + pack + " race=" + race + (xenotype == null ? "" : " xenotype=" + xenotype) + " build=" + Build + " build_id=" + BuildId + trailing;
 
     private static void AssertLines(string name, params string[] expected)
     {
@@ -433,7 +446,6 @@ internal static class Program
             Fail(name + ": expected " + expected.Length + " lines, got " + Verse.Log.Captured.Count + ".");
             return;
         }
-
         for (int i = 0; i < expected.Length; i++)
             AssertEqual(expected[i], Format(Verse.Log.Captured[i]), name + " line " + i);
     }

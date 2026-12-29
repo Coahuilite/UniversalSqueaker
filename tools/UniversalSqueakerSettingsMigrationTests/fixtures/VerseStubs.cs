@@ -529,27 +529,6 @@ namespace Verse
 
 namespace Verse
 {
-    public class Mod
-    {
-        public static bool FailWrite;
-        public static int BaseWrites;
-        public ModContentPack Content { get; }
-        public Mod(ModContentPack content) { Content = content; }
-        public T GetSettings<T>() where T : ModSettings, new() => UniversalSqueaker.SqueakerMod.Settings is T existing ? existing : new T();
-        public virtual string SettingsCategory() => "";
-        public virtual void DoSettingsWindowContents(UnityEngine.Rect rect) { }
-        public virtual void WriteSettings()
-        {
-            if (FailWrite) throw new System.IO.IOException("injected original writer failure");
-            BaseWrites++;
-            var path = System.IO.Path.Combine(GenFilePaths.ConfigFolderPath, GenText.SanitizeFilename("Mod_" + Content.FolderName + "_" + GetType().Name + ".xml"));
-            SafeSaver.Save(path, "SettingsBlock", () =>
-            {
-                var settings = UniversalSqueaker.SqueakerMod.Settings;
-                Scribe_Deep.Look(ref settings, "ModSettings");
-            });
-        }
-    }
     public static class Messages { public static void Message(string text, object kind, bool historical) { } }
     public static class FixtureTranslation { public static string Translate(this string key) => key; }
 }

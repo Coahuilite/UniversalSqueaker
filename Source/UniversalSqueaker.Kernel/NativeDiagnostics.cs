@@ -12,14 +12,55 @@ namespace UniversalSqueaker;
 public abstract partial class NativeResponseAdapter
 {
     private static long nextEvaluationOrder;
-    private int attempts;
-    private long suppressed;
-    private double until;
+    private ResponseTraceThrottle throttle;
     private UsDecision? lastEvent;
     internal string InstanceId => owner.Subject;
     internal long EvaluationOrder { get; private set; }
     internal bool HasActiveSlot => owner.ActiveAction.Length != 0;
-    internal bool WantsDetails => Runtime.TraceEnabled && SqueakLog.ShouldEmitDev && (attempts < 64 || UsInteractionObservation.RealtimeSeconds >= until);
+    internal bool WantsDetails => Runtime.TraceEnabled && SqueakLog.ShouldEmitDev
+        && throttle.CanEmit(UsInteractionObservation.RealtimeSeconds)
+        && (observedRace.Length == 0 || HasAssignedAudioPack(Runtime.Configuration));
+
+    private bool HasAssignedAudioPack(BehaviorConfiguration? active)
+    {
+        if (active == null || string.IsNullOrEmpty(observedRace)) return false;
+        if (Instance is Pawn)
+        {
+            if (active.HasAnySelectedPack(Kernel.AudioDomains.RaceOnly(observedRace))) return true;
+            return !string.IsNullOrEmpty(observedChild)
+                && active.HasAnySelectedPack(new Kernel.AudioDomain(new Kernel.RaceKey(observedRace), new Kernel.XenotypeKey(observedChild)));
+        }
+        string family = Instance is WorldObject ? "WorldObject" : "Thing";
+        return active.HasAnySelectedPack(Kernel.AudioDomain.NativeObject(family, observedRace));
+    }
+
+    private string FormatCompactDetails()
+    {
+        var text = new System.Text.StringBuilder(128);
+        text.Append(FormattableString.Invariant(
+            $"runtimeDomain={Runtime.Id} volume={Runtime.Configuration.SystemVolume:R} frequency={Runtime.Configuration.Activity:R} distance={Runtime.Distance.min:R}..{Runtime.Distance.max:R}"));
+        if (state.LastGate.Length != 0)
+            text.Append(" gate=").Append(state.LastGate);
+        if (draws.Count != 0)
+        {
+            text.Append(" rolls=");
+            for (int i = 0; i < draws.Count; i++)
+            {
+                if (i != 0) text.Append(',');
+                text.Append(draws[i].Key).Append(':').Append(draws[i].Value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
+            }
+        }
+        if (LastOutcome.Diagnostics is { Count: > 0 } diags)
+        {
+            text.Append(" missing=");
+            for (int i = 0; i < diags.Count; i++)
+            {
+                if (i != 0) text.Append(',');
+                text.Append(diags[i].Key).Append(':').Append(MissingReason(diags[i]));
+            }
+        }
+        return text.ToString();
+    }
 
     // Limit detailed output per actual owner, independently of its def, pack or map.
     private void RecordOutcome(SoundDef? _, PlaybackRequest? request)
@@ -27,24 +68,46 @@ public abstract partial class NativeResponseAdapter
         // A later state poll can be silent. Keep the most recent event separately while this
         // instance lives, even with logging off. Never re-evaluate a fact or draw a sound here.
         if (requestedAction.Length != 0) lastEvent = DescribeDecision();
-        if (!Runtime.TraceEnabled || !SqueakLog.ShouldEmitDev) { attempts = 0; until = 0; suppressed = 0; return; }
-        double now = UsInteractionObservation.RealtimeSeconds;
-        long previous = 0;
-        if (now >= until)
+        if (!Runtime.TraceEnabled || !SqueakLog.ShouldEmitDev) { throttle.Reset(); return; }
+        bool hasReceipt = LastOutcome.Receipt != null;
+        if (!hasReceipt && !HasAssignedAudioPack(configuration ?? Runtime.Configuration))
         {
-            previous = suppressed;
-            attempts = 0; suppressed = 0; until = now + 60;
+            throttle.Reset();
+            return;
         }
-        if (attempts >= 64) { suppressed++; return; }
-        ++attempts;
+        bool isEvent = requestedAction.Length != 0 || observedInteraction.HasValue;
+        string? diagnosticIdentity = null;
+        if (!isEvent && !hasReceipt && LastOutcome.Diagnostics is { Count: > 0 } diags)
+        {
+            diagnosticIdentity = diags.Count == 1
+                ? string.Concat(diags[0].Key, "|", diags[0].Reason, "|", diags[0].Provider)
+                : string.Join(";", diags.Select(d => string.Concat(d.Key, "|", d.Reason, "|", d.Provider)));
+        }
+        if (!throttle.TryBeginEmit(
+            UsInteractionObservation.RealtimeSeconds,
+            isEvent,
+            hasReceipt,
+            observedRace,
+            observedChild,
+            LastOutcome.Action,
+            LastOutcome.Reason,
+            state.LastGate,
+            diagnosticIdentity,
+            configuration?.Id ?? 0,
+            out long previous,
+            out double windowUntil,
+            out bool exhausted))
+        {
+            return;
+        }
         SqueakLog.TryKernelResponse(() =>
         {
             var data = CaptureResponseLog();
-            data.Details = FormattableString.Invariant($"runtimeDomain={Runtime.Id} volume={Runtime.Configuration.SystemVolume:R} frequency={Runtime.Configuration.Activity:R} distance={Runtime.Distance.min:R}..{Runtime.Distance.max:R} ") + data.Details;
+            data.Details = FormatCompactDetails();
             data.RateSuppressed = previous;
-            data.RateWindowUntil = until;
+            data.RateWindowUntil = windowUntil;
             return data;
-        }, attempts == 64);
+        }, exhausted);
     }
 
     private UsDecision DescribeDecision()

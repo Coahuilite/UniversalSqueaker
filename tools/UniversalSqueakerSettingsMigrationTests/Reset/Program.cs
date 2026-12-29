@@ -16,15 +16,16 @@ public static class ResetChecks
         string root=Path.Combine(Path.GetTempPath(),"us-r2-reset-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);GenFilePaths.ConfigFolderPath=root;
         try
         {
-            var settings=new GameSettings();SqueakerMod.Settings=settings;
-            var mod=new SqueakerMod(new ModContentPack{FolderName="ResetFixture"});
+            var settings = new GameSettings();
+            var writer = new GameSettingsPersistence(settings, "ResetFixture", nameof(GameSettings), static () => true);
+            using var queueBinding = SqueakerMod.BindQueue(writer);
             void Single(Func<SqueakResetOutcome> reset,string label,bool publishes=true)
             {
-                long before=settings.CaptureBehaviorConfiguration().Id,queued=mod.SaveQueueRequestCount;
+                long before=settings.CaptureBehaviorConfiguration().Id,queued=writer.RequestCount;
                 Check(reset()==SqueakResetOutcome.Applied,label+" applied");
-                Check(settings.CaptureBehaviorConfiguration().Id==before+(publishes?1:0) && mod.SaveQueueRequestCount==queued+1,label+" one publication/queue shape");
-                before=settings.CaptureBehaviorConfiguration().Id;queued=mod.SaveQueueRequestCount;
-                Check(reset()==SqueakResetOutcome.NoChange && settings.CaptureBehaviorConfiguration().Id==before && mod.SaveQueueRequestCount==queued,label+" repeat has no side effects");
+                Check(settings.CaptureBehaviorConfiguration().Id==before+(publishes?1:0) && writer.RequestCount==queued+1,label+" one publication/queue shape");
+                before=settings.CaptureBehaviorConfiguration().Id;queued=writer.RequestCount;
+                Check(reset()==SqueakResetOutcome.NoChange && settings.CaptureBehaviorConfiguration().Id==before && writer.RequestCount==queued,label+" repeat has no side effects");
             }
             settings.enabled=false;settings.globalVolumeFactor=0;settings.activity=2;
             settings.scaleFrequencyWithTalking=false;settings.allowEasterEggSounds=true;settings.showCameraIndicator=true;

@@ -1,7 +1,10 @@
+using System;
+
 namespace UniversalSqueaker.Kernel;
 
 // 调制合成：完整纯逻辑。语义：mood 显式优先 → age 继承 → 恒等。
 
+[Obsolete("Deprecated in 0.8.x; scheduled for removal in 0.9.x.")]
 public readonly struct ModulationAxis
 {
     public readonly bool HasPitch;
@@ -24,6 +27,7 @@ public readonly struct ModulationAxis
     public static ModulationAxis Identity => default;
 }
 
+[Obsolete("Deprecated in 0.8.x; scheduled for removal in 0.9.x.")]
 public static class Modulation
 {
     public static ModulationAxis ComposeModulation(ModulationAxis mood, ModulationAxis age)

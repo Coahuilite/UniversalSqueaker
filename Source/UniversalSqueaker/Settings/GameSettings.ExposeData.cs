@@ -4,10 +4,13 @@ using Verse;
 
 namespace UniversalSqueaker;
 
-/// <summary>Read v1 and v2, always stage v2. Keep omitted defaults in sync with UsConfigFormat.</summary>
+/// <summary>Native v2 ModSettings serialization. Future or unrecognized formats stay read-only.</summary>
 public partial class GameSettings
 {
-    private int configurationFormat = UsConfigFormat.Supported;
+    internal const string FormatMarkerKey = "responseConfigurationFormat";
+    internal const int CurrentFormat = 2;
+
+    private int configurationFormat = CurrentFormat;
     private bool configurationUnreadable;
     private bool settingsLoadedFromFile;
     private bool appearanceRepairPending;
@@ -22,23 +25,14 @@ public partial class GameSettings
         base.ExposeData();
         if (Scribe.mode == LoadSaveMode.Saving)
         {
-            // Staging can fail. Never advance the loaded document's identity here.
-            int format = UsConfigFormat.Supported;
-            Scribe_Values.Look(ref format, UsConfigFormat.MarkerKey, 0, forceSave: true);
+            int format = CurrentFormat;
+            Scribe_Values.Look(ref format, FormatMarkerKey, 0, forceSave: true);
             Scribe_Values.Look(ref enabled, "enabled", true, forceSave: true);
         }
         else if (Scribe.mode == LoadSaveMode.LoadingVars)
         {
-            Scribe_Values.Look(ref configurationFormat, UsConfigFormat.MarkerKey, 0);
-            if (configurationFormat == UsConfigFormat.Legacy)
-            {
-                // Only omission meant the v1 default. Vanilla, Disabled and unknown
-                // values (including numeric text) must never activate assigned packs.
-                string? mode = Scribe.loader.curXmlParent["audioMode"]?.InnerText;
-                enabled = mode is null or "Fallback" or "Remix";
-            }
-            else
-                Scribe_Values.Look(ref enabled, "enabled", false);
+            Scribe_Values.Look(ref configurationFormat, FormatMarkerKey, 0);
+            Scribe_Values.Look(ref enabled, "enabled", true);
         }
         Scribe_Values.Look(ref globalVolumeFactor, "outputVolume", 1f);
         Scribe_Values.Look(ref activity, "activity", 1d);
@@ -51,13 +45,8 @@ public partial class GameSettings
             string savedSources = StagedBehaviorSourcesXml ?? behaviorSourcesXml;
             var savedTuning = StagedActionTuning ?? actionTuning;
             Scribe_Values.Look(ref savedSources, "behaviorSources", "");
-#if US_OFFICIAL
-            WriteKnownRows(voicePackSelections, "audioSelections");
-            WriteKnownRows(savedTuning, "playerResponses");
-#else
             Scribe_Collections.Look(ref voicePackSelections, "audioSelections", LookMode.Deep);
             Scribe_Collections.Look(ref savedTuning, "playerResponses", LookMode.Deep);
-#endif
         }
         else
         {
@@ -74,39 +63,16 @@ public partial class GameSettings
         Scribe_Values.Look(ref showOptionsEntry, "showOptionsEntry", true);
         Scribe_Values.Look(ref moveWholeWindow, "moveWholeWindow", false);
         if (Scribe.mode != LoadSaveMode.PostLoadInit) return;
-        configurationUnreadable = configurationFormat is not (UsConfigFormat.Legacy or UsConfigFormat.Supported);
+        configurationUnreadable = configurationFormat != CurrentFormat;
         if (configurationUnreadable) { SqueakLog.ConfigurationUnsupported(configurationFormat); return; }
         voicePackSelections ??= new List<VoicePackSelectionRecord>();
         actionTuning ??= new List<ActionTuningRecord>();
         if (!Enum.IsDefined(typeof(SqueakDevLoggingMode), devLoggingMode)) devLoggingMode = SqueakDevLoggingMode.Auto;
-        // Stored as a string, not an enum: removed DLC IDs and unknown values remain readable.
-        // Capture repair only: GetSettings runs before the native persistence owner exists and
-        // may be off the Unity thread. Main-thread startup queues the existing save funnel once.
 #if !US_OFFICIAL
-        if (!UsSwatchIds.IsKnown(uiSwatchId)) { uiSwatchId = UsSwatchIds.Default; appearanceRepairPending = configurationFormat == UsConfigFormat.Supported; }
+        if (!UsSwatchIds.IsKnown(uiSwatchId)) { uiSwatchId = UsSwatchIds.Default; appearanceRepairPending = true; }
 #endif
         distanceRange = ClampDistanceRange(distanceRange);
         PublishBehaviorConfiguration();
         settingsLoadedFromFile = true;
     }
-#if US_OFFICIAL
-    // Our own concrete value rows have no native cross-references. Retain the Scribe list shape,
-    // but never use the native Deep writer's catch-and-log boundary to suppress row failures.
-    internal static void WriteKnownRows<T>(List<T> rows, string label) where T : class, IExposable
-    {
-        if (!Scribe.EnterNode(label)) throw new System.IO.IOException("SettingsListUnavailable:" + label);
-        try
-        {
-            if (rows == null) { Scribe.saver.WriteAttribute("IsNull", "True"); return; }
-            foreach (var row in rows)
-            {
-                if (row == null || row.GetType() != typeof(T)) throw new System.IO.InvalidDataException("UnknownSettingsRow:" + label);
-                if (!Scribe.EnterNode("li")) throw new System.IO.IOException("SettingsRowUnavailable:" + label);
-                try { row.ExposeData(); }
-                finally { Scribe.ExitNode(); }
-            }
-        }
-        finally { Scribe.ExitNode(); }
-    }
-#endif
 }

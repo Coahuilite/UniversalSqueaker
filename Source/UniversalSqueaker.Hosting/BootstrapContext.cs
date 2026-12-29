@@ -39,6 +39,9 @@ internal sealed class BootstrapContext : IBootstrapContext
     internal string? Failure => Volatile.Read(ref failure);
     internal string Carrier { get; private set; } = "";
     internal string Version { get; private set; } = "";
+    internal string FrameworkDigest { get; private set; } = "";
+    internal string BootstrapCarrier { get; } = "";
+    internal string BootstrapDigest { get; } = "";
 
     internal static string Id(ModContentPack mod) => Canonical(UsPackageIdentity.Of(mod));
     private static string Canonical(string id) => id.Trim().ToLowerInvariant();
@@ -46,6 +49,8 @@ internal sealed class BootstrapContext : IBootstrapContext
     internal BootstrapContext(ModContentPack[] mods)
     {
         Hosts = new ReadOnlyDictionary<string, ModContentPack>(compatible);
+        var bootstrap = typeof(UsHost).Assembly;
+        BootstrapDigest = FrameworkManifest.FileDigest(bootstrap.Location);
         for (int slot = 0; slot < mods.Length; slot++)
         {
             var mod = mods[slot];
@@ -53,7 +58,11 @@ internal sealed class BootstrapContext : IBootstrapContext
             if (!packages.TryAdd(id, new Package(mod, slot))) packages[id].Duplicate = true;
             foreach (var assembly in mod.assemblies.loadedAssemblies)
             {
-                if (assembly == typeof(UsHost).Assembly) continue;
+                if (assembly == bootstrap)
+                {
+                    if (BootstrapCarrier.Length == 0) BootstrapCarrier = id;
+                    continue;
+                }
                 if (owners.TryGetValue(assembly, out var previous) && previous != id) owners[assembly] = null;
                 else owners[assembly] = id;
             }
@@ -110,7 +119,7 @@ internal sealed class BootstrapContext : IBootstrapContext
         var winner = FrameworkElection.Choose(verified, demands);
         foreach (var (id, demand) in demands)
         {
-            if (winner == null) Reject(id, packages[id], "NoTrustedCandidate");
+            if (winner == null) Reject(id, packages[id], "NoValidCandidate");
             else if (!demand.Allows(winner.Version)) Reject(id, packages[id], "IncompatibleRange" + demand);
             else compatible.Add(id, packages[id].Mod);
         }
@@ -118,6 +127,7 @@ internal sealed class BootstrapContext : IBootstrapContext
         {
             Carrier = winner.PackageId;
             Version = winner.Version.ToString();
+            FrameworkDigest = winner.Digest;
             UsLocatorEntry.Report(0, $"selected={Version} carrier={Carrier} sha256={winner.Digest} " +
                 $"admitted={string.Join(",", compatible.Keys)}");
         }
@@ -221,6 +231,6 @@ internal sealed class BootstrapContext : IBootstrapContext
         DiscoveryRuntime.Kernel = null;
         DiscoveryRuntime.Failure = reason;
         UsLocatorEntry.Report(1, "stopped=" + reason);
-        foreach (var id in compatible.Keys) UsLocatorEntry.Warn(id, reason);
+        UsLocatorEntry.Warn(compatible.Keys, reason);
     }
 }

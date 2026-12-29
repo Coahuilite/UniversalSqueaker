@@ -49,14 +49,5 @@ internal static partial class Program
         Check(audio.Select(context, SqueakKernelAdapter.GateFor(null, null, null), new NoRolls(), Filter) != null
             && SqueakSoundAvailabilityCache.ResolveCalls == reads, "reenable uses same catalog without native pool rebuild");
         Check(UsAudioBindings.Resolve("actual.provider/Ratkin1") == null, "normal caller has no provider-prefixed alias");
-#if US_LEGACY_PLAYBACK
-        // The original VF1 host and these assertions replay together at 68dbd5c.
-        var source = new BuiltInFallbackTable(new[] { new FallbackProfile(domain.Race, 1, new Dictionary<string, string> { [CoreActions.Work] = "Ratkin1" }) });
-        SqueakFallbackProfileStore.Current = source;
-        Check(SqueakKernelAdapter.BuildBuiltIn().For(domain.Race)!.SoundKeys[CoreActions.Work] == "Ratkin1"
-            && ReferenceEquals(UsAudioBindings.Resolve("Ratkin1"), DefDatabase<SoundDef>.GetNamedSilentFail("Ratkin1")),
-            "final fallback binds the same native sound as the pack");
-        Check(source.For(domain.Race)!.SoundKeys[CoreActions.Work] == "Ratkin1", "normalization does not mutate persisted resource references");
-#endif
     }
 }

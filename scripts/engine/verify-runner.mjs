@@ -2,15 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { createExclusiveLogDirectory } from './dist-stage.mjs';
+import { scanTextForPrivacy } from './privacy-core.mjs';
 import { runGitSync, sha256Buffer, sha256File } from './runtime.mjs';
-
-const SENSITIVE_OUTBOUND_RE = [
-  /(?<![A-Za-z0-9/:\\])[A-Za-z]:[\\/]{1,2}/,
-  /(?<![A-Za-z0-9/:])\/ho(?:me)\/[A-Za-z0-9._-]+/,
-  /ghp_[A-Za-z0-9]{36}/,
-  /github_pat_[A-Za-z0-9_]{20,}/,
-  /sk-[A-Za-z0-9]{20,}/,
-];
 
 function classifyError(message) {
   const m = String(message || '');
@@ -65,6 +58,7 @@ export class VerifyRunner {
 
   async runCheck({
     id = null,
+    domain = null,
     name,
     retryHint = '',
     configuration = 'n/a',
@@ -119,6 +113,7 @@ export class VerifyRunner {
     this.gateResults.push(`${name}=${status}`);
     this.groups.push({
       id: index,
+      ...(domain ? { domain } : {}),
       name,
       status,
       exit: exitCode,
@@ -135,9 +130,9 @@ export class VerifyRunner {
 
     if (this.ciMode) {
       // CI stdout uses structured projection only: never print raw log tails or local absolute paths.
-      console.log(`[${status}] gate=${index} name="${name}" exit=${exitCode ?? 'n/a'} elapsed_ms=${elapsedMs}${errorClass ? ` class=${errorClass}` : ''}`);
+      console.log(`[${status}] gate=${index}${domain ? ` domain=${domain}` : ''} name="${name}" exit=${exitCode ?? 'n/a'} elapsed_ms=${elapsedMs}${errorClass ? ` class=${errorClass}` : ''}`);
     } else {
-      console.log(`[${status}] ${name} (${elapsedMs} ms) -> ${logPath}`);
+      console.log(`[${status}] ${domain ? `[${domain}] ` : ''}${name} (${elapsedMs} ms) -> ${logPath}`);
       if (status === 'FAIL') {
         const lines = outputChunks.join('').split(/\r?\n/).filter(Boolean);
         for (const tailLine of lines.slice(-12)) console.log(`    ${tailLine}`);
@@ -161,6 +156,7 @@ export class VerifyRunner {
       failures: this.failed,
       groups: this.groups.map((g) => ({
         id: g.id,
+        ...(g.domain ? { domain: g.domain } : {}),
         name: g.name,
         status: g.status,
         exit: g.exit,
@@ -179,10 +175,9 @@ export class VerifyRunner {
     }
 
     for (const [fileName, content] of allowedFiles.entries()) {
-      for (const re of SENSITIVE_OUTBOUND_RE) {
-        if (re.test(content)) {
-          throw new Error(`CI outbound projection blocked: sensitive pattern matched in ${fileName}.`);
-        }
+      const hits = scanTextForPrivacy(content);
+      if (hits.length) {
+        throw new Error(`CI outbound projection blocked: privacy rule(s) [${hits.join(', ')}] matched in ${fileName}.`);
       }
       fs.writeFileSync(path.join(absProj, fileName), content, 'utf8');
     }

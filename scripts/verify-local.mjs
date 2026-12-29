@@ -2,55 +2,98 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createExclusiveLogDirectory } from './engine/dist-stage.mjs';
 import { formatEvidenceFooter, VerifyRunner } from './engine/verify-runner.mjs';
-import { checkFrozenInputs, historicalRestorePath, playbackBase, removePlaybackBase,
-  replayGates, stagePlaybackBase } from './engine/playback-history.mjs';
 import { checkLicense } from './verify-license.mjs';
 import { bootstrapPath, checkExternalAuthor, entryPath, imagePath, manifestPath, packDev } from './pack-dev.mjs';
 import { appendOutput, args, assertPlainPath, cli, command, dotnet, git, hosted,
   repoRoot, scriptsDir, value, xml } from './us-script-support.mjs';
 
 const historicalGate16 = 'archived at 5377bc7:scripts/verify-historical-inputs.ps1; not a current compiler/runtime input';
-const tempGates = new Set([2, 3, 35]);
-const activeNames = new Map([
-  [1, 'Kernel selection and frozen corpus'],
-  [2, 'Historical VF1 config-copy lifecycle only'],
-  [3, 'Settings migration and baseline'],
-  [4, 'Release log protocol'],
-  [5, 'Dev log protocol'],
-  [10, 'MPL-2.0 license'],
-  [12, 'UI logic and localization'],
-  [17, 'S1 OneShot and author declarations'],
-  [18, 'S2 native bindings and pool adapters'],
-  [19, 'S2 final sound binding after partial XML observation'],
-  [20, 'D-A actual Select production chain'],
-  [21, 'D-C Select settings and accepted feedback'],
-  [22, 'D-A Select missing internal target'],
-  [23, 'D-A Select missing feedback target'],
-  [24, 'D-B native Eat owner and independent result'],
-  [25, 'D-B missing Chew isolates precision'],
-  [26, 'D-B fixed-contract result routing'],
-  [27, 'D-C fifteen native-shape production callers'],
-  [28, 'D-C inactive runtime and Dev Equip entry'],
-  [29, 'D-C missing Wounded and melee marker'],
-  [30, 'Core Work processes and care lifecycles'],
-  [31, 'Core Work missing Sow isolates mechanism'],
-  [32, 'Whole production Core without platform references'],
-  [33, 'Canonical-domain GameRuntime adapter'],
-  [34, 'Select, Eat and Attack through-chain'],
-  [35, 'Queued edits and physical atomic save'],
-  [36, 'Public template through production loader'],
-  [37, 'RimWorld 1.7 external author and host examples'],
-]);
-for (const id of replayGates) {
-  activeNames.set(id, activeNames.get(id) + (id === 2 ? ' at ' : ' + historical replay at ') + playbackBase.slice(0, 7));
-}
+const tempGates = new Set([3, 38, 39]);
 
-const offlineIds = [...activeNames.keys()].filter(id => id !== 37);
+// Functional-domain verification registry. Legacy Gate IDs are preserved through 0.8.x (retired 2, 19, 35).
+const gateCatalog = [
+  // Core (L1a Pure BCL)
+  { id: 1, domain: 'core', configuration: 'Release', name: 'Kernel selection and ordinary corpus' },
+  { id: 17, domain: 'core', configuration: 'Release', name: 'S1 OneShot and author declarations' },
+  { id: 32, domain: 'core', configuration: 'Release', name: 'Whole production Core without platform references' },
+  // Hosting & SDK (L1a Pure BCL)
+  { id: 38, domain: 'hosting', configuration: 'Release', name: 'Hosting manifest, SHA-256 PE, election and SDK wire contract' },
+  // Settings & Persistence (L1a/L1b)
+  { id: 3, domain: 'settings', configuration: 'Release', name: 'Settings v2 baseline, persistence state machine and Scribe round-trip' },
+  { id: 36, domain: 'settings', configuration: 'Release', name: 'Public template through production loader' },
+  { id: 39, domain: 'settings', configuration: 'Release', name: 'Settings reset and persistence queue isolation' },
+  // Observability & Localization (L1a Pure BCL)
+  { id: 4, domain: 'observability', configuration: 'Release', name: 'Release log protocol (active fmt=1/2 and fmt=3)' },
+  { id: 5, domain: 'observability', configuration: 'Dev', name: 'Dev log protocol (active fmt=1/2 and fmt=3)' },
+  { id: 12, domain: 'observability', configuration: 'Release', name: 'ActionPresentations, Keyed localization and Icespar layout styles' },
+  // Native Adapters & Fault Isolation (L1b Controlled Doubles + Missing-Target Builds)
+  { id: 18, domain: 'adapters', configuration: 'Release', name: 'S2 native bindings, final objects and pool adapters' },
+  { id: 20, domain: 'adapters', configuration: 'Release', name: 'D-A actual Select production chain' },
+  { id: 21, domain: 'adapters', configuration: 'Release', name: 'D-C Select settings and accepted feedback' },
+  { id: 22, domain: 'adapters', configuration: 'Release', name: 'D-A Select missing internal target' },
+  { id: 23, domain: 'adapters', configuration: 'Release', name: 'D-A Select missing feedback target' },
+  { id: 24, domain: 'adapters', configuration: 'Release', name: 'D-B native Eat owner and independent result' },
+  { id: 25, domain: 'adapters', configuration: 'Release', name: 'D-B missing Chew isolates precision' },
+  { id: 26, domain: 'adapters', configuration: 'Release', name: 'D-B fixed-contract result routing' },
+  { id: 27, domain: 'adapters', configuration: 'Release', name: 'D-C fifteen native-shape production callers' },
+  { id: 28, domain: 'adapters', configuration: 'Release', name: 'D-C Release unselected runtime gate' },
+  { id: 29, domain: 'adapters', configuration: 'Release', name: 'D-C missing Wounded and melee marker' },
+  { id: 30, domain: 'adapters', configuration: 'Release', name: 'Core Work processes and care lifecycles' },
+  { id: 31, domain: 'adapters', configuration: 'Release', name: 'Core Work missing Sow isolates mechanism' },
+  { id: 33, domain: 'adapters', configuration: 'Release', name: 'Canonical-domain GameRuntime adapter' },
+  { id: 34, domain: 'adapters', configuration: 'Release', name: 'Select, Eat and Attack through-chain' },
+  // Delivery & External ABI (L2)
+  { id: 10, domain: 'delivery', configuration: 'n/a', name: 'MPL-2.0 license' },
+  { id: 37, domain: 'delivery', configuration: 'Release', name: 'RimWorld 1.7 external Worker and Companion ABI', nativeOnly: true },
+];
+
+const domainOrder = ['core', 'hosting', 'settings', 'observability', 'adapters', 'delivery'];
+const gateById = new Map(gateCatalog.map((entry) => [entry.id, entry]));
+const offlineIds = gateCatalog.filter((entry) => !entry.nativeOnly).map((entry) => entry.id);
 const nativeInputs = ['rimworld17-dir', 'harmony17-artifact-path', 'icespar-root', 'output-root', 'framework-version'];
 
 function exactKeys(obj, keys) {
   return obj && typeof obj === 'object' && !Array.isArray(obj) &&
     Object.keys(obj).length === keys.length && keys.every((key) => Object.hasOwn(obj, key));
+}
+
+function parseDomains(raw) {
+  if (!raw) return null;
+  const requested = String(raw).split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+  if (!requested.length) throw new Error('--domain requires at least one domain name.');
+  const unknown = requested.filter((d) => !domainOrder.includes(d));
+  if (unknown.length) throw new Error('Unknown domain(s): ' + unknown.join(', ') + '. Valid: ' + domainOrder.join(', '));
+  return new Set(requested);
+}
+
+function listDomains() {
+  for (const domain of domainOrder) {
+    const entries = gateCatalog.filter((g) => g.domain === domain);
+    console.log(`${domain} (${entries.length}):`);
+    for (const g of entries) {
+      console.log(`  - gate ${g.id}: ${g.name}${g.nativeOnly ? ' [native --pack-dev]' : ''}`);
+    }
+  }
+}
+
+async function runPool(items, concurrency, workerFn) {
+  const limit = Math.max(1, Math.min(concurrency, items.length || 1));
+  let cursor = 0;
+  let aborted = false;
+  const workers = Array.from({ length: limit }, async () => {
+    while (!aborted && cursor < items.length) {
+      const index = cursor++;
+      try {
+        await workerFn(items[index]);
+      } catch (error) {
+        aborted = true;
+        throw error;
+      }
+    }
+  });
+  const settled = await Promise.allSettled(workers);
+  const rejected = settled.find((r) => r.status === 'rejected');
+  if (rejected) throw rejected.reason;
 }
 
 function checkCiProjection(root, dir) {
@@ -71,8 +114,10 @@ function checkCiProjection(root, dir) {
   }
   const seen = new Set();
   for (const g of summary.groups) {
-    if (!exactKeys(g, ['id', 'name', 'status', 'exit', 'error_class', 'configuration', 'elapsed_ms']) ||
-        g.id !== offlineIds[seen.size] || activeNames.get(g.id) !== g.name ||
+    const meta = gateById.get(g.id);
+    if (!exactKeys(g, ['id', 'domain', 'name', 'status', 'exit', 'error_class', 'configuration', 'elapsed_ms']) ||
+        g.id !== offlineIds[seen.size] || !meta || meta.name !== g.name || meta.domain !== g.domain ||
+        g.configuration !== meta.configuration ||
         !['PASS', 'FAIL', 'BLOCKED'].includes(g.status) || !['Dev', 'Release', 'n/a'].includes(g.configuration) || !integer(g.elapsed_ms) ||
         !(g.status === 'PASS' ? g.exit === 0 && g.error_class === null :
           g.status === 'BLOCKED' ? g.exit === null && g.error_class === null :
@@ -91,11 +136,11 @@ function checkCiProjection(root, dir) {
       !/^\d+$/.test(receipt.runAttempt) || receipt.runAttempt !== (process.env.GITHUB_RUN_ATTEMPT || '0') ||
       JSON.stringify(receipt.notRunGateIds) !== JSON.stringify(expectedNotRun)) throw new Error('Invalid US verification receipt.');
   if (process.env.GITHUB_STEP_SUMMARY) {
-    const rows = summary.groups.map((g) => '| ' + g.id + ' | ' + g.name + ' | ' + g.status + ' | ' +
+    const rows = summary.groups.map((g) => '| ' + g.id + ' | ' + g.domain + ' | ' + g.name + ' | ' + g.status + ' | ' +
       (g.exit ?? '—') + ' | ' + (g.error_class ?? '—') + ' |');
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, [
       '### US offline verification (excludes native packaging and Gate 37)', '', 'Status: ' + receipt.status + ' (' + receipt.phase + ', exit ' + receipt.exit + ').', '',
-      '| Gate | Name | Status | Exit | Class |', '|---|---|---|---|---|', ...rows, '',
+      '| Gate | Domain | Name | Status | Exit | Class |', '|---|---|---|---|---|---|', ...rows, '',
       'Not run: ' + (receipt.notRunGateIds.join(', ') || 'none') + '. Gate 16 is historical and separate.', '',
     ].join('\n') + '\n');
   }
@@ -104,24 +149,45 @@ function checkCiProjection(root, dir) {
 }
 
 async function verify(f) {
+  if (f['list-domains']) {
+    const incompatible = ['domain', 'ci-mode', 'ci-projection-dir', 'check-ci-projection', 'pack-dev',
+      'zip', 'steam', 'evidence-footer', 'skip-temp-fixture-gates', ...nativeInputs].filter((key) => Boolean(f[key]));
+    if (incompatible.length) {
+      throw new Error('--list-domains cannot be combined with execution, projection, or packaging options: ' + incompatible.join(', '));
+    }
+    listDomains();
+    return;
+  }
   const root = path.resolve(repoRoot, f['project-root'] || '.');
   const ciMode = Boolean(f['ci-mode'] || hosted);
   const projection = f['ci-projection-dir'] && assertPlainPath(path.resolve(root, f['ci-projection-dir']));
   const native = Boolean(f['pack-dev']);
+  const selectedDomains = parseDomains(f.domain);
+  const concurrency = f.concurrency ? Math.max(1, Math.min(8, Number.parseInt(String(f.concurrency), 10) || 4)) : 4;
+
+  if (selectedDomains && (ciMode || projection || native)) {
+    throw new Error('--domain is for local targeted runs only; CI, CI projection and --pack-dev require the complete scope.');
+  }
   if (native && (ciMode || projection || f['no-restore'])) {
     throw new Error('Native packaging and Gate 37 require local verification with restore and no CI projection.');
   }
   if (native && !f['rimworld17-dir']) throw new Error('--pack-dev requires --rimworld17-dir.');
   if (!native && (f.zip || f.steam || nativeInputs.some(key => f[key]))) throw new Error('Native build inputs, --steam and --zip require --pack-dev.');
   if (f.steam && f['icespar-root']) throw new Error('Steam requires the native player window.');
-  const scope = native ? 'offline+native1.7' : 'offline';
-  const gateIds = native ? [...activeNames.keys()] : offlineIds;
   if (f['check-ci-projection']) {
     if (!projection) throw new Error('--check-ci-projection requires --ci-projection-dir.');
     checkCiProjection(root, projection);
     return;
   }
   if (f['evidence-footer'] && ciMode) throw new Error('Evidence footer is local-only.');
+
+  const scope = native ? 'offline+native1.7'
+    : selectedDomains ? 'domains:' + [...selectedDomains].join(',')
+      : 'offline';
+  const activeCatalog = gateCatalog.filter((g) => (!g.nativeOnly || native) && (!selectedDomains || selectedDomains.has(g.domain)));
+  const gateIds = activeCatalog.map((g) => g.id);
+  const orderIndex = new Map(gateIds.map((id, idx) => [id, idx]));
+
   assertPlainPath(path.resolve(root, f['log-directory'] || 'dist/verify'));
   const runner = new VerifyRunner({ repoRoot: root, style: 'us', ciMode, logDirectory: f['log-directory'] });
   const logs = runner.logsDir;
@@ -131,118 +197,177 @@ async function verify(f) {
   let phase = 'setup';
   let exit = 1;
   let taskTempDir;
-  let history;
   const fmt = (error) => error?.stack || error?.message || String(error);
   const notRun = () => gateIds.filter((id) => !runner.groups.some((group) => group.id === id && group.status !== 'BLOCKED'));
 
   try {
-    runner.meta = { scope, noRestore: Boolean(f['no-restore']), historicalGate16, playbackBase };
-    console.log('[verify] scope=' + scope + (native ? '' : ' (excludes RimWorld 1.7 packaging and Gate 37)'));
+    runner.meta = { scope, concurrency, noRestore: Boolean(f['no-restore']), historicalGate16 };
+    console.log('[verify] scope=' + scope + ' concurrency=' + concurrency + (native ? '' : ' (excludes RimWorld 1.7 packaging and Gate 37)'));
     if (f['task-temp-dir'] && !f['skip-temp-fixture-gates']) {
       taskTempDir = createExclusiveLogDirectory(root, assertPlainPath(path.resolve(root, f['task-temp-dir'])));
     }
     const buildArgs = ['--no-restore', '--disable-build-servers'];
     const setup = (argv, log) => command(root, dotnet, argv, { log: localLog(log) });
     await setup(['--info'], 'dotnet-info.log');
-    history = await stagePlaybackBase(root, localLog('playback-history.log'));
     phase = 'gates';
-    const builds = new Set();
-    const restored = new Set();
-    const gate = (id, retryHint, action, configuration = 'n/a') => runner.runCheck({
-      id, name: activeNames.get(id), retryHint, configuration, actionDescription: retryHint, continueAfterFailure: true,
-      ready: !(tempGates.has(id) && f['skip-temp-fixture-gates']),
-      async fn({ writeLog }) {
-        const run = (exe, argv, env, cwd = root) => command(cwd, exe, argv, { log: writeLog, env });
-        try { await action(run, writeLog); }
-        catch (error) { return { exitCode: error.exitCode || 1, message: fmt(error) }; }
-      },
-    });
 
-    const runTool = async (run, log, id, name, configuration, flags, cwd = root) => {
-      const p = path.join(cwd, 'tools', name, name + '.csproj');
-      const key = p + '/' + configuration;
-      const invoke = (argv, env) => run(dotnet, argv, env, cwd);
-      const restoreArgs = cwd === history ? ['-p:MSBuildProjectExtensionsPath=' + historicalRestorePath(root, name) + '/'] : [];
-      if (!builds.has(key)) {
-        if (!f['no-restore'] && !restored.has(p)) {
-          await invoke(['restore', p, '--nologo', ...restoreArgs]);
-          restored.add(p);
-        }
-        await invoke(['build', p, '-c', configuration, '--nologo', ...buildArgs, ...restoreArgs]);
-        builds.add(key);
-      } else log('Reusing this invocation build: ' + key);
-      const info = xml(p);
-      const framework = value(info, 'PropertyGroup', 'TargetFramework');
-      if (!framework) throw new Error('Tool needs one explicit TargetFramework: ' + name);
-      const file = path.join(path.dirname(p), 'bin', configuration, framework, value(info, 'PropertyGroup', 'AssemblyName') || name);
-      const env = tempGates.has(id) && taskTempDir ? { ...process.env, TEMP: taskTempDir, TMP: taskTempDir, TMPDIR: taskTempDir } : undefined;
-      await invoke([file + '.dll', ...flags], env);
-    };
-    const tool = (id, name, configuration = 'Release', flags = []) => gate(id,
-      (replayGates.has(id) ? 'Run node scripts/verify-local.mjs with local commit ' + playbackBase + '. ' : '') +
-        (id === 2 ? '' : 'dotnet run --project tools/' + name + ' -c ' + configuration + (flags.length ? ' -- ' + flags.join(' ') : '')),
-      async (run, log) => {
-        let failure;
-        for (const cwd of id === 2 ? [history] : replayGates.has(id) ? [root, history] : [root]) {
-          const label = cwd === history ? 'historical ' + playbackBase : 'candidate';
-          log('[' + label + '] cwd=' + cwd);
-          try {
-            if (cwd === history) checkFrozenInputs(root, history, id, log);
-            await runTool(run, log, id, name, configuration, flags, cwd);
-            log('[' + label + '] PASS');
-          } catch (error) {
-            log('[' + label + '] FAIL ' + fmt(error));
-            failure ??= error;
-          }
-        }
-        if (failure) throw failure;
-      }, configuration);
     const audioName = 'UniversalSqueakerAudioBindingTests';
-    const settings = 'UniversalSqueakerSettingsMigrationTests';
-    const kernel = 'UniversalSqueakerKernelTests';
-    const audio = (id, flag, configuration) => tool(id, audioName, configuration, [flag]);
-    const variant = (id, family, property, target, arg) => gate(id, 'Build ' + audioName + ' with -p:' + property + '=' + target + ' and isolated output/obj; run ' + arg, async (run) => {
-      const out = path.join(logs, 'variants', family, target);
-      const obj = path.join(logs, 'variants/obj', family, target);
-      await run(dotnet, ['build', rootFile('tools/' + audioName), '-c', 'Release', '--no-restore', '-m:1',
-        '-p:' + property + '=' + target, '-p:OutputPath=' + out + '/', '-p:IntermediateOutputPath=' + obj + '/']);
-      await run(dotnet, [path.join(out, audioName + '.dll'), arg]);
-    }, 'Release');
+    const settingsName = 'UniversalSqueakerSettingsMigrationTests';
+    const kernelName = 'UniversalSqueakerKernelTests';
+    const hostingName = 'UniversalSqueakerHostingTests';
+    const logName = 'UniversalSqueakerLogTests';
+    const uiName = 'UniversalSqueakerUiLogicTests';
+    const refactorName = 'UniversalSqueakerRefactorCoreTests';
+    const domainAdapterName = 'UniversalSqueakerDomainAdapterTests';
 
-    await tool(1, kernel);
-    await tool(2, 'UniversalSqueakerConfigCopyTests');
-    await tool(3, settings);
-    await tool(4, 'UniversalSqueakerLogTests');
-    await tool(5, 'UniversalSqueakerLogTests', 'Dev');
-    await gate(10, 'node scripts/verify-license.mjs', () => checkLicense(root));
-    await tool(12, 'UniversalSqueakerUiLogicTests');
-    // Gate 16 is historical only. It stays outside current Gate 17–37 dispatch.
-    await tool(17, kernel, 'Release', ['--oneshot']);
-    await tool(18, audioName);
-    await audio(19, '--partial-observation');
-    await audio(20, '--da-select');
-    await audio(21, '--dc-select-settings');
-    await variant(22, 'select', 'SelectFixtureTarget', 'MissingInternal', '--da-select-missing-target');
-    await variant(23, 'select', 'SelectFixtureTarget', 'MissingFeedback', '--da-select-missing-target');
-    await audio(24, '--db-eat');
-    await variant(25, 'eat', 'EatFixtureTarget', 'MissingChew', '--db-eat-missing');
-    await audio(26, '--db-result-routing');
-    await audio(27, '--dc-native');
-    await gate(28, 'Run the Release unselected and Dev Equip modes in separate processes.', async (run, log) => {
-      await runTool(run, log, 28, audioName, 'Release', ['--dc-unselected']);
-      await runTool(run, log, 28, audioName, 'Dev', ['--equip-dev-entry']);
+    // Define executable offline tasks indexed by Gate ID.
+    const toolSpec = (id, name, configuration = 'Release', flags = []) => ({
+      id, kind: 'tool', name, configuration, flags,
+      retryHint: 'dotnet run --project tools/' + name + ' -c ' + configuration + (flags.length ? ' -- ' + flags.join(' ') : ''),
     });
-    await variant(29, 'dc', 'DcFixtureTarget', 'MissingWoundedAndMeleeMarker', '--dc-missing');
-    await audio(30, '--work-core');
-    await variant(31, 'work', 'WorkFixtureTarget', 'MissingSow', '--work-missing');
-    await tool(32, 'UniversalSqueakerRefactorCoreTests');
-    await tool(33, 'UniversalSqueakerDomainAdapterTests');
-    await audio(34, '--refactor-through');
-    await tool(35, settings, 'Release', ['--commit-contract']);
-    await tool(36, settings, 'Release', ['--public-template']);
+    const variantSpec = (id, family, property, target, arg) => ({
+      id, kind: 'variant', name: audioName, configuration: 'Release', family, property, target, arg,
+      retryHint: 'Build ' + audioName + ' with -p:' + property + '=' + target + ' and isolated output/obj; run ' + arg,
+    });
+
+    const allOfflineSpecs = [
+      toolSpec(1, kernelName),
+      toolSpec(17, kernelName, 'Release', ['--oneshot']),
+      toolSpec(32, refactorName),
+      toolSpec(38, hostingName),
+      toolSpec(3, settingsName),
+      toolSpec(36, settingsName, 'Release', ['--public-template']),
+      toolSpec(39, settingsName, 'Release', ['--reset']),
+      toolSpec(4, logName, 'Release'),
+      toolSpec(5, logName, 'Dev'),
+      toolSpec(12, uiName),
+      toolSpec(18, audioName),
+      toolSpec(20, audioName, 'Release', ['--da-select']),
+      toolSpec(21, audioName, 'Release', ['--dc-select-settings']),
+      variantSpec(22, 'select', 'SelectFixtureTarget', 'MissingInternal', '--da-select-missing-internal'),
+      variantSpec(23, 'select', 'SelectFixtureTarget', 'MissingFeedback', '--da-select-missing-feedback'),
+      toolSpec(24, audioName, 'Release', ['--db-eat']),
+      variantSpec(25, 'eat', 'EatFixtureTarget', 'MissingChew', '--db-eat-missing'),
+      toolSpec(26, audioName, 'Release', ['--db-result-routing']),
+      toolSpec(27, audioName, 'Release', ['--dc-native']),
+      toolSpec(28, audioName, 'Release', ['--dc-unselected']),
+      variantSpec(29, 'dc', 'DcFixtureTarget', 'MissingWoundedAndMeleeMarker', '--dc-missing'),
+      toolSpec(30, audioName, 'Release', ['--work-core']),
+      variantSpec(31, 'work', 'WorkFixtureTarget', 'MissingSow', '--work-missing'),
+      toolSpec(33, domainAdapterName),
+      toolSpec(34, audioName, 'Release', ['--refactor-through']),
+      { id: 10, kind: 'license', configuration: 'n/a', retryHint: 'node scripts/verify-license.mjs' },
+    ];
+    // Bidirectional registry integrity check BEFORE any domain filter: prevents silent omissions in either direction.
+    if (gateById.size !== gateCatalog.length) throw new Error('Duplicate Gate ID in gateCatalog.');
+    for (const domain of domainOrder) {
+      if (!gateCatalog.some((g) => g.domain === domain)) throw new Error('Empty verification domain: ' + domain);
+    }
+    const gate37 = gateById.get(37);
+    if (!gate37?.nativeOnly) throw new Error('Gate 37 must be declared nativeOnly in gateCatalog.');
+    const specIds = allOfflineSpecs.map((s) => s.id);
+    if (new Set(specIds).size !== specIds.length) throw new Error('Duplicate Gate ID in offlineSpecs.');
+    const missingFromSpecs = offlineIds.filter((id) => !specIds.includes(id));
+    const missingFromCatalog = specIds.filter((id) => !offlineIds.includes(id));
+    if (missingFromSpecs.length || missingFromCatalog.length) {
+      throw new Error('Registry mismatch: missingFromSpecs=[' + missingFromSpecs + '] missingFromCatalog=[' + missingFromCatalog + ']');
+    }
+    for (const spec of allOfflineSpecs) {
+      const meta = gateById.get(spec.id);
+      if (meta.configuration !== spec.configuration) {
+        throw new Error('Gate ' + spec.id + ' configuration mismatch: catalog=' + meta.configuration + ' spec=' + spec.configuration);
+      }
+    }
+    const offlineSpecs = allOfflineSpecs.filter((spec) => orderIndex.has(spec.id));
+    if (!offlineSpecs.length && !native) throw new Error('Selected verification scope resolved to zero executable gates.');
+
+    // Phase A: Pre-restore & pre-build each distinct project once (parallel across distinct projects,
+    // serialized across configs of the same project to avoid obj/ lock contention).
+    const buildsByProject = new Map();
+    for (const spec of offlineSpecs) {
+      if (spec.kind !== 'tool' && spec.kind !== 'variant') continue;
+      if (!buildsByProject.has(spec.name)) buildsByProject.set(spec.name, new Set());
+      if (spec.kind === 'tool') buildsByProject.get(spec.name).add(spec.configuration);
+      else buildsByProject.get(spec.name).add('__restore_only__');
+    }
+
+    const buildResults = new Map(); // key = name + '/' + config -> { ok, dll?, error? }
+    const restoreErrors = new Map(); // name -> error
+    await runPool([...buildsByProject.entries()], concurrency, async ([name, configs]) => {
+      const p = path.join(root, 'tools', name, name + '.csproj');
+      const buildLog = localLog('build-' + name + '.log');
+      if (!f['no-restore']) {
+        try {
+          await command(root, dotnet, ['restore', p, '--nologo'], { log: buildLog });
+        } catch (error) {
+          restoreErrors.set(name, error);
+          for (const cfg of configs) if (cfg !== '__restore_only__') buildResults.set(name + '/' + cfg, { ok: false, error });
+          return;
+        }
+      }
+      const info = xml(p);
+      const tfm = value(info, 'PropertyGroup', 'TargetFramework');
+      const asmName = value(info, 'PropertyGroup', 'AssemblyName') || name;
+      for (const cfg of configs) {
+        if (cfg === '__restore_only__') continue;
+        try {
+          await command(root, dotnet, ['build', p, '-c', cfg, '--nologo', ...buildArgs], { log: buildLog });
+          if (!tfm) throw new Error('Tool needs one explicit TargetFramework: ' + name);
+          const dll = path.join(path.dirname(p), 'bin', cfg, tfm, asmName + '.dll');
+          buildResults.set(name + '/' + cfg, { ok: true, dll });
+        } catch (error) {
+          buildResults.set(name + '/' + cfg, { ok: false, error });
+        }
+      }
+    });
+
+    // Phase B: Run all independent gates and isolated missing-target variants concurrently.
+    const runGate = (id, retryHint, action, configuration = 'n/a') => {
+      const meta = gateById.get(id);
+      return runner.runCheck({
+        id, domain: meta.domain, name: meta.name, retryHint, configuration, actionDescription: retryHint,
+        continueAfterFailure: true,
+        ready: !(tempGates.has(id) && f['skip-temp-fixture-gates']),
+        async fn({ writeLog }) {
+          const run = (exe, argv, env, cwd = root) => command(cwd, exe, argv, { log: writeLog, env });
+          try { await action(run, writeLog); }
+          catch (error) { return { exitCode: error.exitCode || 1, message: fmt(error) }; }
+        },
+      });
+    };
+
+    await runPool(offlineSpecs, concurrency, async (spec) => {
+      if (spec.kind === 'license') {
+        await runGate(spec.id, spec.retryHint, () => checkLicense(root), 'n/a');
+        return;
+      }
+      if (spec.kind === 'tool') {
+        await runGate(spec.id, spec.retryHint, async (run, log) => {
+          const built = buildResults.get(spec.name + '/' + spec.configuration);
+          if (!built?.ok) throw built?.error || new Error('Missing pre-build result for ' + spec.name + '/' + spec.configuration);
+          log('Using pre-built binary: ' + built.dll);
+          const env = tempGates.has(spec.id) && taskTempDir
+            ? { ...process.env, TEMP: taskTempDir, TMP: taskTempDir, TMPDIR: taskTempDir } : undefined;
+          await run(dotnet, [built.dll, ...spec.flags], env);
+        }, spec.configuration);
+        return;
+      }
+      if (spec.kind === 'variant') {
+        await runGate(spec.id, spec.retryHint, async (run) => {
+          if (restoreErrors.has(spec.name)) throw restoreErrors.get(spec.name);
+          const out = path.join(logs, 'variants', spec.family, spec.target);
+          const obj = path.join(logs, 'variants/obj', spec.family, spec.target);
+          await run(dotnet, ['build', rootFile('tools/' + spec.name), '-c', 'Release', '--no-restore', '-m:1',
+            '--disable-build-servers', '-p:' + spec.property + '=' + spec.target,
+            '-p:OutputPath=' + out + '/', '-p:IntermediateOutputPath=' + obj + '/']);
+          await run(dotnet, [path.join(out, spec.name + '.dll'), spec.arg]);
+        }, 'Release');
+      }
+    });
+
+    runner.groups.sort((a, b) => (orderIndex.get(a.id) ?? 999) - (orderIndex.get(b.id) ?? 999));
+
     if (runner.failed || notRun().some(id => id !== 37)) throw new Error('Offline verification failed or was incomplete.');
-    removePlaybackBase(root, history);
-    history = undefined;
     if (native) {
       phase = 'pack';
       const inputs = Object.fromEntries(nativeInputs.filter(key => f[key]).map(key => [key, f[key]]));
@@ -254,19 +379,33 @@ async function verify(f) {
       for (const p of delivery.framework.stagedFiles) record(path.join(delivery.framework.deliveryDir, p));
       for (const item of [delivery, delivery.framework]) if (item.zip) record(item.zip.zipPath);
       phase = 'gates';
-      await gate(37, 'Compile external authors against the staged Bootstrap and SDK for RimWorld 1.7.',
+      await runGate(37, 'Compile external Worker and Companion authors against staged Bootstrap and SDK for RimWorld 1.7.',
         async (run, log) => {
           const project = rootFile('tools/UniversalSqueakerExternalAuthorTests');
-          await run(dotnet, ['build', project, '-c', 'Release', '-f', 'net10.0', '--no-incremental', '--nologo',
-            '--disable-build-servers', '-p:RimWorld17Dir=' + path.resolve(root, f['rimworld17-dir']),
+          const commonArgs = [
+            'build', project, '-c', 'Release', '-f', 'net10.0', '--no-incremental', '--nologo', '--disable-build-servers',
+            '-p:RimWorld17Dir=' + path.resolve(root, f['rimworld17-dir']),
             ...(f['harmony17-artifact-path'] ? ['-p:Harmony17ArtifactPath=' + path.resolve(root, f['harmony17-artifact-path'])] : []),
-            '-p:UniversalSqueakerArtifactPath=' + bootstrapDll]);
+            '-p:UniversalSqueakerArtifactPath=' + bootstrapDll,
+          ];
+          await run(dotnet, [...commonArgs, '-p:UsExternalExample=Worker']);
           delivery.verifyConsumerInputs();
           const worker = path.join(project, 'bin/Release/net10.0/Example.Worker.dll');
-          const image = checkExternalAuthor(worker);
+          const workerImage = checkExternalAuthor(worker, 'Example.Worker');
           record(worker);
-          log('Example.Worker ' + image.version + ' sha256=' + image.hash + ' references=' + image.refs.join(', '));
+          log('Example.Worker ' + workerImage.version + ' sha256=' + workerImage.hash + ' references=' + workerImage.refs.join(', '));
+
+          const compOut = path.join(logs, 'external', 'companion');
+          const compObj = path.join(logs, 'external', 'companion-obj');
+          await run(dotnet, [...commonArgs, '-p:UsExternalExample=Companion',
+            '-p:OutputPath=' + compOut + '/', '-p:IntermediateOutputPath=' + compObj + '/']);
+          delivery.verifyConsumerInputs();
+          const companion = path.join(compOut, 'Example.Companion.dll');
+          const companionImage = checkExternalAuthor(companion, 'Example.Companion');
+          record(companion);
+          log('Example.Companion ' + companionImage.version + ' sha256=' + companionImage.hash + ' references=' + companionImage.refs.join(', '));
         }, 'Release');
+      runner.groups.sort((a, b) => (orderIndex.get(a.id) ?? 999) - (orderIndex.get(b.id) ?? 999));
       if (runner.failed || notRun().length) throw new Error('External author verification failed or was incomplete.');
     }
     phase = 'complete';
@@ -276,11 +415,8 @@ async function verify(f) {
     localLog('verification-error.log')(fmt(error));
     if (!ciMode) console.error(error.message + ' Logs: ' + logs);
   } finally {
-    if (history) {
-      try { removePlaybackBase(root, history); }
-      catch (error) { localLog('verification-error.log')(fmt(error)); }
-    }
-    runner.writeSummary({ results: runner.groups.map((g) => ({ id: g.id, name: g.name, exit: g.exit, seconds: g.elapsed_ms / 1000, log: g.log })),
+    runner.groups.sort((a, b) => (orderIndex.get(a.id) ?? 999) - (orderIndex.get(b.id) ?? 999));
+    runner.writeSummary({ results: runner.groups.map((g) => ({ id: g.id, domain: g.domain, name: g.name, exit: g.exit, seconds: g.elapsed_ms / 1000, log: g.log })),
       notRunGateIds: notRun(), historicalGate16, verificationExit: exit, taskTempDir, phase });
     if (f['evidence-footer']) {
       fs.writeFileSync(path.join(logs, 'evidence-footer.txt'), formatEvidenceFooter({
@@ -299,5 +435,5 @@ async function verify(f) {
 }
 
 cli(import.meta.url, (argv) => verify(args(argv, ['project-root', ...nativeInputs,
-  'log-directory', 'task-temp-dir', 'ci-projection-dir'], ['pack-dev', 'zip', 'steam', 'no-restore',
-  'skip-temp-fixture-gates', 'ci-mode', 'check-ci-projection', 'evidence-footer'])));
+  'log-directory', 'task-temp-dir', 'ci-projection-dir', 'domain', 'concurrency'], ['pack-dev', 'zip', 'steam', 'no-restore',
+  'skip-temp-fixture-gates', 'ci-mode', 'check-ci-projection', 'evidence-footer', 'list-domains'])));

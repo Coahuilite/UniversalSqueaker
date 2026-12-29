@@ -11,7 +11,10 @@ param(
     [string]$FrameworkVersion,
     [string]$RimWorld17Dir,
     [string]$Harmony17ArtifactPath,
-    [string]$IcesparRoot
+    [string]$IcesparRoot,
+    [string]$Domain,
+    [int]$Concurrency = 0,
+    [switch]$ListDomains
 )
 
 if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Use pwsh 7+.' }
@@ -28,6 +31,9 @@ if ($FrameworkVersion) { $nodeArgs += '--framework-version=' + $FrameworkVersion
 if ($RimWorld17Dir) { $nodeArgs += '--rimworld17-dir=' + $RimWorld17Dir }
 if ($Harmony17ArtifactPath) { $nodeArgs += '--harmony17-artifact-path=' + $Harmony17ArtifactPath }
 if ($IcesparRoot) { $nodeArgs += '--icespar-root=' + $IcesparRoot }
+if ($Domain) { $nodeArgs += '--domain=' + $Domain }
+if ($Concurrency -gt 0) { $nodeArgs += '--concurrency=' + $Concurrency }
+if ($ListDomains) { $nodeArgs += '--list-domains' }
 $PSNativeCommandUseErrorActionPreference = $false
 & $node.Source @nodeArgs
 exit $LASTEXITCODE

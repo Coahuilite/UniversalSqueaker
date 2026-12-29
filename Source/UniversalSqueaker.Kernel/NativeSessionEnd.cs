@@ -53,7 +53,7 @@ internal static class NativeObjectMaintenance
 {
     private static void Postfix(bool __runOriginal)
     {
-        if (__runOriginal && DiscoveryRuntime.Ready) SqueakerRuntime.MaintainObjects();
+        if (__runOriginal && KernelComposition.Published) SqueakerRuntime.MaintainObjects();
     }
 }
 

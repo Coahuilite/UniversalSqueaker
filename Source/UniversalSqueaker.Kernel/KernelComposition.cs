@@ -25,8 +25,10 @@ internal sealed partial class KernelComposition : Hosting.IFrameworkService
     private static readonly Dictionary<string, string> delegated = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, Action<string>> readers = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, string> failures = new(StringComparer.Ordinal);
-    private static bool sealedRoutes, published;
-    private static volatile bool reloading;
+    private static bool sealedRoutes;
+    private enum Phase { Starting, Published, Reloading, Stopped }
+    private static volatile Phase phase;
+    internal static bool Published => phase == Phase.Published;
     private static Harmony? harmony;
     private static Func<bool>? restorePackages;
 
@@ -49,19 +51,22 @@ internal sealed partial class KernelComposition : Hosting.IFrameworkService
         }
     }
 
-    internal static string? CallerId(Assembly caller) => authority.OwnerOf(caller);
+    // The loader supplies installation facts. All live entry points use the same
+    // Framework policy, including delegates captured before a native reload.
+    internal static string? ActiveCaller(Assembly caller) =>
+        (phase is Phase.Starting or Phase.Published) && authority.Admits(caller) ? authority.OwnerOf(caller) : null;
+    internal static bool AdmitsContent(string id) => authority.AdmitsContent(id);
     internal static bool IsHost(string id) => authority.Hosts.ContainsKey(id);
     internal static IEnumerable<string> Hosts => authority.Hosts.Keys;
-    private static bool Authorized(Assembly caller, string id) => !reloading && authority.Active(id)
-        && authority.OwnerOf(caller) == id && authority.Admits(caller);
+    private static bool Authorized(Assembly caller, string id) => ActiveCaller(caller) == id;
     private static bool Owner(Assembly caller, string id) => Authorized(caller, id) && !delegated.ContainsKey(id);
-    public bool ReadyFor(string packageId) => published && authority.Active(packageId)
+    public bool ReadyFor(string packageId) => Published && authority.Active(packageId)
         && SqueakerRuntime.DomainFor(packageId)?.Ready == true;
     public string FailureFor(string packageId)
     {
         if (ReadyFor(packageId)) return "";
         string recipient = delegated.GetValueOrDefault(packageId) ?? packageId;
-        return failures.GetValueOrDefault(recipient) ?? (published ? "ConfigurationUnavailable" : "FrameworkNotReady");
+        return failures.GetValueOrDefault(recipient) ?? (Published ? "ConfigurationUnavailable" : "FrameworkNotReady");
     }
 
     public Delegate? Resolve(Assembly caller, string id, int major)
@@ -70,7 +75,7 @@ internal sealed partial class KernelComposition : Hosting.IFrameworkService
         // register this callback, and only during the original bind.
         if (id == "us.bootstrap.reload" && major == 1 && !sealedRoutes && caller == typeof(Hosting.UsHost).Assembly)
             return new Action<Func<bool>>(restore => restorePackages ??= restore);
-        if (major != 1 || CallerId(caller) is not { } product || !Authorized(caller, product)) return null;
+        if (major != 1 || ActiveCaller(caller) is not { } product) return null;
         // The actual assembly and package are captured here. No operation takes an asserted source.
         bool Owns() => Owner(caller, product);
         RuntimeDomain? Domain() => Owns() && GameRuntime.IsOwnerThread ? SqueakerRuntime.DomainFor(product) : null;
@@ -103,7 +108,7 @@ internal sealed partial class KernelComposition : Hosting.IFrameworkService
                 // before any product is allowed to read or publish its settings.
                 if (!Authorized(caller, product) || receive == null || sealedRoutes && !Owns())
                     throw new InvalidOperationException("ConfigurationNotAuthorized");
-                if (published && Domain() is { } domain) receive(domain.Describe());
+                if (Published && Domain() is { } domain) receive(domain.Describe());
                 else if (sealedRoutes || !readers.TryAdd(product, receive))
                     throw new InvalidOperationException("CatalogRegistrationClosed");
             }),
@@ -126,7 +131,11 @@ internal sealed partial class KernelComposition : Hosting.IFrameworkService
         sealedRoutes = true;
         foreach (var id in Hosts.OrderBy(x => x, StringComparer.Ordinal))
         {
-            if (!authority.Active(id)) continue;
+            if (!authority.Active(id))
+            {
+                Report(1, $"product={id} reason=HostNotAttached");
+                continue;
+            }
             string recipient = delegated.GetValueOrDefault(id) ?? id;
             if (!authority.Active(recipient))
             {
@@ -140,6 +149,7 @@ internal sealed partial class KernelComposition : Hosting.IFrameworkService
 
     internal static void SupplyCatalogs()
     {
+        if (phase != Phase.Starting) return;
         // All actual declarations and native bindings have been collected. Products may now
         // submit their first snapshot before IsReady, independently of every other product.
         foreach (var domain in SqueakerRuntime.Domains)
@@ -151,12 +161,22 @@ internal sealed partial class KernelComposition : Hosting.IFrameworkService
                 failures[domain.Id] = "ConfigurationCallbackFailed:" + error.GetType().Name;
                 Report(1, domain.Id + ":" + failures[domain.Id]);
             }
-            Report(domain.Ready ? 0 : 1, $"domain={domain.Id} members={string.Join(",", SqueakerRuntime.Members(domain))} ready={domain.Ready}");
         }
         readers.Clear();
-        published = DiscoveryRuntime.Ready = true;
         DiscoveryRuntime.Failure = "";
         UnityStubs.ModLoadingHooks.AfterAssembliesLoaded += OnAssembliesLoaded;
+        SetPhase(Phase.Published);
+    }
+
+    private static void SetPhase(Phase next)
+    {
+        // The protocol-1 shells only need the dispatch switch. Domain readiness
+        // belongs here and can differ across products on the same service.
+        phase = next;
+        DiscoveryRuntime.Ready = Published;
+        if (!Published) return;
+        foreach (var domain in SqueakerRuntime.Domains)
+            Report(domain.Ready ? 0 : 1, $"domain={domain.Id} members={string.Join(",", SqueakerRuntime.Members(domain))} ready={domain.Ready}");
     }
 
     // This native callback also runs for in-place XML reloads. Only a fresh
@@ -164,13 +184,13 @@ internal sealed partial class KernelComposition : Hosting.IFrameworkService
     // translations on the main thread before making the service ready again.
     private static void OnAssembliesLoaded(IReadOnlyList<Assembly> _)
     {
-        if (!published || authority.Hosts.Values.All(LoadedModManager.RunningModsListForReading.Contains)) return;
+        if (!Published || authority.Hosts.Values.All(LoadedModManager.RunningModsListForReading.Contains)) return;
         // No writer, including a previously resolved delegate, can use the
         // refreshed package references while native resources are incomplete.
-        reloading = true;
-        published = DiscoveryRuntime.Ready = false;
+        SetPhase(Phase.Reloading);
         UsAudioBindings.InitializeAfterNativeAudioResolution(() =>
         {
+            if (phase != Phase.Reloading) return;
             try
             {
                 if (!GameRuntime.IsOwnerThread || !PlayDataLoader.Loaded || Current.Game != null ||
@@ -180,8 +200,7 @@ internal sealed partial class KernelComposition : Hosting.IFrameworkService
                     return;
                 }
                 GameBootstrap.RefreshNativeDefinitions();
-                reloading = false;
-                published = DiscoveryRuntime.Ready = true;
+                SetPhase(Phase.Published);
                 Report(0, "nativeDefinitions=Reloaded");
             }
             catch (Exception error) when (SqueakLog.IsOrdinary(error))
@@ -193,7 +212,7 @@ internal sealed partial class KernelComposition : Hosting.IFrameworkService
 
     internal static void Fail(string reason)
     {
-        published = DiscoveryRuntime.Ready = false;
+        SetPhase(Phase.Stopped);
         UnityStubs.ModLoadingHooks.AfterAssembliesLoaded -= OnAssembliesLoaded;
         readers.Clear();
         try { harmony?.UnpatchAll(HookId); }
@@ -201,9 +220,11 @@ internal sealed partial class KernelComposition : Hosting.IFrameworkService
         authority.Fail(reason);
     }
 
-    private static void Report(int level, string text)
+    private static void Report(int level, string text) => Emit(level, "usdiag US Framework: " + text);
+
+    internal static void Emit(int level, string text)
     {
-        try { authority.Emit(level, "usdiag US Framework: " + text); }
+        try { authority.Emit(level, text); }
         catch (Exception error) when (SqueakLog.IsOrdinary(error)) { }
     }
 

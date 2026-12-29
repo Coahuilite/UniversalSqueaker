@@ -79,11 +79,11 @@ internal static class UsLocatorEntry
                 return new UsHostBinding(id, caller, reason);
             }
             domain.SetData(SlotKey, typeof(UsHost).Assembly);
-            Report(0, $"trigger={id} caller={caller.GetName().Name} bootstrap={typeof(UsHost).Assembly.FullName} " +
-                $"channel={FrameworkManifest.Stamp("TrustChannel")}");
             try
             {
                 current = new BootstrapContext(mods.ToArray());
+                Report(0, $"trigger={id} caller={caller.GetName().Name} bootstrap={typeof(UsHost).Assembly.FullName} " +
+                    $"bootstrapCarrier={current.BootstrapCarrier} bootstrapSha256={current.BootstrapDigest}");
                 Start(current, content, caller, first);
             }
             catch (Exception error)
@@ -92,7 +92,6 @@ internal static class UsLocatorEntry
                 failure = "FrameworkBindingFailed:" + cause.GetType().Name;
                 Report(1, failure);
                 current?.Fail(failure);
-                Warn(id, failure);
             }
         }
         else if (!ReferenceEquals(owner, typeof(UsHost).Assembly))
@@ -105,7 +104,9 @@ internal static class UsLocatorEntry
         if (current?.Service == null || current.Failure != null)
         {
             string reason = current?.Failure ?? failure;
-            if (reason != "AttachInProgress") Warn(id, reason);
+            // Fail already queued the compatible hosts together, even if the
+            // native event queue ran the notice synchronously.
+            if (reason != "AttachInProgress" && current?.Hosts.ContainsKey(id) != true) Warn(id, reason);
             return new UsHostBinding(id, caller, reason, current);
         }
         return new UsHostBinding(id, caller, current.Register(content, caller), current);
@@ -116,7 +117,7 @@ internal static class UsLocatorEntry
         string? conflict = Conflict();
         if (conflict != null) { context.Fail(conflict); return; }
         var winner = context.Elect(content, first, earlierRejections);
-        if (winner == null) { context.Fail("NoTrustedCandidate"); return; }
+        if (winner == null) { context.Fail("NoValidCandidate"); return; }
         if (context.Hosts.Count == 0) { context.Fail("NoCompatibleHost"); return; }
 
         // The first caller can lose its own election. Start for the compatible packages anyway.
@@ -172,7 +173,7 @@ internal static class UsLocatorEntry
                 return "LegacyLoaderConflict:" + name;
         }
 
-        // A generation shares its ABI and trust policy across product releases.
+        // A generation shares its ABI across product releases.
         foreach (var mod in mods)
         {
             if (mod.foldersToLoadDescendingOrder.Any(folder =>
@@ -204,38 +205,53 @@ internal static class UsLocatorEntry
 
     internal static void Report(int level, string text) => SqueakLogSink.Emit(level, "usdiag US Bootstrap: " + text);
 
-    internal static void Warn(string id, string reason)
+    internal static void Warn(string id, string reason) => Warn(new[] { id }, reason);
+
+    internal static void Warn(IEnumerable<string> ids, string reason)
     {
         lock (warnings)
         {
-            if (!warnings.TryAdd(id, reason) || warnings.Count != 1) return;
+            bool queued = warnings.Count != 0;
+            foreach (string id in ids) warnings.TryAdd(id, reason);
+            if (queued || warnings.Count == 0) return;
         }
-        try { LongEventHandler.ExecuteWhenFinished(QueueNotice); }
-        catch (Exception error) { Report(1, "NoticeUnavailable:" + error.GetType().Name); }
+        QueueNotice(() => QueueNotice(ShowWarnings));
     }
 
-    private static void QueueNotice()
+    private static void QueueNotice(Action show)
     {
-        try { LongEventHandler.ExecuteWhenFinished(ShowWarnings); }
-        catch (Exception error) { Report(1, "NoticeUnavailable:" + error.GetType().Name); }
+        try { LongEventHandler.ExecuteWhenFinished(show); }
+        catch (Exception error)
+        {
+            lock (warnings) warnings.Clear();
+            Report(1, "NoticeUnavailable:" + error.GetType().Name);
+        }
     }
 
     private static void ShowWarnings()
     {
         try
         {
+            KeyValuePair<string, string>[] pending;
+            lock (warnings)
+            {
+                // A later service stop needs its own notice after partial startup.
+                pending = warnings.ToArray();
+                warnings.Clear();
+            }
             // Message.Draw measures one line. Keep the result and recovery ahead of the
             // package list, group identical reasons and retain every package in the log.
             bool zh = LanguageDatabase.activeLanguage?.folderName == "ChineseSimplified";
-            bool running = current is { Service: not null, Failure: null };
-            string status = running
-                ? (zh ? $"US {current!.Version} 已为兼容模组启动。" : $"US {current!.Version} active for compatible mods.")
-                : (zh ? "US 未启动。" : "US did not start.");
+            string status = current switch
+            {
+                { Service: null } or null => zh ? "US 未启动。" : "US did not start.",
+                { Failure: not null } => zh ? "US 已停止。" : "US stopped.",
+                _ => zh ? $"兼容模组可接入 US {current.Version}。" : $"US {current.Version} loaded for compatible mods."
+            };
             string action = zh ? "请更新下列模组并重启" : "Update and restart";
-            string[] affected;
-            lock (warnings) affected = warnings.OrderBy(kv => kv.Key, StringComparer.Ordinal)
+            var affected = pending.OrderBy(kv => kv.Key, StringComparer.Ordinal)
                 .GroupBy(kv => Describe(kv.Value, zh))
-                .Select(g => $"{string.Join(", ", g.Select(kv => kv.Key))} ({g.Key})").ToArray();
+                .Select(g => $"{string.Join(", ", g.Select(kv => kv.Key))} ({g.Key})");
             Messages.Message($"{status} {action}: {string.Join(", ", affected)}",
                 MessageTypeDefOf.SilentInput, false);
         }
@@ -244,7 +260,7 @@ internal static class UsLocatorEntry
 
     private static string Describe(string reason, bool zh) => reason switch
     {
-        "NoTrustedCandidate" => zh ? "无可信框架" : "no verified Framework",
+        "NoValidCandidate" => zh ? "无可用框架镜像" : "no valid Framework image",
         "NoCompatibleHost" => zh ? "没有兼容宿主" : "no compatible host",
         "MissingRequirement" => zh ? "未声明版本范围" : "missing version range",
         "MissingClientAssembly" => zh ? "无宿主入口" : "missing host entry",

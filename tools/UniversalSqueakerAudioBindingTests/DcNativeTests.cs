@@ -184,6 +184,42 @@ internal static partial class Program
         Find.TickManager.TicksGame++; actor.CurJob.playerForced = false; equipment.AddEquipment(new ThingWithComps());
         Check(RuntimeSession(actor).LastOutcome.Reason == "ExplicitPlayerCoreEquipQualification" && SoundStarter.Played.Count == beforeFailure,
             "DC actual AI equipment fact is distinct from explicit official Dev response qualification");
+        // Migrated unique negative cases from retired EquipDevEntryTests (non-player, non-Core Equip, missing Job, throwing Postfix).
+        void RejectEquip(string label, Action<Pawn> mutate)
+        {
+            var denied = Pawn();
+            denied.CurJob = new Job { def = JobDefOf.Equip, playerForced = true };
+            mutate(denied);
+            int before = SoundStarter.Played.Count;
+            new Pawn_EquipmentTracker { pawn = denied }.AddEquipment(new ThingWithComps());
+            var session = RuntimeSession(denied);
+            Check(denied.Comp.LastCandidateRequest == null && SoundStarter.Played.Count == before
+                && session.LastOutcome.Reason == "ExplicitPlayerCoreEquipQualification" && session.State.ConfirmedTick == null,
+                "DC Equip qualification does not widen " + label);
+        }
+        RejectEquip("non-player forced Core Equip", p => p.IsPlayerControlled = false);
+        RejectEquip("forced non-Core Equip", p => p.CurJob!.def = new JobDef { defName = "Equip" });
+        RejectEquip("missing current Job", p => p.CurJob = null);
+        {
+            foreach (bool throwing in new[] { false, true })
+            {
+                var freshActor = Pawn();
+                freshActor.CurJob = new Job { def = JobDefOf.Equip, playerForced = true };
+                var brokenTracker = new Pawn_EquipmentTracker { pawn = freshActor, ThrowNotification = throwing };
+                int before = SoundStarter.Played.Count;
+                bool observedThrow = false;
+                try
+                {
+                    if (throwing) brokenTracker.AddEquipment(new ThingWithComps());
+                    else brokenTracker.Notify_EquipmentAdded(new ThingWithComps()); // No actual equipment membership.
+                }
+                catch (InvalidOperationException e) { observedThrow = e.Message == "NativeEquipmentFailure"; }
+                Check(observedThrow == throwing && !SqueakerRuntime.IsControlled(freshActor)
+                    && freshActor.Comp.LastCandidateRequest == null && SoundStarter.Played.Count == before,
+                    "DC " + (throwing ? "throwing Notify_EquipmentAdded" : "notification without equipment relation")
+                    + " creates no owner, request, or sound on fresh Pawn");
+            }
+        }
         actor.CurJob = null; actor.Drafted = false;
         var toggle = new Command_Toggle { hotKey = KeyBindingDefOf.Command_ColonistDraft, tutorTag = "Draft", toggleAction = () => actor.Drafted = !actor.Drafted };
         actor.FixtureGizmos.Clear(); actor.FixtureGizmos.Add(toggle); actor.GetGizmos().ToArray(); actor.GetGizmos().ToArray();

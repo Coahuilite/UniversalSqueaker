@@ -31,12 +31,7 @@ public partial class GameSettings
 #if US_OFFICIAL
         if (!TryReplaceBehaviorOverride("Pawn", "", race, child, "us.core/Select", values,
             () => true, out string failure)) throw new InvalidOperationException(failure);
-        PublishResolverChange(key switch
-        {
-            "playerControlled" => SettingsField.SelectRequirePlayerControlled,
-            "awake" => SettingsField.SelectRequireAwake,
-            _ => SettingsField.SelectRequireNotDowned
-        });
+        PublishResolverChange();
 #else
         if (!TryReplaceBehaviorOverride("Pawn", "", race, child, "us.core/Select", values,
             () => { QueuePersistence(); return true; }, out string failure)) throw new InvalidOperationException(failure);

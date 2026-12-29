@@ -6,11 +6,14 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <NuGetAudit>false</NuGetAudit>
     <PlatformTarget>x64</PlatformTarget>
-    <AssemblyName>Example.Worker</AssemblyName>
+    <UsExternalExample Condition="'$(UsExternalExample)' == ''">Worker</UsExternalExample>
+    <AssemblyName Condition="'$(UsExternalExample)' == 'Worker'">Example.Worker</AssemblyName>
+    <AssemblyName Condition="'$(UsExternalExample)' == 'Companion'">Example.Companion</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
     <!-- These are the external caller's sources. US inputs come from the selected package. -->
-    <Compile Include="../../docs/examples/DeclaredNotification.cs;../../docs/examples/CommittedOverride.cs;../../docs/examples/EmbeddedHost.cs" />
+    <Compile Condition="'$(UsExternalExample)' == 'Worker'" Include="../../docs/examples/DeclaredNotification.cs;../../docs/examples/CommittedOverride.cs;../../docs/examples/EmbeddedHost.cs" />
+    <Compile Condition="'$(UsExternalExample)' == 'Companion'" Include="../../docs/examples/Companion/CompanionMod.cs" />
     <PackageReference Condition="'$(Harmony17ArtifactPath)' == ''" Include="Lib.Harmony" Version="2.4.2" ExcludeAssets="runtime" />
     <Reference Condition="'$(Harmony17ArtifactPath)' != ''" Include="0Harmony" HintPath="$(Harmony17ArtifactPath)" Private="false" />
     <Reference Include="Assembly-CSharp" HintPath="$(RimWorld17Dir)/Assembly-CSharp.dll" Private="false" />
@@ -24,6 +27,7 @@
     <Compile Include="@(_UsSdkSource)" Link="SDK/%(Filename)%(Extension)" />
   </ItemGroup>
   <Target Name="RequireProductCandidate" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(UsExternalExample)' != 'Worker' and '$(UsExternalExample)' != 'Companion'" Text="Unsupported UsExternalExample '$(UsExternalExample)'. Expected Worker or Companion." />
     <Error Condition="!Exists('$(UniversalSqueakerArtifactPath)')" Text="Select the delivered 1.7/Assemblies/UniversalSqueaker.Bootstrap.dll explicitly." />
     <GetAssemblyIdentity AssemblyFiles="$(UniversalSqueakerArtifactPath)">
       <Output TaskParameter="Assemblies" ItemName="_BootstrapAssembly" />

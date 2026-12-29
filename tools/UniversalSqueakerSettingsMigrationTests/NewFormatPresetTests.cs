@@ -28,8 +28,8 @@ internal static partial class Program
             Save(settings);
             string fresh = File.ReadAllText(file);
             Check(fresh.Contains("<responseConfigurationFormat>2</responseConfigurationFormat>")
-                && typeof(GameSettings).Name == "GameSettings" && typeof(SqueakerMod).Name == "SqueakerMod",
-                "new forced format marker and different framework physical handle", ref failures);
+                && typeof(GameSettings).Name == "GameSettings",
+                "new forced format marker and GameSettings v2 handle", ref failures);
             File.WriteAllText(file, fresh.Replace("<responseConfigurationFormat>2</responseConfigurationFormat>", ""));
             var old = Read();
             Check(old.IsConfigurationUnreadable && !old.CaptureBehaviorConfiguration().SystemEnabled,

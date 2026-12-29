@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { parseReleaseTag, verifyGitHubRelease } from './engine/release-guard.mjs';
 import { args, cli, config, repoRoot } from './us-script-support.mjs';
@@ -14,8 +15,12 @@ cli(import.meta.url, (argv) => {
   }
   const asset = prefix + '-' + tag + '.zip';
   const expectedAssets = f['delivery-dir']
-    ? ['UniversalSqueaker.zip', 'UniversalSqueaker.Framework.zip']
-      .map(name => ({ name, localPath: path.resolve(repoRoot, f['delivery-dir'], name) }))
+    ? (() => {
+      const dir = path.resolve(repoRoot, f['delivery-dir']);
+      const list = ['UniversalSqueaker.zip', 'UniversalSqueaker.Framework.zip'];
+      if (fs.existsSync(path.join(dir, 'SHA256SUMS.txt'))) list.push('SHA256SUMS.txt');
+      return list.map(name => ({ name, localPath: path.join(dir, name) }));
+    })()
     : [{ name: asset, localPath: path.resolve(repoRoot, f['asset-path'] || f['zip-local'] || 'dist/github/' + asset) }];
   const result = verifyGitHubRelease({ tag, repo, expectedAssets });
   for (const line of result.passes) console.log('[PASS] ' + line);

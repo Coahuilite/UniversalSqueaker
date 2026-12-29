@@ -2,142 +2,112 @@
 
 ## Purpose
 
-本规格以 [0.8.0 RC2](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.0-rc2) 为界，归并[框架设计](archive/0.8/design.md)和[已采纳决议](archive/0.8/p0.md)中的外部行为。适用 RimWorld 1.7、.NET 10 和 Harmony。实现位置见[实现地图](development/specification/implementation.md)，各批次的实际覆盖见[运行证据](archive/0.8/evidence.md)。下列场景说明约定，不代表每一项都在同一批次实测过。
+本规格定义 **Universal Squeaker 0.8.x**（当前基线 `US 0.8.6` / `Framework 0.8.7`，Bootstrap 协议 `1`，RimWorld 1.7 / `.NET 10` / Harmony）的对外行为契约，合并了已完成实施并定型的死活分层、透明 `SHA-256` 完整性校验、原生 `ModSettings` v2、多运行域隔离、开关双态与 P1 作者调参基线。
+
+实现入口见[子系统导航](development/subsystems.md)与[实现地图](development/specification/implementation.md)，构建与六域验证见[构建说明](build-and-debug.md)，版本运行记录见[历史证据索引](archive/README.md)。已退役的 0.8.2 旧基线（Hosting/Authoring/Kernel 三件套、四模式回退、VF1 表与 v1 设置）归档在标签 [`v0.8.2`](https://github.com/Coahuilite/UniversalSqueaker/blob/v0.8.2/docs/specification.md)。
 
 ## Requirements
 
 ### Requirement D7 · 交付与接入
 
-同一安装组合 MUST 使用同批框架。官方包保留根目录 `About/`、共用资源 `Common/` 与版本目录 `1.7/`。嵌入宿主合入框架的 `1.7/` 并保留自己的入口和嵌入清单。游戏发现 Authoring 和 Hosting，Hosting 只装载一份合格 Kernel。官方另含管理入口、官方清单和独立接入需求。框架不附官方窗口与最终表。版本范围不能单独证明不同构建可以混用。
+US 采用**死活分层**交付：
 
-#### Scenario · 宿主能调用但不能提供内核
+- **死层（不可热更，随外部宿主冻结）**：`1.7/Assemblies/UniversalSqueaker.Bootstrap.dll`（固定版本 `1.0.0.0`）与随嵌入包提供的约 200 行薄源码 `SDK/`（`UsClient.cs`、`Configuration.cs`、`Observations.cs`）。Bootstrap 仅持有稳定的原生壳类型（捕获原始 `XmlNode` 交由 Framework 解析）、作者回调接口、候选核验选举与 `Resolve(id, major)` 绑定；不含文件 IO、设置逻辑或后台重试泵。
+- **活层（每进程唯一）**：`1.7/UsFramework/UniversalSqueaker.Framework.dll`（置于原版自动发现目录外），包含纯 BCL `Core`、原生游戏适配器、运行域、XML 语法演进与可扩展能力。
+- **平等消费者**：官方 Mod 另含 `1.7/Assemblies/UniversalSqueaker.dll`、`About/`、`Common/` 与含 `Requirement` + `Candidate` 的 `1.7/UsFramework/Manifest.xml`；嵌入包仅含 Bootstrap、Framework、`Candidate` 清单、`LICENSE`、`framework-sdk-zh.md` 与 `SDK/`。纯 XML 声音包无需携带 C#、Bootstrap 或 SDK。
 
-- **WHEN** 宿主在构造期间调用 `UsHost.Attach`，其接入需求有效，私有内核报价被拒，另有同批合法报价。
-- **THEN** 拒绝该报价仍允许宿主接入。获准看 `IsAccepted`，服务、定义、资源和配置就绪看 `IsReady`。不兼容的调用者不能登记、通知或写入。发现层身份冲突不能靠重复选举修复。装配失败不启动第二套服务，不写入假默认值。
+#### Scenario · 透明 SHA-256 核验与选举
 
-### Requirement D1 · 管理权独立于内核归属
+- **WHEN** 任意宿主在自己的 `Verse.Mod(ModContentPack)` 构造函数中调用 `UsHost.Attach(content)`。
+- **THEN** Bootstrap 扫描所有活动 `LoadFolders.xml` 目录中的有效清单与候选，逐份核验 `target`、`protocol`、`version`、`buildTimeUtc`、PE 元数据及实际 DLL 字节的真实小写 `SHA-256`（不做进程内离线 PKI 验签）。合并同目标、同协议、同版本、同摘要的副本，排除同版同刻不同摘要的歧义组，按“覆盖兼容宿主数 → Framework 版本 → 构建时间”降序至多装载一份 Framework。GitHub Releases 公示 `SHA256SUMS.txt`，官方「关于」窗口透明展示已加载三组件的版本、提供者 Mod 与 `SHA-256`。
 
-官方统一管理 MUST 同时满足官方身份、兼容需求、真实且唯一的匹配入口和可安全采用的配置。单有需求文件不授予管理权。普通 XML 声音包无需注册宿主。
+#### Scenario · 载体与准入分离及调用者隔离
 
-#### Scenario · 接管与移除
+- **WHEN** 首调宿主自身需求不兼容或自带候选被拒，另有合法候选服务其他宿主；或非所属 CLR 程序集尝试调用另一个宿主的 `UsHostBinding.Resolve`。
+- **THEN** 候选提供与宿主准入相互独立：即使首调者被拒，选举仍须为兼容宿主完成；拒绝结果非阻塞提示且不影响主菜单与读档。`IsAccepted` 表示准入，`IsReady` 表示服务、定义、资源与本域配置就绪。`UsHostBinding.Resolve(id, major)` 校验真实调用程序集，拒绝跨程序集盗用。主菜单切换语言时由原引导器复核同一安装并原位重绑原生资源，不重新选举、不重装补丁。
 
-- **WHEN** 仅嵌入宿主提供合格内核，官方入口有管理资格。
-- **THEN** 官方端使用官方偏好，宿主继续贡献声音和事件，收起分配入口，保留私有文件。移除官方端并重启后，获准宿主重新使用自己的偏好。官方文件不可安全采用时拒绝管理，各宿主仍需独立获准。各文件不相互导入，合成的运行快照没有写权。
+### Requirement D1 · 产品自治与主动委托
 
-### Requirement D2 · 分配与提交
+每个获准宿主在 Framework 中拥有独立的运行域（`RuntimeDomain`），默认各自自治。官方 US 仅作为平等消费者管理自身及普通 XML 声音包，不因同装或提供 Framework 自动接管其他宿主，也不提供反射界面接管机制。
 
-设置 MUST 遵守下文[玩家设置与升级](#玩家设置与升级)的 v1 基线。独立宿主只管自己的包，写行为覆盖还须拥有目标。统一管理期间宿主不能绕过管理端写入。保存和原子替换前复核写权与原件。
+#### Scenario · 自治与自愿委托
 
-#### Scenario · 取消最后一个包
+- **WHEN** 独立嵌入宿主提供或共享 Framework，默认使用自身原生 `ModSettings`；随后选择在注册 `OnCatalog` 前调用 `client.DelegateTo("coahuilite.universalsqueaker")`，之后再撤回委托或卸载官方 US。
+- **THEN** 委托前双方设置与开关完全隔离。委托生效期间，该宿主内容进入受托域统一管理，不再由私有域重复派发。受托方缺席或撤回委托后，重启恢复宿主原有自治偏好。配置文件互不导入。
 
-- **WHEN** 玩家取消某个目标的最后一项分配。
-- **THEN** 保留该所有者和目标的明确空选择。忘记最后一个缺失项则移除该记录。未决定、暂时缺包、忘记设置、清空分配和关闭播放各有含义。安装或推荐不会自动分配，清空后能否使用最终表仍按模式决定。
+### Requirement D2 · 分配、配置提交与持久化
 
-#### Scenario · 排队、失败与恢复
+设置采用 **v2 原生 `ModSettings` 基线**（`responseConfigurationFormat=2`，来源快照格式 1、语义 1），经 RimWorld 原生 `LoadedModManager.ReadModSettings` / `WriteModSettings`（`SafeSaver.Save`）持久化。独立宿主自治保存自有 `ModSettings` 并通过 `UsClient.Publish(UsSnapshot)` 发布本域快照。
 
-- **WHEN** 编辑已受理或确认更换行为来源。
-- **THEN** `Queued` 只表示排队。确认来源时连同待存编辑提交，替换来源快照或恢复继承，保留分配与玩家覆盖。提交前失败保护原件，失权拒绝写入。已提交但发布失败时保留可用快照，修复发布不重复写盘。VF1 单项恢复独立确认和提交。
+#### Scenario · 写入避让、高版本只读与发布重试
+
+- **WHEN** 编辑触发保存时游戏正处于活跃 `Scribe` 会话（`Scribe.mode != LoadSaveMode.Inactive`）；或读取到无法识别的未来格式号/损坏配置；或配置已落盘但运行时发布失败。
+- **THEN** 活跃 `Scribe` 期间延迟落盘并在安全时机合并重试；遇到未来格式号或无法解析的配置文件时保留原件、拒绝覆盖并暂停受影响域（只读拒写）；已落盘但发布失败时保留已提交状态，重试发布不重复写盘。清空目标的最后一项包分配保留显式空选择，与未决定、缺包和停用播放严格区分。
 
 ### Requirement D3 · 资源身份与持续授权
 
-供音 SHALL 以最终加载的 `SoundDef.defName` 和有效目标为准。绑定真实资源时核对可播放性、上下文、年龄及精确域。包内备用和官方最终表分开授权。简写生成的条目键仅用于本次加载。普通单发不占持续音槽。
+供音 SHALL 仅来自已分配包的常规条目，以最终加载的 `SoundDef.defName` 为准，核对可播放性、上下文、年龄与精确域。普通包可显式引用原版 `SoundDef`；历史 VF1 最终回退表与包内 `<fallbacks>` 不再供音。
 
-#### Scenario · 同名声音与引擎回收
+#### Scenario · 跨域持续音隔离与回收
 
-- **WHEN** 持续音在分配或设置变化后复核，或者原生句柄已失活。
-- **THEN** 只认可原来源、条目和资源，别的包有同名声音也不能为其续播。失活后清除槽位和引用，不再次要求引擎停止。持续动作使用单发素材时仍遵守该动作的优先级。 同动作维持，其他动作仅在优先级更高时可替换活跃槽位。
+- **WHEN** 设置或分配变化，或原生音频句柄失活，或另一运行域在同一主体上触发播放。
+- **THEN** 持续音仅认原运行域、来源包、条目键与实际 `SoundDef`，其他包同名声音不能续播；句柄失活后清槽释放且不重复请求停止；不同运行域的持续音互不抢占，单域内仍按动作优先级决定是否替换。
 
 ### Requirement D4 · 动作身份与通知
 
-动作和通知 MUST 共用唯一完整 ID。内置动作保留 `us.core/` 和既有简写。原生 `UsActionDef` 省略 `key` 时取 `packageId/defName`，显式 ID 原样使用。获准宿主在收集定义前登记 C# 通知，回到菜单不重开登记。
+动作与通知 MUST 共用全局唯一完整 ID（内置动作以 `us.core/` 为前缀并支持简写；原生 `UsActionDef` 省略 `key` 时默认取 `packageId/defName`）。获准宿主在构造函数定义收集前登记 C# 通知。
 
-#### Scenario · 多方声明同一 ID
+#### Scenario · 冲突裁决与域内路由
 
-- **WHEN** 多份通过校验的 C# 通知、XML 通知或动作声明占用同一 ID。
-- **THEN** 冲突项均不可用，调换顺序不能选出胜者。校验未通过的 C# 声明不能抢占该 ID 或撤销有效声明。原对象调用要求登记时的契约对象，字符串调用要求正式目录中存在对应通知。处理成功只表示输入获处理，仍可能缺声或未派发。
+- **WHEN** 多份有效声明占用同一完整 ID；或两个运行域共用同一内置动作/显式通知。
+- **THEN** 冲突项均不可用，调换加载顺序不能选出胜者；无效声明不能抢占有效 ID。原生事件可分别进入各合格域；显式 C# 通知按已核验的声明归属（含有效委托关系）路由，不跨无关域广播。处理返回 `true` 仅表示输入已受理，不等同于已派发或实际听见。
 
-### Requirement D5 · 行为继承
+### Requirement D5 · 行为继承与目标动作调参
 
-行为解析 SHALL 逐字段处理。玩家设置优先于作者设置，同一来源由宽到窄，同层由祖先到本项。`baseAction` 用于归类和设置继承，子动作仍按自身条件参与竞争。
+行为配置 SHALL 逐字段解析：玩家覆盖优先于作者行为来源，作者行为来源优先于动作默认值；同层内由宽到窄（种族 → 精确异种）、由祖先到子项（沿 `baseAction`）。省略表示继承，显式 `false` 与 `0` 均保留。
 
-#### Scenario · 子项显式关闭或设零
+#### Scenario · 目标动作级概率与共享冷却
 
-- **WHEN** 子项省略字段，或显式给出 `false` 或 `0`。
-- **THEN** 省略允许继承，显式值保留。可继承启用、音量、音高、说话和适用间隔，声明还可继承概率。真实秒与游戏刻不互换，只传递父子都适用的计时单位。 来源缺失或贡献异常时可使用兼容快照。有效来源主动省略动作时不回填旧贡献。
+- **WHEN** 作者在 `UsBehaviorSourceDef` 中为点名动作声明可选的 `chance`（`0..1`）、`checkSharedCooldown` 或 `writeSharedCooldown`，或包声明 `defaultVolume` / `recommendedBehaviorSource`。
+- **THEN** 三项调参仅在明确点名动作上生效（不自动传播到第三方子动作，玩家覆盖与预设不接受这三项），注册期拒绝为纯真实时间动作设置 `checkSharedCooldown`。`UsVoicePackDef` 的 `defaultVolume` 作为省略单条音量时的包级默认倍率；`recommendedBehaviorSource` 仅向同域精确目标提供可选查看与显式确认入口，不静默绑定或覆盖玩家选择。
 
-### Requirement D6 · 供音和动作竞争
+### Requirement D6 · 供音与动作竞争
 
-每个机会 MUST 至多派发一次。满足各自条件的动作按优先级降序、完整 ID 序数升序检查。预检不抽签，缺声记 `NoBoundAudio`，不占该动作冷却。选出有声动作后，禁用、冷却、概率、发声资格或输出失败均结束本次机会。
+播放状态仅保留 **`Enable`** 与 **`Disable`**（旧版 `Fallback` / `Vanilla` / `Remix` 四模式已退役）。同一主体的每次机会在**每个运行域内** MUST 至多派发一次，不同运行域允许同时播放并各自维护音量、听距、冷却与持续音。
 
-| 播放模式 | 供音约定 |
-| --- | --- |
-| `Fallback` | 默认。先遍历能由分配包供音的动作，全部落空再按原顺序查最终表。角色在同一动作内依次查异种常规音、种族常规音、当前精确目标的包内备用音。 |
-| `Vanilla` | 只查应用玩家覆盖后的有效最终表。 |
-| `Remix` | 先选出有声动作，仅在该动作的可用层之间等权抽取。 |
-| `Disabled` | 静默并停止持续音，保留分配。 |
+#### Scenario · 域内竞争与输出回执
 
-#### Scenario · 移动中工作
-
-- **WHEN** Move 和 Work 都满足条件，Move 优先，玩家包只有 Work，最终表只有 Move，其他检查均通过。
-- **THEN** 回退模式选 Work，原版和混音模式选 Move，禁用模式不派发。没有官方表的宿主仍能使用常规音和包内备用。
-
-#### Scenario · 输出回执
-
-- **WHEN** 原生输出返回结果。
-- **THEN** `Rejected` 不推进派发保护，`AlreadyActive` 不刷新，`Indeterminate` 只保护不确认，`Dispatched` 才确认派发。实际听见需另行确认。查看历史不会重抽、补播或证明新事件发生。
+- **WHEN** 运行域处于 `Enable`，且同一主体有多个满足条件的动作。
+- **THEN** 按优先级降序、完整 ID 序数升序预检：角色动作先查精确异种常规包、再查种族常规包；缺声记 `NoBoundAudio`、不占冷却并继续下一个候选。选出首个有声动作后，若被禁用、冷却、概率、说话能力或输出失败拦下，本次机会即在该域结束。输出回执严格区分 `Rejected`、`AlreadyActive`、`Indeterminate` 与 `Dispatched`；查阅历史记录不触发重抽或补播。`Disable` 阻止本域新播放并停止本域持续音，保留既有分配与参数。
 
 ### Requirement D8 · 实例与游戏会话
 
-会话 MUST 随实际游戏和主体实例隔离。框架不向存档增加永久业务组件。既有空会话标记只在加载视图处理，不批量改写存档。
+运行时会话 MUST 按当前 `Game`、运行域与主体实例严格隔离。US 不向 RimWorld 存档写入永久业务组件，卸载 US 后存档保持可加载。
 
-#### Scenario · 取消退出与换局
+#### Scenario · 离场防取消与退局清理
 
-- **WHEN** 玩家取消退出、切换视图、转交物品，或真正退回菜单、换档和开新局。
-- **THEN** 仍在场的有效实例保留会话与冷却，声音资格另行复核。确认离场才释放实例。真正结束本局时清理实例、持续音、观察和历史，阻止迟到回调恢复旧局状态。新局编号复用不继承旧状态。进程服务保留，不重复选举或安装补丁。
+- **WHEN** 第三方前缀取消 `Pawn.DeSpawn`，或玩家取消退局、切换视图、真正退回主菜单或读取另一存档。
+- **THEN** 确认原版离场实际执行且局次未变才释放实例；仍在场的有效实例保留会话与冷却。真正结束本局时清理所有域的实例、持续音、观察状态与历史记录，阻止迟到回调或编号复用污染新局；进程级服务与补丁保持存活，不重复选举。
 
-### Requirement P1 · 玩家入口
+### Requirement P1 · 官方原版窗口
 
-官方包 SHALL 提供原版窗口，支持目标和包搜索、分配、模式、音量、频率、听距预设和数值、说话与彩蛋开关、动作开关、行为来源、恢复单项回退音与近期判定。官方包为有效 Ratkin 种族提供游戏内置音回退，不附录音包。
-
-#### Scenario · 选择只有最终表的目标
-
-- **WHEN** 玩家在原版窗口包含无包目标并查看受支持的种族。
-- **THEN** 仅有最终表也可接入并查看适用动作。新增仅靠最终表接入的种族需要重启，已接入的对象在下次机会使用生效快照。窗口列出的无供音定义可浏览。RC2 不含完整 VF1 编辑器、预设导入、逐动作数值编辑、本局个人与同名分配、从历史回查当前调音或 Icespar 侧栏。
-
-## 谁能做什么
-
-以下链接保留蓝图与决议的追溯入口。RC2 的行为以本页为准。
-
-| 问题 | 约定 |
-| --- | --- |
-| 需要安装什么 | [官方包和嵌入包](archive/0.8/design.md#按加载条件装箱)共享一套框架。游戏发现公开类型与宿主引导，Hosting 在核验后只装载一份内核。各宿主使用同批构建。 |
-| 谁能管理和写设置 | [宿主权限](archive/0.8/p0.md#同一个宿主如何工作)区分内容贡献、接入、提供内核与统一管理。官方管理入口可以使用宿主的内核。未获管理权时，合格宿主只管自己的偏好。 |
-| 玩家能改什么 | [首发范围](archive/0.8/design.md#首发边界)规定原版窗口可用项。设置保存在 Config。取消、保存失败和提交后发布失败各有不同的恢复语义。框架不向存档写入永久业务数据。 |
-| 声音包能决定什么 | [作者约定](archive/0.8/p0.md#作者能依赖哪些含义)区分身份、行为、声音和调用权限。普通包可为已有动作配音。新动作需要定义与实际触发方。 |
-| 一个机会如何结算 | [回退和竞争](archive/0.8/p0.md#回退与动作竞争)约束四种模式。先判断能否供音，同一机会最多派发一次。通知获处理、生成请求、派发成功和实际听见分别取证。 |
-| 什么时候清理 | [生命周期](archive/0.8/design.md#结束本局不等于结束内核)以成功离图和实际结束游戏为界。取消、换图、重载与退局不能简单等同。 |
+官方 Mod SHALL 独立提供完整的 RimWorld 原版设置窗口（不依赖任何外部 UI 库；可选 Icespar 侧栏本轮保持离线），提供目标与包检索、包分配、`Enable`/`Disable` 开关、全局音量/频率/听距控制、说话能力与彩蛋开关、按目标相关性过滤并按 `baseAction` 分组的动作列表（支持「全部动作」与完整 ID 检索）、行为来源选择与「查看并采用推荐行为来源」确认流程、近期判定诊断，以及展示已加载三组件版本/来源/`SHA-256` 的「关于」窗口。
 
 ## 玩家设置与升级
 
-**从 0.8 的有效 v1 文件开始，后续版本要能恢复玩家选择。** 格式号独立于游戏版本、US 版本、作者 API 和提供内核的模组。兼容范围是 US 写出的设置及其含义。自定义声音、事件与行为贡献请走[作者入口](voice-packs-zh.md)，不要让另一个模组直接改写玩家文件。
+设置保存在 RimWorld `Config/` 目录下，格式号独立于游戏版本与 US 版本：
 
-| 文件（游戏的 `Config/` 下） | 归属 |
+| 文件（游戏 `Config/` 下） | 归属 |
 | --- | --- |
-| `Mod_<folder>_UniversalSqueakerMod.xml` | 官方管理端，沿用 RimWorld 1.7 的模组目录名和入口类名。 |
-| `Mod_<folder>_UniversalSqueaker.xml` | 每个未受统一管理的合格宿主自己的 US 偏好。使用专用标识，避开宿主自己的 ModSettings。 |
-| `UniversalSqueaker_Profile_<race>.xml` | 官方最终回退表的独立副本。按种族和来源版本处理，使用[独立存储](../Source/UniversalSqueaker/Fallback/SqueakFallbackProfileStore.cs)。 |
+| `Mod_<folder>_UniversalSqueakerMod.xml` | 官方管理端（v2 原生 `ModSettings`，`responseConfigurationFormat=2`）。 |
+| 各自治宿主自己的原生 `ModSettings` 文件 | 未委托的独立嵌入宿主，遵循宿主自身 `Verse.Mod` 持久化命名，与官方设置互不干扰。 |
 
-`<folder>` 指实际安装目录名。换用本地或 Workshop 目录时可能变化。退出游戏后再备份或恢复，确认新旧文件属于同一模组，保留目标原件。不要把宿主文件当官方设置导入，也不要通过改格式号转换旧文件。
+- 文件缺失时从默认值初始化（默认 `Enable`）；本地副本与 Steam 订阅并存时仍以声明 `packageId` 识别包与设置归属（忽略临时 `_steam` 后缀）。
+- 遇到不支持的未来格式号、无法读取或解析的 XML 时保留原件、拒绝覆盖，并暂停对应运行域。
+- 历史 `v1` 自动迁移、`.v1.bak` 备份与 `VF1` 私有回退表已退役；从 `v0.8.2` 升级的玩家建议先退出游戏备份旧配置，再以 v2 基线重新配置。
 
-### v1 的兼容范围
+## 变更与追溯
 
-- 主文件沿用 `SettingsBlock/ModSettings`。其中唯一的 `responseConfigurationFormat` 为 `1`。[序列化入口](../Source/UniversalSqueaker/Settings/GameSettings.ExposeData.cs)决定可省略的默认值。新增选项应让旧文件在缺省时保有原行为。更新字段、枚举或默认值时，核对[格式读取](../Source/UniversalSqueaker/Settings/UsConfigFormat.cs)与[保存和撤销](development/specification/implementation.md#改了设置下一次读什么)。
-- 保留全局播放、距离、入口和显示偏好。`audioSelections` 保留目标与包键，区分未选择、明确清空和暂时缺包。`behaviorSources` 保留来源与快照。`playerResponses` 保留动作、作用域和显式覆盖，缺省、零和关闭各有含义。本局选择、诊断历史和草稿不跨局。
-- 文件缺失时从默认值开始。遇到不认识的顶层字段、缺失或不支持的格式号、无法读取或解析的 XML 时保留原件，拒绝覆盖。能解析的文件仍会按字段规则处理，例如无效的播放模式会变成关闭。官方无法安全读取时管理入口可能不可用。先退出游戏，备份该文件，再用匹配版本恢复，或将文件移出 Config 后重新设置。
-- 不导入 v1 之前的实验格式。未来如果无法按 v1 保留原意，需随新格式提供旧文件的读取或迁移路径，失败时保留原件。无需旧程序反读新格式，也不承诺 XML 排版或运行时类结构不变。
-
-## 变更和追溯
-
-按[变更方法](development/specification/changes.md)核对受影响的调用方、相邻保证和实际结果。打包纪律见[开发与交付边界](../AGENTS.md#development-and-delivery-boundaries)。发布另按[发布流程](release-runbook-zh.md)确认。
-
-旧版本的规格、原生范围、开发记录和检查输入在各自版本仍然有效。需要原文时从 `git show 5377bc7:docs/specification.md` 及其所引路径读取。不要把早期版本的实测范围直接套到 1.7。
+- 架构边界与验证红线见 [AGENTS.md](../AGENTS.md#development-and-delivery-boundaries) 与[构建说明](build-and-debug.md)。
+- 外部契约或高风险行为变更按已安装 WLAM 技能（或[变更方法](development/specification/changes.md)）执行；发布与公示见[发布流程](release-runbook-zh.md)。
+- 历史演进记录留存在 [P0-2](development/specification/p0-2.md)、[P0 规格差异归档](development/specification/p0-delta.md)、[P1 调参设计记录](development/specification/p1-authoring.md) 及[按版本归档证据](archive/README.md)。

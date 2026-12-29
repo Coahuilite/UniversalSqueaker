@@ -15,11 +15,29 @@ using Verse.Sound;
 
 internal static partial class Program
 {
-    private static void DaSelectMissingTarget()
+    private static void DaSelectMissingTarget(string? expectedVariant)
     {
         var selection = AccessTools.Method(typeof(Selector), "SelectInternal", new[] { typeof(object), typeof(bool), typeof(bool) });
         var feedback = AccessTools.Method(typeof(Selector), "PlaySelectionSoundFor", new[] { typeof(object) });
-        Check((selection == null) != (feedback == null), "exactly one actual Selector target is absent from this compiled platform double");
+#if US_FIXTURE_SELECT_MISSING_INTERNAL && !US_FIXTURE_SELECT_MISSING_FEEDBACK
+        string compiledVariant = "MissingInternal";
+        string missingTarget = "RimWorld.Selector.SelectInternal(object,bool,bool)";
+#elif US_FIXTURE_SELECT_MISSING_FEEDBACK && !US_FIXTURE_SELECT_MISSING_INTERNAL
+        string compiledVariant = "MissingFeedback";
+        string missingTarget = "RimWorld.Selector.PlaySelectionSoundFor(object)";
+#else
+        string compiledVariant = "UnexpectedVariant";
+        string missingTarget = "UnexpectedVariant";
+#endif
+        Check(compiledVariant != "UnexpectedVariant",
+            "DaSelectMissingTarget requires exactly one explicit SelectFixtureTarget variant (MissingInternal or MissingFeedback)");
+        if (expectedVariant != null)
+            Check(string.Equals(expectedVariant, compiledVariant, StringComparison.Ordinal),
+                "compiled SelectFixtureTarget variant (" + compiledVariant + ") matches CLI expectation (" + expectedVariant + ")");
+        if (compiledVariant == "MissingInternal")
+            Check(selection == null && feedback != null, "Gate 22 compiled fixture omits SelectInternal and keeps PlaySelectionSoundFor");
+        else if (compiledVariant == "MissingFeedback")
+            Check(selection != null && feedback == null, "Gate 23 compiled fixture keeps SelectInternal and omits PlaySelectionSoundFor");
         Console.WriteLine("Actual target presence: SelectInternal=" + (selection != null) + " PlaySelectionSoundFor=" + (feedback != null));
         Exception? patchFailure = null;
         var harmony = new Harmony("us.s2.controlled.adapter.fixture");
@@ -39,8 +57,6 @@ internal static partial class Program
         foreach (var target in new[] { selection, feedback }.Where(x => x != null))
             Check(Harmony.GetPatchInfo(target)?.Owners.Contains(harmony.Id) != true,
                 "the surviving Select target is not left with a half observer");
-        string missingTarget = selection == null ? "RimWorld.Selector.SelectInternal(object,bool,bool)"
-            : "RimWorld.Selector.PlaySelectionSoundFor(object)";
         var notices = EventRecords("game.capability.unavailable")
             .Where(line => LogField(line, "source") == "SelectObservation").ToArray();
         foreach (string line in notices) Console.WriteLine(line);

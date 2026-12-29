@@ -13,12 +13,6 @@ namespace UniversalSqueaker;
 
 internal sealed partial class RuntimeDomain
 {
-    // Validate closed write contracts strictly. Read models may grow optional fields.
-    private static readonly JsonSerializerOptions submission = new(UsWire.Format)
-    {
-        UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow,
-        AllowDuplicateProperties = false
-    };
     private long revision;
     private string? description;
     private readonly Dictionary<string, string> recommendations = new(StringComparer.Ordinal);
@@ -68,7 +62,6 @@ internal sealed partial class RuntimeDomain
         var members = SqueakerRuntime.Members(this);
         return description = UsWire.Write(new UsCatalog
         {
-            OverrideScalars = UsScalar.Known,
             Packs = Inputs.Packs.Select(p => DescribePack(p, entries)).ToArray(),
             Sources = sources.OrderBy(x => x, StringComparer.Ordinal).ToArray(),
             Actions = Catalog.Actions.Select(a => a.Key).ToArray(), Members = members,
@@ -102,7 +95,7 @@ internal sealed partial class RuntimeDomain
     // A present but refused integration must not be revived by a saved delegation.
     private bool OutsideProduct(string owner)
         => SqueakerRuntime.DomainFor(owner) is { } actual ? actual != this :
-            KernelComposition.IsHost(owner) || DiscoveryRuntime.AcceptsPackage?.Invoke(owner) != true;
+            KernelComposition.IsHost(owner) || !KernelComposition.AdmitsContent(owner);
 
     private bool ForeignSource(string source)
     {
@@ -117,7 +110,7 @@ internal sealed partial class RuntimeDomain
     {
         try
         {
-            var value = JsonSerializer.Deserialize<UsSnapshot>(body, submission);
+            var value = SubmissionWire.ReadSnapshot(body);
             if (value == null) return "InvalidConfiguration";
             if (!double.IsFinite(value.Activity) || value.Activity <= 0
                 || !double.IsFinite(value.Volume) || value.Volume is < 0 or > 1
@@ -147,7 +140,7 @@ internal sealed partial class RuntimeDomain
                 bool legacy = row.Values.Remove("UnsupportedTiming", out var evidence);
                 if (legacy && evidence?.GetValue<string>() != "UnsupportedBehaviorTiming:" + row.Action)
                     return "InvalidTimingEvidence";
-                var parameters = row.Values.Deserialize<BehaviorValues>(submission);
+                var parameters = SubmissionWire.ReadValues(row.Values);
                 if (parameters == null || !parameters.Valid || !parameters.ApplicableTo(row.Family))
                     return "InvalidPlayerOverride";
                 var rejected = BehaviorContract.InvalidParameters(action, parameters);

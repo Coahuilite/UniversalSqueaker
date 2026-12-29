@@ -35,6 +35,9 @@ public sealed class UsHostBinding
     public string PackageId { get; }
     public string CarrierPackageId => context?.Carrier ?? "";
     public string FrameworkVersion => context?.Version ?? "";
+    public string FrameworkSha256 => context?.FrameworkDigest ?? "";
+    public string BootstrapCarrierPackageId => context?.BootstrapCarrier ?? "";
+    public string BootstrapSha256 => context?.BootstrapDigest ?? "";
     public bool IsAccepted => Service != null;
     public bool IsReady => Service?.ReadyFor(PackageId) == true;
     public string Failure => rejection.Length != 0 ? rejection : context?.Failure ??

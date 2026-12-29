@@ -193,10 +193,12 @@ public readonly struct AudioDomain : IEquatable<AudioDomain>
 }
 
 #if !US_DISCOVERY_CONTRACT
+[Obsolete("Deprecated in 0.8.x; scheduled for removal in 0.9.x.")]
 public enum AudioDomainStatus { Available, Dormant, TargetUnavailable, Orphan }
 
 /// <summary>域状态分类：装配+选择存在=Available；
 /// 未装配但选择存在=TargetUnavailable；装配但无选择=Orphan（域感知后由适配层调用）。</summary>
+[Obsolete("Deprecated in 0.8.x; scheduled for removal in 0.9.x.")]
 public static class AudioDomainStatuses
 {
     public static AudioDomainStatus Classify(AudioDomain domain, bool assembled, bool selectionExists, bool biotechActive)

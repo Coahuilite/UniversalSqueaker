@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Xml;
-using System.Xml.Linq;
 using UniversalSqueaker.Sdk;
 using Verse;
 
@@ -17,7 +15,6 @@ internal sealed class ProductCatalog
     private readonly UsClient client;
     private readonly UsCatalog catalog;
     private readonly Dictionary<string, UsPack> selections;
-    private readonly Dictionary<SettingsJournal.ActionAddress, JsonObject> extensions = new();
     internal IEnumerable<UsPack> Packs => catalog.Packs;
     internal string Id => client.PackageId;
     internal bool Ready => Configuration != null;
@@ -83,41 +80,6 @@ internal sealed class ProductCatalog
 
     internal bool OwnsPack(string key) => selections.ContainsKey(key);
     internal UsPack? FindPack(string key) => selections.GetValueOrDefault(key);
-
-    // Keep optional scalars outside the manager's compiled BehaviorValues. Fold
-    // their presence by exact address, in the same order as the known controls.
-    // The file merge retains the original rows, including shadowed values.
-    internal void LoadExtensions(GameSettingsPersistence writer)
-    {
-        extensions.Clear();
-        var extra = OverrideScalars.Fields(catalog).Except(UsScalar.Known).ToArray();
-        if (extra.Length == 0) return;
-        var list = writer.ReadCommittedSettings()?["playerResponses"];
-        if (list == null) return;
-        foreach (var row in list.ChildNodes.OfType<XmlElement>())
-        {
-            var key = SettingsJournal.ActionKey(row);
-            if (!OwnsAction(key.Action) || !OwnsTarget(key.Family, key.Namespace,
-                    key.Family == "Pawn" ? key.Race : key.Object, key.Child) && (key.Race != "" || key.Object != "")) continue;
-            using var reader = new XmlNodeReader(row);
-            var xml = XElement.Load(reader);
-            foreach (var field in extra)
-            {
-                if (field.Read(xml) is not { } value) continue;
-                if (!extensions.TryGetValue(key, out var values)) extensions.Add(key, values = new JsonObject());
-                values[field.Name] = value;
-            }
-        }
-    }
-
-    internal void IncludeExtensions(BehaviorPlayerOverride row, JsonObject values)
-    {
-        if (extensions.Count == 0) return;
-        var key = new SettingsJournal.ActionAddress(row.Family, row.Namespace, row.Family == "Pawn" ? "" : row.Target,
-            row.Family == "Pawn" ? row.Target : "", row.Child, row.Action);
-        if (extensions.TryGetValue(key, out var extra))
-            foreach (var pair in extra) values.Add(pair.Key, pair.Value?.DeepClone());
-    }
     internal bool Matches(Kernel.AudioDomain domain, string key) => selections.TryGetValue(key, out var pack)
         && pack.Family == domain.Host && pack.Namespace == (domain.ObjectNamespace ?? "")
         && pack.Target == (domain.IsNonPawn ? domain.ObjectTarget : domain.Race.DefName)
@@ -184,7 +146,6 @@ public sealed partial class BehaviorConfiguration
             if (!row.ValidScope) throw new InvalidOperationException("InvalidPlayerScope");
             var parameters = row.Read();
             var values = JsonSerializer.SerializeToNode(parameters, UsWire.Format)!.AsObject();
-            catalog.IncludeExtensions(row, values);
             if (parameters.UnsupportedTiming.Length != 0)
                 values["UnsupportedTiming"] = "UnsupportedBehaviorTiming:" + row.Action;
             overrides.Add(new UsOverride

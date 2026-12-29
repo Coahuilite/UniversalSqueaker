@@ -1,6 +1,4 @@
 using System;
-using System.Reflection;
-using System.Runtime.CompilerServices;
 using HarmonyLib;
 using UnityEngine;
 using Verse;
@@ -42,16 +40,7 @@ public sealed class UniversalSqueakerMod : Mod
     public override void WriteSettings() { if (shellClosing == 0 && Active) product!.Flush(); }
     internal void BeginShellClose() => shellClosing++;
     internal void EndShellClose() => shellClosing--;
-    /// <summary>Claim the US playback editor. Call directly from the assembly that supplies the window.
-    /// The registered launcher and your own entry can both open it. Only one editor can be active.</summary>
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    public (Func<Window, Func<string, bool?, (string Status, bool? Enabled, string Detail)>?> Open, Func<bool> Release)?
-        AcquirePresentation(string id, int major, Action show)
-        => Active && id == "us.playback" && major == 1
-            ? windows.Acquire(Assembly.GetCallingAssembly(), show) : null;
-
     public void OpenSettings() => TryOpenSettings();
-    internal void RefreshPresentation() => windows.RefreshPresentation();
     internal bool TryOpenSettings() => Active && windows.TryOpen();
     internal static bool ShowMainMenu => Instance is { Active: true } mod && mod.product!.MainMenuEntry;
     internal static bool ShowOptions => Instance is { Active: true } mod && mod.product!.OptionsEntry;
@@ -69,7 +58,6 @@ public sealed class UniversalSqueakerMod : Mod
         get
         {
             string hint = (SuggestAssignment ? "US.Panel.EntryHint" : "US.Native.EntryHint").Translate();
-            if (Instance?.windows.HasManager == true) return hint + "\n" + "US.Panel.Shift".Translate();
             if (!OptionalSettingsPage.ShowShortcuts) return hint;
             return hint + "\n" + "US.Panel.Shift".Translate() + "\n" + "US.Ice.ResetGesture".Translate();
         }

@@ -8,7 +8,6 @@ internal sealed class SettingsWindow : Window
 {
     private readonly SettingsWindowOwner owner;
     private readonly NativeSettingsPage page;
-    private SettingsClose intent;
     private bool released;
     private string? notice;
     private bool awaitingPublication;
@@ -65,9 +64,7 @@ internal sealed class SettingsWindow : Window
     public override bool OnCloseRequest()
     {
         if (!owner.Owns(this)) return true;
-        var request = intent;
-        intent = SettingsClose.Save;
-        if (!released) released = owner.TryClose(request);
+        if (!released) released = owner.TryClose(SettingsClose.Save);
         return released;
     }
 
@@ -110,8 +107,7 @@ internal sealed class SettingsWindow : Window
             Widgets.Label(new Rect(0f, header, inRect.width, 42f), "US.Basic.ReadOnly".Translate());
             header += 46f;
         }
-        var closeFailure = owner.ReadCloseFailure();
-        float footer = closeFailure == null ? 54f : 154f;
+        float footer = 54f;
         var body = new Rect(0f, header, inRect.width, Math.Max(1f, inRect.height - header - footer));
         var mixer = new Rect(inRect.width * .46f, 0f, inRect.width * .54f - 32f, 40f);
         var edit = page.Draw(body, mixer, state, session);
@@ -142,7 +138,7 @@ internal sealed class SettingsWindow : Window
             Widgets.LabelEllipses(new Rect(0f, y, inRect.width, 40f), active.Label + "  ·  " + "US.Native.FinishNumber".Translate());
             return;
         }
-        DrawFooter(inRect, state, closeFailure);
+        DrawFooter(inRect, state);
     }
 
     // Transfers and interrupted windows can carry an advanced field that
@@ -195,30 +191,9 @@ internal sealed class SettingsWindow : Window
             CancelField();
     }
 
-    private void DrawFooter(Rect rect, SettingsSnapshot? state, string? closeFailure = null)
+    private void DrawFooter(Rect rect, SettingsSnapshot? state)
     {
         float y = rect.height - 40f;
-        if (closeFailure != null)
-        {
-            string failure = (state?.Save == SettingsSave.Failed ? "US.Native.SaveFailed" : "US.Basic.CloseFailed")
-                .Translate() + ": " + closeFailure;
-            using (new TextBlock(ColoredText.ThreatColor))
-                Widgets.Label(new Rect(0f, y - 108f, rect.width, 46f), failure);
-            Widgets.Label(new Rect(0f, y - 58f, rect.width, 54f), "US.Basic.DiscardWarning".Translate());
-            if (Widgets.ButtonText(new Rect(rect.width - 210f, y, 210f, 36f), "US.Basic.Retry".Translate()))
-            {
-                intent = SettingsClose.Retry;
-                Close();
-            }
-            else if (Widgets.ButtonText(new Rect(0f, y, 252f, 36f), "US.Basic.Discard".Translate(),
-                drawBackground: false))
-            {
-                intent = SettingsClose.Discard;
-                Close();
-            }
-            return;
-        }
-
         if (state != null)
         {
             bool failed = state.Save == SettingsSave.Failed;

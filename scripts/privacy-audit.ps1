@@ -4,7 +4,9 @@ param(
     [Parameter(ParameterSetName = 'Worktree')][switch]$FullHistory,
     [Parameter(ParameterSetName = 'Worktree')][switch]$PrePush,
     [Parameter(Mandatory, ParameterSetName = 'Index')][switch]$Staged,
-    [Parameter(Mandatory, ParameterSetName = 'Candidates')][Alias('candidate-list')][string]$CandidateList
+    [Parameter(Mandatory, ParameterSetName = 'Candidates')][Alias('candidate-list')][string]$CandidateList,
+    [switch]$NoCache,
+    [switch]$ShowPaths
 )
 
 if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Use pwsh 7+.' }
@@ -22,6 +24,8 @@ if ($Staged) { $nodeArgs += '--staged' }
 if ($CandidateList) {
     $nodeArgs += '--candidate-list=' + $PSCmdlet.GetUnresolvedProviderPathFromPSPath($CandidateList)
 }
+if ($NoCache) { $nodeArgs += '--no-cache' }
+if ($ShowPaths) { $nodeArgs += '--show-paths' }
 $PSNativeCommandUseErrorActionPreference = $false
 & $node.Source @nodeArgs
 exit $LASTEXITCODE
