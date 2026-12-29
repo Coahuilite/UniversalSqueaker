@@ -34,6 +34,7 @@ internal static class Program
         VerifyInvalidLoggingModeFallsBackToAuto();
         VerifyFmt3KernelResponseContract();
         VerifyFmt3ProductionFailuresAndRollingBudget();
+        VerifyResponseTraceThrottle();
 
         if (failures == 0)
         {
@@ -284,6 +285,90 @@ internal static class Program
         AssertEqual(1025, Verse.Log.Captured.Count, "fmt=3 FIFO retains second-oldest key (Sound_1) rather than clearing ledger");
         SqueakLog.AudioBindingRejected("Sound_0", "UnsafePool"); // evicted oldest key -> must be admitted again!
         AssertEqual(1026, Verse.Log.Captured.Count, "fmt=3 FIFO evicted oldest key (Sound_0) so it can report again");
+    }
+
+    private static void VerifyResponseTraceThrottle()
+    {
+        var throttle = new ResponseTraceThrottle();
+
+        // 1. Identical silent state polls fold inside a 60s window after emitting once.
+        AssertEqual(true, throttle.TryBeginEmit(10.0, false, false, "Human", "", "", "NoEligibleAction", "", null, 1, out long prev, out double until, out bool exhausted),
+            "first silent state poll emits");
+        AssertEqual(0L, prev, "first window reports previousSuppressed=0");
+        AssertEqual(70.0, until, "window expires 60s after start");
+        AssertEqual(false, exhausted, "first emit does not exhaust 64-entry window");
+
+        for (int i = 0; i < 50; i++)
+        {
+            AssertEqual(false, throttle.TryBeginEmit(11.0 + i * 0.5, false, false, "Human", "", "", "NoEligibleAction", "", null, 1, out _, out _, out bool foldExhausted),
+                "identical silent state poll #" + (i + 2) + " folds without emitting");
+            AssertEqual(false, foldExhausted, "folded silent poll does not report exhaustion");
+        }
+
+        // 2. Changing race/child domain, action/reason, gate, diagnostics, or configuration breaks folding immediately.
+        AssertEqual(true, throttle.TryBeginEmit(38.0, false, false, "Human", "Baseliner", "", "NoEligibleAction", "", null, 1, out _, out _, out _),
+            "changed xenotype child domain breaks folding");
+        AssertEqual(true, throttle.TryBeginEmit(39.0, false, false, "Human", "Baseliner", "us.core/Work", "UnknownFacts", "", "us.core/Job|Missing|Native", 1, out _, out _, out _),
+            "first UnknownFacts diagnostic emits");
+        AssertEqual(false, throttle.TryBeginEmit(39.5, false, false, "Human", "Baseliner", "us.core/Work", "UnknownFacts", "", "us.core/Job|Missing|Native", 1, out _, out _, out _),
+            "identical UnknownFacts diagnostic folds");
+        AssertEqual(true, throttle.TryBeginEmit(39.8, false, false, "Human", "Baseliner", "us.core/Work", "UnknownFacts", "", "us.core/Mood|Fault|Author", 1, out _, out _, out _),
+            "different UnknownFacts diagnostic identity breaks folding");
+        AssertEqual(true, throttle.TryBeginEmit(40.0, false, false, "Human", "Baseliner", "us.core/Move", "HardDeadline", "SharedGameTickInterval", null, 1, out _, out _, out _),
+            "changed action/reason emits immediately");
+        AssertEqual(false, throttle.TryBeginEmit(41.0, false, false, "Human", "Baseliner", "us.core/Move", "HardDeadline", "SharedGameTickInterval", null, 1, out _, out _, out _),
+            "identical HardDeadline+SharedGameTickInterval folds");
+        AssertEqual(true, throttle.TryBeginEmit(42.0, false, false, "Human", "Baseliner", "us.core/Move", "HardDeadline", "OwnGameTickInterval", null, 1, out _, out _, out _),
+            "changed HardDeadline gate breaks folding");
+        AssertEqual(true, throttle.TryBeginEmit(43.0, false, false, "Human", "Baseliner", "us.core/Move", "HardDeadline", "OwnGameTickInterval", null, 2, out _, out _, out _),
+            "changed configuration revision breaks folding");
+
+        // 3. Explicit events and playback receipts always emit and reset the silent baseline.
+        AssertEqual(true, throttle.TryBeginEmit(44.0, true, false, "Human", "Baseliner", "us.core/Select", "NoBoundAudio", "", null, 2, out _, out _, out _),
+            "explicit silent event emits");
+        AssertEqual(true, throttle.TryBeginEmit(45.0, false, true, "Human", "Baseliner", "us.core/Move", "Accepted", "", null, 2, out _, out _, out _),
+            "state poll with playback receipt emits");
+        AssertEqual(true, throttle.TryBeginEmit(46.0, false, false, "Human", "Baseliner", "us.core/Move", "HardDeadline", "OwnGameTickInterval", null, 2, out _, out _, out _),
+            "returning to silent state after event/receipt emits once");
+
+        // 4. Window rollover emits one heartbeat carrying exact folded suppressed count (50 + 1 + 1 = 52).
+        AssertEqual(true, throttle.TryBeginEmit(70.0, false, false, "Human", "Baseliner", "us.core/Move", "HardDeadline", "OwnGameTickInterval", null, 2, out long rolledPrev, out double rolledUntil, out _),
+            "window rollover emits heartbeat for continuing silent state");
+        AssertEqual(52L, rolledPrev, "window rollover carries exact folded silent poll count");
+        AssertEqual(130.0, rolledUntil, "rolled window spans next 60s");
+
+        // 5. Hard 64-emit ceiling (pinned independently of production constant) still caps storms.
+        const int expectedContractLimit = 64;
+        throttle.Reset();
+        for (int i = 1; i <= expectedContractLimit; i++)
+        {
+            AssertEqual(true, throttle.TryBeginEmit(200.0 + i * 0.1, true, true, "Human", "", "us.core/Select", "Accepted", "", null, 2, out _, out _, out bool capExhausted),
+                "event #" + i + " within 64-limit emits");
+            AssertEqual(i == expectedContractLimit, capExhausted, "exhausted flags exactly on emit #64");
+        }
+        AssertEqual(false, throttle.CanEmit(210.0), "CanEmit reports false once 64-limit reached");
+        AssertEqual(false, throttle.TryBeginEmit(210.0, true, true, "Human", "", "us.core/Select", "Accepted", "", null, 2, out _, out _, out _),
+            "event #65 in same window is rate-limited");
+        AssertEqual(true, throttle.CanEmit(260.1), "CanEmit reopens after 60s rollover");
+        AssertEqual(true, throttle.TryBeginEmit(260.1, false, false, "Human", "", "", "NoEligibleAction", "", null, 2, out long capPrev, out _, out _),
+            "post-cap rollover emits");
+        AssertEqual(1L, capPrev, "post-cap rollover reports rate-limited count=1");
+
+        // 6. Abnormal clocks (negative, NaN, rollback) never stick the window or emit non-positive windowUntil.
+        throttle.Reset();
+        AssertEqual(true, throttle.TryBeginEmit(-120.0, false, false, "Human", "", "", "NoEligibleAction", "", null, 2, out _, out double negUntil, out _),
+            "negative clock normalizes to 0 and emits");
+        AssertEqual(60.0, negUntil, "negative clock still produces positive 60s windowUntil");
+        AssertEqual(false, throttle.TryBeginEmit(double.NaN, false, false, "Human", "", "", "NoEligibleAction", "", null, 2, out _, out double nanUntil, out _),
+            "NaN clock stays on active window and folds identical silent poll");
+        AssertEqual(60.0, nanUntil, "NaN clock preserves positive windowUntil");
+        throttle.Reset();
+        AssertEqual(true, throttle.TryBeginEmit(500.0, true, true, "Human", "", "us.core/Select", "Accepted", "", null, 2, out _, out _, out _),
+            "window starts at 500s");
+        AssertEqual(true, throttle.CanEmit(100.0), "clock rollback reopens window immediately");
+        AssertEqual(true, throttle.TryBeginEmit(100.0, false, false, "Human", "", "", "NoEligibleAction", "", null, 2, out _, out double rollbackUntil, out _),
+            "clock rollback resets window cleanly");
+        AssertEqual(160.0, rollbackUntil, "clock rollback sets new 60s window from rolled-back time");
     }
 
     private static string? LogField(string line, string field)

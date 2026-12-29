@@ -41,6 +41,7 @@
   <US.Native.Frequency>回应频率</US.Native.Frequency>
   <US.Native.FinishNumber>回车或点别处保存，Esc 取消</US.Native.FinishNumber>
   <US.Native.FrequencyNote>1× 为正常频率。调高后更容易触发回应，动作条件和冷却时间不变。</US.Native.FrequencyNote>
+  <US.Native.LoggingNote>正式版「自动」默认静默；日常排查看「为什么没响？」即可。「开启」会向游戏日志写入详细判定（重复静默轮询已自动折叠）。</US.Native.LoggingNote>
   <US.Native.HasSounds>有可用声音</US.Native.HasSounds>
   <US.Native.NoPacks>请先在模组列表启用声音包，再回到这里为目标分配声音包。</US.Native.NoPacks>
   <US.Native.PacklessActions>显示无包目标后，可查看这些目标的动作设置。</US.Native.PacklessActions>

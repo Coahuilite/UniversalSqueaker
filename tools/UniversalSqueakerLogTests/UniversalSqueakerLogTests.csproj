@@ -23,6 +23,7 @@
     <Compile Include="..\..\Source\UniversalSqueaker\Logging\SqueakLog.cs" Link="SqueakLog.cs" />
     <Compile Include="..\..\Source\UniversalSqueaker\Logging\UsLoggingMode.cs" Link="UsLoggingMode.cs" />
     <Compile Include="..\..\Source\UniversalSqueaker\Logging\SqueakLogProtocol.cs" Link="SqueakLogProtocol.cs" />
+    <Compile Include="..\..\Source\UniversalSqueaker\Logging\ResponseTraceThrottle.cs" Link="ResponseTraceThrottle.cs" />
   </ItemGroup>
 
 </Project>

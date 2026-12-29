@@ -136,6 +136,7 @@ internal sealed partial class NativeSettingsPage
             foreach (var level in Enum.GetValues<SettingsLogging>())
                 if (Option(Choice(log, (int)level), FieldText.Value(level), output.Logging == level))
                     edit = new SetLogging(level);
+            list.Label(T("US.Native.LoggingNote"), Muted);
         }
 
         list.Take(10f);
