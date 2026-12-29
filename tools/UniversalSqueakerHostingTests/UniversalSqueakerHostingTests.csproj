@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <NuGetAudit>false</NuGetAudit>
+    <AssemblyName>UniversalSqueakerHostingTests</AssemblyName>
+    <RootNamespace>UniversalSqueaker.HostingTests</RootNamespace>
+    <Version>1.0.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <InformationalVersion>1.0.0+us-hosting-tests</InformationalVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Source/UniversalSqueaker.Hosting/FrameworkManifest.cs" Link="Production/Hosting/FrameworkManifest.cs" />
+    <Compile Include="../../Source/UniversalSqueaker.Hosting/FrameworkElection.cs" Link="Production/Hosting/FrameworkElection.cs" />
+    <Compile Include="../../Source/UniversalSqueaker.Hosting/BootstrapContext.cs" Link="Production/Hosting/BootstrapContext.cs" />
+    <Compile Include="../../Source/UniversalSqueaker.Hosting/UsHost.cs" Link="Production/Hosting/UsHost.cs" />
+    <Compile Include="../../Source/UniversalSqueaker.SDK/Configuration.cs" Link="Production/SDK/Configuration.cs" />
+    <Compile Include="../../Source/UniversalSqueaker.SDK/Observations.cs" Link="Production/SDK/Observations.cs" />
+    <Compile Include="../../Source/UniversalSqueaker.SDK/UsClient.cs" Link="Production/SDK/UsClient.cs" />
+    <Compile Include="../../Source/UniversalSqueaker/Models/UsPackageIdentity.cs" Link="Production/Models/UsPackageIdentity.cs" />
+    <Compile Include="../../Source/UniversalSqueaker/Core/**/*.cs" Link="Production/Core/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

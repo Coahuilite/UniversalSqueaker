@@ -14,10 +14,21 @@ public static class Log
     }
 
     public static readonly List<Entry> Captured = new();
+    public static bool ThrowOnEmit;
 
-    public static void Message(string text) => Captured.Add(new Entry("info", text));
-    public static void Warning(string text) => Captured.Add(new Entry("warning", text));
-    public static void Error(string text) => Captured.Add(new Entry("error", text));
+    private static void Record(string level, string text)
+    {
+        if (ThrowOnEmit) throw new InvalidOperationException("injected sink failure");
+        Captured.Add(new Entry(level, text));
+    }
 
-    public static void Reset() => Captured.Clear();
+    public static void Message(string text) => Record("info", text);
+    public static void Warning(string text) => Record("warning", text);
+    public static void Error(string text) => Record("error", text);
+
+    public static void Reset()
+    {
+        Captured.Clear();
+        ThrowOnEmit = false;
+    }
 }

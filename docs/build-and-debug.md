@@ -72,7 +72,7 @@ The PowerShell equivalent adds `-IcesparRoot $icespar`. The [adapter project](..
 
 ## Read the pack list in game
 
-When authorized, try assignment, a missing pack and a long translated name. Reopen the same target via the other launcher. Compare the active selection, the recorded decision and what was audible separately. For upgrade failures check the first US diagnostic before changing settings. Preserve any rejected file. Compare the [shipped v1 baseline](specification.md#玩家设置与升级) and [migration rules](development/specification/p0-2.md#迁移方案).
+When authorized, try assignment, a missing pack and a long translated name. Reopen the same target via the other launcher. Compare the active selection, the recorded decision and what was audible separately. For upgrade failures check the first US diagnostic before changing settings. Preserve any rejected file; unrecognized or future settings formats stay read-only on the native v2 baseline.
 
 ## Compile against the DLL the author receives
 
@@ -93,39 +93,34 @@ For an XML example, start with **32**. Its [example loader](../tools/UniversalSq
 
 Add **17** for declaration or decision changes, **1** for sound selection, **30** for competing actions, **33** for identity and **34** for game wiring. These tools compile production `Core/**/*.cs` directly. Gates 30, 33 and 34 use platform doubles.
 
-| Gate in [verify-local](../scripts/verify-local.mjs) | Use it for | Where the evidence stops |
+| Domain · Gate in [verify-local](../scripts/verify-local.mjs) | Use it for | Where the evidence stops |
 | --- | --- | --- |
-| [1 · KernelTests](../tools/UniversalSqueakerKernelTests/Program.cs) · net10.0 | Ordinary assignments, silence on table-only inputs and determinism. The historical selector replays the complete frozen corpus byte for byte. | Historical input keys do not define today's official action set. No game or session integration. |
-| [17 · OneShotTests](../tools/UniversalSqueakerKernelTests/OneShot/Program.cs) · net10.0 | Action eligibility, clock deadlines, author declarations, audio selection and output receipts. | An independent domain in the selector does not demonstrate native admission. |
-| [30 · AudioBindingTests](../tools/UniversalSqueakerAudioBindingTests/WorkCoreTests.cs) · net10.0 | `--work-core` includes a moving worker. Move has no assigned audio and takes no cooldown. Work dispatches once. Only the historical run supplies a Move mapping through VF1. | Uses platform doubles. Actual sound and file behavior require separate evidence. |
-| [32 · RefactorCoreTests](../tools/UniversalSqueakerRefactorCoreTests/Program.cs) · net10.0 | Neutral decisions, synchronous re-entry, four receipts, domain changes and author examples. | The output is supplied by the caller. A neutral decision does not establish a native host. |
-| [33 · DomainAdapterTests](../tools/UniversalSqueakerDomainAdapterTests/Program.cs) · net10.0 | Actual `GameRuntimeView.ResolveContext` with supplied canonical identities, DLC state and exact Race/Xenotype inputs. | The fixture supplies the snapshot; it does not collect loaded Defs. |
-| [34 · AudioBindingTests](../tools/UniversalSqueakerAudioBindingTests/RefactorThroughTests.cs) · net10.0 | `--refactor-through`: ordinary Select, Eat and Attack, declared notifications, retained owner and sustained authorization after a config change. Check the mode banner. | Harmony runs against doubles. This path does not include the despawn patch, a VF1 disk-to-selector transaction or real audio. |
+| `core` · [1 · KernelTests](../tools/UniversalSqueakerKernelTests/Program.cs) | Ordinary assignments against the cleaned 2,040-row frozen corpus, tier draw counts and determinism. | Historical input keys do not define today's official action set. No game or session integration. |
+| `core` · [17 · KernelTests `--oneshot`](../tools/UniversalSqueakerKernelTests/OneShot/Program.cs) | Action eligibility, clock deadlines, author declarations, cleaned 3-row S2 golden, receipt settlement and output receipts. | An independent domain in the selector does not demonstrate native admission. |
+| `core` · [32 · RefactorCoreTests](../tools/UniversalSqueakerRefactorCoreTests/Program.cs) | Neutral decisions, synchronous re-entry, four receipts, domain changes and all 12 top-level author XML examples. | The output is supplied by the caller. A neutral decision does not establish a native host. |
+| `hosting` · [38 · HostingTests](../tools/UniversalSqueakerHostingTests/Program.cs) | Real `FrameworkManifest` XML/SHA-256/ECMA-335 PE checks, `FrameworkElection` deduplication/ambiguity/ranking, `BootstrapContext` offer-vs-admission/reload/fail, `UsHostBinding` caller gate, `UsClient` and strict `UsWire` JSON contract. | Offline PE fixtures do not exercise live RimWorld assembly loading or multi-mod constructor order. |
+| `settings` · [3, 36, 39 · SettingsMigrationTests](../tools/UniversalSqueakerSettingsMigrationTests/Program.cs) | v2 `GameSettings` round-trip, read-only refusal for future formats, `GameSettingsPersistence` debounce/Scribe-busy/publication-repair state machine, `PlayerTemplate.xml` and isolated `--reset`. | Uses Scribe doubles; native `ModSettings` disk write and `SettingsSession` UI require in-game verification. |
+| `observability` · [4, 5 · LogTests](../tools/UniversalSqueakerLogTests/Program.cs) & [12 · UiLogicTests](../tools/UniversalSqueakerUiLogicTests/Program.cs) | Active fmt=1/2 + fmt=3 `SqueakProductionProtocol` / `TryKernelResponse` (short-circuiting, sanitization, rolling 1024-key budget, sink fault isolation), `ActionPresentations`, EN/ZH `Keyed` parity and Icespar `US_Settings.xml` style references. | Offline logging uses a capture sink; native window rendering requires in-game verification. |
+| `adapters` · [18, 20–31, 33–34 · AudioBindingTests & DomainAdapterTests](../tools/UniversalSqueakerAudioBindingTests/Program.cs) | Controlled L1b Harmony adapters, final-object binding, 78 `WorkCoreExpected.tsv` jobs (71 in Gate 30 + 7 in Gate 27), 5 isolated missing-target builds, `GameRuntimeView.ResolveContext` and `--refactor-through`. | Compiles the non-split offline adapter branch against platform doubles; native Waylith audio and split-kernel output recycling require L3 game evidence. |
+| `delivery` · [10 · verify-license](../scripts/verify-license.mjs) & [37 · ExternalAuthorTests](../tools/UniversalSqueakerExternalAuthorTests/UniversalSqueakerExternalAuthorTests.csproj) | MPL-2.0 exact integrity, exact bidirectional HarmonyPatch PE sets in `pack-dev.mjs`, and RimWorld 1.7 compilation of both `Example.Worker` and `Example.Companion` against staged Bootstrap + SDK. | Static compilation and PE checks do not prove in-game load order or playback. |
 
 ```powershell
+node scripts/verify-local.mjs --list-domains
+node scripts/verify-local.mjs --domain core,hosting --no-restore
 dotnet run --project tools/UniversalSqueakerKernelTests -c Release
-dotnet run --project tools/UniversalSqueakerOneShotTests -c Release
+dotnet run --project tools/UniversalSqueakerKernelTests -c Release -- --oneshot
+dotnet run --project tools/UniversalSqueakerHostingTests -c Release
+dotnet run --project tools/UniversalSqueakerSettingsMigrationTests -c Release -- --reset
 dotnet run --project tools/UniversalSqueakerAudioBindingTests -c Release -- --work-core
-dotnet run --project tools/UniversalSqueakerRefactorCoreTests -c Release
-dotnet run --project tools/UniversalSqueakerDomainAdapterTests -c Release
-dotnet run --project tools/UniversalSqueakerAudioBindingTests -c Release -- --refactor-through
 ```
 
-Each project under `tools/` keeps its original command path. Its `fixtures/` directory contains the doubles and data compiled or read by that project. [OneShot](../tools/UniversalSqueakerKernelTests/OneShot/) lives with KernelTests and [Reset](../tools/UniversalSqueakerSettingsMigrationTests/Reset/) with SettingsMigrationTests. The separate OneShotTests and ResetTests projects forward calls to those owners.
+Deprecated 0.8.x compatibility entry points scheduled for removal in `0.9.x`: `tools/UniversalSqueakerOneShotTests` (forwards to `KernelTests --oneshot`), `tools/UniversalSqueakerResetTests` (forwards to `SettingsMigrationTests --reset`), `AudioBindingTests --partial-observation` (final-object binding now runs in Gate 18), and `[Obsolete]` zero-caller `SqueakLog` / legacy Core helpers.
 
-Gates 1 and 17 run in separate processes from one KernelTests build. Pass `--oneshot` to run Gate 17. The original OneShotTests command invokes that same mode.
-
-Legacy Gates 2 (VF1 config-copy), 35 (custom atomic commit contract) and the `68dbd5c` historical playback rebuild are retired. For historical VF1 / Remix playback behavior, check out tag `v0.8.2` directly. Active Gates 1, 17 and 30 continue to exercise their live fixture corpora under `tools/`.
-
-For settings, include **Gate 3** for v2 `GameSettings` round-trip, format guard and folding, and **Gate 36** for the public template. Reset stays manual. Use `dotnet run --project tools/UniversalSqueakerSettingsMigrationTests -c Release -- --reset` or the original ResetTests command. Each runs reset alone in temporary storage.
-
-Gate 12 checks the current English and Chinese tables, placeholders, source references and manifests. It also links the plain production inputs listed in its [project](../tools/UniversalSqueakerUiLogicTests/UniversalSqueakerUiLogicTests.csproj). The older board, layout, help and diagnostic projections under [UI fixtures](../tools/UniversalSqueakerUiLogicTests/fixtures/UI) have only offline consumers. Keep their regression coverage separate from evidence about the native window. Check that window in the client.
-
-Gates 4 and 5 cover Release and Dev logging, 10 the licence, and 18–31 the audio adapters and their failure cases. The [offline host](../tools/UniversalSqueakerAudioBindingTests/fixtures/Runtime) supplies the pawn session and controllable clip state for the audio checks. Only the [native Kernel](../Source/UniversalSqueaker.Kernel/WaylithAudio.cs) uses Waylith resources. Gate 28 launches the same .NET 10 audio tool in separate Release and Dev processes. Isolated missing-target builds run their own output DLLs. Settings and audio doubles cannot establish native Scribe or engine behavior.
+Legacy Gates 2 (VF1 config-copy), 19 (retired raw XML observation fault injection), 35 (custom atomic commit contract) and the `68dbd5c` historical playback rebuild are retired. For historical VF1 / Remix playback behavior, check out tag `v0.8.2` directly.
 
 ## Node script workflow
 
-The [verifier](../scripts/verify-local.mjs) runs offline groups **1, 3–5, 10, 12, 17–34, 36** by default. Offline means no game installation is needed. A normal restore may still contact package sources. Gate 3 deletes files in temporary fixtures. With permission, isolate that process under a fresh directory.
+The [verifier](../scripts/verify-local.mjs) runs all **26 offline gates** across 6 functional domains (`core`, `hosting`, `settings`, `observability`, `adapters`, `delivery`) by default with parallel pre-builds and bounded concurrency (`--concurrency 4`). Use `--domain <csv>` locally for targeted domain checks (`--domain` is refused under `--ci-mode`, `--ci-projection-dir`, or `--pack-dev`). Gates 3, 38 and 39 use temporary directories and honor `--task-temp-dir` / `--skip-temp-fixture-gates`.
 
 ```powershell
 node scripts/verify-local.mjs --task-temp-dir "dist/fixtures-$([guid]::NewGuid())"

@@ -58,6 +58,7 @@ export class VerifyRunner {
 
   async runCheck({
     id = null,
+    domain = null,
     name,
     retryHint = '',
     configuration = 'n/a',
@@ -112,6 +113,7 @@ export class VerifyRunner {
     this.gateResults.push(`${name}=${status}`);
     this.groups.push({
       id: index,
+      ...(domain ? { domain } : {}),
       name,
       status,
       exit: exitCode,
@@ -128,9 +130,9 @@ export class VerifyRunner {
 
     if (this.ciMode) {
       // CI stdout uses structured projection only: never print raw log tails or local absolute paths.
-      console.log(`[${status}] gate=${index} name="${name}" exit=${exitCode ?? 'n/a'} elapsed_ms=${elapsedMs}${errorClass ? ` class=${errorClass}` : ''}`);
+      console.log(`[${status}] gate=${index}${domain ? ` domain=${domain}` : ''} name="${name}" exit=${exitCode ?? 'n/a'} elapsed_ms=${elapsedMs}${errorClass ? ` class=${errorClass}` : ''}`);
     } else {
-      console.log(`[${status}] ${name} (${elapsedMs} ms) -> ${logPath}`);
+      console.log(`[${status}] ${domain ? `[${domain}] ` : ''}${name} (${elapsedMs} ms) -> ${logPath}`);
       if (status === 'FAIL') {
         const lines = outputChunks.join('').split(/\r?\n/).filter(Boolean);
         for (const tailLine of lines.slice(-12)) console.log(`    ${tailLine}`);
@@ -154,6 +156,7 @@ export class VerifyRunner {
       failures: this.failed,
       groups: this.groups.map((g) => ({
         id: g.id,
+        ...(g.domain ? { domain: g.domain } : {}),
         name: g.name,
         status: g.status,
         exit: g.exit,

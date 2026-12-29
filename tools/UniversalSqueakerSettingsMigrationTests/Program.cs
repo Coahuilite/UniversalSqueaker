@@ -20,7 +20,7 @@ internal static partial class Program
             AudioDomainsRejectWhitespace(); GlobalVolumeDefaultsAndClamps(); GlobalVolumeScribeRoundTrip();
             SetDistanceRangeClampsAndMarksCustom(); UiSwatchRoundTripRepairAndOmission(); IntroCollapsedScribeRoundTrip();
             NewFormatAndPreset(); BehaviorSourceConfigTransaction(); S4ResponseConfigAndReset(); DaCompleteActionConfig();
-            DbEffectiveConfig(); DcSelectConfiguration(); CanonicalScopeAndPublication();
+            DbEffectiveConfig(); DcSelectConfiguration(); CanonicalScopeAndPublication(); PersistenceStateMachine();
             Console.WriteLine("Production settings/ExposeData with Scribe doubles: PASS=" + (checks-failures) + " FAIL=" + failures);
             return failures == 0 ? 0 : 1;
         }
