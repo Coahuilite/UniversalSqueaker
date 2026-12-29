@@ -2,7 +2,7 @@
 
 ## 0.8.x embedded framework
 
-**P1 feature freeze.** The maintainer confirmed playback on the frozen P1 build. [Bootstrap and Framework separation](docs/archive/0.8/evidence.md#引导与运行期分工) at `c27d51b` retains US 0.8.6, Framework and SDK 0.8.7 and Bootstrap protocol 1. Prerelease and [signing decisions](#p0-6-verify-delivered-hosts) remain paused. No new release, remote issue closure or [specification adoption](#specification-review-across-p0).
+**P1 feature freeze.** The maintainer confirmed playback on the frozen P1 build. [Bootstrap and Framework separation](docs/archive/0.8/evidence.md#引导与运行期分工) at `c27d51b` retains US 0.8.6, Framework and SDK 0.8.7 and Bootstrap protocol 1. Next is the [distribution assessment](#p0-6-verify-delivered-hosts). Prerelease and key decisions remain paused.
 
 ### P1 author experience and open checks
 
@@ -43,7 +43,7 @@
 [Delivered hosts](docs/archive/0.8/evidence.md#同代成品和实际入口) cover SwitchManager removal and independent Worker dispatch.
 
 - [ ] **Multi-product listening.** Hear both products on one subject, toggle one during sustained output from the other and check unrelated game sounds. Keep this separate from the completed [P1 playback check](docs/archive/0.8/evidence.md#实机试听).
-- [ ] **Release trust, paused.** Revisit distribution verification before resuming the [runbook](docs/release-runbook-zh.md). Development signatures cover local builds only.
+- [ ] **Assess the maintainer’s distribution decision.** US takes responsibility for its own loading, compatibility, transparent candidate selection and failure recovery. It makes no security guarantees for players or the wider mod community. Publish SHA-256 digests for `UniversalSqueaker.Bootstrap.dll`, `UniversalSqueaker.Framework.dll` and the management entry `UniversalSqueaker.dll` on [the maintainer’s GitHub Releases](https://github.com/Coahuilite/UniversalSqueaker/releases). Show each loaded component’s version, origin and SHA-256 in the version view regardless of supplier. Assess the impact on existing hosts, signing requirements and the [release runbook](docs/release-runbook-zh.md) before implementation.
 
 #### Specification review across P0
 
