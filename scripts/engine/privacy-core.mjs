@@ -230,12 +230,17 @@ function binaryMetadata(bytes, png) {
   return { text: extractPrintableStrings(bytes, 4).join('\n'), errors: [] };
 }
 
+export function scanTextForPrivacy(text, { includeRuntime = true } = {}) {
+  const runtime = includeRuntime ? runtimeTokens() : [];
+  return [...textRules(String(text ?? ''), runtime)];
+}
+
 // Also used by the software packer. Its entry labels and return shape stay intact.
 export function scanBinaryBufferForPrivacy(bytes, fileLabel, isPng) {
   const { text, errors } = binaryMetadata(bytes, isPng);
   const hits = [];
   if (errors.length) hits.push(fileLabel + ': unreadable PNG metadata (' + errors.join('; ') + ')');
-  for (const rule of textRules(text)) hits.push(fileLabel + ': ' + rule);
+  for (const rule of textRules(text, runtimeTokens())) hits.push(fileLabel + ': ' + rule);
   return hits;
 }
 

@@ -1,30 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import {
-  buildDeterministicZipBuffer,
-  createDeterministicZipFromDirectory,
-  readAndValidateZipBuffer,
-} from './archive.mjs';
-import { ExclusiveDraft, promoteImmutableDirectory } from './dist-stage.mjs';
-import {
-  scanBinaryBufferForPrivacy,
-  EMAIL_JS,
-  ALLOWED_EMAIL_RE,
-  PATH_PATTERN_JS,
-  UNC_PATTERN_JS,
-  POSIX_HOME_JS,
-  PUBLISHED_ID_JS,
-  CRED_PATTERNS,
-} from './privacy-core.mjs';
-import { sha256Buffer, sha256File } from './runtime.mjs';
-
-const PUBLIC_TEXT_FORBIDDEN_RE = [
-  ['personal-path', PATH_PATTERN_JS],
-  ['unc-path', UNC_PATTERN_JS],
-  ['posix-home', POSIX_HOME_JS],
-  ['published-file-id-value', PUBLISHED_ID_JS],
-  ...CRED_PATTERNS.map(([label, , re]) => [`credential '${label}'`, re]),
-];
+import { readAndValidateZipBuffer } from './archive.mjs';
+import { scanBinaryBufferForPrivacy, scanTextForPrivacy } from './privacy-core.mjs';
 
 export function isPeBinary(buf) {
   if (!Buffer.isBuffer(buf) || buf.length < 0x40) return false;
@@ -115,10 +92,8 @@ function auditPublicEntryBytes(entryName, data, entryLabel, nestedZipCheck, viol
   if (isPeBinary(data)) {
     const rsds = extractPeCodeViewRsdsPaths(data);
     for (const p of rsds) {
-      for (const [rule, re] of PUBLIC_TEXT_FORBIDDEN_RE) {
-        if (re.test(p)) {
-          violations.push(`${entryLabel}: PE CodeView RSDS hit ${rule} (path withheld)`);
-        }
+      for (const rule of scanTextForPrivacy(p)) {
+        violations.push(`${entryLabel}: PE CodeView RSDS hit ${rule} (path withheld)`);
       }
     }
     const binHits = scanBinaryBufferForPrivacy(data, entryLabel, false);
@@ -132,17 +107,11 @@ function auditPublicEntryBytes(entryName, data, entryLabel, nestedZipCheck, viol
     return;
   }
 
-  // Non-PE text entries: check content privacy including non-placeholder emails.
+  // Non-PE text entries: reuse privacy-core.mjs full text rules (single source of truth).
   if (!data.includes(0)) {
     const text = data.toString('utf8');
-    for (const [rule, re] of PUBLIC_TEXT_FORBIDDEN_RE) {
-      if (re.test(text)) {
-        violations.push(`${entryLabel}: text privacy hit ${rule}`);
-      }
-    }
-    const emails = text.match(EMAIL_JS) || [];
-    if (emails.some((email) => !ALLOWED_EMAIL_RE.test(email))) {
-      violations.push(`${entryLabel}: text privacy hit non-placeholder email (value withheld)`);
+    for (const rule of scanTextForPrivacy(text)) {
+      violations.push(`${entryLabel}: text privacy hit ${rule}`);
     }
   } else {
     const binHits = scanBinaryBufferForPrivacy(data, entryLabel, false);
@@ -196,123 +165,4 @@ export function auditPublicDirectoryBytes(dirPath, label = 'stage', { maxZipDept
   };
   walk(absDir);
   return { ok: violations.length === 0, entryCount, violations };
-}
-
-export function packPublicSoftwareRelease({
-  repoRoot,
-  product,
-  outputDir,
-  topLevelFolder,
-  archiveFileName,
-  payloadCopies,
-  publicDocs,
-  sourceFormFiles,
-  identityBuilder,
-  utcTimestamp,
-}) {
-  if (product !== 'Offline' && product !== 'Game17') {
-    throw new Error(`Public software pack-release requires explicit product 'Offline' or 'Game17' (got '${product}').`);
-  }
-  if (!utcTimestamp) {
-    throw new Error('Public software pack-release requires explicit UTC timestamp.');
-  }
-  const absRoot = path.resolve(repoRoot);
-  const absOut = path.resolve(outputDir);
-
-  const draft = new ExclusiveDraft(absRoot, `software-${product.toLowerCase()}`, { repoStyle: 'tools' });
-  try {
-    const pkgDir = path.join(draft.dir, topLevelFolder);
-    fs.mkdirSync(pkgDir, { recursive: true });
-
-    const exactPublicRelFiles = [];
-    const payloadReceipts = [];
-
-    for (const item of payloadCopies) {
-      if (!fs.existsSync(item.sourcePath) || !fs.statSync(item.sourcePath).isFile()) {
-        throw new Error(`Missing required public payload file: ${item.sourcePath}`);
-      }
-      const dst = path.join(pkgDir, item.relativePath);
-      fs.mkdirSync(path.dirname(dst), { recursive: true });
-      fs.copyFileSync(item.sourcePath, dst);
-      const sha = sha256File(dst);
-      const bytes = fs.statSync(dst).size;
-      exactPublicRelFiles.push(`${topLevelFolder}/${item.relativePath.replace(/\\/g, '/')}`);
-      payloadReceipts.push({ relativePath: item.relativePath.replace(/\\/g, '/'), sha256: sha, bytes });
-    }
-
-    for (const doc of publicDocs) {
-      if (!fs.existsSync(doc.sourcePath) || !fs.statSync(doc.sourcePath).isFile()) {
-        throw new Error(`Missing required public companion file: ${doc.sourcePath}`);
-      }
-      const dst = path.join(pkgDir, doc.relativePath);
-      fs.mkdirSync(path.dirname(dst), { recursive: true });
-      fs.copyFileSync(doc.sourcePath, dst);
-      exactPublicRelFiles.push(`${topLevelFolder}/${doc.relativePath.replace(/\\/g, '/')}`);
-    }
-
-    // Build deterministic source-form.zip from explicit public source manifest.
-    const sfEntries = sourceFormFiles.map((rel) => {
-      const full = path.resolve(absRoot, rel);
-      if (!fs.existsSync(full) || !fs.statSync(full).isFile()) {
-        throw new Error(`Missing public source-form file: ${rel}`);
-      }
-      return { name: rel.replace(/\\/g, '/'), isDirectory: false, filePath: full };
-    });
-    const sfBuf = buildDeterministicZipBuffer(sfEntries, utcTimestamp);
-    fs.writeFileSync(path.join(pkgDir, 'source-form.zip'), sfBuf);
-    exactPublicRelFiles.push(`${topLevelFolder}/source-form.zip`);
-
-    const sfList = `${sourceFormFiles.map((s) => s.replace(/\\/g, '/')).sort().join('\n')}\n`;
-    fs.writeFileSync(path.join(pkgDir, 'source-files.txt'), sfList, 'utf8');
-    exactPublicRelFiles.push(`${topLevelFolder}/source-files.txt`);
-
-    const identity = identityBuilder({
-      product,
-      payloadReceipts,
-      sourceFormSha256: sha256Buffer(sfBuf),
-      sourceFormBytes: sfBuf.length,
-    });
-    fs.writeFileSync(path.join(pkgDir, 'identity.json'), `${JSON.stringify(identity, null, 2)}\n`, 'utf8');
-    exactPublicRelFiles.push(`${topLevelFolder}/identity.json`);
-
-    // Create final public software ZIP inside draft, then audit every byte (closed manifest + PE RSDS + nested source-form).
-    const zipDraftPath = path.join(draft.dir, archiveFileName);
-    const zipReceipt = createDeterministicZipFromDirectory({
-      sourceDir: pkgDir,
-      zipPath: zipDraftPath,
-      topLevelFolder,
-      includeRootEntry: false,
-      utcTimestamp,
-    });
-
-    const audit = auditPublicArchiveBytes(fs.readFileSync(zipDraftPath), {
-      expectedExactFiles: exactPublicRelFiles,
-      nestedZipCheck: true,
-      label: archiveFileName,
-    });
-    if (!audit.ok) {
-      throw new Error(`Public software archive failed byte privacy/manifest gate:\n  - ${audit.violations.join('\n  - ')}`);
-    }
-
-    // Promote output directory immutably (Mode 3a) with both unpacked tree and verified ZIP inside it.
-    const finalContainerDraft = path.join(draft.dir, 'output-container');
-    fs.mkdirSync(finalContainerDraft, { recursive: false });
-    fs.renameSync(pkgDir, path.join(finalContainerDraft, topLevelFolder));
-    fs.renameSync(zipDraftPath, path.join(finalContainerDraft, archiveFileName));
-
-    promoteImmutableDirectory(finalContainerDraft, absOut, { repoRoot: absRoot });
-    const disposal = draft.dispose(`Completed public software release (${product})`);
-    return {
-      ok: true,
-      outputDir: absOut,
-      zipPath: path.join(absOut, archiveFileName),
-      sha256: zipReceipt.sha256,
-      bytes: zipReceipt.bytes,
-      entryCount: audit.entryCount,
-      draftDisposal: disposal,
-    };
-  } catch (err) {
-    try { draft.dispose(`Failed public software release rollback (${product})`); } catch {}
-    throw err;
-  }
 }

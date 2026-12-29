@@ -40,11 +40,10 @@ node scripts/release.mjs prepare --version $version --notes $notes --rimworld17-
 
 | Delivery 下的文件 | 用途 |
 | --- | --- |
-| `GitHub/` | 玩家 ZIP 和嵌入框架 ZIP |
+| `GitHub/` | 玩家 ZIP、嵌入框架 ZIP 以及随 Release 一起上传公示的 `SHA256SUMS.txt` |
 | `Steam/UniversalSqueaker/` | 纯净正式目录，另行复制到本地上传位置 |
 | `Workshop/` | Description、Changelog 的中英文单语版及各自合版 |
 | `Release.md` | 完整 GitHub 说明 |
-| `SHA256SUMS.txt` | `Bootstrap`、`Framework`、`Entry` 三个 DLL 及两份 ZIP 的真实 SHA-256（供 GitHub Releases 公示） |
 | `Delivery.json` | 版本、源码、构建提交、组件摘要、文件摘要、告警和演练标记，仅本地使用 |
 
 现有检查和正式打包共用同一批产物。Gate 37 引用嵌入包的 Bootstrap 并将同包薄 SDK 源码编入外部示例。编译后再次核对嵌入包，并从实际的 `Example.Worker.dll` 读回依赖，确认跨 US 边界只引用 `UniversalSqueaker.Bootstrap` 的 `1.0.0.0`。兼容性验收仍需保留先前编译的宿主。发布前还要核对完整目录和两个 ZIP。

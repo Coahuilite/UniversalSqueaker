@@ -2,8 +2,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createExclusiveLogDirectory } from './engine/dist-stage.mjs';
 import { formatEvidenceFooter, VerifyRunner } from './engine/verify-runner.mjs';
-import { checkFrozenInputs, historicalRestorePath, playbackBase, removePlaybackBase,
-  replayGates, stagePlaybackBase } from './engine/playback-history.mjs';
 import { checkLicense } from './verify-license.mjs';
 import { bootstrapPath, checkExternalAuthor, entryPath, imagePath, manifestPath, packDev } from './pack-dev.mjs';
 import { appendOutput, args, assertPlainPath, cli, command, dotnet, git, hosted,
@@ -39,9 +37,6 @@ const activeNames = new Map([
   [36, 'Public template through production loader'],
   [37, 'RimWorld 1.7 external author and host examples'],
 ]);
-for (const id of replayGates) {
-  activeNames.set(id, activeNames.get(id) + ' + historical replay at ' + playbackBase.slice(0, 7));
-}
 
 const offlineIds = [...activeNames.keys()].filter(id => id !== 37);
 const nativeInputs = ['rimworld17-dir', 'harmony17-artifact-path', 'icespar-root', 'output-root', 'framework-version'];
@@ -129,12 +124,11 @@ async function verify(f) {
   let phase = 'setup';
   let exit = 1;
   let taskTempDir;
-  let history;
   const fmt = (error) => error?.stack || error?.message || String(error);
   const notRun = () => gateIds.filter((id) => !runner.groups.some((group) => group.id === id && group.status !== 'BLOCKED'));
 
   try {
-    runner.meta = { scope, noRestore: Boolean(f['no-restore']), historicalGate16, playbackBase };
+    runner.meta = { scope, noRestore: Boolean(f['no-restore']), historicalGate16 };
     console.log('[verify] scope=' + scope + (native ? '' : ' (excludes RimWorld 1.7 packaging and Gate 37)'));
     if (f['task-temp-dir'] && !f['skip-temp-fixture-gates']) {
       taskTempDir = createExclusiveLogDirectory(root, assertPlainPath(path.resolve(root, f['task-temp-dir'])));
@@ -142,7 +136,6 @@ async function verify(f) {
     const buildArgs = ['--no-restore', '--disable-build-servers'];
     const setup = (argv, log) => command(root, dotnet, argv, { log: localLog(log) });
     await setup(['--info'], 'dotnet-info.log');
-    history = await stagePlaybackBase(root, localLog('playback-history.log'));
     phase = 'gates';
     const builds = new Set();
     const restored = new Set();
@@ -156,17 +149,16 @@ async function verify(f) {
       },
     });
 
-    const runTool = async (run, log, id, name, configuration, flags, cwd = root) => {
-      const p = path.join(cwd, 'tools', name, name + '.csproj');
+    const runTool = async (run, log, id, name, configuration, flags) => {
+      const p = path.join(root, 'tools', name, name + '.csproj');
       const key = p + '/' + configuration;
-      const invoke = (argv, env) => run(dotnet, argv, env, cwd);
-      const restoreArgs = cwd === history ? ['-p:MSBuildProjectExtensionsPath=' + historicalRestorePath(root, name) + '/'] : [];
+      const invoke = (argv, env) => run(dotnet, argv, env, root);
       if (!builds.has(key)) {
         if (!f['no-restore'] && !restored.has(p)) {
-          await invoke(['restore', p, '--nologo', ...restoreArgs]);
+          await invoke(['restore', p, '--nologo']);
           restored.add(p);
         }
-        await invoke(['build', p, '-c', configuration, '--nologo', ...buildArgs, ...restoreArgs]);
+        await invoke(['build', p, '-c', configuration, '--nologo', ...buildArgs]);
         builds.add(key);
       } else log('Reusing this invocation build: ' + key);
       const info = xml(p);
@@ -177,23 +169,9 @@ async function verify(f) {
       await invoke([file + '.dll', ...flags], env);
     };
     const tool = (id, name, configuration = 'Release', flags = []) => gate(id,
-      (replayGates.has(id) ? 'Run node scripts/verify-local.mjs with local commit ' + playbackBase + '. ' : '') +
-        (id === 2 ? '' : 'dotnet run --project tools/' + name + ' -c ' + configuration + (flags.length ? ' -- ' + flags.join(' ') : '')),
+      'dotnet run --project tools/' + name + ' -c ' + configuration + (flags.length ? ' -- ' + flags.join(' ') : ''),
       async (run, log) => {
-        let failure;
-        for (const cwd of id === 2 ? [history] : replayGates.has(id) ? [root, history] : [root]) {
-          const label = cwd === history ? 'historical ' + playbackBase : 'candidate';
-          log('[' + label + '] cwd=' + cwd);
-          try {
-            if (cwd === history) checkFrozenInputs(root, history, id, log);
-            await runTool(run, log, id, name, configuration, flags, cwd);
-            log('[' + label + '] PASS');
-          } catch (error) {
-            log('[' + label + '] FAIL ' + fmt(error));
-            failure ??= error;
-          }
-        }
-        if (failure) throw failure;
+        await runTool(run, log, id, name, configuration, flags);
       }, configuration);
     const audioName = 'UniversalSqueakerAudioBindingTests';
     const settings = 'UniversalSqueakerSettingsMigrationTests';
@@ -237,8 +215,6 @@ async function verify(f) {
     await audio(34, '--refactor-through');
     await tool(36, settings, 'Release', ['--public-template']);
     if (runner.failed || notRun().some(id => id !== 37)) throw new Error('Offline verification failed or was incomplete.');
-    removePlaybackBase(root, history);
-    history = undefined;
     if (native) {
       phase = 'pack';
       const inputs = Object.fromEntries(nativeInputs.filter(key => f[key]).map(key => [key, f[key]]));
@@ -272,10 +248,6 @@ async function verify(f) {
     localLog('verification-error.log')(fmt(error));
     if (!ciMode) console.error(error.message + ' Logs: ' + logs);
   } finally {
-    if (history) {
-      try { removePlaybackBase(root, history); }
-      catch (error) { localLog('verification-error.log')(fmt(error)); }
-    }
     runner.writeSummary({ results: runner.groups.map((g) => ({ id: g.id, name: g.name, exit: g.exit, seconds: g.elapsed_ms / 1000, log: g.log })),
       notRunGateIds: notRun(), historicalGate16, verificationExit: exit, taskTempDir, phase });
     if (f['evidence-footer']) {

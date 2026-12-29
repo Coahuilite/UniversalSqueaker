@@ -2,15 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { createExclusiveLogDirectory } from './dist-stage.mjs';
+import { scanTextForPrivacy } from './privacy-core.mjs';
 import { runGitSync, sha256Buffer, sha256File } from './runtime.mjs';
-
-const SENSITIVE_OUTBOUND_RE = [
-  /(?<![A-Za-z0-9/:\\])[A-Za-z]:[\\/]{1,2}/,
-  /(?<![A-Za-z0-9/:])\/ho(?:me)\/[A-Za-z0-9._-]+/,
-  /ghp_[A-Za-z0-9]{36}/,
-  /github_pat_[A-Za-z0-9_]{20,}/,
-  /sk-[A-Za-z0-9]{20,}/,
-];
 
 function classifyError(message) {
   const m = String(message || '');
@@ -179,10 +172,9 @@ export class VerifyRunner {
     }
 
     for (const [fileName, content] of allowedFiles.entries()) {
-      for (const re of SENSITIVE_OUTBOUND_RE) {
-        if (re.test(content)) {
-          throw new Error(`CI outbound projection blocked: sensitive pattern matched in ${fileName}.`);
-        }
+      const hits = scanTextForPrivacy(content);
+      if (hits.length) {
+        throw new Error(`CI outbound projection blocked: privacy rule(s) [${hits.join(', ')}] matched in ${fileName}.`);
       }
       fs.writeFileSync(path.join(absProj, fileName), content, 'utf8');
     }

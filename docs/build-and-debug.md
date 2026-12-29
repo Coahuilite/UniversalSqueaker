@@ -113,11 +113,9 @@ dotnet run --project tools/UniversalSqueakerAudioBindingTests -c Release -- --re
 
 Each project under `tools/` keeps its original command path. Its `fixtures/` directory contains the doubles and data compiled or read by that project. [OneShot](../tools/UniversalSqueakerKernelTests/OneShot/) lives with KernelTests and [Reset](../tools/UniversalSqueakerSettingsMigrationTests/Reset/) with SettingsMigrationTests. The separate OneShotTests and ResetTests projects forward calls to those owners.
 
-Gates 1 and 17 run in separate processes from one KernelTests build per revision. Pass `--oneshot` to run Gate 17. The original OneShotTests command invokes that same mode. Direct KernelTests commands cover the candidate. Use the verifier for the complete historical replay.
+Gates 1 and 17 run in separate processes from one KernelTests build. Pass `--oneshot` to run Gate 17. The original OneShotTests command invokes that same mode.
 
-**Frozen playback evidence.** The [replay helper](../scripts/engine/playback-history.mjs) extracts commit `68dbd5c309330e261d076a8851b9932b27606277` using local Git and `tar`. A shallow checkout must already contain that commit and its objects. CI checks out full history. Each run gets a fresh source directory under `dist/` and runs the old projects from that directory. Only historical NuGet restore metadata under `dist/nuget/<commit>/` is reused. Run the verifier with restore once before using `--no-restore`.
-
-Gates **1, 3, 4, 5, 12, 17, 18 and 30** require both revisions to pass. Each gate log identifies the candidate and the historical process separately. Gates 1, 17 and 30 also compare the checked-out corpus, both S2 golden files and the Work fixture with their original bytes. Keep those files frozen. Legacy Gates 2 (VF1 config-copy) and 35 (custom atomic commit contract) are retired.
+Legacy Gates 2 (VF1 config-copy), 35 (custom atomic commit contract) and the `68dbd5c` historical playback rebuild are retired. For historical VF1 / Remix playback behavior, check out tag `v0.8.2` directly. Active Gates 1, 17 and 30 continue to exercise their live fixture corpora under `tools/`.
 
 For settings, include **Gate 3** for v2 `GameSettings` round-trip, format guard and folding, and **Gate 36** for the public template. Reset stays manual. Use `dotnet run --project tools/UniversalSqueakerSettingsMigrationTests -c Release -- --reset` or the original ResetTests command. Each runs reset alone in temporary storage.
 

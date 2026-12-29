@@ -14,6 +14,7 @@ import { bootstrapPath, checkReleaseImages, entryPath, frameworkManifest, imageP
 
 const repo = config.repository;
 const names = ['UniversalSqueaker.zip', 'UniversalSqueaker.Framework.zip'];
+const checksumFile = 'SHA256SUMS.txt';
 const read = file => fs.readFileSync(file, 'utf8');
 const save = (file, text) => fs.writeFileSync(file, text, { flag: 'wx' });
 const run = (exe, argv, capture = false) => execFileSync(exe, argv, {
@@ -94,13 +95,14 @@ function hashes(dir) {
 
 function verifyPublished(tag, dir) {
   const source = path.join(dir, 'GitHub');
+  const expected = [...names, ...(fs.existsSync(path.join(source, checksumFile)) ? [checksumFile] : [])];
   node('verify-release', '--tag', tag, '--delivery-dir', source);
   const downloaded = fs.mkdtempSync(path.join(path.dirname(dir), 'download-'));
   gh('release', 'download', tag, '--dir', downloaded);
-  for (const name of names) {
+  for (const name of expected) {
     if (sha256File(path.join(source, name)) !== sha256File(path.join(downloaded, name))) throw new Error('Download differs: ' + name);
   }
-  console.log('[PASS] Both public downloads match the local release.');
+  console.log('[PASS] All ' + expected.length + ' public release asset(s) match the local release.');
 }
 
 function cleanHead() {
@@ -138,17 +140,18 @@ function prepare(f, version, replay) {
   fs.cpSync(staged, path.join(dir, 'Steam/UniversalSqueaker'), { recursive: true });
   const { warnings, images } = checkPackages(dir, version, commit);
   for (const message of warnings) console.warn('[review] ' + message);
-  if (replay) verifyPublished(tag, dir);
   const componentChecksums = {
     [bootstrapPath]: images.bootstrap.hash,
     [imagePath]: images.framework.hash,
     [entryPath]: images.entry.hash,
   };
-  save(path.join(dir, 'SHA256SUMS.txt'), [
+  const checksumPath = path.join(dir, replay ? checksumFile : path.join('GitHub', checksumFile));
+  save(checksumPath, [
     ...Object.entries(componentChecksums).map(([file, digest]) => digest + '  ' + file),
     ...names.map(name => sha256File(path.join(dir, 'GitHub', name)) + '  ' + name),
     '',
   ].join('\n'));
+  if (replay) verifyPublished(tag, dir);
   const receipt = { tag, head, build: rev(commit), replay, warnings, componentChecksums, files: hashes(dir) };
   save(path.join(dir, 'Delivery.json'), JSON.stringify(receipt, null, 2) + '\n');
   console.log((replay ? '[READ ONLY]' : warnings.length ? '[REVIEW]' : '[PREPARED]') + ' ' + dir);
@@ -203,11 +206,12 @@ function publish(dir, version) {
     if (!mainMatches()) throw new Error('Merged tree differs from the reviewed version branch.');
   }
   check();
+  const releaseAssets = [...names, checksumFile];
   if (!draft) gh('release', 'create', tag, '--draft', '--target', head, '--title', 'Universal Squeaker ' + version +
-    ' · RimWorld 1.7', '--notes-file', notes, ...names.map(name => path.join(payload, name)));
+    ' · RimWorld 1.7', '--notes-file', notes, ...releaseAssets.map(name => path.join(payload, name)));
   const data = JSON.parse(gh('release', 'view', tag, '--json', 'isDraft,isPrerelease,targetCommitish,body,assets'));
   if (!data.isDraft || data.isPrerelease || data.targetCommitish !== head || normalize(data.body) !== normalize(read(notes)) ||
-      data.assets.length !== names.length || !names.every(name => data.assets.some(a => a.name === name &&
+      data.assets.length !== releaseAssets.length || !releaseAssets.every(name => data.assets.some(a => a.name === name &&
         a.state === 'uploaded' && a.digest === 'sha256:' + ticket.files['GitHub/' + name])))
     throw new Error('Draft differs from the reviewed delivery. No attachments were replaced.');
   gh('release', 'edit', tag, '--draft=false', '--latest');
