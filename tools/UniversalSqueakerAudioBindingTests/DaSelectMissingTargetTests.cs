@@ -15,20 +15,29 @@ using Verse.Sound;
 
 internal static partial class Program
 {
-    private static void DaSelectMissingTarget()
+    private static void DaSelectMissingTarget(string? expectedVariant)
     {
         var selection = AccessTools.Method(typeof(Selector), "SelectInternal", new[] { typeof(object), typeof(bool), typeof(bool) });
         var feedback = AccessTools.Method(typeof(Selector), "PlaySelectionSoundFor", new[] { typeof(object) });
 #if US_FIXTURE_SELECT_MISSING_INTERNAL && !US_FIXTURE_SELECT_MISSING_FEEDBACK
-        Check(selection == null && feedback != null, "Gate 22 compiled fixture omits SelectInternal and keeps PlaySelectionSoundFor");
+        string compiledVariant = "MissingInternal";
         string missingTarget = "RimWorld.Selector.SelectInternal(object,bool,bool)";
 #elif US_FIXTURE_SELECT_MISSING_FEEDBACK && !US_FIXTURE_SELECT_MISSING_INTERNAL
-        Check(selection != null && feedback == null, "Gate 23 compiled fixture keeps SelectInternal and omits PlaySelectionSoundFor");
+        string compiledVariant = "MissingFeedback";
         string missingTarget = "RimWorld.Selector.PlaySelectionSoundFor(object)";
 #else
-        Check(false, "DaSelectMissingTarget requires exactly one explicit SelectFixtureTarget variant (MissingInternal or MissingFeedback)");
+        string compiledVariant = "UnexpectedVariant";
         string missingTarget = "UnexpectedVariant";
 #endif
+        Check(compiledVariant != "UnexpectedVariant",
+            "DaSelectMissingTarget requires exactly one explicit SelectFixtureTarget variant (MissingInternal or MissingFeedback)");
+        if (expectedVariant != null)
+            Check(string.Equals(expectedVariant, compiledVariant, StringComparison.Ordinal),
+                "compiled SelectFixtureTarget variant (" + compiledVariant + ") matches CLI expectation (" + expectedVariant + ")");
+        if (compiledVariant == "MissingInternal")
+            Check(selection == null && feedback != null, "Gate 22 compiled fixture omits SelectInternal and keeps PlaySelectionSoundFor");
+        else if (compiledVariant == "MissingFeedback")
+            Check(selection != null && feedback == null, "Gate 23 compiled fixture keeps SelectInternal and omits PlaySelectionSoundFor");
         Console.WriteLine("Actual target presence: SelectInternal=" + (selection != null) + " PlaySelectionSoundFor=" + (feedback != null));
         Exception? patchFailure = null;
         var harmony = new Harmony("us.s2.controlled.adapter.fixture");

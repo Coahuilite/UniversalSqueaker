@@ -72,7 +72,8 @@ internal static class UiSourceInvariantTests
         foreach (XmlNode node in stylesDoc.SelectNodes("/Defs/Icespar.RimWorld.Defs.UIStyleDef/defName")!)
         {
             string defName = node.InnerText.Trim();
-            if (defName.Length > 0) declaredStyles.Add(defName);
+            Assert(defName.Length > 0, "Icespar UIStyleDef has empty defName in " + stylesPath);
+            Assert(declaredStyles.Add(defName), "Icespar styles catalog declares duplicate UIStyleDef defName: " + defName);
         }
         Assert(declaredStyles.Count >= 10, "Icespar styles catalog must declare style defs (got " + declaredStyles.Count + ")");
 

@@ -48,9 +48,22 @@ internal static partial class Program
         Console.WriteLine("Adapter args=[" + string.Join(",", args) + "]");
         if (args.Length > 1)
             throw new ArgumentException("Pass at most one adapter mode flag (prevents silent short-circuiting): " + string.Join(",", args));
+        if (args.Contains("--da-select-missing-internal"))
+        {
+            DaSelectMissingTarget("MissingInternal");
+            Console.WriteLine("DA Select missing-target fixture PASS: " + checks);
+            return;
+        }
+        if (args.Contains("--da-select-missing-feedback"))
+        {
+            DaSelectMissingTarget("MissingFeedback");
+            Console.WriteLine("DA Select missing-target fixture PASS: " + checks);
+            return;
+        }
         if (args.Contains("--da-select-missing-target"))
         {
-            DaSelectMissingTarget();
+            Console.Error.WriteLine("[DEPRECATED 0.8.x -> remove in 0.9.x] Prefer --da-select-missing-internal or --da-select-missing-feedback.");
+            DaSelectMissingTarget(null);
             Console.WriteLine("DA Select missing-target fixture PASS: " + checks);
             return;
         }
