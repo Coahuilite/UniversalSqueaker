@@ -7,8 +7,7 @@ using UniversalSqueaker.Kernel;
 
 namespace UniversalSqueaker.KernelTests;
 
-/// <summary>Replay the ordinary routing matrix and check deterministic results.
-/// The complete historical mode matrix runs against its original selector at 68dbd5c.</summary>
+/// <summary>Replay the frozen ordinary routing matrix and check deterministic results.</summary>
 public static class Program
 {
     private const string CorpusFileName = "us-corpus-0.1.0.txt";
@@ -90,9 +89,9 @@ public static class Program
                 + " (" + CountLines(corpus) + " cases, " + generated.Length + " bytes)");
         }
 
-        byte[] baseline = Utf8WithoutBom.GetBytes(OrdinaryExpectations(corpusPath));
+        byte[] baseline = Utf8WithoutBom.GetBytes(LoadFrozenExpectations(corpusPath));
         if (BytesEqual(generated, baseline))
-            Console.WriteLine("  ok: ordinary assignments match, table-only inputs are silent (" + CountLines(corpus) + " cases)");
+            Console.WriteLine("  ok: ordinary assignments match frozen corpus verbatim (" + CountLines(corpus) + " cases)");
         else
         {
             Console.Error.WriteLine("  FAIL: ordinary routing delta detected (generated " + generated.Length + " bytes, expected " + baseline.Length + " bytes)");
@@ -122,20 +121,13 @@ public static class Program
         return true;
     }
 
-    // The old Fallback route checked ordinary packs in the same order. Keep those
-    // frozen rows verbatim except for table-only hits, which now require silence.
-    private static string OrdinaryExpectations(string corpusPath)
+    private static string LoadFrozenExpectations(string corpusPath)
     {
         StringBuilder expected = new();
         foreach (string line in File.ReadLines(corpusPath))
         {
-            if (!line.Contains("|Fallback|", StringComparison.Ordinal)) continue;
-            var fields = line.Split('|');
-            if (fields[8] == "BuiltInFallback")
-                expected.AppendJoin('|', fields[..7]).Append("|-|-|-");
-            else
-                expected.Append(line);
-            expected.Append('\n');
+            if (line.Length == 0 || line[0] == '#') continue;
+            expected.Append(line).Append('\n');
         }
         return expected.ToString();
     }
@@ -167,7 +159,7 @@ public static class Program
                             ChainResult result = registry.Select(
                                 new SelectionContext(domain, ActionKeyMirror.FrozenId(actionKey), AgeBucket.Adult, false, allowEggs),
                                 gate, new LcgRandom(seed));
-                            sb.Append(scenario).Append("|Fallback|").Append(domain).Append('|')
+                            sb.Append(scenario).Append('|').Append(domain).Append('|')
                               .Append(actionKey).Append('|').Append(seed).Append('|').Append(gate == SimGate.All ? "all" : "partial").Append('|');
                             sb.Append(allowEggs ? "on" : "off").Append('|');
                             sb.Append(result.SoundKey ?? "-").Append('|').Append(TierName(result.Tier)).Append('|')

@@ -42,7 +42,6 @@
     <Compile Include="../../Source/UniversalSqueaker/Runtime/UsInstanceOutput.cs" Link="Production/UsInstanceOutput.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs" Link="Production/SqueakerRuntime.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Diagnostics/SqueakResponseEvidence.cs" Link="Production/SqueakResponseEvidence.cs" />
-    <Compile Include="../../Source/UniversalSqueaker/Game/ResponseDebugActions.cs" Link="Production/ResponseDebugActions.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Game/UsAttackObservation.cs" Link="Production/UsAttackObservation.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Game/UsPawnEventObservation.cs" Link="Production/UsPawnEventObservation.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Game/UsInteractionObservation.cs" Link="Production/UsInteractionObservation.cs" />

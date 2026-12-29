@@ -16,9 +16,8 @@ public static partial class UnitTests
         VerseEventBindingContract(ref failures);
         ActionSync(ref failures);
         PoolOrdering(ref failures);
-        DirectLifeStageContract(ref failures);
         SelectPackChain(ref failures);
-        RemixEmptyTierRegression.RunAll(ref failures);
+        OrdinaryTierDrawRegression.RunAll(ref failures);
         DistributionBounds(ref failures);
         Determinism(ref failures);
         SoundLevelFilter(ref failures);
@@ -94,20 +93,7 @@ public static partial class UnitTests
         Check(ActionKeyMirror.Count == 15, "three-way sync: fifteen official actions", ref failures);
     }
 
-    private static void DirectLifeStageContract(ref int failures)
-    {
-        // The adapter maps RimWorld's DevelopmentalStage directly; this pure mirror locks the
-        // Contract decision without linking Verse into the kernel characterization project.
-        Check(DirectLifeStageBucket("Newborn") == AgeBucket.Baby && DirectLifeStageBucket("Baby") == AgeBucket.Baby,
-            "life-stage Newborn/Baby map to Baby", ref failures);
-        Check(DirectLifeStageBucket("Child") == AgeBucket.Child,
-            "life-stage Child maps to Child", ref failures);
-        Check(DirectLifeStageBucket("Adult") == AgeBucket.Adult && DirectLifeStageBucket("None") == AgeBucket.Adult,
-            "life-stage Adult and other states map to Adult", ref failures);
-    }
-
-    private static AgeBucket DirectLifeStageBucket(string stage) => stage == "Newborn" || stage == "Baby"
-        ? AgeBucket.Baby : stage == "Child" ? AgeBucket.Child : AgeBucket.Adult;
+    // Native life-stage mapping (DevelopmentalStage -> AgeBucket) lives in SqueakLifeStageResolver and is verified at L3.
 
     private static void PoolOrdering(ref int failures)
     {

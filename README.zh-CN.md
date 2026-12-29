@@ -37,7 +37,7 @@
 
 声音包通过 `Human` 这样的定义名指定目标。启用后只会使用已分配包的常规声音。旧播放模式、备用音和回退表已退役。
 
-独立模组可共用一份 Framework，各自保留设置、冷却与持续音。同一角色可能同时得到不同产品的回应。官方开关仅控制 US 和主动委托给它的内容。[替换管理端](docs/examples/SwitchManager/)与原版窗口共用同一份设置。
+独立模组可共用一份 Framework，各自保留设置、冷却与持续音。同一角色可能同时得到不同产品的回应。官方开关仅控制 US 和主动委托给它的内容。
 
 **嵌入 US。** 将 `UniversalSqueaker.Framework.zip` 中的 SDK 源码编入自己的模组。US 程序集只引用 Bootstrap `1.0.0.0`（协议 1）。见 [SDK 说明](docs/framework-sdk-zh.md)和[独立宿主示例](docs/examples/Companion/)。
 

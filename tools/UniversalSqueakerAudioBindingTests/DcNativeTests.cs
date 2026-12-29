@@ -184,6 +184,34 @@ internal static partial class Program
         Find.TickManager.TicksGame++; actor.CurJob.playerForced = false; equipment.AddEquipment(new ThingWithComps());
         Check(RuntimeSession(actor).LastOutcome.Reason == "ExplicitPlayerCoreEquipQualification" && SoundStarter.Played.Count == beforeFailure,
             "DC actual AI equipment fact is distinct from explicit official Dev response qualification");
+        // Migrated unique negative cases from retired EquipDevEntryTests (non-player, non-Core Equip, missing Job, throwing Postfix).
+        void RejectEquip(string label, Action<Pawn> mutate)
+        {
+            var denied = Pawn();
+            denied.CurJob = new Job { def = JobDefOf.Equip, playerForced = true };
+            mutate(denied);
+            int before = SoundStarter.Played.Count;
+            new Pawn_EquipmentTracker { pawn = denied }.AddEquipment(new ThingWithComps());
+            var session = RuntimeSession(denied);
+            Check(denied.Comp.LastCandidateRequest == null && SoundStarter.Played.Count == before
+                && session.LastOutcome.Reason == "ExplicitPlayerCoreEquipQualification" && session.State.ConfirmedTick == null,
+                "DC Equip qualification does not widen " + label);
+        }
+        RejectEquip("non-player forced Core Equip", p => p.IsPlayerControlled = false);
+        RejectEquip("forced non-Core Equip", p => p.CurJob!.def = new JobDef { defName = "Equip" });
+        RejectEquip("missing current Job", p => p.CurJob = null);
+        {
+            var brokenActor = Pawn();
+            brokenActor.CurJob = new Job { def = JobDefOf.Equip, playerForced = true };
+            var brokenTracker = new Pawn_EquipmentTracker { pawn = brokenActor, ThrowNotification = true };
+            int before = SoundStarter.Played.Count;
+            bool observedThrow = false;
+            try { brokenTracker.AddEquipment(new ThingWithComps()); }
+            catch (InvalidOperationException e) { observedThrow = e.Message == "NativeEquipmentFailure"; }
+            Check(observedThrow && !SqueakerRuntime.IsControlled(brokenActor)
+                && brokenActor.Comp.LastCandidateRequest == null && SoundStarter.Played.Count == before,
+                "DC throwing Notify_EquipmentAdded publishes no Postfix event or owner");
+        }
         actor.CurJob = null; actor.Drafted = false;
         var toggle = new Command_Toggle { hotKey = KeyBindingDefOf.Command_ColonistDraft, tutorTag = "Draft", toggleAction = () => actor.Drafted = !actor.Drafted };
         actor.FixtureGizmos.Clear(); actor.FixtureGizmos.Add(toggle); actor.GetGizmos().ToArray(); actor.GetGizmos().ToArray();

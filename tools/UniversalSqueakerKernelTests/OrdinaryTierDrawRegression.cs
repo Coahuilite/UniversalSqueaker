@@ -5,8 +5,8 @@ using UniversalSqueaker.Kernel;
 
 namespace UniversalSqueaker.KernelTests;
 
-/// <summary>Ordinary layer and draw-count checks. The complete Remix matrix runs at 68dbd5c.</summary>
-public static class RemixEmptyTierRegression
+/// <summary>Ordinary tier fallback (Xenotype -> Race -> None) and random-draw consumption checks.</summary>
+public static class OrdinaryTierDrawRegression
 {
     private const string Act = CoreActions.Call;
 
@@ -26,13 +26,13 @@ public static class RemixEmptyTierRegression
 
     private static readonly (bool X, bool R, double Roll, int Draws, ChainTier? Tier, string? Sound, string? Pool)[] SingleLayerTable =
     {
-        // 000 无层：None，且不抽签（脚本给了值也不得被消费）。
+        // 00 no layer: None without consuming a roll.
         (false, false, 0.0, 0, null, null, null),
         (false, false, 0.9999, 0, null, null, null),
-        // 100 仅 xeno：唯一非空层直接返回，不抽签。
+        // 10 xeno only: sole non-empty layer returns directly without drawing.
         (true, false, 0.0, 0, ChainTier.XenotypePack, XenoSound, XenoPackKey),
         (true, false, 0.9999, 0, ChainTier.XenotypePack, XenoSound, XenoPackKey),
-        // 010 仅 race。
+        // 01 race only: sole non-empty layer returns directly without drawing.
         (false, true, 0.0, 0, ChainTier.RacePack, RaceSound, RacePackKey),
         (false, true, 0.9999, 0, ChainTier.RacePack, RaceSound, RacePackKey),
     };
@@ -58,15 +58,13 @@ public static class RemixEmptyTierRegression
 
     private static void InLayerConsumptionUnchanged(ref int failures)
     {
-        // 唯一可播层：只消耗层内抽签，绝不追加 tier 抽签。
+        // Sole playable layer consumes only its in-layer draw, never an extra tier draw.
         SqueakPoolRegistry onlyXeno = new(new[]
         {
             Pack(XenoPackKey, Scenarios.XenoDomain, XenoSound0, XenoSound1)
         });
         Expect("single playable layer consumes only in-layer draw", onlyXeno, Scenarios.XenoDomain, AllowAll, new[] { 0.5 }, 1, ChainTier.XenotypePack, XenoSound1, XenoPackKey, ref failures);
     }
-
-    // ---- helpers -----------------------------------------------------------
 
     private static readonly ISoundGate AllowAll = new DenyGate();
 
@@ -102,7 +100,6 @@ public static class RemixEmptyTierRegression
         }
     }
 
-    /// <summary>脚本化可计数随机源：按序出牌并记录 Next01 消耗次数；越界取 0 并标记（该断言必失败）。</summary>
     private sealed class ScriptedRolls : IRollSource
     {
         private readonly double[] script;

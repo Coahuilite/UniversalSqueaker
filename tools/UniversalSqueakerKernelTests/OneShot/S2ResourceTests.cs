@@ -64,12 +64,9 @@ internal static partial class Program
         string first = S2RouteTrace();
         string second = S2RouteTrace();
         Check(first == second, "S2 two deterministic route replays");
-        // Full historical route replay runs at 68dbd5c. Keep the original three ordinary
-        // requests and their frozen expected values here, including the old case label.
         var frozen = System.IO.File.ReadAllLines(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "fixtures", "us-s2-golden.txt"));
-        string expected = string.Join("\n", frozen.Where(line => line.StartsWith("Fallback ", StringComparison.Ordinal)
-            || line.StartsWith("Bench ", StringComparison.Ordinal) || line.StartsWith("Armor ", StringComparison.Ordinal))) + "\n";
-        Check(first == expected, "S2 ordinary routes match frozen rows");
+        string expected = string.Join("\n", frozen) + "\n";
+        Check(first == expected, "S2 ordinary routes match frozen golden");
         Console.Write(first);
         S2BoundRequests();
         S2WeightedAgeAndEgg();
@@ -115,7 +112,7 @@ internal static partial class Program
                 .Append(" rolls=").Append(string.Join(",", random.Purposes)).Append(" state=")
                 .Append(result.IsNone ? "NoCandidate" : "Selected").Append('\n');
         }
-        Case("Fallback", xeno, new S2Gate());
+        Case("Xenotype", xeno, new S2Gate());
         Case("Bench", bench, new S2Gate());
         Case("Armor", armor, new S2Gate());
         Check(bench != armor && bench.Parent == bench, "S2 exact NonPawn namespaces have no Pawn parent");
