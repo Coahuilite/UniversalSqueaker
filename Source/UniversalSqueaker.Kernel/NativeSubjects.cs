@@ -192,7 +192,7 @@ public static partial class SqueakerRuntime
 
     internal static void Selected(NativeSubject subject, long operation)
     {
-        if (!UnityData.IsInMainThread || !DiscoveryRuntime.Ready || !objectDomains.ContainsKey(subject.Definition)) return;
+        if (!UnityData.IsInMainThread || !KernelComposition.Published || !objectDomains.ContainsKey(subject.Definition)) return;
         var fact = UsSelectObservation.FactKey;
         // All eligible products observe one native operation and the same monotonic timestamp.
         var interaction = UsInteractionObservation.Accepted(fact, operation);
@@ -207,7 +207,7 @@ public static partial class SqueakerRuntime
 
     internal static bool NotifyObject(string packageId, NativeSubject subject, string action)
     {
-        if (!UnityData.IsInMainThread || !DiscoveryRuntime.Ready || string.IsNullOrEmpty(action)) return false;
+        if (!UnityData.IsInMainThread || !KernelComposition.Published || string.IsNullOrEmpty(action)) return false;
         if (DomainFor(packageId) is not { } runtime || !runtime.OwnsNotification(packageId, action)
             || !runtime.Catalog.TryGetNotificationFact(action, out var fact)) return false;
         var plans = runtime.Catalog.Candidates(false, fact);

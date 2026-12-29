@@ -221,6 +221,6 @@ internal sealed class BootstrapContext : IBootstrapContext
         DiscoveryRuntime.Kernel = null;
         DiscoveryRuntime.Failure = reason;
         UsLocatorEntry.Report(1, "stopped=" + reason);
-        foreach (var id in compatible.Keys) UsLocatorEntry.Warn(id, reason);
+        UsLocatorEntry.Warn(compatible.Keys, reason);
     }
 }

@@ -152,7 +152,7 @@ public static partial class SqueakerRuntime
     }
     private static RuntimeDomain? Contribution(string id)
     {
-        if (id == "" || DiscoveryRuntime.AcceptsPackage?.Invoke(id) != true) return null;
+        if (id == "" || !KernelComposition.AdmitsContent(id)) return null;
         if (products.TryGetValue(id, out var domain)) return domain;
         // A host with an unusable configuration must never silently become public content.
         if (KernelComposition.IsHost(id) || DomainFor(KernelComposition.PackageId) is not { Id: KernelComposition.PackageId } shared) return null;

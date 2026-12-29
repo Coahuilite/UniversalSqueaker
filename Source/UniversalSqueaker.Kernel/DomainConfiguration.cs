@@ -102,7 +102,7 @@ internal sealed partial class RuntimeDomain
     // A present but refused integration must not be revived by a saved delegation.
     private bool OutsideProduct(string owner)
         => SqueakerRuntime.DomainFor(owner) is { } actual ? actual != this :
-            KernelComposition.IsHost(owner) || DiscoveryRuntime.AcceptsPackage?.Invoke(owner) != true;
+            KernelComposition.IsHost(owner) || !KernelComposition.AdmitsContent(owner);
 
     private bool ForeignSource(string source)
     {

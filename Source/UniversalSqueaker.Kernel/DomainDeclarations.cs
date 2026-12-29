@@ -21,7 +21,7 @@ internal sealed partial class KernelComposition
 
     public bool Declare(Assembly caller, NativeNotification contract)
     {
-        if (!DiscoveryRuntime.Admits(caller) || CallerId(caller) is not { } package) return false;
+        if (ActiveCaller(caller) is not { } package) return false;
         lock (originals)
         {
             if (claims == null) throw new InvalidOperationException("NotificationDeclarationRequiresDefinitionPhase");
@@ -51,7 +51,7 @@ internal sealed partial class KernelComposition
         => Notify(caller, new NativeSubject(subject), action, original);
 
     private static bool Notify(Assembly caller, NativeSubject subject, string action, NativeNotification? original)
-        => DiscoveryRuntime.Admits(caller) && CallerId(caller) is { } package && AuthorXml.ActionId(action)
+        => ActiveCaller(caller) is { } package && AuthorXml.ActionId(action)
             && (original == null || originals.TryGetValue(action, out var registered) && ReferenceEquals(original, registered))
             && SqueakerRuntime.NotifyObject(package, subject, action);
 }
@@ -83,7 +83,7 @@ public static partial class SqueakerRuntime
         }
         foreach (var entry in pending)
         {
-            if (!DiscoveryRuntime.Admits(entry.Caller) || KernelComposition.CallerId(entry.Caller) != entry.Package
+            if (KernelComposition.ActiveCaller(entry.Caller) != entry.Package
                 || Contribution(entry.Package) is not { } owner) continue;
             notifications.Add((owner, entry.Package, entry.Package + "/C#", entry.Contract, entry.Original));
         }
@@ -119,8 +119,7 @@ public static partial class SqueakerRuntime
             if (Route(def) is not { } owner) continue;
             try
             {
-                if (!DiscoveryRuntime.Admits(def.providerClass.Assembly)
-                    || KernelComposition.CallerId(def.providerClass.Assembly) is not { } package
+                if (KernelComposition.ActiveCaller(def.providerClass.Assembly) is not { } package
                     || Contribution(package) != owner) continue;
                 owner.Catalog.AddProvider(ContractAdapter.Provider(Activator.CreateInstance(def.providerClass)!),
                     def.providerClass.FullName ?? def.providerClass.Name, facts, responses);
