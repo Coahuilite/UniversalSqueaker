@@ -27,7 +27,9 @@ internal static partial class Program
     }
     private static void S2Resources()
     {
+#pragma warning disable CS0618 // Legacy 0.8.x AudioSourceIndex compatibility check scheduled for removal in 0.9.x.
         var sources = new AudioSourceIndex();
+#pragma warning restore CS0618
         for (int i = 0; i < 15; i++)
         {
             sources.ObserveOriginal("Ratkin" + i, "Pack.Actual");

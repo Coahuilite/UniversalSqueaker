@@ -33,7 +33,9 @@ internal static partial class Program
     {
         string Replay()
         {
+#pragma warning disable CS0618 // Legacy 0.8.x AudioSourceIndex compatibility check scheduled for removal in 0.9.x.
             var sources = new AudioSourceIndex();
+#pragma warning restore CS0618
             sources.ObserveOriginal("US_RatkinExp_Work", "actual.audio");
             sources.ObserveFinal("US_RatkinExp_Work", "actual.audio");
             var pack = new VoicePackDeclaration { Subject = "Ratkin" };

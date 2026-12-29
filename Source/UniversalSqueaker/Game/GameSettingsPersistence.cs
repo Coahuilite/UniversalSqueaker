@@ -206,6 +206,7 @@ internal sealed class GameSettingsPersistence
         return committed;
     }
 
+    [Obsolete("Deprecated in 0.8.x; scheduled for removal in 0.9.x. Official edits use SettingsSession + Queue/PublishQueuedSettings.")]
     internal bool TryCommitBehaviorOverride(string family, string targetNamespace, string target, string child,
         string action, BehaviorValues values, out string diagnostic)
     {

@@ -59,50 +59,44 @@ public static class SqueakLog
         ReportedPopupTraces.Clear();
         layoutTraceBudget = 512;
     }
+    private const string DeprecatedUntil09 = "Deprecated in 0.8.x; scheduled for removal in 0.9.x.";
     public static void StartupIdentity() => Emit(SqueakLogEvent.ModStartIdentity, default, false);
     public static void StartupReady(int patchedMethods) => Emit(SqueakLogEvent.ModStartReady, new SqueakLogData(count: patchedMethods), false);
     public static void LoggingModeChanged(SqueakDevLoggingMode requested, bool enabled) => Emit(requested == SqueakDevLoggingMode.Enabled ? SqueakLogEvent.LoggingModeEnabled : requested == SqueakDevLoggingMode.Disabled ? SqueakLogEvent.LoggingModeDisabled : enabled ? SqueakLogEvent.LoggingModeAutoEnabled : SqueakLogEvent.LoggingModeAutoDisabled, new SqueakLogData(enabled: enabled), false);
-    public static void SettingsOpenApiUnavailable() => Emit(SqueakLogEvent.SettingsOpenApiUnavailable, default, false);
-    public static void SettingsOpenFailed(Exception ex) => Emit(SqueakLogEvent.SettingsOpenFailed, new SqueakLogData(exception: ex), true);
+    [Obsolete(DeprecatedUntil09)] public static void SettingsOpenApiUnavailable() => Emit(SqueakLogEvent.SettingsOpenApiUnavailable, default, false);
+    [Obsolete(DeprecatedUntil09)] public static void SettingsOpenFailed(Exception ex) => Emit(SqueakLogEvent.SettingsOpenFailed, new SqueakLogData(exception: ex), true);
     public static void CatalogRefreshFailed(Exception ex) => Emit(SqueakLogEvent.CatalogRefreshFailed, new SqueakLogData(exception: ex), true);
     public static void PackRejected(string pack, int count, string reason = "duplicate_key") => Emit(SqueakLogEvent.PackRejected, new SqueakLogData(pack: pack, reason: reason, count: count), true);
-    public static void ResolverRebuildFailed(Exception ex) => Emit(SqueakLogEvent.ResolverRebuildFailed, new SqueakLogData(exception: ex), true);
-    public static void TargetRejected(string target, string reason) => Emit(SqueakLogEvent.TargetRejected, new SqueakLogData(target: target, reason: reason), true);
-    public static void XenotypeDiscoveryUnavailable(string reason) { if (!ShouldEmitDev) return; Emit(SqueakLogEvent.XenotypeDiscoveryUnavailable, new SqueakLogData(reason: reason), true); }
-    public static void XenotypeDiscoveryFailed(Exception ex) { if (!ShouldEmitDev) return; Emit(SqueakLogEvent.XenotypeDiscoveryFailed, new SqueakLogData(exception: ex), true); }
-    public static void XenotypeDiscoveryCandidate(string target, string source, bool retained) { if (!ShouldEmitDev) return; Emit(SqueakLogEvent.XenotypeDiscoveryCandidate, new SqueakLogData(target: target, reason: source, source: source, enabled: retained), true); }
-    public static void TriggerAttemptFailed(string action, Exception ex) => Emit(SqueakLogEvent.TriggerAttemptFailed, new SqueakLogData(action: action, exception: ex), true);
-    public static void AudioNoSound(string action) => Emit(SqueakLogEvent.AudioNoSound, new SqueakLogData(action: action), true);
-    public static void AudioDispatchFailed(string action, string sound, Exception ex) => Emit(SqueakLogEvent.AudioDispatchFailed, new SqueakLogData(action: action, sound: sound, exception: ex), true);
-    public static void AudioDispatchOk(string action, string target, string sound, int suppressed, string? pawnName = null, string? pawnId = null) { if (!ShouldEmitDev) return; Emit(SqueakLogEvent.AudioDispatchOk, new SqueakLogData(action: action, target: target, sound: sound, suppressedDetail: suppressed, pawnName: pawnName, pawnId: pawnId), false); }
-    public static void TriggerOutcomeSummary(int dispatched, int suppressed) { if (!ShouldEmitDev) return; Emit(SqueakLogEvent.TriggerOutcomeSummary, new SqueakLogData(dispatched: dispatched, suppressedDetail: suppressed), false); }
-    public static void HookAttackUnavailable() => Emit(SqueakLogEvent.HookAttackUnavailable, default, true);
-    public static void HookAttackTargetSkipped(string target, string reason) { if (!ShouldEmitDev) return; Emit(SqueakLogEvent.HookAttackTargetSkipped, new SqueakLogData(target: target, reason: reason), true); }
-    public static void HookMentalBreakUnavailable() => Emit(SqueakLogEvent.HookMentalBreakUnavailable, default, true);
-    public static void DiagnosticsHookUnavailable() { if (!ShouldEmitDev) return; Emit(SqueakLogEvent.DiagnosticsHookUnavailable, default, true); }
-    public static void DiagnosticsStartFailed() => Emit(SqueakLogEvent.DiagnosticsStartFailed, default, true);
+    [Obsolete(DeprecatedUntil09)] public static void ResolverRebuildFailed(Exception ex) => Emit(SqueakLogEvent.ResolverRebuildFailed, new SqueakLogData(exception: ex), true);
+    [Obsolete(DeprecatedUntil09)] public static void TargetRejected(string target, string reason) => Emit(SqueakLogEvent.TargetRejected, new SqueakLogData(target: target, reason: reason), true);
+    [Obsolete(DeprecatedUntil09)] public static void XenotypeDiscoveryUnavailable(string reason) { if (!ShouldEmitDev) return; Emit(SqueakLogEvent.XenotypeDiscoveryUnavailable, new SqueakLogData(reason: reason), true); }
+    [Obsolete(DeprecatedUntil09)] public static void XenotypeDiscoveryFailed(Exception ex) { if (!ShouldEmitDev) return; Emit(SqueakLogEvent.XenotypeDiscoveryFailed, new SqueakLogData(exception: ex), true); }
+    [Obsolete(DeprecatedUntil09)] public static void XenotypeDiscoveryCandidate(string target, string source, bool retained) { if (!ShouldEmitDev) return; Emit(SqueakLogEvent.XenotypeDiscoveryCandidate, new SqueakLogData(target: target, reason: source, source: source, enabled: retained), true); }
+    [Obsolete(DeprecatedUntil09)] public static void TriggerAttemptFailed(string action, Exception ex) => Emit(SqueakLogEvent.TriggerAttemptFailed, new SqueakLogData(action: action, exception: ex), true);
+    [Obsolete(DeprecatedUntil09)] public static void AudioNoSound(string action) => Emit(SqueakLogEvent.AudioNoSound, new SqueakLogData(action: action), true);
+    [Obsolete(DeprecatedUntil09)] public static void AudioDispatchFailed(string action, string sound, Exception ex) => Emit(SqueakLogEvent.AudioDispatchFailed, new SqueakLogData(action: action, sound: sound, exception: ex), true);
+    [Obsolete(DeprecatedUntil09)] public static void AudioDispatchOk(string action, string target, string sound, int suppressed, string? pawnName = null, string? pawnId = null) { if (!ShouldEmitDev) return; Emit(SqueakLogEvent.AudioDispatchOk, new SqueakLogData(action: action, target: target, sound: sound, suppressedDetail: suppressed, pawnName: pawnName, pawnId: pawnId), false); }
+    [Obsolete(DeprecatedUntil09)] public static void TriggerOutcomeSummary(int dispatched, int suppressed) { if (!ShouldEmitDev) return; Emit(SqueakLogEvent.TriggerOutcomeSummary, new SqueakLogData(dispatched: dispatched, suppressedDetail: suppressed), false); }
+    [Obsolete(DeprecatedUntil09)] public static void HookAttackUnavailable() => Emit(SqueakLogEvent.HookAttackUnavailable, default, true);
+    [Obsolete(DeprecatedUntil09)] public static void HookAttackTargetSkipped(string target, string reason) { if (!ShouldEmitDev) return; Emit(SqueakLogEvent.HookAttackTargetSkipped, new SqueakLogData(target: target, reason: reason), true); }
+    [Obsolete(DeprecatedUntil09)] public static void HookMentalBreakUnavailable() => Emit(SqueakLogEvent.HookMentalBreakUnavailable, default, true);
+    [Obsolete(DeprecatedUntil09)] public static void DiagnosticsHookUnavailable() { if (!ShouldEmitDev) return; Emit(SqueakLogEvent.DiagnosticsHookUnavailable, default, true); }
+    [Obsolete(DeprecatedUntil09)] public static void DiagnosticsStartFailed() => Emit(SqueakLogEvent.DiagnosticsStartFailed, default, true);
 
     /// <summary>
-    /// The in-world diagnostics head mark could not be drawn. Once-semantics per exception type: the
-    /// calling hook runs every frame, and an undeduplicated per-frame line is exactly the first in-game
-    /// incident (8558 lines, 83.8% of the log). The bound - one line per exception type per session, no
-    /// matter how many frames or pawns fail - is asserted by the log lane.
+    /// The in-world diagnostics head mark could not be drawn. Once-semantics per exception type.
     /// </summary>
-    public static void DiagnosticsMarkDrawFailed(Exception ex) => Emit(SqueakLogEvent.DiagnosticsMarkDrawFailed, new SqueakLogData(exception: ex), true);
-    public static void OverlayChanged(bool enabled) { if (!ShouldEmitDev) return; Emit(SqueakLogEvent.OverlayChanged, new SqueakLogData(enabled: enabled), false); }
-    public static void CameraChanged(bool enabled) { if (!ShouldEmitDev) return; Emit(SqueakLogEvent.CameraChanged, new SqueakLogData(enabled: enabled), false); }
-    public static void WorkbenchOpenFailed(Exception ex) => Emit(SqueakLogEvent.WorkbenchOpenFailed, new SqueakLogData(exception: ex), true);
+    [Obsolete(DeprecatedUntil09)] public static void DiagnosticsMarkDrawFailed(Exception ex) => Emit(SqueakLogEvent.DiagnosticsMarkDrawFailed, new SqueakLogData(exception: ex), true);
+    [Obsolete(DeprecatedUntil09)] public static void OverlayChanged(bool enabled) { if (!ShouldEmitDev) return; Emit(SqueakLogEvent.OverlayChanged, new SqueakLogData(enabled: enabled), false); }
+    [Obsolete(DeprecatedUntil09)] public static void CameraChanged(bool enabled) { if (!ShouldEmitDev) return; Emit(SqueakLogEvent.CameraChanged, new SqueakLogData(enabled: enabled), false); }
+    [Obsolete(DeprecatedUntil09)] public static void WorkbenchOpenFailed(Exception ex) => Emit(SqueakLogEvent.WorkbenchOpenFailed, new SqueakLogData(exception: ex), true);
     public static void SettingsOrigin(SqueakSettingsOrigin origin) => Emit(SqueakLogEvent.SettingsOrigin, new SqueakLogData(settingsOrigin: origin), true);
-    public static void AudioRouteSelected(string actionKey, string race, string? xenotype, string target, string sound, string tier, string? pack = null, bool isEgg = false, int suppressed = 0, string? pawnName = null, string? pawnId = null, bool? pawnControlled = null, string? pawnFaction = null) { if (!ShouldEmitDev) return; Emit(SqueakLogEvent.AudioRouteSelected, new SqueakLogData(action: actionKey, race: race, xenotype: xenotype, target: target, sound: sound, tier: tier, pack: pack, egg: isEgg, suppressedDetail: suppressed, pawnName: pawnName, pawnId: pawnId, pawnControlled: pawnControlled, pawnFaction: pawnFaction), false); }
-    /// <summary>MVP: a dispatch that fell back to vanilla audio is a warning-level route record, not a normal
-    /// info route. Every detected vanilla fallback emits one line while detailed logging is effective.</summary>
-    public static void AudioDisabled(string action) => Emit(SqueakLogEvent.AudioDisabled, new SqueakLogData(action: action), true);
+    [Obsolete(DeprecatedUntil09)] public static void AudioRouteSelected(string actionKey, string race, string? xenotype, string target, string sound, string tier, string? pack = null, bool isEgg = false, int suppressed = 0, string? pawnName = null, string? pawnId = null, bool? pawnControlled = null, string? pawnFaction = null) { if (!ShouldEmitDev) return; Emit(SqueakLogEvent.AudioRouteSelected, new SqueakLogData(action: actionKey, race: race, xenotype: xenotype, target: target, sound: sound, tier: tier, pack: pack, egg: isEgg, suppressedDetail: suppressed, pawnName: pawnName, pawnId: pawnId, pawnControlled: pawnControlled, pawnFaction: pawnFaction), false); }
+    [Obsolete(DeprecatedUntil09)] public static void AudioDisabled(string action) => Emit(SqueakLogEvent.AudioDisabled, new SqueakLogData(action: action), true);
     public static void CompAutoAttached(string race) => Emit(SqueakLogEvent.VoicePackCompAutoAttached, new SqueakLogData(race: race), false);
     public static void CompAttachSkipped(string race, string reason) => Emit(SqueakLogEvent.VoicePackCompAttachSkipped, new SqueakLogData(race: race, reason: reason), false);
     public static void CompAttachFailed(Exception ex) => Emit(SqueakLogEvent.VoicePackCompAttachFailed, new SqueakLogData(exception: ex), true);
-    /// <summary>UI text-fit audit finding. The audit itself deduplicates by element+text, so this is
-    /// emitted once per distinct defect rather than once per frame.</summary>
-    public static void LabelOverflow(string elementPath, string axis, string font, float needed, float available)
+    [Obsolete(DeprecatedUntil09)] public static void LabelOverflow(string elementPath, string axis, string font, float needed, float available)
     {
         if (!ShouldEmitDev) return;
         Emit(SqueakLogEvent.LabelOverflow, new SqueakLogData(target: elementPath, reason: axis, source: font, needed: needed, available: available), false);
@@ -121,6 +115,7 @@ public static class SqueakLog
 
     private static int layoutTraceBudget = 512;
 
+    [Obsolete(DeprecatedUntil09)]
     public static void PopupTrace(string message)
     {
         if (!ShouldEmitDev) return;
@@ -138,6 +133,7 @@ public static class SqueakLog
     }
 
     /// <summary>Named forensic channel; formatting executes inside the protected mode gate.</summary>
+    [Obsolete(DeprecatedUntil09)]
     public static void LayoutTrace(Func<string> message)
     {
         if (!ShouldEmitDev || layoutTraceBudget <= 0) return;
@@ -151,14 +147,12 @@ public static class SqueakLog
         }
         catch (Exception error) when (IsOrdinary(error)) { }
     }
-    public static void LayoutTrace(string message) => LayoutTrace(() => message);
-
-    // Only the settings window's explicit, bounded cost observation calls this. It must remain
-    // usable with detail/fit off and after the ordinary trace budget was exhausted.
-    internal static void SettingsCostSample(Func<string> message)
+    [Obsolete(DeprecatedUntil09)]
+    public static void LayoutTrace(string message)
     {
-        try { SqueakLogSink.Emit(SqueakLogLevel.Info, Prefix + "ltrace: " + message()); }
-        catch (Exception error) when (IsOrdinary(error)) { }
+#pragma warning disable CS0618
+        LayoutTrace(() => message);
+#pragma warning restore CS0618
     }
 
     // Production callers choose a named result, never raw text, level or an arbitrary event ID.

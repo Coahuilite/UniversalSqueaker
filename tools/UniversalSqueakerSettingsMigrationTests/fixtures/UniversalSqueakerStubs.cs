@@ -17,24 +17,27 @@ namespace UniversalSqueaker
         public static void BehaviorCandidateFailed(string reason) { }
         public static void ConfigurationUnsupported(int format) { }
     }
-    // Only game lifecycle, native catalog/UI and diagnostic boundaries are doubled. The composition root,
-    // settings, ExposeData, atomic file adapter and single save owner are linked production source.
-    internal static class GameBootstrap
+    // Minimal queue-forwarding bridge for GameSettings.QueuePersistence() under !US_OFFICIAL.
+    // Replaces the retired 54-line fake SqueakerMod shell; removed in 0.9.x with RuntimeSettingsOwner.
+    internal sealed class SqueakerMod
     {
-        internal static bool PrerequisiteVerified => true;
-        internal static void Start(Harmony harmony, GameSettings settings, GameSettingsPersistence persistence) { }
+        private readonly GameSettingsPersistence writer;
+        private SqueakerMod(GameSettingsPersistence writer) => this.writer = writer;
+        internal static SqueakerMod Instance { get; private set; }
+        internal void QueueSettingsSave() => writer.Queue();
+        internal static IDisposable BindQueue(GameSettingsPersistence writer)
+        {
+            var previous = Instance;
+            Instance = new SqueakerMod(writer);
+            return new Restore(previous);
+        }
+        private sealed class Restore : IDisposable
+        {
+            private readonly SqueakerMod previous;
+            public Restore(SqueakerMod previous) => this.previous = previous;
+            public void Dispose() => Instance = previous;
+        }
     }
-    internal sealed class SettingsWindowOwner
-    {
-        internal SettingsWindowOwner(SqueakerMod mod, GameSettingsPersistence persistence) { }
-        internal void DrawShell(UnityEngine.Rect rect) { }
-        internal void OpenSettings() { }
-        internal void RegisterSettingsWindow(Window window) { }
-        internal bool IsOwnedSettingsWindow(Window window) => false;
-        internal void NotifyClosing(Window window) { }
-        internal static string BuildIdentity() => "controlled-settings-fixture";
-    }
-    public static class SqueakLabels { public static string SettingsCategory => "US"; }
     public static class SqueakerRuntime
     {
         public static BehaviorSourceDirectory BehaviorSources = new(Array.Empty<BehaviorSource>());

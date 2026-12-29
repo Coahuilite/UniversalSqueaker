@@ -302,6 +302,7 @@ public readonly struct SubjectDomain : IEquatable<SubjectDomain>
 /// 作者可用 Target 与 SubTarget 两种形态；HostProfile 是隐藏配置层（§3.3 第 4 步），
 /// 仅供内核配置路径使用。
 /// </summary>
+[Obsolete("Deprecated in 0.8.x; scheduled for removal in 0.9.x.")]
 public static class SubjectDomains
 {
     /// <summary>宿主默认配置层（隐藏能力；0.6.x 玩家 UI 不暴露，永不入音频池）。</summary>

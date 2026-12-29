@@ -60,6 +60,7 @@ public readonly struct AudioId : IEquatable<AudioId>
 }
 
 /// <summary>Legacy qualified-key resolver. The 0.8 runtime does not observe XML or construct this index.</summary>
+[Obsolete("Deprecated in 0.8.x; scheduled for removal in 0.9.x.")]
 public sealed class AudioSourceIndex
 {
     private readonly Dictionary<string, List<string>> originals = new(StringComparer.Ordinal);
