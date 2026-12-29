@@ -35,6 +35,10 @@
 3. [BootstrapContext](../../Source/UniversalSqueaker.Hosting/BootstrapContext.cs)按活动包核对入口和需求。[FrameworkManifest](../../Source/UniversalSqueaker.Hosting/FrameworkManifest.cs)分别读取需求和候选，校验目标、签名、摘要和镜像身份。[FrameworkElection](../../Source/UniversalSqueaker.Hosting/FrameworkElection.cs)只在核验后的镜像内排序。
 4. [FrameworkEntry.Bind](../../Source/UniversalSqueaker.Kernel/KernelComposition.cs)建立进程服务。[GameBootstrap](../../Source/UniversalSqueaker/Game/GameBootstrap.cs)安装共享补丁。后续宿主复用绑定，失败时查 `Failure`、拒绝提示及 `usdiag US Bootstrap` 事件。
 
+排查时按阶段读日志。Bootstrap 的 `selected` 和 `admitted` 表示选中的镜像及版本兼容名单，`attached` 表示宿主实际接入，`bound` 表示服务绑定成功。首调者可在绑定前登记，其他宿主可在绑定后才登记。Framework 冻结路由时报告兼容但未接入的宿主，在首次发布和原生重绑后报告各域的 `ready`。查询当前宿主状态用 [UsHostBinding.IsReady](../../Source/UniversalSqueaker.Hosting/UsHost.cs)。
+
+运行期代码通过 [KernelComposition](../../Source/UniversalSqueaker.Kernel/KernelComposition.cs)核对调用者、内容来源与服务阶段。Bootstrap 保留同代原生壳和旧镜像需要的转发入口，负责独立显示接入失败或停服提示。各产品自行处理配置重试和展示。
+
 主菜单切换语言时，[KernelComposition](../../Source/UniversalSqueaker.Kernel/KernelComposition.cs)在原生程序集重载后暂停写权，等音频就绪，由原引导器核对同一安装。[原生资源重绑](../../Source/UniversalSqueaker.Kernel/RuntimeDomain.cs)沿用既有运行域、配置和声明，重新定位目标与声音。官方产品重建显示目录，自治 [EmbeddedSettings](../../Source/UniversalSqueaker.SDK/EmbeddedSettings.cs)重新核对原文件和写入者。查 [旧引导器及 SDK 的限制](../framework-sdk-zh.md#主菜单切换语言)。不要重新选举、重装补丁或重读默认设置。
 
 ### 作者接入

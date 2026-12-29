@@ -3,8 +3,8 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US development lead, native service and author entry points.
-- **Reviewed at:** 2026-12-29T01:48:38.3925540+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `9b3ea70` and the P1 freeze documentation. Reviewed the outgoing branch from `4030aa2`, the [runtime evidence at `8c2b741`](docs/archive/0.8/evidence.md#p1-原版窗口与宿主收尾), package versions and rendered Workshop copy. The US lead retains [P1 gaps](TODO.md#p1-1-review-action-identity-and-tuning) and [P0-7 acceptance](TODO.md#p0-7-configuration-compatibility), including failure paths, the earlier cache fix and autonomous SR. No listening, distribution measurement, adoption or publication.
+- **Reviewed at:** 2026-12-29T12:43:07.9922850+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `71fef4a` to `c27d51b` and the companion documentation. Reviewed protocol-1 ownership, live callers, warning delivery, paired builds and [isolated host results](docs/archive/0.8/evidence.md#引导与运行期分工). The US lead retains [P1 gaps](TODO.md#p1-1-review-action-identity-and-tuning) and [P0-7 acceptance](TODO.md#p0-7-configuration-compatibility). No combined rejection then shutdown on the new loader, in-game playback on this revision, release signing or publication.
 
 **Read the rendered Workshop copy.** The 0.8.6 checkout still advertised a 0.8.5 draft in both descriptions. The [renderer](scripts/workshop.mjs) preserves those lines even when it supplies the correct version in the changelog. Keep the description independent of the version and check both languages after rendering. **Seen:** 2026-12-29.
 

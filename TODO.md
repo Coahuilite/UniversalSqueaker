@@ -2,7 +2,7 @@
 
 ## 0.8.x embedded framework
 
-**P1 feature freeze.** The runtime at `8c2b741` pairs US 0.8.6 with Framework and SDK 0.8.7, Bootstrap protocol 1, for RimWorld 1.7. Prepare the `0.8.x` branch and [paired packages](docs/release-runbook-zh.md) from a clean commit. [Native results](docs/archive/0.8/evidence.md#p1-原版窗口与宿主收尾) cover local development builds. Listening and [release signing](#p0-6-verify-delivered-hosts) remain open. No release, remote issue closure or [specification adoption](#specification-review-across-p0).
+**P1 feature freeze.** The maintainer confirmed playback on the frozen P1 build. [Bootstrap and Framework separation](docs/archive/0.8/evidence.md#引导与运行期分工) at `c27d51b` retains US 0.8.6, Framework and SDK 0.8.7 and Bootstrap protocol 1. Prerelease and [signing decisions](#p0-6-verify-delivered-hosts) remain paused. No new release, remote issue closure or [specification adoption](#specification-review-across-p0).
 
 ### P1 author experience and open checks
 
@@ -42,8 +42,8 @@
 
 [Delivered hosts](docs/archive/0.8/evidence.md#同代成品和实际入口) cover SwitchManager removal and independent Worker dispatch.
 
-- [ ] **Listening.** Follow the [P1 listening steps](docs/archive/0.8/evidence.md#实机试听). Also hear both products on one subject, toggle one during sustained output from the other and check unrelated game sounds.
-- [ ] **Release trust.** The maintainer supplies reviewed public keys and an offline signed candidate. Verify the actual files against the [runbook](docs/release-runbook-zh.md). Development signatures cover local builds only.
+- [ ] **Multi-product listening.** Hear both products on one subject, toggle one during sustained output from the other and check unrelated game sounds. Keep this separate from the completed [P1 playback check](docs/archive/0.8/evidence.md#实机试听).
+- [ ] **Release trust, paused.** Revisit distribution verification before resuming the [runbook](docs/release-runbook-zh.md). Development signatures cover local builds only.
 
 #### Specification review across P0
 
