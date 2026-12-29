@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json.Nodes;
 using HarmonyLib;
 using RimWorld;
@@ -11,44 +13,63 @@ using Verse.AI;
 
 namespace Example.Worker;
 
-// This preference belongs to Worker itself. A delegated session never opens
-// the private voice file, including when the player requests autonomy on restart.
+// Store embedded host preferences in standard RimWorld ModSettings.
 public sealed class WorkerPreferences : ModSettings
 {
     public bool delegateToUs;
+    public bool enabled = true;
+    public bool workerVoice = true;
+    public bool workerSettlement = true;
+    public string logging = "Auto";
+    public bool hasSelectVolume;
+    public double selectVolume = 1.0;
+    public bool hasWorkVolume;
+    public double workVolume = 1.0;
+
     public override void ExposeData()
     {
         base.ExposeData();
         Scribe_Values.Look(ref delegateToUs, "delegateToUs", false);
+        Scribe_Values.Look(ref enabled, "enabled", true);
+        Scribe_Values.Look(ref workerVoice, "workerVoice", true);
+        Scribe_Values.Look(ref workerSettlement, "workerSettlement", true);
+        Scribe_Values.Look(ref logging, "logging", "Auto");
+        Scribe_Values.Look(ref hasSelectVolume, "hasSelectVolume", false);
+        Scribe_Values.Look(ref selectVolume, "selectVolume", 1.0);
+        Scribe_Values.Look(ref hasWorkVolume, "hasWorkVolume", false);
+        Scribe_Values.Look(ref workVolume, "workVolume", 1.0);
     }
 }
 
 public sealed class WorkerMod : Mod
 {
+    internal static WorkerMod? Instance { get; private set; }
     public UsHostBinding Service { get; }
-    internal static EmbeddedSettings? Voices { get; private set; }
     private readonly UsClient? client;
     private readonly WorkerPreferences? preferences;
     private readonly bool requestedDelegation;
+    private UsCatalog? catalog;
     private bool Delegated => requestedDelegation && client?.CanWrite == false;
-    private bool preferenceChanged;
-    private string editFailure = "";
+    private string publishFailure = "";
 
     public WorkerMod(ModContentPack content) : base(content)
     {
+        Instance = this;
         Service = UsHost.Attach(content);
         if (!Service.IsAccepted) return;
         FinishedNotification.Register();
         client = new UsClient(Service);
         preferences = GetSettings<WorkerPreferences>();
         requestedDelegation = preferences.delegateToUs && client.DelegateTo("coahuilite.universalsqueaker");
-        // Only an autonomous route receives this catalog callback and opens the file.
-        Voices = new EmbeddedSettings(client, content);
+        client.OnCatalog(available =>
+        {
+            catalog = available;
+            Publish();
+        });
 
         var harmony = new Harmony(content.PackageId);
         harmony.CreateClassProcessor(typeof(WorkerArrival)).Patch();
         harmony.CreateClassProcessor(typeof(WorkerFinished)).Patch();
-        harmony.CreateClassProcessor(typeof(WorkerUpdates)).Patch();
     }
 
     public override string SettingsCategory() => "Worker Voices";
@@ -70,11 +91,7 @@ public sealed class WorkerMod : Mod
             else layout.Label("Worker voice pack default unavailable.");
             bool request = preferences.delegateToUs;
             layout.CheckboxLabeled("Use Universal Squeaker after restarting RimWorld", ref request);
-            if (request != preferences.delegateToUs)
-            {
-                preferences.delegateToUs = request;
-                preferenceChanged = true;
-            }
+            if (request != preferences.delegateToUs) preferences.delegateToUs = request;
             if (Delegated)
             {
                 layout.Label(request
@@ -84,91 +101,101 @@ public sealed class WorkerMod : Mod
                 return;
             }
             if (request) layout.Label("These settings stay active until restart. Worker Voices keeps control if Universal Squeaker does not connect.");
-            if (Voices is not { } settings) return;
-            if (settings.Writable)
+            if (catalog != null && client?.CanWrite == true)
             {
-                bool enabled = settings.Enabled;
+                bool enabled = preferences.enabled;
                 layout.CheckboxLabeled("Enable Worker playback", ref enabled);
-                if (enabled != settings.Enabled) ReportEdit(settings.SetEnabled(enabled), "Worker playback");
-                if (PackState is bool selected)
+                if (enabled != preferences.enabled) { preferences.enabled = enabled; Publish(); }
+
+                if (HasPack("WorkerVoice"))
                 {
-                    bool value = selected;
+                    bool value = preferences.workerVoice;
                     layout.CheckboxLabeled("Worker voice for humans", ref value);
-                    if (value != selected) ReportEdit(SetPack(value), "the human voice pack");
-                    if (layout.ButtonText("Set selection volume to 50%")) SelectionVolume(settings, 0.5);
-                    if (layout.ButtonText("Inherit selection volume")) SelectionVolume(settings, null);
+                    if (value != preferences.workerVoice) { preferences.workerVoice = value; Publish(); }
+                    if (layout.ButtonText("Set selection volume to 50%")) { preferences.hasSelectVolume = true; preferences.selectVolume = 0.5; Publish(); }
+                    if (layout.ButtonText("Inherit selection volume")) { preferences.hasSelectVolume = false; Publish(); }
                 }
                 else layout.Label("WorkerVoice is unavailable.");
-                if (settings.ReadPack("WorkerSettlement") is bool settlements)
+
+                if (HasPack("WorkerSettlement"))
                 {
-                    bool value = settlements;
+                    bool value = preferences.workerSettlement;
                     layout.CheckboxLabeled("Signal when selecting a settlement", ref value);
-                    if (value != settlements) ReportEdit(settings.SetPack("WorkerSettlement", value), "the settlement signal");
+                    if (value != preferences.workerSettlement) { preferences.workerSettlement = value; Publish(); }
                 }
-                string mode = settings.Logging;
-                if (layout.ButtonText($"Worker diagnostics · {mode} (click to change)"))
+
+                if (layout.ButtonText($"Worker diagnostics · {preferences.logging} (click to change)"))
                 {
-                    string next = mode switch { "Auto" => "Enabled", "Enabled" => "Disabled", _ => "Auto" };
-                    ReportEdit(settings.SetLogging(next), "diagnostics");
+                    preferences.logging = preferences.logging switch { "Auto" => "Enabled", "Enabled" => "Disabled", _ => "Auto" };
+                    Publish();
                 }
-                layout.Label(settings.Logging switch
-                {
-                    "Enabled" => "Log playback decisions for Worker Voices.",
-                    "Disabled" => "Skip playback diagnostics for Worker Voices.",
-                    _ => "Auto logs Worker Voices playback decisions in development builds only."
-                });
             }
-            if (editFailure.Length != 0) layout.Label(editFailure);
+            if (publishFailure.Length != 0) layout.Label("Could not apply settings: " + publishFailure);
             if (!Service.IsReady) layout.Label("Playback unavailable. " + Service.Failure);
-            layout.Label($"Settings saved this session: {settings.PhysicalSaveCount}");
-            if (settings.SavePending) layout.Label("Unsaved changes");
-            if (settings.SaveFailure.Length != 0) layout.Label("Settings unavailable or unsaved. " + settings.SaveFailure);
-            if (settings.PublicationPending) layout.Label("Waiting to apply changes. " + settings.PublicationFailure);
-            if ((settings.SaveFailure.Length != 0 || settings.PublicationPending) && layout.ButtonText("Retry"))
-                settings.Retry();
         }
         finally { layout.End(); }
     }
 
-    private void ReportEdit(bool accepted, string setting)
-        => editFailure = accepted ? "" : $"Could not change {setting}. Your previous choice is still in use.";
-
-    // The switch, pitch, other actions and inherited defaults do not belong to
-    // this command. Explicit null removes just the selected volume override.
-    private void SelectionVolume(EmbeddedSettings settings, double? volume)
-    {
-        var patch = new UsOverride
-        {
-            Family = "Pawn", Target = "Human", Action = "us.core/Select",
-            Values = new JsonObject { ["Volume"] = JsonValue.Create(volume) }
-        };
-        bool accepted = settings.CommitFields(patch, out var reason);
-        editFailure = accepted ? "" : "Could not save selection volume. " + reason;
-    }
-
     public override void WriteSettings()
     {
-        if (!Service.IsAccepted) return;
-        if (!Delegated) Voices?.Flush();
-        if (preferenceChanged)
-        {
-            base.WriteSettings();
-            preferenceChanged = false;
-        }
+        if (Scribe.mode == LoadSaveMode.Inactive) base.WriteSettings();
     }
 
-    public bool? PackState => Voices?.ReadPack("WorkerVoice");
-    public bool SetPack(bool enabled) => Voices?.SetPack("WorkerVoice", enabled) == true;
-}
+    private bool HasPack(string defName) => catalog?.Packs.Any(p => p.PackageId == client?.PackageId && p.DefName == defName) == true;
 
-// Products with their own main-thread update can call Tick there instead.
-[HarmonyPatch(typeof(Root), nameof(Root.Update))]
-internal static class WorkerUpdates
-{
-    private static void Postfix(bool ___destroyed)
+    internal bool SetWorkVolume(double? volume, out string diagnostic)
     {
-        if (!___destroyed && !LongEventHandler.ShouldWaitForEvent && Scribe.mode == LoadSaveMode.Inactive)
-            WorkerMod.Voices?.Tick();
+        if (preferences == null || catalog == null || client?.CanWrite != true)
+        {
+            diagnostic = "SettingsAuthorityUnavailable";
+            return false;
+        }
+        preferences.hasWorkVolume = volume.HasValue;
+        preferences.workVolume = volume ?? 1.0;
+        diagnostic = Publish();
+        if (diagnostic.Length == 0) WriteSettings();
+        return diagnostic.Length == 0;
+    }
+
+    internal string Publish()
+    {
+        if (client == null || preferences == null || catalog == null || !client.CanWrite)
+            return publishFailure = "SettingsAuthorityUnavailable";
+        var selections = new List<UsSelection>();
+        AddSelection(selections, "WorkerVoice", preferences.workerVoice);
+        AddSelection(selections, "WorkerSettlement", preferences.workerSettlement);
+        var overrides = new List<UsOverride>();
+        if (preferences.hasSelectVolume)
+            overrides.Add(new UsOverride { Family = "Pawn", Target = "Human", Action = "us.core/Select", Values = new JsonObject { ["Volume"] = preferences.selectVolume } });
+        if (preferences.hasWorkVolume)
+            overrides.Add(new UsOverride { Family = "Pawn", Target = "Human", Action = "us.core/Work", Values = new JsonObject { ["Volume"] = preferences.workVolume } });
+        var snapshot = new UsSnapshot
+        {
+            Enabled = preferences.enabled,
+            Logging = preferences.logging is "Enabled" or "Disabled" ? preferences.logging : "Auto",
+            Selections = selections.ToArray(),
+            Overrides = overrides.ToArray()
+        };
+        return publishFailure = client.Publish(snapshot);
+    }
+
+    private void AddSelection(List<UsSelection> rows, string defName, bool selected)
+    {
+        var pack = catalog?.Packs.FirstOrDefault(p => p.PackageId == client?.PackageId && p.DefName == defName);
+        if (pack == null) return;
+        rows.Add(new UsSelection
+        {
+            Family = pack.Family, Namespace = pack.Namespace, Target = pack.Target, Child = pack.Child,
+            Keys = selected ? new[] { pack.Key } : Array.Empty<string>()
+        });
+    }
+
+    public bool? PackState => catalog != null && HasPack("WorkerVoice") ? preferences?.workerVoice : null;
+    public bool SetPack(bool enabled)
+    {
+        if (preferences == null || !HasPack("WorkerVoice")) return false;
+        preferences.workerVoice = enabled;
+        return Publish().Length == 0;
     }
 }
 

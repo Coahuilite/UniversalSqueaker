@@ -65,7 +65,6 @@
     <Compile Include="../../Source/UniversalSqueaker/Patches/Patch_Selector_Select.cs" Link="Production/Patch_Selector_Select.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Settings/GameSettings.BehaviorSources.cs" Link="Production/GameSettings.BehaviorSources.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Settings/GameSettings.Select.cs" Link="Production/GameSettings.Select.cs" />
-    <Compile Include="../../Source/UniversalSqueaker/Settings/UsAtomicConfigFile.cs" Link="Production/UsAtomicConfigFile.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Models/ActionTuningRecord.cs" Link="Production/ActionTuningRecord.cs" />
   </ItemGroup>
 </Project>

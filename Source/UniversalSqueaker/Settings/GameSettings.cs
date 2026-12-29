@@ -110,12 +110,7 @@ public partial class GameSettings : ModSettings
     public void NotifyDistanceRuntimeChanged()
     {
 #if US_OFFICIAL
-        if (persistence?.WindowWritable == true && RuntimeDomain is { Ready: true } runtime)
-        {
-            if (persistence.Owner.PublicationPending) persistence.PublishQueuedSettings();
-            else if (!persistence.Owner.PublishQueued(() => runtime.Publish(runtime.Configuration, EffectiveDistance, devLoggingMode),
-                out string reason)) SqueakLog.PublicationRepairFailed(reason);
-        }
+        persistence?.PublishQueuedSettings();
 #else
         CompSqueaker.ApplyDistanceRange(ClampDistanceRange(distanceRange));
 #endif
@@ -269,11 +264,7 @@ public partial class GameSettings : ModSettings
             actionTuning.RemoveAll(c => SameActionTuningIdentity(c, actionKey, actionRaceDefName, actionXenotypeDefName)
                 && !CarriesAnyActionTuningField(c));
 
-#if US_OFFICIAL
-            PublishResolverChange(SettingsField.Scope);
-#else
             PublishResolverChange();
-#endif
             return;
         }
 
@@ -316,11 +307,7 @@ public partial class GameSettings : ModSettings
             && SameActionTuningIdentity(c, actionKey, actionRaceDefName, actionXenotypeDefName)
             && !CarriesAnyActionTuningField(c));
 
-#if US_OFFICIAL
-        PublishResolverChange(SettingsField.Scope);
-#else
         PublishResolverChange();
-#endif
     }
 
     private static bool CarriesAnyActionTuningField(ActionTuningRecord? record) => record != null
@@ -441,18 +428,15 @@ public partial class GameSettings : ModSettings
         });
     }
 
-#if US_OFFICIAL
-    private void PublishResolverChange(SettingsField? field = null, bool resetBasics = false)
+    private void PublishResolverChange()
     {
+#if US_OFFICIAL
         if (persistence is { } owner)
         {
-            owner.QueueEdit(field, resetBasics);
+            owner.Queue();
             owner.PublishQueuedSettings();
             return;
         }
-#else
-    private void PublishResolverChange()
-    {
 #endif
         NotifyDiscreteResolverRuntimeChanged();
         QueuePersistence();

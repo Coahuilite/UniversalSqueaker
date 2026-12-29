@@ -12,7 +12,7 @@ using Verse;
 namespace UniversalSqueaker;
 
 /// <summary>One session, either a managed panel or a native editor, never one behind the other.</summary>
-internal sealed partial class SettingsWindowOwner(string root, UsHostBinding binding, OfficialProduct? product)
+internal sealed class SettingsWindowOwner(string root, UsHostBinding binding, OfficialProduct? product)
 {
     internal void ShowAbout() => Find.WindowStack.Add(new AboutWindow(root, binding, session));
 
@@ -21,11 +21,11 @@ internal sealed partial class SettingsWindowOwner(string root, UsHostBinding bin
     private WindowStack? transferTo;
     private IUsRuntimeSettings? session;
     internal NumberEditor Numbers { get; } = new();
-    private string? closeFailure;
     private bool? suggestAssignment;
     private static readonly FieldInfo? WindowList = AccessTools.Field(typeof(WindowStack), "windows");
     private static readonly MethodInfo? InsertWindow = AccessTools.Method(typeof(WindowStack), "InsertAtCorrectPositionInList", new[] { typeof(Window) });
-    internal bool IsOpen => ReplacementOpen || panel != null || current != null && Find.WindowStack?.IsOpen(current) == true;
+    internal bool IsOpen => panel != null || current != null && Find.WindowStack?.IsOpen(current) == true;
+    private bool Idle => !IsOpen && Numbers.Draft == null;
     // One quiet invitation on the existing launchers. Don't create a session to draw a menu.
     internal bool SuggestAssignment => product?.IsReady == true && !IsOpen &&
         (suggestAssignment ??= product.SuggestPackAssignment);
@@ -38,25 +38,16 @@ internal sealed partial class SettingsWindowOwner(string root, UsHostBinding bin
     internal IUsRuntimeSettings? Session => session ??= product?.IsReady == true
         ? product.OpenSettings(Guid.NewGuid()) : null;
     internal bool Owns(SettingsWindow window) => ReferenceEquals(current, window);
-    internal string? ReadCloseFailure()
-    {
-        // Maintenance may have completed the write after Close was refused. Another
-        // caller's pending edit is not a reason to offer to discard this window's data.
-        if (closeFailure != null && session?.HasPendingEdits != true) closeFailure = null;
-        return closeFailure;
-    }
 
     internal bool TryOpen()
     {
-        if (launching) return true;
         var stack = Find.WindowStack;
         if (stack == null) return false;
         if (IsOpen)
         {
             try
             {
-                if (ReplacementOpen) ActivateExisting(stack, replacement!.Window);
-                else if (panel != null && Selector.ShiftIsHeld)
+                if (panel != null && Selector.ShiftIsHeld)
                 {
                     // Keep the same editor. Don't put a second modal above a queued close.
                     transferTo = stack;
@@ -75,12 +66,8 @@ internal sealed partial class SettingsWindowOwner(string root, UsHostBinding bin
         }
         // A replacement stack may have dropped the native window without PostClose.
         if (current != null) Closed(current);
-        replacement = null;
-        // A provider can attach a window and later fail to draw it without reporting a close.
-        // Let the player bypass it from every original launcher, without changing preferences.
         if (Idle && !Selector.ShiftIsHeld && product?.IsReady == true)
         {
-            if (manager != null) return OpenReplacement();
             var editor = Session!;
             string stage = "Resolve";
             try
@@ -173,19 +160,11 @@ internal sealed partial class SettingsWindowOwner(string root, UsHostBinding bin
         if (!ResolveDraft()) return false;
         if (session == null) return true;
         var result = session.Close(request);
-        if (!result.Closed)
-        {
-            closeFailure = result.Failure;
-            return false;
-        }
-        // A queued mount alone says nothing about reaching the editor.
         suggestAssignment = false;
         session = null;
-        closeFailure = null;
         if (result.PublicationPending)
         {
-            string key = request == SettingsClose.Discard ? "US.Basic.DiscardPublicationPending" : "US.B.PublicationPending";
-            try { Messages.Message(key.Translate(), MessageTypeDefOf.RejectInput, false); }
+            try { Messages.Message("US.B.PublicationPending".Translate(), MessageTypeDefOf.RejectInput, false); }
             catch (Exception error) { SqueakLog.NativeEntryUnavailable("PublicationNoticeFailed:" + error.GetType().Name); }
         }
         return true;

@@ -2,7 +2,7 @@
 
 ## 0.8.x embedded framework
 
-**P1 feature freeze.** The maintainer confirmed playback on the frozen P1 build. [Bootstrap and Framework separation](docs/archive/0.8/evidence.md#引导与运行期分工) at `c27d51b` retains US 0.8.6, Framework and SDK 0.8.7 and Bootstrap protocol 1. Next is the [distribution assessment](#p0-6-verify-delivered-hosts). Prerelease and key decisions remain paused.
+**P1 feature freeze · Slim architecture refactor.** The maintainer confirmed playback on the frozen P1 build and simplified the 0.8.x delivery baseline on `refactor/us08-slim-architecture`: live/dead layer separation (thin ~200-line SDK, fossil Bootstrap, live Framework), transparent SHA-256 verification without offline ECDSA signing, native `ModSettings` on the v2 baseline, removal of reflection UI hijacking (`SwitchManager`) and retirement of legacy Gates 2 and 35.
 
 ### P1 author experience and open checks
 
@@ -30,31 +30,20 @@
 
 ### P0 kernel boundaries and host compatibility
 
-#### P0-7 Configuration compatibility
-
-7A–7C implemented in `c88da9f` (US 0.8.4, Framework and SDK 0.8.5). [7D remains open](docs/archive/0.8/evidence.md#p0-7-配置兼容).
-
-- [ ] **SR maintainer · [autonomous round trip](docs/development/specification/p0-delta.md#自治-sr-卸载与装回-us).** Supply the same-generation build and a real writer for a non-default setting. Keep the binary and file unchanged except for player edits. Record election, ownership, readback and effect. Legacy SR, Worker and Companion cannot substitute. Leave SR source and sessions untouched.
-- [ ] **US lead · [recovery and write authority](docs/development/specification/p0-delta.md#p0-7-双向核对).** Check a host without a view, a failing management entry, revocation between queue and replacement, Scribe contention and in-game publication failure after commit. Verify file ownership, same-window saved choice, last effective snapshot and publication-only retry. Gate 35 uses doubles.
-- [ ] **US lead · [independent review](docs/development/specification/p0-delta.md#p0-7-审阅记录).** The third review stopped at `4452308`. Include the subsequent cache fix when review resumes with missing evidence.
-
 #### P0-6 Verify delivered hosts
 
-[Delivered hosts](docs/archive/0.8/evidence.md#同代成品和实际入口) cover SwitchManager removal and independent Worker dispatch.
-
 - [ ] **Multi-product listening.** Hear both products on one subject, toggle one during sustained output from the other and check unrelated game sounds. Keep this separate from the completed [P1 playback check](docs/archive/0.8/evidence.md#实机试听).
-- [ ] **Assess the maintainer’s distribution decision.** US takes responsibility for its own loading, compatibility, transparent candidate selection and failure recovery. It makes no security guarantees for players or the wider mod community. Publish SHA-256 digests for `UniversalSqueaker.Bootstrap.dll`, `UniversalSqueaker.Framework.dll` and the management entry `UniversalSqueaker.dll` on [the maintainer’s GitHub Releases](https://github.com/Coahuilite/UniversalSqueaker/releases). Show each loaded component’s version, origin and SHA-256 in the version view regardless of supplier. Assess the impact on existing hosts, signing requirements and the [release runbook](docs/release-runbook-zh.md) before implementation.
+- [ ] **Native verification of the slimmed delivery.** Run `pack-dev` + Gate 37 with local RimWorld 1.7 references and verify the updated Worker/Companion native `ModSettings` examples, SHA-256 candidate selection, `AboutWindow` digest display and official native `ModSettings` save/reload in game.
 
 #### Specification review across P0
 
-- [ ] Resolve [P0 evidence gaps](docs/development/specification/p0-delta.md#审阅记录), [7D](#p0-7-configuration-compatibility) and [P1 review](#p1-1-review-action-identity-and-tuning) within their respective scopes. Changing the [adopted specification](docs/specification.md) requires maintainer approval.
+- [ ] Reconcile [adopted specification](docs/specification.md) with the simplified v2 / transparent SHA-256 / thin SDK baseline before stable release. Changing the adopted specification requires maintainer approval.
 
 ### Delivery follow-up
 
-- [ ] **Optional Icespar sidebar.** Stay offline until provider and SDK are ready. Check layout, switching, recovery, drafts and development features separately. Share one settings session and writer, preserve native fallback and keep adapter resources optional.
-- [ ] **Distribution.** On the next authorized push check both hosted workflows for Node 24 and visible receipts. On the next authorized stable release verify GitHub PR and draft steps. Keep Steam upload and visibility manual.
+- [ ] **Optional Icespar sidebar.** Stay offline until provider and SDK are ready. Check layout, switching, recovery and drafts separately. Share one settings session and writer, preserve native fallback and keep adapter resources optional.
+- [ ] **Distribution.** On the next authorized push check both hosted workflows for Node 24 and visible receipts. On the next authorized stable release verify GitHub PR, draft steps and published `SHA256SUMS.txt`. Keep Steam upload and visibility manual.
 - [ ] **Steam duplicates.** Verify recovery of selections with duplicate embedded hosts and XML packs under Steam installation suffixes.
-- [ ] **Optional Authenticode.** Evaluate [SignPath Foundation](https://signpath.org/terms) and [hosted builds](https://docs.signpath.io/trusted-build-systems/github) without uploading [private game references](Source/UsNativeReferences.props). If adopted, sign DLLs before Framework hashing and offline manifest signing.
 
 ### Remaining acceptance
 

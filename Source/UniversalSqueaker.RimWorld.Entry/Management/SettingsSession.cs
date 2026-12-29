@@ -13,14 +13,12 @@ namespace UniversalSqueaker;
 // native catalog. The UI never supplies a replacement document or a live settings reference.
 internal sealed partial class SettingsSession : A.IUsRuntimeSettings
 {
-    private readonly Guid token;
     private readonly GameSettings settings;
     private readonly GameSettingsPersistence persistence;
     private bool closed;
 
-    internal SettingsSession(Guid token, GameSettings settings, GameSettingsPersistence persistence)
+    internal SettingsSession(Guid _, GameSettings settings, GameSettingsPersistence persistence)
     {
-        this.token = token;
         this.settings = settings;
         this.persistence = persistence;
     }
@@ -28,50 +26,42 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
     private static A.SettingsResult Rejected(string reason) => new(A.SettingsOutcome.Rejected, reason);
     private static readonly A.SettingsResult Unchanged = new(A.SettingsOutcome.Unchanged);
     private static readonly A.SettingsResult Queued = new(A.SettingsOutcome.Queued);
-    private A.SettingsResult Committed(string detail = "") => new(persistence.Owner.PublicationPending
+    private A.SettingsResult Committed(string detail = "") => new(persistence.PublicationPending
         ? A.SettingsOutcome.CommittedPending : A.SettingsOutcome.Committed, detail);
 
     public A.SettingsSnapshot Read()
     {
-        var owner = persistence.Owner;
-        var save = owner.Writing ? A.SettingsSave.Saving : owner.State == SettingsSaveState.Failed ? A.SettingsSave.Failed
-            : owner.Dirty ? A.SettingsSave.Dirty : owner.State == SettingsSaveState.Saved ? A.SettingsSave.Saved : A.SettingsSave.Idle;
+        var save = persistence.Writing ? A.SettingsSave.Saving : persistence.State == SettingsSaveState.Failed ? A.SettingsSave.Failed
+            : persistence.Dirty ? A.SettingsSave.Dirty : persistence.State == SettingsSaveState.Saved ? A.SettingsSave.Saved : A.SettingsSave.Idle;
         var output = new A.SettingsOutput(settings.globalVolumeFactor, settings.enabled,
             settings.activity, (A.SettingsDistance)settings.distancePreset, settings.distanceRange.min,
             settings.distanceRange.max, settings.scaleFrequencyWithTalking, settings.allowEasterEggSounds,
             settings.showMainMenuEntry, settings.showOptionsEntry, (A.SettingsLogging)settings.devLoggingMode)
             { MoveWholeWindow = settings.moveWholeWindow };
         return new A.SettingsSnapshot(!closed && persistence.WindowWritable, output, Domains(), save,
-            owner.PublicationPending, save == A.SettingsSave.Failed ? owner.Failure : "")
+            persistence.PublicationPending, save == A.SettingsSave.Failed ? persistence.Failure : "")
         {
-            PawnDefinitions = PawnDefinitions(), HasPendingEdits = HasPendingEdits
+            PawnDefinitions = PawnDefinitions(), HasPendingEdits = false
         };
     }
 
     public A.SettingsResult Execute(A.SettingsCommand command)
     {
-        if (closed || !GameRuntime.IsOwnerThread || persistence.Owner.Writing) return Rejected("SettingsWriterBusy");
+        if (closed || !GameRuntime.IsOwnerThread || persistence.Writing) return Rejected("SettingsWriterBusy");
         if (!persistence.WindowWritable) return Rejected("ConfigurationUnreadable");
         if (command is A.RetrySave)
         {
-            if (!persistence.Owner.Dirty && !persistence.Owner.PublicationPending) return Unchanged;
+            if (!persistence.Dirty && !persistence.PublicationPending && persistence.State != SettingsSaveState.Failed)
+                return Unchanged;
             persistence.Retry();
-            if (persistence.Owner.State == SettingsSaveState.Failed) return Rejected(persistence.Owner.Failure);
-            return persistence.Owner.Dirty ? Queued : Committed();
+            if (persistence.State == SettingsSaveState.Failed) return Rejected(persistence.Failure);
+            return persistence.Dirty ? Queued : Committed();
         }
 
-        // Only the basic projection still agrees with the file after carrying
-        // an external subtree. Do not publish a draft the writer cannot save.
-        if (persistence.AdvancedEditsNeedReload && command is not (A.SetVolume or A.SetPack
-            or A.RemoveMissingPack or A.ForgetUnloadedAssignment or A.SetSwitch { Key: A.SettingsSwitch.Enabled }))
-            return Rejected("ConfigDocumentChangedSinceLoad");
-
-        // Persist-first changes never enter the debounce journal.
         if (command is A.SetSource source) return ChangeSource(source);
-        var before = persistence.Owner.Generation;
-        var result = Unchanged;
-        persistence.EditFromWindow(token, () => result = Edit(command));
-        return persistence.Owner.Generation != before ? Queued : result;
+        var before = persistence.Generation;
+        var result = Edit(command);
+        return persistence.Generation != before ? Queued : result;
     }
 
     private A.SettingsResult Edit(A.SettingsCommand command)
@@ -97,11 +87,7 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
             case A.SetLogging logging when Enum.IsDefined(logging.Value):
                 settings.SetDevLoggingMode((SqueakDevLoggingMode)logging.Value); break;
             case A.ResetSettings reset when Enum.IsDefined(reset.Area):
-                if (reset.Area == A.SettingsReset.All)
-                {
-                    if (!persistence.CanReplace()) return Rejected("ProtectedSettingsContent");
-                    settings.ResetAllSettings();
-                }
+                if (reset.Area == A.SettingsReset.All) settings.ResetAllSettings();
                 else settings.ResetNormalArea((SqueakNormalResetArea)reset.Area);
                 break;
             case A.ImportPreset import: return Import(import);
@@ -110,25 +96,20 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
         return Unchanged;
     }
 
-    public bool HasPendingEdits => !closed && persistence.HasPendingEdits(token);
+    public bool HasPendingEdits => false;
 
-    // Flush only this window's outstanding decision. A host may still refuse
-    // removal after the flush, so the editor stays live until actual Closed.
     public string? PrepareClose(A.SettingsClose intent)
     {
         if (closed || !GameRuntime.IsOwnerThread || !Enum.IsDefined(intent)) return "InvalidSettingsClose";
-        if (!HasPendingEdits) return null;
-        bool ready = intent == A.SettingsClose.Discard
-            ? persistence.TryDiscardWindow(token, out var detail)
-            : persistence.TryCommitForClose(token, intent == A.SettingsClose.Retry, out detail);
-        return ready ? null : detail;
+        persistence.Flush(force: true);
+        return null;
     }
 
     public A.SettingsCloseResult Close(A.SettingsClose intent)
     {
-        string? failure = closed ? null : PrepareClose(intent);
-        closed = failure == null;
-        return new(closed, persistence.Owner.PublicationPending, failure ?? "");
+        if (!closed) persistence.Flush(force: true);
+        closed = true;
+        return new(true, persistence.PublicationPending);
     }
 
     private (object? Definitions, object? Language, bool Biotech) definitionKey;
@@ -193,7 +174,7 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
         // Selection checkmarks belong to the editor's generation, not the last successful
         // publication. During a repair a second click must edit the actual pending selection.
         var key = (runtime, VoicePackDirectory.Directory, catalog, LanguageDatabase.activeLanguage,
-            persistence.Owner.Generation, ModsConfig.BiotechActive, persistence.WindowWritable);
+            persistence.Generation, ModsConfig.BiotechActive, persistence.WindowWritable);
         if (projected == key) return domains;
         var packs = VoicePackDirectory.ForAssignments(catalog)
             .Where(p => p.TryGetPackKey(out var id) && runtime.OwnsPack(id)).ToLookup(Target);
@@ -329,8 +310,6 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
         if (enabled) keys.Add(key);
         else if (keys.RemoveAll(id => id == key) == 0) return Unchanged;
         bool forget = forgetIfEmpty && keys.Count == 0;
-        if ((forget || rows.Length > 1) && rows.Any(r => !persistence.CanReplace(selection: r)))
-            return Rejected("ProtectedSelectionContent");
         settings.SetSelection(domain, forget ? null : keys);
         return Unchanged;
     }

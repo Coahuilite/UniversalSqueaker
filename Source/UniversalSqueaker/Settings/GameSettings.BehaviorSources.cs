@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 
 namespace UniversalSqueaker;
@@ -39,7 +40,22 @@ public partial class GameSettings
     {
         string diagnostic = "";
         bool result = WithStagedBehaviorCandidate(candidate, () =>
-            UsAtomicConfigFile.TryWrite(path, serialize, out diagnostic, beforeCommit));
+        {
+            string staging = path + ".stage-" + Guid.NewGuid().ToString("N");
+            try
+            {
+                serialize(staging);
+                beforeCommit?.Invoke();
+                File.Move(staging, path, overwrite: true);
+                return true;
+            }
+            catch (Exception error)
+            {
+                try { if (File.Exists(staging)) File.Delete(staging); } catch { }
+                diagnostic = error.GetType().Name + ":" + error.Message;
+                return false;
+            }
+        });
         failure = diagnostic;
         return result;
     }
@@ -338,20 +354,6 @@ public partial class GameSettings
         return false;
     }
 
-#if US_OFFICIAL
-    internal void ReplayField(SettingsJournal.ActionAddress key, ActionTuningRecord[] prior, ActionTuningRecord[] next)
-    {
-        bool Matches(ActionTuningRecord row) => SettingsJournal.ActionKey(row) == key;
-        var current = FoldPlayerActionOverrides(actionTuning.Where(Matches));
-        OverlayConcurrentRowDelta(current, FoldPlayerActionOverrides(prior), FoldPlayerActionOverrides(next));
-        var merged = CreatePlayerRecord(key.Family, key.Namespace, key.Family == "Pawn" ? key.Race : key.Object,
-            key.Child, key.Action, current);
-        merged.sourcePresetDefName = actionTuning.LastOrDefault(Matches)?.sourcePresetDefName ?? "";
-        actionTuning.RemoveAll(Matches);
-        actionTuning.Add(merged);
-    }
-#endif
-
     private static void OverlayConcurrentRowDelta(BehaviorValues target, BehaviorValues before, BehaviorValues current)
     {
         if (current.Enabled != before.Enabled) target.Enabled = current.Enabled;
@@ -537,12 +539,7 @@ public partial class GameSettings
             default: throw new ArgumentException("Unknown Eat parameter", nameof(key));
         }
 #if US_OFFICIAL
-        PublishResolverChange(key switch
-        {
-            "phase" => SettingsField.Phase,
-            "nutritionScope" => SettingsField.NutritionScope,
-            _ => SettingsField.DrugScope
-        });
+        PublishResolverChange();
 #else
         PublishBehaviorConfiguration();
         QueuePersistence();

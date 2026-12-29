@@ -10,11 +10,10 @@ import { appendOutput, args, assertPlainPath, cli, command, dotnet, git, hosted,
   repoRoot, scriptsDir, value, xml } from './us-script-support.mjs';
 
 const historicalGate16 = 'archived at 5377bc7:scripts/verify-historical-inputs.ps1; not a current compiler/runtime input';
-const tempGates = new Set([2, 3, 35]);
+const tempGates = new Set([3]);
 const activeNames = new Map([
   [1, 'Kernel selection and frozen corpus'],
-  [2, 'Historical VF1 config-copy lifecycle only'],
-  [3, 'Settings migration and baseline'],
+  [3, 'Settings v2 baseline and Scribe round-trip'],
   [4, 'Release log protocol'],
   [5, 'Dev log protocol'],
   [10, 'MPL-2.0 license'],
@@ -37,12 +36,11 @@ const activeNames = new Map([
   [32, 'Whole production Core without platform references'],
   [33, 'Canonical-domain GameRuntime adapter'],
   [34, 'Select, Eat and Attack through-chain'],
-  [35, 'Queued edits and physical atomic save'],
   [36, 'Public template through production loader'],
   [37, 'RimWorld 1.7 external author and host examples'],
 ]);
 for (const id of replayGates) {
-  activeNames.set(id, activeNames.get(id) + (id === 2 ? ' at ' : ' + historical replay at ') + playbackBase.slice(0, 7));
+  activeNames.set(id, activeNames.get(id) + ' + historical replay at ' + playbackBase.slice(0, 7));
 }
 
 const offlineIds = [...activeNames.keys()].filter(id => id !== 37);
@@ -210,7 +208,6 @@ async function verify(f) {
     }, 'Release');
 
     await tool(1, kernel);
-    await tool(2, 'UniversalSqueakerConfigCopyTests');
     await tool(3, settings);
     await tool(4, 'UniversalSqueakerLogTests');
     await tool(5, 'UniversalSqueakerLogTests', 'Dev');
@@ -238,7 +235,6 @@ async function verify(f) {
     await tool(32, 'UniversalSqueakerRefactorCoreTests');
     await tool(33, 'UniversalSqueakerDomainAdapterTests');
     await audio(34, '--refactor-through');
-    await tool(35, settings, 'Release', ['--commit-contract']);
     await tool(36, settings, 'Release', ['--public-template']);
     if (runner.failed || notRun().some(id => id !== 37)) throw new Error('Offline verification failed or was incomplete.');
     removePlaybackBase(root, history);

@@ -37,9 +37,6 @@
     <Compile Include="../UniversalSqueaker/Models/UsPackageIdentity.cs" />
     <Compile Include="../UniversalSqueaker.Authoring/NativeShells.cs;../UniversalSqueaker.Authoring/NativeDeclarations.cs;../UniversalSqueaker.Authoring/AuthorContracts.cs" />
     <Compile Include="../UniversalSqueaker.RimWorld/NativeShells.cs;../UniversalSqueaker/Game/UsBehaviorPresetDef.cs;../UniversalSqueaker/Runtime/CompProperties_Squeaker.cs" />
-    <AssemblyMetadata Include="US.PrimarySpki" Value="$(UsPrimarySpki)" />
-    <AssemblyMetadata Include="US.BackupSpki" Value="$(UsBackupSpki)" />
-    <AssemblyMetadata Include="US.TrustChannel" Value="$(UsTrustChannel)" />
   </ItemGroup>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>

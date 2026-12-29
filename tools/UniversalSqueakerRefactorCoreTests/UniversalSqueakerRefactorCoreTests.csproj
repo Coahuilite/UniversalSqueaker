@@ -7,7 +7,5 @@
   <ItemGroup>
     <!-- This is the entire production Core, with no platform references, doubles or exclusions. -->
     <Compile Include="../../Source/UniversalSqueaker/Core/**/*.cs" Link="Core/%(RecursiveDir)%(Filename)%(Extension)" />
-    <!-- Existing save lifecycle coverage exercises the product's BCL-only owner separately. -->
-    <Compile Include="../../Source/UniversalSqueaker/Settings/SettingsSaveOwner.cs" Link="Settings/SettingsSaveOwner.cs" />
   </ItemGroup>
 </Project>

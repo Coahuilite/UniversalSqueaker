@@ -26,23 +26,21 @@ The [PowerShell 7 entry](../scripts/pack-dev.ps1) accepts `-OutputRoot $out -Rim
 | Relative path | Player Mod | Embedded payload |
 | --- | --- | --- |
 | `1.7/Assemblies/UniversalSqueaker.Bootstrap.dll` | Native discovery contracts, selection and binding | Same file |
-| `1.7/UsFramework/UniversalSqueaker.Framework.dll` | Signed candidate, kept outside automatic discovery | Same file |
-| `1.7/UsFramework/Manifest.xml` | Official `Requirement` and signed `Candidate` | Signed `Candidate` only |
+| `1.7/UsFramework/UniversalSqueaker.Framework.dll` | SHA-256 verified candidate, kept outside automatic discovery | Same file |
+| `1.7/UsFramework/Manifest.xml` | Official `Requirement` and `Candidate` (with `sha256`) | `Candidate` only |
 | `1.7/Assemblies/UniversalSqueaker.dll`, `About/`, `Common/`, `version.txt` | Official player entry, assets and provenance | Omitted |
 | `LICENSE` | Repository license | Same file |
-| `SDK/*.cs`, `framework-sdk-zh.md` | Omitted | Consumer sources and integration guide |
+| `SDK/*.cs`, `framework-sdk-zh.md` | Omitted | Thin consumer protocol glue (`UsClient.cs`, `Configuration.cs`, `Observations.cs`) and guide |
 
-Install the entire `UniversalSqueaker/` folder for players. Preserve Config and saves. Remove the previous build from the active load path before installing its replacement. Mixing a legacy Hosting, Authoring or Kernel DLL with this layout can break discovery. Check the commit, dirty flag and channel in `version.txt`. Keep `dist/build/` outside the game.
+Install the entire `UniversalSqueaker/` folder for players. Preserve Config and saves. Remove the previous build from the active load path before installing its replacement. Mixing a legacy Hosting, Authoring or Kernel DLL with this layout can break discovery. Check the commit, dirty flag and channel in `version.txt`, and verify loaded component digests in the About window against `SHA256SUMS.txt`. Keep `dist/build/` outside the game.
 
-For a host, compile the [delivered SDK](#compile-against-the-dll-the-author-receives) into its own entry assembly. Merge `UniversalSqueaker.Framework/1.7/` into the host's effective version directory. Add its own `Requirement` to the manifest using its real package ID and supported interval. Preserve the signed candidate and DLL together. The [protocol guide](development/specification/p0-2.md#目录和清单) explains demand-only clients and candidates.
+For a host, compile the [delivered SDK](#compile-against-the-dll-the-author-receives) into its own entry assembly. Merge `UniversalSqueaker.Framework/1.7/` into the host's effective version directory. Add its own `Requirement` to the manifest using its real package ID and supported interval. Preserve the candidate record and DLL together. The [protocol guide](development/specification/p0-2.md#目录和清单) explains demand-only clients and candidates.
 
-### Development signing and version selection
+### Integrity checks and version selection
 
-The [packer](../scripts/pack-dev.mjs) checks the BCL-only Core separately. It builds Bootstrap once with assembly version `1.0.0.0`, compiles Framework and the client against it and checks the entry signature and assembly references. A development signature binds the candidate record to the final Framework SHA-256. Each staged copy and each requested ZIP entry must match the original file digest, including the manifests and SDK sources.
+The [packer](../scripts/pack-dev.mjs) checks the BCL-only Core separately. It builds Bootstrap once with assembly version `1.0.0.0` (no trust channel or embedded public keys), compiles Framework and the client against it, checks the entry signature and assembly references, and writes `SHA256SUMS.txt` alongside the staged packages. Each candidate record binds version, build timestamp and the final Framework SHA-256. Each staged copy and each requested ZIP entry must match the original file digest, including the manifests and SDK sources.
 
 The [metadata reader](../scripts/engine/identity-bridge.mjs) reports resources, friend assemblies, direct native base types, member references and Harmony patch owners. The packer assigns discovery shells to Bootstrap, playback patches to Framework, and settings windows, palettes and menu patches to the official entry. The optional Icespar adapter owns its images. Review changes to these lists against the project's intended role. Static metadata cannot establish which targets a dynamic patch selects at runtime.
-
-The first development build creates two local P-256 keys in `%LOCALAPPDATA%/UniversalSqueaker/Signing/development-v1/` on Windows or `~/.local/share/UniversalSqueaker/Signing/development-v1/` elsewhere. Keep this private directory outside Git, logs and deliveries. Later builds reuse the same keys. For a mixed-version check, build both candidates under the same profile and use separate output roots. The development Bootstrap trusts those local public keys. Development artifacts cannot be used for a release.
 
 The [build properties](../Directory.Build.props) set the product version (`UsVersion`, 0.8.6) and Framework version (`UsFrameworkVersion`, 0.8.7) independently. To change only the version label of a development candidate, override the Framework version. This leaves the protocol, product and official requirement unchanged. For compatibility work, retain a real earlier build and its compiled caller. Changing the version on newer code cannot reproduce the old implementation.
 
@@ -55,14 +53,9 @@ The PowerShell option is `-FrameworkVersion`. A candidate outside the supported 
 
 ## Stage Steam and the matching ZIPs
 
-For a reviewed stable delivery, first follow the [release trust and offline signing procedure](release-runbook-zh.md#正式信任与离线签名), then use [release prepare](release-runbook-zh.md#本地准备). Without both reviewed release public keys and a matching external signed manifest, Steam packaging stops.
-Release preparation adds `--steam` to the existing local `--pack-dev --zip` verification pass.
-Gate 37 consumes the same staged framework as the release. Only the Markdown
-renderer needs `npm ci --prefix scripts --ignore-scripts`. Both CI workflows
-run Node 24 and continue to use the offline entry points without npm installs.
-The commands below are still available for packaging alone.
+For a reviewed stable delivery, follow [release prepare](release-runbook-zh.md#本地准备). Release preparation adds `--steam` to the existing local `--pack-dev --zip` verification pass and outputs `SHA256SUMS.txt` for GitHub Releases. Gate 37 consumes the same staged framework as the release. Only the Markdown renderer needs `npm ci --prefix scripts --ignore-scripts`. Both CI workflows run Node 24 and continue to use the offline entry points without npm installs.
 
-Set `US_RELEASE_FRAMEWORK_MANIFEST` to the absolute path of the signed candidate-only XML outside this checkout. Run `pwsh -File scripts/build-steam.ps1 -RimWorld17Dir $rw17 -OutputRoot dist/delivery` on a clean checkout. The Node equivalent is `node scripts/pack-dev.mjs --steam --zip --rimworld17-dir $rw17 --output-root dist/delivery`. Choose a fresh output directory each time.
+Run `pwsh -File scripts/build-steam.ps1 -RimWorld17Dir $rw17 -OutputRoot dist/delivery` on a clean checkout. The Node equivalent is `node scripts/pack-dev.mjs --steam --zip --rimworld17-dir $rw17 --output-root dist/delivery`. Choose a fresh output directory each time.
 
 Use only `steam/UniversalSqueaker/` for the local Workshop copy. The two ZIPs at the output root share its Release DLLs. The player labels distinguish `steam` and `github`. Keep any existing Workshop ID in a separate local upload copy. Staging never logs in or publishes. The release Framework uses `UsReleasePackage=true`.
 
@@ -88,7 +81,7 @@ $bootstrap = (Resolve-Path -LiteralPath "$out/UniversalSqueaker.Framework/1.7/As
 dotnet build tools/UniversalSqueakerExternalAuthorTests -c Release -f net10.0 --no-incremental "-p:RimWorld17Dir=$rw17" "-p:UniversalSqueakerArtifactPath=$bootstrap"
 ```
 
-Use the same Harmony override as the packer, if any. Copy only `Example.Worker.dll` from the example output into the host's `1.7/Assemblies/`. Keep the delivered `SDK/` directory beside `1.7/` while compiling. The project finds it relative to the selected Bootstrap DLL. Include `UsConfigFormat.cs` and `UsAtomicConfigFile.cs` with the rest of the SDK sources. Only Bootstrap is statically referenced across the service boundary. A successful build does not establish in-game registration or playback.
+Use the same Harmony override as the packer, if any. Copy only `Example.Worker.dll` from the example output into the host's `1.7/Assemblies/`. Keep the delivered `SDK/` directory (`Configuration.cs`, `Observations.cs`, `UsClient.cs`) beside `1.7/` while compiling. The project finds it relative to the selected Bootstrap DLL. Only Bootstrap is statically referenced across the service boundary. A successful build does not establish in-game registration or playback.
 
 For a local host copy, inspect the separately compiled DLL as well. The default external build can embed an absolute PDB path in the DLL even when the PDB stays behind. One option is to repeat the build against the extracted delivery with `-p:DebugType=None -p:DebugSymbols=false` and `-o` pointing to a fresh private directory. Inspect that host and record its own digest separately from the Gate 37 result. See the [paired run](archive/0.8/evidence.md#p1-目标动作调参).
 
@@ -105,7 +98,7 @@ Add **17** for declaration or decision changes, **1** for sound selection, **30*
 | [1 · KernelTests](../tools/UniversalSqueakerKernelTests/Program.cs) · net10.0 | Ordinary assignments, silence on table-only inputs and determinism. The historical selector replays the complete frozen corpus byte for byte. | Historical input keys do not define today's official action set. No game or session integration. |
 | [17 · OneShotTests](../tools/UniversalSqueakerKernelTests/OneShot/Program.cs) · net10.0 | Action eligibility, clock deadlines, author declarations, audio selection and output receipts. | An independent domain in the selector does not demonstrate native admission. |
 | [30 · AudioBindingTests](../tools/UniversalSqueakerAudioBindingTests/WorkCoreTests.cs) · net10.0 | `--work-core` includes a moving worker. Move has no assigned audio and takes no cooldown. Work dispatches once. Only the historical run supplies a Move mapping through VF1. | Uses platform doubles. Actual sound and file behavior require separate evidence. |
-| [32 · RefactorCoreTests](../tools/UniversalSqueakerRefactorCoreTests/Program.cs) · net10.0 | Neutral decisions, synchronous re-entry, four receipts, domain changes, save owner and author examples. | The output is supplied by the caller. A neutral decision does not establish a native host. |
+| [32 · RefactorCoreTests](../tools/UniversalSqueakerRefactorCoreTests/Program.cs) · net10.0 | Neutral decisions, synchronous re-entry, four receipts, domain changes and author examples. | The output is supplied by the caller. A neutral decision does not establish a native host. |
 | [33 · DomainAdapterTests](../tools/UniversalSqueakerDomainAdapterTests/Program.cs) · net10.0 | Actual `GameRuntimeView.ResolveContext` with supplied canonical identities, DLC state and exact Race/Xenotype inputs. | The fixture supplies the snapshot; it does not collect loaded Defs. |
 | [34 · AudioBindingTests](../tools/UniversalSqueakerAudioBindingTests/RefactorThroughTests.cs) · net10.0 | `--refactor-through`: ordinary Select, Eat and Attack, declared notifications, retained owner and sustained authorization after a config change. Check the mode banner. | Harmony runs against doubles. This path does not include the despawn patch, a VF1 disk-to-selector transaction or real audio. |
 
@@ -124,9 +117,9 @@ Gates 1 and 17 run in separate processes from one KernelTests build per revision
 
 **Frozen playback evidence.** The [replay helper](../scripts/engine/playback-history.mjs) extracts commit `68dbd5c309330e261d076a8851b9932b27606277` using local Git and `tar`. A shallow checkout must already contain that commit and its objects. CI checks out full history. Each run gets a fresh source directory under `dist/` and runs the old projects from that directory. Only historical NuGet restore metadata under `dist/nuget/<commit>/` is reused. Run the verifier with restore once before using `--no-restore`.
 
-Gates **1, 3, 4, 5, 12, 17, 18 and 30** require both revisions to pass. Each gate log identifies the candidate and the historical process separately. Gates 1, 17 and 30 also compare the checked-out corpus, both S2 golden files and the Work fixture with their original bytes. Keep those files frozen. **Gate 2 is historical only.** Its standalone ConfigCopyTests command also builds the old VF1 store. A passing historical replay establishes old behavior only.
+Gates **1, 3, 4, 5, 12, 17, 18 and 30** require both revisions to pass. Each gate log identifies the candidate and the historical process separately. Gates 1, 17 and 30 also compare the checked-out corpus, both S2 golden files and the Work fixture with their original bytes. Keep those files frozen. Legacy Gates 2 (VF1 config-copy) and 35 (custom atomic commit contract) are retired.
 
-For settings, [Gate 35](../tools/UniversalSqueakerSettingsMigrationTests/ModSaveCallerTests.cs) covers the save caller, write failure and publication repair with doubles. Include 3 for migration and folding and 36 for the public template. Reset stays manual. Use `dotnet run --project tools/UniversalSqueakerSettingsMigrationTests -c Release -- --reset` or the original ResetTests command. Each runs reset alone in temporary storage.
+For settings, include **Gate 3** for v2 `GameSettings` round-trip, format guard and folding, and **Gate 36** for the public template. Reset stays manual. Use `dotnet run --project tools/UniversalSqueakerSettingsMigrationTests -c Release -- --reset` or the original ResetTests command. Each runs reset alone in temporary storage.
 
 Gate 12 checks the current English and Chinese tables, placeholders, source references and manifests. It also links the plain production inputs listed in its [project](../tools/UniversalSqueakerUiLogicTests/UniversalSqueakerUiLogicTests.csproj). The older board, layout, help and diagnostic projections under [UI fixtures](../tools/UniversalSqueakerUiLogicTests/fixtures/UI) have only offline consumers. Keep their regression coverage separate from evidence about the native window. Check that window in the client.
 
@@ -134,7 +127,7 @@ Gates 4 and 5 cover Release and Dev logging, 10 the licence, and 18–31 the aud
 
 ## Node script workflow
 
-The [verifier](../scripts/verify-local.mjs) runs offline groups **1–5, 10, 12, 17–36** by default. Offline means no game installation is needed. A normal restore may still contact package sources. Gates 2, 3 and 35 delete files in temporary fixtures. With permission, isolate those processes under a fresh directory.
+The [verifier](../scripts/verify-local.mjs) runs offline groups **1, 3–5, 10, 12, 17–34, 36** by default. Offline means no game installation is needed. A normal restore may still contact package sources. Gate 3 deletes files in temporary fixtures. With permission, isolate that process under a fresh directory.
 
 ```powershell
 node scripts/verify-local.mjs --task-temp-dir "dist/fixtures-$([guid]::NewGuid())"

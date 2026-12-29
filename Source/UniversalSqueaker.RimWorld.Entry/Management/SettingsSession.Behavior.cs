@@ -38,7 +38,7 @@ internal sealed partial class SettingsSession
         if (!HasTarget(target) || settings.RuntimeDomain is not { } runtime) return noBehavior;
         // A source commit can change the saved choice without queuing an edit or
         // publishing successfully. Effective values still follow the published configuration.
-        var current = (target, runtime, runtime.Configuration, persistence.Owner.Generation,
+        var current = (target, runtime, runtime.Configuration, persistence.Generation,
             settings.behaviorSourcesXml, LanguageDatabase.activeLanguage);
         if (behavior != null && behaviorKey == current) return behavior;
         // Mappings describe potential supply. A particular age, cooldown or failed
@@ -195,10 +195,6 @@ internal sealed partial class SettingsSession
                 .FirstOrDefault(x => x.Action == key) is not { } action) return Rejected("UnavailableAction");
         if (command is A.ResetAction)
         {
-            var address = new SettingsJournal.ActionAddress(target.Kind.ToString(), "",
-                target.Kind == A.SettingsKind.Pawn ? "" : target.DefName,
-                target.Kind == A.SettingsKind.Pawn ? target.DefName : "", target.Child, key);
-            if (!persistence.CanReplace(k => k == address)) return Rejected("ProtectedOverrideContent");
             if (settings.actionTuning.RemoveAll(r => Matches(r, target, key)) == 0) return Unchanged;
         }
         else
@@ -212,12 +208,12 @@ internal sealed partial class SettingsSession
             if (!settings.TryReplaceBehaviorOverride(target.Kind.ToString(), "", target.DefName, target.Child,
                     key, values, () => true, out string detail)) return Rejected(detail);
         }
-        return PublishEdit((command as IFieldEdit)?.Field);
+        return PublishEdit();
     }
 
-    private A.SettingsResult PublishEdit(SettingsField? field = null)
+    private A.SettingsResult PublishEdit()
     {
-        persistence.QueueEdit(field);
+        persistence.Queue();
         persistence.PublishQueuedSettings();
         return Queued;
     }
@@ -261,10 +257,6 @@ internal sealed partial class SettingsSession
         else selected.XenotypeDomainKeys.Add(BehaviorPresetImporter.XenotypeDomainKey(target.DefName, target.Child));
         try
         {
-            var keys = BehaviorPresetImporter.ValuesFor(preset, target.DefName, target.Child);
-            if (!persistence.CanReplace(k => k.Family == "Pawn" && k.Namespace == "" && k.Object == "" &&
-                k.Race == target.DefName && k.Child == target.Child && keys.ContainsKey(k.Action)))
-                return Rejected("ProtectedOverrideContent");
             if (BehaviorPresetImporter.Import(preset, selected, settings).ActionsImported == 0) return Unchanged;
         }
         catch (Exception error) when (SqueakLog.IsOrdinary(error)) { return Rejected("InvalidPlayerTemplate"); }

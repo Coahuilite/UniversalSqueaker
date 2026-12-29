@@ -23,9 +23,11 @@ Use either language. Without the plugin follow the [change guide](docs/developme
 
 ## Development and delivery boundaries
 
-Bootstrap owns discovery, stable native and author types, election and binding. It never opens settings. The elected Framework owns BCL Core, native adapters and capabilities. Products compile their SDK and own management, files and presentation. All public boundaries work without the official UI.
+**Separate live and dead layers.** `UniversalSqueaker.Bootstrap.dll` and the source-distributed `SDK` are dead layers frozen inside external hosts once shipped: keep them thin, stateless, and free of file I/O, update pumps or heavy client logic. Bootstrap owns discovery, stable native and author shells (capturing raw declaration XML for Framework parsing), candidate election and `Resolve(id, major)` binding. The elected `UniversalSqueaker.Framework.dll` is the sole live layer per process, owning pure BCL `Core`, native adapters, runtime domains and evolvable capabilities. Put evolving runtime logic in Framework, never in Bootstrap or source SDK.
 
-Verify each image independently of host admission. Keep one service per process. Products remain autonomous unless delegated.
+**Use transparent integrity, not in-process PKI.** RimWorld mods share one unsandboxed process. US makes no security guarantees and uses no offline ECDSA signing or trust channels. Verify each candidate independently of host admission by target, protocol, version, PE identity and `SHA-256`. Publish component `SHA-256` digests on GitHub Releases and surface each loaded component's version, origin and `SHA-256` transparently in the version view.
+
+**Prefer native `ModSettings` and peer separation.** Plain XML packs need no C#, Bootstrap or SDK. Embedded hosts remain autonomous with native RimWorld `ModSettings` plus the thin `UsClient` SDK, or call `DelegateTo` to join another host such as official US. Official US manages itself and ordinary XML content as a peer consumer using native `ModSettings` (`SafeSaver.Save`) on the v2 baseline with lightweight guards (`Scribe.mode == LoadSaveMode.Inactive` deferral and read-only refusal for future format numbers)—no custom XML byte-proof scanners, multi-writer merge journals or reflection UI hijacking. All public boundaries work without the official UI.
 
 Apply [subsystem rules](docs/development/subsystems.md#开发约束) to domains, Core, ownership, settings, saves, races, UI and diagnostics. Follow [delivery rules](docs/build-and-debug.md#delivery-rules) for paired builds, archive inspection, external compilation, dependencies and CI.
 

@@ -52,18 +52,19 @@ internal sealed partial class OfficialProduct
         }
         if (actions.Count != 0 && settings.actionTuning.Count != 0)
         {
-            // Use the writer's exact address and preserve row order, including last-wins rows.
-            var saved = settings.actionTuning.Select(SettingsJournal.ActionKey).ToHashSet();
+            static (string, string, string, string, string, string) Key(ActionTuningRecord row) =>
+                (row.serviceFamily, row.targetNamespace, row.objectTarget, row.raceDefName, row.xenotypeDefName, row.actionKey);
+            var saved = settings.actionTuning.Select(Key).ToHashSet();
             foreach (var row in settings.actionTuning)
             {
                 if (string.IsNullOrEmpty(row.actionKey) || !actions.TryGetValue(row.actionKey, out var key)
                     || runtime.OwnsAction(row.actionKey) || !runtime.OwnsAction(key)
-                    || saved.Contains(SettingsJournal.ActionKey(row) with { Action = key })) continue;
-                writer.RecoverActionKey(row, key);
+                    || saved.Contains(Key(row) with { Item6 = key })) continue;
+                row.actionKey = key;
                 changed = true;
             }
         }
-        if (changed) writer.QueueStartupRepair();
+        if (changed) writer.Queue();
     }
 
     // Use the existing persist-before-adopt transaction. A missing, rejected or ambiguous

@@ -26,7 +26,6 @@ For a manual install, extract the player package `UniversalSqueaker.zip` into `M
 | Official US with a compatible content pack | Use **US Voices** to assign packs, adjust responses and diagnose silence. |
 | An independent mod with US built in | Use that mod’s controls, even with official US installed. Each mod keeps its own preferences. Both can respond to the same pawn. Disabling US playback leaves independent mods running. |
 | A mod that delegates voices to US | Once delegation is active, manage the delegated packs in **US Voices**. They follow the US switch and play only through US. When the mod resumes independent operation it uses its previous private preferences. Settings are never copied between the two. |
-| An alternative editor for official US | It edits the same US settings and may offer only a playback switch. Close it, then hold **Shift** while opening **US Voices** to reach the native window. Removing the editor and restarting keeps saved choices. |
 
 The embedded framework adds no US window by itself. If your build includes the optional Icespar interface, it shares the official settings. Finish pending edits and close the current editor before opening another. The steps below describe the native window.
 
@@ -58,7 +57,7 @@ If only the optional interface is missing, use the native window. For Icespar, c
 
 In the native **US Voices** window, click the version beside the title to open **About Universal Squeaker**. Another mod may provide the loaded Framework. Its version can differ from the official Mod version. Click **Close** or press Esc to return to the same page.
 
-**Copy diagnostics** copies an English summary of the build, Framework version, provider and status, Bootstrap protocol, game version and US playback switch. Share it if you choose. US sends nothing automatically. If settings won’t open, check the Mod's `version.txt` and look for `usdiag US Bootstrap` in the game log. Include the affected mod names and startup message.
+**Copy diagnostics** copies an English summary of the build, versions, origins and `SHA-256` checksums for Entry, Framework and Bootstrap, Bootstrap protocol, game version and US playback switch (matching the `SHA256SUMS.txt` published on GitHub Releases). Share it if you choose. US sends nothing automatically. If settings won’t open, check the Mod's `version.txt` and look for `usdiag US Bootstrap` in the game log. Include the affected mod names and startup message.
 
 ## Fine-tune a response
 
@@ -79,22 +78,13 @@ If the window reports `HostInactive` just after changing the game language, quit
 
 Click away or press Enter to save a valid number. Esc cancels the current entry. **If US rejects a value or recovers an interrupted edit**, check the field and click **Apply**, or cancel just that edit. Until you decide, Esc, switching pages and closing the window leave the field open.
 
-If US couldn't write the file, check that the settings folder is writable, then click **Retry**. Discarding this window's unsaved changes won't undo a completed write. **Saved but not yet applied** means the file was written. Playback can still reflect earlier settings while US retries. If the message persists, restart the game to reload the saved choices.
+If US couldn't write the file, check that the settings folder is writable, then click **Retry**. **Saved but not yet applied** means the file was written. Playback can still reflect earlier settings while US retries. If the message persists, restart the game to reload the saved choices.
 
 ## Upgrade or restore settings
 
-Official US keeps `Config/Mod_<folder>_UniversalSqueakerMod.xml`. The folder name matters. Embedded mods keep their own files. If a pack appears missing after switching between local and Workshop installations, check the folder, target and pack before reassigning it.
+Official US stores settings using RimWorld's native `ModSettings` in `Config/Mod_<folder>_UniversalSqueakerMod.xml`. The folder name matters. Embedded mods keep their own native settings files. If a pack appears missing after switching between local and Workshop installations, check the folder, target and pack before reassigning it.
 
-| Previous settings | Playback after upgrade |
-| --- | --- |
-| Fresh install or explicit reset | Enabled, with no assigned packs |
-| Valid v1 with `Fallback`, `Remix` or no mode field | Enabled, using regular sounds from assigned packs |
-| v1 with `Vanilla`, `Disabled` or a readable but unknown mode | Disabled. Choose **Output → Enable** to use assigned packs. |
+The current development baseline uses format **v2** directly (fresh installs start enabled with no packs assigned). Legacy playback modes, fallback tables and automatic v1 migration have been retired. If US encounters a non-v2 (older or newer) settings file, it stays read-only and leaves the file untouched.
 
-The old `useFallbackTable` switch has no effect. Private fallback tables are left untouched. Existing assignments, including missing packs, volume, action overrides and saved behaviour snapshots carry over.
-
-Opening settings leaves the v1 file in place. On the first save US preserves the original beside it as `.v1.bak` or `.v1-….bak` before writing v2. If the original cannot be read safely or backed up, US refuses to overwrite it.
-
-- **Sound service unavailable** or read-only settings can indicate a locked or unsupported file. Note the reason, such as `ConfigDocumentFieldUnrecognized`. Close other programs using the file and try **Retry** if available.
-- If necessary, quit RimWorld and back up the affected file. Restore a copy for that same mod and folder with a matching build, or move just that file out of `Config` to start fresh. Leave saves and other mods' files in place.
-- Before downgrading, quit RimWorld and keep a copy of the v2 file. Restore that mod's v1 backup under its original XML filename before launching the older build.
+- **Sound service unavailable** or read-only settings can indicate a locked file or an unsupported format version. Close other programs using the file and try **Retry** if available.
+- To reset or move off an older file, quit RimWorld, back up the affected XML file, and move it out of `Config` so the next launch starts fresh on v2. Leave saves and other mods' files in place.

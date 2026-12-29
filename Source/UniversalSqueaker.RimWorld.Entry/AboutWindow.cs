@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Security.Cryptography;
 using RimWorld;
 using UniversalSqueaker.Hosting;
 using UnityEngine;
@@ -12,10 +13,14 @@ namespace UniversalSqueaker;
 internal sealed class AboutWindow : Window
 {
     private static readonly Assembly Entry = typeof(UniversalSqueakerMod).Assembly;
+    private static readonly Assembly Bootstrap = typeof(UsHostBinding).Assembly;
     internal static readonly string ModVersion = Entry.GetName().Version!.ToString(3);
+    private static readonly string BootstrapVersion = Bootstrap.GetName().Version?.ToString(3) ?? "";
     private readonly UsHostBinding binding;
     private readonly IUsRuntimeSettings? session;
-    private readonly string? build, distribution, providerId, providerName;
+    private readonly string? build, distribution, entrySha256;
+    private readonly string? frameworkProviderId, frameworkProviderName, frameworkSha256;
+    private readonly string? bootstrapProviderId, bootstrapProviderName, bootstrapSha256;
     private bool? copied;
 
     internal AboutWindow(string root, UsHostBinding binding, IUsRuntimeSettings? session)
@@ -23,13 +28,11 @@ internal sealed class AboutWindow : Window
         this.binding = binding;
         this.session = session;
         (build, distribution) = ReadBuild(root);
-        string id = binding.CarrierPackageId;
-        if (id.Length > 0 && id.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_'))
-        {
-            providerId = id;
-            providerName = LoadedModManager.RunningModsListForReading.FirstOrDefault(mod =>
-                string.Equals(UsPackageIdentity.Of(mod), id, StringComparison.OrdinalIgnoreCase))?.Name ?? id;
-        }
+        entrySha256 = ReadDigest(Entry.Location);
+        (frameworkProviderId, frameworkProviderName) = ResolveProvider(binding.CarrierPackageId);
+        frameworkSha256 = NonEmpty(binding.FrameworkSha256);
+        (bootstrapProviderId, bootstrapProviderName) = ResolveProvider(binding.BootstrapCarrierPackageId);
+        bootstrapSha256 = NonEmpty(binding.BootstrapSha256) ?? ReadDigest(Bootstrap.Location);
         layer = WindowLayer.Dialog;
         doCloseX = true;
         forcePause = true;
@@ -38,6 +41,33 @@ internal sealed class AboutWindow : Window
         closeOnCancel = true;
         draggable = true;
     }
+
+    private static string? NonEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+
+    private static (string? Id, string? Name) ResolveProvider(string id)
+    {
+        if (id.Length == 0 || !id.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_'))
+            return (null, null);
+        string name = LoadedModManager.RunningModsListForReading.FirstOrDefault(mod =>
+            string.Equals(UsPackageIdentity.Of(mod), id, StringComparison.OrdinalIgnoreCase))?.Name ?? id;
+        return (id, name);
+    }
+
+    private static string? ReadDigest(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return null;
+        try
+        {
+            using var stream = File.OpenRead(path);
+            return Convert.ToHexStringLower(SHA256.HashData(stream));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    private static string? ShortDigest(string? digest) => digest is { Length: > 16 } ? digest[..16] + "..." : digest;
 
     // The channel belongs to the player package. Never display arbitrary file contents or
     // attribute another checkout's label to the loaded entry assembly.
@@ -73,7 +103,7 @@ internal sealed class AboutWindow : Window
         return (revision[..7], null);
     }
 
-    public override Vector2 InitialSize => new(520f, 450f);
+    public override Vector2 InitialSize => new(560f, 560f);
 
     public override void DoWindowContents(Rect inRect)
     {
@@ -82,15 +112,16 @@ internal sealed class AboutWindow : Window
             Widgets.Label(new Rect(0f, 0f, inRect.width - 30f, 36f), "US.About.Title".Translate());
 
         string? version = binding.IsAccepted ? binding.FrameworkVersion : null;
-        string? epoch = typeof(UsHostBinding).Assembly.GetName().Version?.Major.ToString();
+        string? epoch = Bootstrap.GetName().Version?.Major.ToString();
         string status = !binding.IsAccepted || binding.Failure.Length != 0 ? "Unavailable"
             : binding.IsReady ? "Ready" : "Starting";
         string game = VersionControl.CurrentVersionStringWithRev;
-        float y = 44f;
-        Row("US.About.Mod", ModVersion);
+        float y = 42f;
+        Row("US.About.Mod", ModVersion, UniversalSqueakerMod.PackageId);
         Row("US.About.Build", build);
         Row("US.About.Distribution", distribution);
-        y += 8f;
+        Row("US.About.ModSha256", ShortDigest(entrySha256), entrySha256);
+        y += 6f;
         Row("US.About.Kernel", version);
         Row("US.About.Status", status switch
         {
@@ -98,8 +129,13 @@ internal sealed class AboutWindow : Window
             "Starting" => "US.About.Starting".Translate(),
             _ => "US.About.Unavailable".Translate()
         });
-        Row("US.About.Provider", providerName, providerId);
-        Row("US.About.Epoch", epoch);
+        Row("US.About.Provider", frameworkProviderName, frameworkProviderId);
+        Row("US.About.FrameworkSha256", ShortDigest(frameworkSha256), frameworkSha256);
+        y += 6f;
+        Row("US.About.Bootstrap", string.IsNullOrEmpty(BootstrapVersion) ? epoch : $"{BootstrapVersion} (P{epoch})");
+        Row("US.About.BootstrapProvider", bootstrapProviderName, bootstrapProviderId);
+        Row("US.About.BootstrapSha256", ShortDigest(bootstrapSha256), bootstrapSha256);
+        y += 6f;
         Row("US.About.Game", game);
 
         float bottom = inRect.yMax - 38f;
@@ -108,10 +144,18 @@ internal sealed class AboutWindow : Window
             var output = binding.IsReady && session?.Read() is { Readable: true } state ? state.Output : null;
             var playback = output == null ? "Unknown" : output.Enabled ? "Enabled" : "Disabled";
             copied = Copy(string.Join("\n",
-                $"Universal Squeaker: {ModVersion}", $"Build: {build ?? "Unknown"}",
-                $"Distribution: {distribution ?? "Unknown"}", $"Framework: {version ?? "Unknown"}",
-                $"Framework provider: {providerId ?? "Unknown"}",
-                $"Framework status: {status}", $"Bootstrap generation: {epoch ?? "Unknown"}", $"RimWorld: {game}",
+                $"Universal Squeaker: {ModVersion} ({UniversalSqueakerMod.PackageId})",
+                $"Entry SHA-256: {entrySha256 ?? "Unknown"}",
+                $"Build: {build ?? "Unknown"}",
+                $"Distribution: {distribution ?? "Unknown"}",
+                $"Framework: {version ?? "Unknown"}",
+                $"Framework provider: {frameworkProviderId ?? "Unknown"}",
+                $"Framework SHA-256: {frameworkSha256 ?? "Unknown"}",
+                $"Framework status: {status}",
+                $"Bootstrap: {BootstrapVersion} (protocol {epoch ?? "Unknown"})",
+                $"Bootstrap provider: {bootstrapProviderId ?? "Unknown"}",
+                $"Bootstrap SHA-256: {bootstrapSha256 ?? "Unknown"}",
+                $"RimWorld: {game}",
                 $"US playback: {playback}"));
         }
         if (Widgets.ButtonText(new Rect(inRect.xMax - 140f, bottom, 140f, 38f), "US.Basic.Close".Translate()))
@@ -119,19 +163,19 @@ internal sealed class AboutWindow : Window
         if (copied.HasValue)
         {
             using var feedback = new TextBlock(TextAnchor.MiddleLeft, copied.Value ? ColorLibrary.LightGreen : ColorLibrary.RedReadable);
-            Widgets.Label(new Rect(0f, bottom - 46f, inRect.width, 44f),
+            Widgets.Label(new Rect(0f, bottom - 40f, inRect.width, 36f),
                 (copied.Value ? "US.About.Copied" : "US.About.CopyFailed").Translate());
         }
 
         void Row(string key, string? value, string? tip = null)
         {
-            var row = new Rect(0f, y, inRect.width, 32f);
+            var row = new Rect(0f, y, inRect.width, 28f);
             using (new TextBlock(TextAnchor.MiddleLeft, new Color32(179, 190, 195, 255)))
                 Widgets.Label(row, key.Translate());
-            row.xMin += 184f;
+            row.xMin += 196f;
             using (new TextBlock(TextAnchor.MiddleLeft))
                 Widgets.LabelEllipses(row, value ?? "US.Footer.Build.Unknown".Translate().ToString());
-            if (tip != null && value != null) TooltipHandler.TipRegion(row, value + "\n" + tip);
+            if (tip != null && value != null) TooltipHandler.TipRegion(row, tip == value ? value : value + "\n" + tip);
             y += row.height;
         }
     }

@@ -35,14 +35,14 @@ public sealed class SqueakerMod : Mod
     internal void QueueSettingsSave() => persistence.Queue();
     // Retained explicit maintenance entry for existing callers; window drawing no longer calls it.
     internal void TickSettingsSaveForWindow() => persistence.Tick();
-    internal void FlushQueuedSettingsSave(bool force = false, bool allowFailedGenerationRetry = false) => persistence.Flush(force, allowFailedGenerationRetry);
+    internal void FlushQueuedSettingsSave(bool force = false, bool allowFailedGenerationRetry = false) => persistence.Flush(force);
     internal void RetrySettingsSave() => persistence.Retry();
-    internal SettingsSaveState SaveState => persistence.Owner.State;
-    internal bool SaveStatusVisible => persistence.Owner.StatusVisible(Time.realtimeSinceStartup);
-    internal bool IsSettingsDirty => persistence.Owner.Dirty;
-    internal bool SettingsPublicationPending => persistence.Owner.PublicationPending;
-    public long SaveQueueRequestCount => persistence.Owner.RequestCount;
-    public long PhysicalSaveCount => persistence.Owner.PhysicalSaveCount;
+    internal SettingsSaveState SaveState => persistence.State;
+    internal bool SaveStatusVisible => persistence.StatusVisible(Time.realtimeSinceStartup);
+    internal bool IsSettingsDirty => persistence.Dirty;
+    internal bool SettingsPublicationPending => persistence.PublicationPending;
+    public long SaveQueueRequestCount => persistence.RequestCount;
+    public long PhysicalSaveCount => persistence.PhysicalSaveCount;
     /// <summary>Persist source intent before adopting and publishing it.</summary>
     /// <returns>Whether disk committed. A Committed:RuntimePublishFailed diagnostic means publication
     /// repair is pending, not rollback; do not resubmit the disk transaction.</returns>

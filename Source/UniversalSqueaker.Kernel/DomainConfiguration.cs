@@ -68,7 +68,6 @@ internal sealed partial class RuntimeDomain
         var members = SqueakerRuntime.Members(this);
         return description = UsWire.Write(new UsCatalog
         {
-            OverrideScalars = UsScalar.Known,
             Packs = Inputs.Packs.Select(p => DescribePack(p, entries)).ToArray(),
             Sources = sources.OrderBy(x => x, StringComparer.Ordinal).ToArray(),
             Actions = Catalog.Actions.Select(a => a.Key).ToArray(), Members = members,

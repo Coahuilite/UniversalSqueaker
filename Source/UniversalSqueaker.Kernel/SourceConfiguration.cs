@@ -133,7 +133,7 @@ internal sealed partial class RuntimeDomain
     };
 
     // Only the read models expose author timing. The strict player submission
-    // parser and OverrideScalars keep their existing field set.
+    // parser keeps its existing field set.
     private static JsonObject DescribeValues(BehaviorValues values)
     {
         var result = JsonSerializer.SerializeToNode(values, UsWire.Format)!.AsObject();

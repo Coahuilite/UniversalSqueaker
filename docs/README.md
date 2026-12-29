@@ -18,7 +18,7 @@
 | 改条件、继承或调制 | [已有动作的变化](voice-packs-zh.md#在已有动作上做变化) · [进阶示例与离线用例](voice-packs-zh.md#改条件继承和调制) |
 | 让选中少响，保留紧接着的受伤回应 | [基础概率与共享冷却](voice-packs-zh.md#只改动作的概率和共享冷却) · [安静巡逻](examples/QuietPatrol/) |
 | 独立承载声音服务 | [嵌入宿主指南](framework-sdk-zh.md) · [组装 Worker](voice-packs-zh.md#组装-worker) · [宿主代码](examples/EmbeddedHost.cs) · [配套元数据与声音声明](examples/Worker/) · [独立工程 Companion](examples/Companion/) |
-| 了解设置权限 | [自治与委托](framework-sdk-zh.md#能力与独立管理) · [启用自有包](voice-packs-zh.md#启用自己声明的包) · [动作覆盖](examples/CommittedOverride.cs) · [替换官方管理端](examples/SwitchManager/) |
+| 了解设置权限 | [自治与委托](framework-sdk-zh.md#能力与独立管理) · [启用自有包](voice-packs-zh.md#启用自己声明的包) · [动作覆盖](examples/CommittedOverride.cs) |
 | 分清供音和分配 | [引用哪一个声音](voice-packs-zh.md#引用哪一个声音) · [启用与选音](voice-packs-zh.md#启用与选音) · [官方管理端与声音来源](mod-structure-reference-zh.md#官方管理端与声音来源) |
 | 从旧版升级 | [恢复玩家设置](player-guide-zh.md#升级与恢复设置) · [迁移声音包](voice-packs-zh.md#迁移已有声音包) · [升级嵌入宿主](framework-sdk-zh.md#升级与故障定位) |
 

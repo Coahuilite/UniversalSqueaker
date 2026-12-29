@@ -80,23 +80,22 @@ Pawn 离场查 [ReleasePawn](../../../Source/UniversalSqueaker/Game/SqueakerRunt
 
 ### 关窗前还有哪些修改
 
-[NumberEditor](../../../Source/UniversalSqueaker.UI/NumberEditor.cs) 的输入与 [SettingsJournal](../../../Source/UniversalSqueaker.RimWorld.Entry/Management/SettingsJournal.cs) 的未存修改分开。保存队列为空时也可能仍有数字草稿。
+[NumberEditor](../../../Source/UniversalSqueaker.UI/NumberEditor.cs) 负责数字输入草稿，官方设置本体直接由原生 `ModSettings` 与 [SettingsSession](../../../Source/UniversalSqueaker.RimWorld.Entry/Management/SettingsSession.cs) 管理。
 
-1. 正常换字段、切页或关窗会先提交合法输入。Esc 先退出确认框或取消普通字段，不放弃此前写盘失败的修改。
+1. 正常换字段、切页或关窗会先提交合法输入。Esc 先退出确认框或取消普通字段。
 2. 被拒、冲突或中断恢复的输入须明确应用或取消。改回原文、切页、Esc 和关窗都不能代为确认。托管窗口中断时先交还输入，`NumberEditor.Recover` 保留待核对状态。
-3. 字段处理完再看待存代次与发布结果。关闭、重试和放弃由同一会话处理，保留对外部修改的区分。
+3. 字段处理完后，[GameSettingsPersistence](../../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs) 直接经原生 `LoadedModManager.WriteModSettings`（底层 `SafeSaver.Save`）写盘并向运行时发布。若在非 `Scribe.mode == LoadSaveMode.Inactive` 阶段关闭窗口，写入会延迟到下一次安全帧重试。
 
 ### 改了设置，下一次读什么
 
 | 环节 | 查证位置 |
 | --- | --- |
-| 格式与迁移 | [UsConfigFormat](../../../Source/UniversalSqueaker/Settings/UsConfigFormat.cs) 识别可安全读取的文件。[官方 ExposeData](../../../Source/UniversalSqueaker/Settings/GameSettings.ExposeData.cs) 和[嵌入文档](../../../Source/UniversalSqueaker.SDK/EmbeddedDocument.cs)分别读取旧设置。v1 先在内存转换，首次获权保存时保留原件备份并写 v2。 |
-| 启动与来源 | [OfficialProduct.Initialize](../../../Source/UniversalSqueaker.RimWorld.Entry/Management/OfficialProduct.cs) 先按目录恢复、校验和发布，再初始化展示。胜选端的 [PrepareSources](../../../Source/UniversalSqueaker.Kernel/SourceConfiguration.cs) 解释快照、筛选本域和准备变更。只有产品写入原件。 |
-| 局部编辑 | [官方字段合并](../../../Source/UniversalSqueaker.RimWorld.Entry/Management/SettingsJournal.Actions.cs)按完整地址与存在标记修改原行。[宿主字段编辑](../../../Source/UniversalSqueaker.SDK/EmbeddedDocument.cs)在副本上改动指定标量。对照[整行替换与重试](../../framework-sdk-zh.md#只改一项玩家覆盖)。 |
-| 文件提交 | 官方查 [GameSettingsPersistence](../../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs) 和 [SettingsSaveOwner](../../../Source/UniversalSqueaker/Settings/SettingsSaveOwner.cs)，独立宿主查 [EmbeddedSettings](../../../Source/UniversalSqueaker.SDK/EmbeddedSettings.cs)。两条路径都在[原子替换](../../../Source/UniversalSqueaker/Settings/UsAtomicConfigFile.cs)前复核写权与原件。 |
+| 格式与基线 | [官方 ExposeData](../../../Source/UniversalSqueaker/Settings/GameSettings.ExposeData.cs) 以 v2（`responseConfigurationFormat == 2`）为基线。遇到非 v2 或未来格式号时保持只读，不覆写原文件。 |
+| 启动与来源 | [OfficialProduct.Initialize](../../../Source/UniversalSqueaker.RimWorld.Entry/Management/OfficialProduct.cs) 通过原生 `LoadedModManager.ReadModSettings<GameSettings>` 读取、校验和发布，再初始化展示。胜选端的 [PrepareSources](../../../Source/UniversalSqueaker.Kernel/SourceConfiguration.cs) 解释快照、筛选本域和准备变更。 |
+| 编辑与写盘 | 官方查 [SettingsSession](../../../Source/UniversalSqueaker.RimWorld.Entry/Management/SettingsSession.cs) 和 [GameSettingsPersistence](../../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs)；独立宿主自行使用原生 `ModSettings` 保存私有偏好，并通过薄 SDK [UsClient.Publish](../../../Source/UniversalSqueaker.SDK/UsClient.cs) 推送快照。 |
 | 运行采用 | [UsClient.Validate / Publish](../../../Source/UniversalSqueaker.SDK/UsClient.cs) 把产品快照交给 [RuntimeDomain.Submit](../../../Source/UniversalSqueaker.Kernel/DomainConfiguration.cs)。核对目标、分配、行为来源与覆盖，再看原会话下一次实际决定。 |
 
-`Queued` 只表示排队。区分 `SavePending` 和 `PublicationPending`。写盘成功但采用失败时，查发布重试和当前生效快照，不能凭窗口勾选判断磁盘内容。
+若文件写盘成功但向 Framework 发布失败，窗口提示待应用并允许重试发布，不重复覆盖设置文件。
 
 ### 当前状态与历史判定
 

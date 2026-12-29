@@ -9,9 +9,8 @@ import { auditPublicArchiveBytes, auditPublicDirectoryBytes } from './engine/sof
 import { scanBinaryBufferForPrivacy } from './engine/privacy-core.mjs';
 import { readAndValidateZipBuffer } from './engine/archive.mjs';
 import { writeWorkshop } from './workshop.mjs';
-import { bootstrapPath, checkReleaseImages, entryPath, imagePath, manifestPath,
-  packageVersions, productFiles, sdkFiles } from './pack-dev.mjs';
-import { frameworkManifest, releaseTrust, verifiedCandidate } from './engine/framework-signing.mjs';
+import { bootstrapPath, checkReleaseImages, entryPath, frameworkManifest, imagePath, manifestPath,
+  packageVersions, productFiles, sdkFiles, verifiedCandidate } from './pack-dev.mjs';
 
 const repo = config.repository;
 const names = ['UniversalSqueaker.zip', 'UniversalSqueaker.Framework.zip'];
@@ -51,14 +50,13 @@ function checkPackages(dir, version, commit) {
       throw new Error('Steam source content mismatch: ' + p);
   }
 
-  const trust = releaseTrust();
   const versions = packageVersions(repoRoot);
   if (versions.version !== version) throw new Error('Release version differs from checkout.');
-  const image = checkReleaseImages(steam, version, versions.frameworkVersion, trust.stamps, rev(commit + '^{commit}'));
+  const images = checkReleaseImages(steam, version, versions.frameworkVersion, rev(commit + '^{commit}'));
   const manifest = path.join(steam, manifestPath);
   const candidate = xml(manifest).children.find(node => node.name === 'Candidate');
-  if (!candidate) throw new Error('Missing signed release candidate.');
-  const record = verifiedCandidate(candidate.attributes, versions.frameworkVersion, image.hash, trust);
+  if (!candidate) throw new Error('Missing release candidate.');
+  const record = verifiedCandidate(candidate.attributes, versions.frameworkVersion, images.framework.hash);
   if (read(manifest) !== frameworkManifest(record, true)) throw new Error('Wrong official Framework manifest.');
 
   for (const name of names) {
@@ -86,7 +84,7 @@ function checkPackages(dir, version, commit) {
       } else if (!original.equals(data)) throw new Error('Payload mismatch: ' + p);
     }
   }
-  return warnings;
+  return { warnings, images };
 }
 
 function hashes(dir) {
@@ -138,10 +136,20 @@ function prepare(f, version, replay) {
   git(repoRoot, ['merge-base', '--is-ancestor', rev(commit), head]);
   for (const name of names) fs.copyFileSync(path.join(build, name), path.join(dir, 'GitHub', name), fs.constants.COPYFILE_EXCL);
   fs.cpSync(staged, path.join(dir, 'Steam/UniversalSqueaker'), { recursive: true });
-  const warnings = checkPackages(dir, version, commit);
+  const { warnings, images } = checkPackages(dir, version, commit);
   for (const message of warnings) console.warn('[review] ' + message);
   if (replay) verifyPublished(tag, dir);
-  const receipt = { tag, head, build: rev(commit), replay, warnings, files: hashes(dir) };
+  const componentChecksums = {
+    [bootstrapPath]: images.bootstrap.hash,
+    [imagePath]: images.framework.hash,
+    [entryPath]: images.entry.hash,
+  };
+  save(path.join(dir, 'SHA256SUMS.txt'), [
+    ...Object.entries(componentChecksums).map(([file, digest]) => digest + '  ' + file),
+    ...names.map(name => sha256File(path.join(dir, 'GitHub', name)) + '  ' + name),
+    '',
+  ].join('\n'));
+  const receipt = { tag, head, build: rev(commit), replay, warnings, componentChecksums, files: hashes(dir) };
   save(path.join(dir, 'Delivery.json'), JSON.stringify(receipt, null, 2) + '\n');
   console.log((replay ? '[READ ONLY]' : warnings.length ? '[REVIEW]' : '[PREPARED]') + ' ' + dir);
 }
@@ -162,7 +170,7 @@ function publish(dir, version) {
     if (JSON.stringify(ticket.files) !== JSON.stringify(hashes(dir))) throw new Error('Delivery changed since preparation.');
   };
   check();
-  if (ticket.warnings.length || checkPackages(dir, version, gitHere('rev-parse', '--short', 'HEAD')).length)
+  if (ticket.warnings.length || checkPackages(dir, version, gitHere('rev-parse', '--short', 'HEAD')).warnings.length)
     throw new Error('Unresolved package audit findings. Review this batch before manual release.');
   node('privacy-audit', '--full-history', '--pre-push');
   const target = JSON.parse(run('gh', ['repo', 'view', repo, '--json', 'url,sshUrl'], true));
@@ -215,7 +223,6 @@ cli(import.meta.url, ([action, ...argv]) => {
     throw new Error('Expected --version X.Y.Z and --' + options[action].join(' --'));
   if (action === 'replay' && packageVersions(repoRoot).version !== f.version)
     throw new Error('Use the matching source checkout and verifier for historical deliveries.');
-  releaseTrust();
   if (action === 'publish') return publish(underDist(f.from), f.version);
   prepare(f, f.version, action === 'replay');
 });

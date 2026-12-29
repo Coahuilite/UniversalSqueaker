@@ -1,5 +1,7 @@
 # P0 规格差异审阅
 
+> **历史审阅记录（部分条款已退役）：** 离线 ECDSA P-256 验签（D7a）、同产品反射替换管理端（`SwitchManager`）、v1 迁移/备份与厚 SDK 未知字段 XML 往返（P0-7）已按维护者新决议退出。现行规则见 [AGENTS.md](../../../AGENTS.md)、[子系统导航](../subsystems.md) 和 [嵌入宿主指南](../../framework-sdk-zh.md)。
+
 ## Purpose
 
 [产品决策](p0-2.md#已确认的产品决策)已落实为 P0-1 至 P0-6 开发候选。下文至[审阅记录](#审阅记录)保留 rev2 对照[现行规格](../../specification.md)的增量，[双向核对](#现有约束与证据)区分实机、源码和未测项。[P0-7 配置兼容性](#p0-7-配置兼容性)单独审阅。**正式合入 HOLD。**
@@ -148,9 +150,9 @@ Framework MUST 依据获准调用来源和内容归属隔离运行域。每个�
 | 增量与相邻条款 | 实际结果 | 证据边界 |
 | --- | --- | --- |
 | Δ1、Δ4、I1 · 发现与兼容 | 保留的早期 Companion 与本批新 Worker 换序，首个 Bootstrap 不同，均只绑定 Worker 的 0.8.4。旧回调、新字段与新查询同时可用。只供给镜像不能换取写权。 | 载体与准入分离查 [BootstrapContext](../../../Source/UniversalSqueaker.Hosting/BootstrapContext.cs)。仅需求和旧 SR 混装为阶段实机。旧加载器已经执行的操作无法回收，仍须整批升级。 |
-| Δ2、Δ3 · 验证与选举 | 同批同镜像去重、无交集平局及部分拒绝提示已实测。中间成品另验旧版覆盖更多、时间排序、歧义排除、损坏签名、摘要和无服务读档。 | [打包器](../../../scripts/engine/framework-signing.mjs)与[实际读取](../../../Source/UniversalSqueaker.Hosting/FrameworkManifest.cs)只在开发信任渠道跑通。正式主备公钥和离线候选尚缺，不能据此宣称正式信任可用。 |
-| Δ5、Δ8、I2 · 管理与文件 | 同批自治、委托、撤回、开关替换、移除与重启回读。中间成品验证未来配置隔离、拒写、重试和丢弃。原版与独立开关共享同一文件。 | [原管理者失权](../../../Source/UniversalSqueaker.RimWorld.Entry/ReplacementPresentation.cs)、[只重试发布](../../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs)有代码核对。未在最终游戏进程强制失效调用或注入文件提交后的发布故障。 |
-| Δ6、Δ7、I2 · 供音与迁移 | 退役 VF1、作者备用和多模式。实际 v1 文件开窗无改写，首次保存留备份。Worker 单独取消分配后无声，恢复后再次派发。 | [读取与转换](../../../Source/UniversalSqueaker/Settings/UsConfigFormat.cs)和[声明入口](../../../Source/UniversalSqueaker/Core/Definitions/AudioInputBuilder.cs)已审阅。其余旧值、旧表和混合声明仅做静态核对。旧表门禁只说明历史行为。 |
+| Δ2、Δ3 · 验证与选举 | 同批同镜像去重、无交集平局及部分拒绝提示已实测。中间成品另验旧版覆盖更多、时间排序、歧义排除、损坏签名、摘要和无服务读档。 | 当时的 `scripts/engine/framework-signing.mjs`（已移除）与[实际读取](../../../Source/UniversalSqueaker.Hosting/FrameworkManifest.cs)只在开发信任渠道跑通。离线签名现已按维护者决议退役，改为透明 `SHA-256` 与 Release 校验表。 |
+| Δ5、Δ8、I2 · 管理与文件 | 同批自治、委托、撤回、开关替换、移除与重启回读。中间成品验证未来配置隔离、拒写、重试和丢弃。原版与独立开关共享同一文件。 | 当时的 `ReplacementPresentation.cs`（已移除）与[持久化适配](../../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs)为历史方案；现行实现已改为原生 `ModSettings` 与薄 SDK，不提供反射替换管理端。 |
+| Δ6、Δ7、I2 · 供音与迁移 | 退役 VF1、作者备用和多模式。实际 v1 文件开窗无改写，首次保存留备份。Worker 单独取消分配后无声，恢复后再次派发。 | 当时的 `UsConfigFormat.cs`（已移除）与[声明入口](../../../Source/UniversalSqueaker/Core/Definitions/AudioInputBuilder.cs)已审阅；v1 迁移与 `.v1.bak` 现已退役，v2 为新基线。 |
 | Δ9、I1–3 · 域与寿命 | 同批选择、移动、持续音、暂停开关均有分域回执。Thing、WorldObject、不同频率、继承恢复和切局另有阶段实机。 | 已核对[样本归属与撤销](../../../Source/UniversalSqueaker/Runtime/UsInstanceOutput.cs)。迟到回调及编号复用缺直接观察。空设备无法确认听感、两域实际音量或无关音轨。 |
 
 **从观察反查变更。** 跨域共用 `us.core/Move` 与跨域重复声明一个动作 ID 是两件事。后者仍采用 [D4](../../specification.md#requirement-d4--动作身份与通知)，有效冲突项一并失效。新增的包默认音量与只读查询用来验证已批准的同代能力演进。其含义见[声音包说明](../../voice-packs-zh.md)与 [SDK](../../framework-sdk-zh.md)，旧内容缺省不变。此能力没有自动写入现行规格。产品和框架分别编号，未变更已有公开发行物。

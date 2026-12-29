@@ -79,11 +79,11 @@ internal static class UsLocatorEntry
                 return new UsHostBinding(id, caller, reason);
             }
             domain.SetData(SlotKey, typeof(UsHost).Assembly);
-            Report(0, $"trigger={id} caller={caller.GetName().Name} bootstrap={typeof(UsHost).Assembly.FullName} " +
-                $"channel={FrameworkManifest.Stamp("TrustChannel")}");
             try
             {
                 current = new BootstrapContext(mods.ToArray());
+                Report(0, $"trigger={id} caller={caller.GetName().Name} bootstrap={typeof(UsHost).Assembly.FullName} " +
+                    $"bootstrapCarrier={current.BootstrapCarrier} bootstrapSha256={current.BootstrapDigest}");
                 Start(current, content, caller, first);
             }
             catch (Exception error)
@@ -117,7 +117,7 @@ internal static class UsLocatorEntry
         string? conflict = Conflict();
         if (conflict != null) { context.Fail(conflict); return; }
         var winner = context.Elect(content, first, earlierRejections);
-        if (winner == null) { context.Fail("NoTrustedCandidate"); return; }
+        if (winner == null) { context.Fail("NoValidCandidate"); return; }
         if (context.Hosts.Count == 0) { context.Fail("NoCompatibleHost"); return; }
 
         // The first caller can lose its own election. Start for the compatible packages anyway.
@@ -173,7 +173,7 @@ internal static class UsLocatorEntry
                 return "LegacyLoaderConflict:" + name;
         }
 
-        // A generation shares its ABI and trust policy across product releases.
+        // A generation shares its ABI across product releases.
         foreach (var mod in mods)
         {
             if (mod.foldersToLoadDescendingOrder.Any(folder =>
@@ -260,7 +260,7 @@ internal static class UsLocatorEntry
 
     private static string Describe(string reason, bool zh) => reason switch
     {
-        "NoTrustedCandidate" => zh ? "无可信框架" : "no verified Framework",
+        "NoValidCandidate" => zh ? "无可用框架镜像" : "no valid Framework image",
         "NoCompatibleHost" => zh ? "没有兼容宿主" : "no compatible host",
         "MissingRequirement" => zh ? "未声明版本范围" : "missing version range",
         "MissingClientAssembly" => zh ? "无宿主入口" : "missing host entry",

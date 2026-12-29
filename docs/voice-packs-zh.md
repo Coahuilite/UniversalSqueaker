@@ -333,7 +333,7 @@ Framework 0.8.4 新增 `defaultVolume`。在 `declaration` 中与 `subject` 并�
 
 1. 复制 [Worker 目录](examples/Worker/)，保留根目录的 [About](examples/Worker/About/About.xml) 和[声音声明](examples/Worker/Defs/WorkerVoice.xml)。示例的 `packageId` 为 `example.worker`，依赖 Harmony，无需声明官方 US 依赖。
 2. 把解压后 `UniversalSqueaker.Framework/` 里的 `1.7/` 合入 Worker 根目录，保留交付物中与 `1.7/` 平级的 `SDK/` 供编译。不要复制官方管理端和官方需求。
-3. 编辑 `1.7/UsFramework/Manifest.xml`，在 `<UsFramework>` 内给现有的 `<Candidate .../>` 添加下面这个同级元素。不要改动已签字段和镜像。
+3. 编辑 `1.7/UsFramework/Manifest.xml`，在 `<UsFramework>` 内给现有的 `<Candidate .../>` 添加下面这个同级元素。不要改动 `Candidate` 的 `sha256`、`version`、`buildTimeUtc` 和镜像文件。
 
    ```xml
    <Requirement packageId="example.worker" target="RimWorld17" protocol="1" min="0.8.4" maxExclusive="1.0.0"/>
@@ -359,61 +359,57 @@ Worker/
 
 清单元素和字段名区分大小写。需求的 `packageId` 要与实际模组一致。版本用三个非负整数段，包含下界，排除上界。每个包至多一个需求和一个候选。需求和候选分开核验。只消费服务的宿主可以保留 Bootstrap 与需求，省去候选和镜像，但必须另有启用包提供兼容镜像。只提供候选的包没有接入权，也不计入兼容宿主数。
 
-首次有效接入会读取所有已挂载的清单，包括尚未运行构造函数的宿主。引导器先逐份核对协议、目标、签名、版本、构建时间和实际 DLL 摘要。相同版本与摘要的副本合并，采用最新的有效签名时间。同版同刻却有不同可信摘要时，排除该组。只剩一份时直接核定准入，多份时依次选兼容宿主更多、版本更高、已签时间更新的镜像。首调者和官方包均无优先权。
+首次有效接入会读取所有已挂载的清单，包括尚未运行构造函数的宿主。引导器先逐份核对协议、目标、版本、PE 身份、构建时间和实际 DLL 的 `SHA-256` 摘要。相同版本与摘要的副本合并，采用最新的有效构建时间。同版同刻却有不同摘要时，排除该组。只剩一份时直接核定准入，多份时依次选兼容宿主更多、版本更高、构建时间更新的镜像。首调者和官方包均无优先权。
 
-候选损坏或落选的宿主仍可按合法需求接入。即使首调者不兼容，其他获准宿主仍可启动。没有可信镜像、没有兼容宿主、公共类型冲突或绑定失败时，检查 `usdiag US Bootstrap` 日志里的触发者、范围、镜像来源、排除原因和接入名单。修正后重启，不要在当前进程另起服务，也不要删除玩家设置。
+候选损坏或落选的宿主仍可按合法需求接入。即使首调者不兼容，其他获准宿主仍可启动。没有有效镜像、没有兼容宿主、公共类型冲突或绑定失败时，检查 `usdiag US Bootstrap` 日志里的触发者、范围、镜像来源、排除原因和接入名单。修正后重启，不要在当前进程另起服务，也不要删除玩家设置。
 
 ### 从启用到通知
 
 1. 在宿主自己的 `Mod` 构造函数中直接调用 `UsHost.Attach(content)`，保留 [UsHostBinding](../Source/UniversalSqueaker.Hosting/UsHost.cs)。调用程序集须能唯一归属于当前启用包。若 `IsAccepted` 为假，显示 `Failure`，跳过 US 相关登记、补丁和配置，保留其他功能。
-2. 获准后立即登记 C# 通知，再创建 `new UsClient(binding)`。在订阅目录前选择是否委托。即使申请了委托，也要创建并保留 `new EmbeddedSettings(client, content)`。只有最终自治的产品收到目录回调，加载、验证并发布首份快照。此时不要等 `IsReady`。
-3. 运行时检查 `IsReady` 和 `Failure`。查看 `FrameworkVersion` 和 `CarrierPackageId` 可以确认实际提供服务的版本和载体。写权由当前产品的授权决定。
+2. 获准后立即登记 C# 通知，创建 `new UsClient(binding)` 并用原生 `GetSettings<T>()` 读取宿主自己的 `ModSettings`。在订阅目录前决定是否委托。仅在最终保留自治权时收到 `client.OnCatalog(...)` 回调并立即调用 `client.Publish(snapshot)` 提交首份快照。此时不要等 `IsReady`。
+3. 运行时检查 `IsReady` 和 `Failure`。查看 `FrameworkVersion`、`CarrierPackageId` 和 `FrameworkSha256` 可以确认实际提供服务的版本、载体与摘要。写权由 `client.CanWrite` 反映。
 4. 在 **Worker Voices** 中启用 **Enable Worker playback**，勾选 **Worker voice for humans**。[示例包](examples/Worker/Defs/WorkerVoice.xml)给选中、移动、`example.worker/ColonyReady` 和 `example.worker/Finished` 都配了 `Pawn_Boomrat_Call`。新游戏中，`WorkerArrival` 对首位新生成、清醒且未倒地的自由 Human 殖民者尝试一次 XML 通知，跳过读档恢复。成功完成 `DoBill` 时，`WorkerFinished` 对实际工作者报告 C# 通知。用动作 ID 和 `arrival`、`finished` 条目区分。
 
 设置页还可单独勾选 **Signal when selecting a settlement**，为 `WorkerSettlement` 启用世界地图上的聚落选中提示。这个包使用 `WorldOnly` 和镜头音，独立于 `WorkerVoice` 的人类配音。
 
-**选择委托。** 同装官方包时，Worker 默认仍自治。在 Worker 设置里勾选 **Use Universal Squeaker after restarting RimWorld**，重启后 Worker 会尝试 `client.DelegateTo("coahuilite.universalsqueaker")`。委托成功后，仅接收方管理该内容，玩家在 **US 语音** 给人类分配 **worker voice**。Worker 仍可报告事件，私有声音文件不打开、不合并、不覆盖。若请求未获接受，Worker 继续自治。取消委托并重启后恢复自己的偏好。更换同一产品的管理界面仍共用原设置写入者，不增加运行域。
+**选择委托。** 同装官方包时，Worker 默认仍自治。在 Worker 设置里勾选 **Use Universal Squeaker after restarting RimWorld**，重启后 Worker 会尝试 `client.DelegateTo("coahuilite.universalsqueaker")`。委托成功后，仅接收方管理该内容，玩家在 **US 语音** 给人类分配 **worker voice**。Worker 仍可报告事件，私有 `ModSettings` 保持不动。若请求未获接受，Worker 继续自治。取消委托并重启后恢复自己的偏好。
 
 ## C# 引用与设置写入
 
 声明、通知、Def、组件和提供者接口随 Bootstrap 交付。只引用 `1.7/Assemblies/UniversalSqueaker.Bootstrap.dll`，不要引用私有 Framework、官方管理端或另建共享 SDK 程序集。普通 XML 包无需清单或 DLL。C# 登记、通知上报、提供者回调和能力调用都要求模组已通过接入。即使只消费其他包提供的镜像，也要提交自己的需求并检查 `IsAccepted`。
 
-宿主使用 [UsClient](../Source/UniversalSqueaker.SDK/UsClient.cs) 调用能力。直接查询时，从原接入程序集调用 `binding.Resolve(id, major)`，当前主版本为 `1`，未知或不支持的能力返回 `null`。先核对委托类型，再调用。详细标识见[能力与独立管理](framework-sdk-zh.md#能力与独立管理)。
+宿主使用薄 SDK [UsClient](../Source/UniversalSqueaker.SDK/UsClient.cs) 调用能力。直接查询时，从原接入程序集调用 `binding.Resolve(id, major)`，当前主版本为 `1`，未知或不支持的能力返回 `null`。先核对委托类型，再调用。详细标识见[能力与独立管理](framework-sdk-zh.md#能力与独立管理)。
 
 在声音包收录后，于游戏主线程调用 `client.PackVolume("WorkerVoice")`，对应能力 `us.audio.packVolume` 主版本 `1`。它只读本模组声明的包默认音量，Worker 委托后也可读。结果不含单条 `volume` 覆盖或玩家设置。缺少能力、尚未收录或查不到自有包时，结果可能为 `null`，应显示不可用，保留 `0` 的真实含义。
 
 ### 启用自己声明的包
 
-在游戏主线程检查 [EmbeddedSettings](../Source/UniversalSqueaker.SDK/EmbeddedSettings.cs) 的 `Writable`。用 `SetEnabled(true)` 启用本产品，再调用 `SetPack("WorkerVoice", true)` 分配自己声明的包。参数取包的 `defName`。用 `ReadPack("WorkerVoice")` 读回偏好，返回 `null` 表示无法取得当前状态。勾选后仍需满足播放条件并有合格映射。
+在游戏主线程检查 `client.CanWrite`，修改宿主自己的原生 `ModSettings`（如 `preferences.enabled`、`preferences.workerVoice`），然后构造 `UsSnapshot` 调用 `client.Publish(snapshot)`。`Selections` 中为对应目标填入包的完整键（来自 `OnCatalog` 回调的 `UsCatalog.Packs`）；关窗或需要落盘时在 `Scribe.mode == LoadSaveMode.Inactive` 下调用 `WriteSettings()`。勾选后仍需满足播放条件并有合格映射。
 
 ### 按种族替换动作覆盖值
 
-自治宿主可修改自己目录中目标与动作的组合。Worker 的包面向 `Human`，因此可给本产品的人类角色设置工作音量，其他产品的 `Human` 配置保持独立。下例放在编入 SDK 的宿主程序集内，`settings` 是已获权的 `EmbeddedSettings` 实例。
+自治宿主可修改自己目录中目标与动作的组合。Worker 的包面向 `Human`，因此可给本产品的人类角色设置工作音量，其他产品的 `Human` 配置保持独立。完整写法见 [EmbeddedHost.cs](examples/EmbeddedHost.cs) 与 [CommittedOverride.cs](examples/CommittedOverride.cs)：
 
 ```csharp
 using System.Text.Json.Nodes;
 using UniversalSqueaker.Sdk;
 
-internal static class WorkVolume
+// 在宿主自己的 ModSettings 中保存偏好后，构造快照提交给 UsClient.Publish(snapshot)：
+var workOverride = new UsOverride
 {
-    internal static bool QueueQuietWork(EmbeddedSettings settings, out string diagnostic)
-        => settings.QueueOverride(new UsOverride
-        {
-            Family = "Pawn", Target = "Human", Action = "us.core/Work",
-            Values = new JsonObject { ["Volume"] = 0d }
-        }, out diagnostic);
-}
+    Family = "Pawn",
+    Target = "Human",
+    Action = "us.core/Work",
+    Values = new JsonObject { ["Volume"] = 0d }
+};
 ```
 
-`QueueOverride` 与 `CommitOverride` 都会**整行替换**。上例只显式保留零音量，若原行还有自定义音调，省略 `Pitch` 会恢复继承。需要保留的覆盖值须一起提交。仅调整自己包内某一条录音时，直接用[变体音量](#只调一条声音)。
-
-若只想改玩家的一项覆盖，使用 0.8.5 SDK 的 [`QueueFields` 或 `CommitFields`](framework-sdk-zh.md#只改一项玩家覆盖)。同样提交 `Volume = 0` 时，已有音调仍保留。传入 `["Volume"] = null` 只清除这一项。可在 [Worker 设置页](examples/EmbeddedHost.cs)操作 Human 的 Select 音量，核对其他字段和重启状态。依赖[可选扩展往返](framework-sdk-zh.md#同代版本与扩展)时，使用 0.8.5 SDK 并声明 Framework 下界 0.8.5。
+`UsSnapshot.Overrides` 按当前快照整体提交给本产品的运行域。仅调整自己包内某一条录音时，直接用[变体音量](#只调一条声音)。
 
 ### 怎样判断是否保存
 
-- 在主线程更新时调用 `Tick()`，关窗或写设置时调用 `Flush()`。普通编辑尝试立即发布，保存排队进行。检查 `SavePending`、`SaveFailure` 和实际写入计数 `PhysicalSaveCount`。这些属性属于本产品的 `EmbeddedSettings`。
-- [提交示例](examples/CommittedOverride.cs)演示两种顺序。`QueueOverride` 返回 `true` 表示已接受编辑。`CommitOverride` 返回 `true` 表示已写盘。返回 `false` 时看 `diagnostic`，例如 `OutsideHostScope` 表示目标或动作不在当前目录范围内。
-- 运行时是否采用另看 `PublicationPending` 和 `PublicationFailure`。已落盘但未发布时，保留原件，让更新流程重试发布或显式调用 `Retry()`，无需重复提交文件。
-- 自治 SDK 使用游戏 Config 下经文件名清理的 `Mod_<FolderName>_UniversalSqueaker.xml`。首次获权保存旧 v1 时先留存原始字节，再提交 v2。遇到未知格式、文件被外部改动或写权失效时，先排除冲突，避免覆盖原件。
+- 独立宿主的持久化直接走 RimWorld 原生 `ModSettings`（`WriteSettings()` / `SafeSaver.Save`），无需在 SDK 里内嵌额外的 XML 文件写入引擎或 `Root.Update` 泵。写盘前判断 `Scribe.mode == LoadSaveMode.Inactive` 即可避免 Scribe 重入。
+- `client.Publish(snapshot)` 返回空字符串表示 Framework 已验证并采用新配置；非空字符串为诊断原因（例如 `OutsideHostScope` 表示目标或动作不在当前目录范围内，`SettingsAuthorityUnavailable` 表示当前未获写权）。
+- 修改配置后先调用 `client.Publish(snapshot)` 更新运行时，再按 RimWorld 常规时机（如关窗时）调用 `WriteSettings()` 落盘。
 
 发布前核对完整 XML、动作 ID、继承链、目标、有效加载目录和资源依赖。实机分别检查单装、两种加载顺序、委托与撤回、保存重启、派发和听感。编译成功不能证明这些运行结果。

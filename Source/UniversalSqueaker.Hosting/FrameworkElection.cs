@@ -10,7 +10,7 @@ internal static class FrameworkElection
         IReadOnlyDictionary<string, Requirement> demands)
     {
         // All inputs already have the same target and generation. Carrier identity breaks ties
-        // only between interchangeable copies. The newest authenticated time belongs to the image.
+        // only between interchangeable copies. The newest build time belongs to the image.
         var images = verified.GroupBy(x => (x.Version, x.Digest)).Select(group =>
         {
             var copies = group.OrderBy(x => x.PackageId, StringComparer.Ordinal).ToArray();
@@ -26,7 +26,7 @@ internal static class FrameworkElection
         {
             if (group.Count() == 1) eligible.Add(group.Single());
             else UsLocatorEntry.Report(1, $"candidate={group.Key.Version} build={group.Key.BuildTimeUtc:O} " +
-                "reason=AmbiguousSignedImages excluded=" + string.Join(",", group.Select(x => x.Image.Digest)));
+                "reason=AmbiguousImages excluded=" + string.Join(",", group.Select(x => x.Image.Digest)));
         }
 
         if (eligible.Count == 0) return null;

@@ -125,13 +125,13 @@
 | --- | --- |
 | `Mod_<folder>_UniversalSqueakerMod.xml` | 官方管理端，沿用 RimWorld 1.7 的模组目录名和入口类名。 |
 | `Mod_<folder>_UniversalSqueaker.xml` | 每个未受统一管理的合格宿主自己的 US 偏好。使用专用标识，避开宿主自己的 ModSettings。 |
-| `UniversalSqueaker_Profile_<race>.xml` | 官方最终回退表的独立副本。按种族和来源版本处理，使用[独立存储](../Source/UniversalSqueaker/Fallback/SqueakFallbackProfileStore.cs)。 |
+| `UniversalSqueaker_Profile_<race>.xml` | 已退役的官方最终回退表（v0.8.2 历史存储见 [SqueakFallbackProfileStore.cs](https://github.com/Coahuilite/UniversalSqueaker/blob/v0.8.2/Source/UniversalSqueaker/Fallback/SqueakFallbackProfileStore.cs)）。 |
 
 `<folder>` 指实际安装目录名。换用本地或 Workshop 目录时可能变化。退出游戏后再备份或恢复，确认新旧文件属于同一模组，保留目标原件。不要把宿主文件当官方设置导入，也不要通过改格式号转换旧文件。
 
 ### v1 的兼容范围
 
-- 主文件沿用 `SettingsBlock/ModSettings`。其中唯一的 `responseConfigurationFormat` 为 `1`。[序列化入口](../Source/UniversalSqueaker/Settings/GameSettings.ExposeData.cs)决定可省略的默认值。新增选项应让旧文件在缺省时保有原行为。更新字段、枚举或默认值时，核对[格式读取](../Source/UniversalSqueaker/Settings/UsConfigFormat.cs)与[保存和撤销](development/specification/implementation.md#改了设置下一次读什么)。
+- 主文件沿用原生 `ModSettings` 的 `SettingsBlock/ModSettings`。当前开发基线为格式 **v2**（`responseConfigurationFormat` 为 `2`），详见 [AGENTS.md](../AGENTS.md#development-and-delivery-boundaries) 与[子系统导航](development/subsystems.md)。[序列化入口](../Source/UniversalSqueaker/Settings/GameSettings.ExposeData.cs)决定可省略的默认值，保存和回读流程见[实现地图](development/specification/implementation.md#改了设置下一次读什么)。
 - 保留全局播放、距离、入口和显示偏好。`audioSelections` 保留目标与包键，区分未选择、明确清空和暂时缺包。`behaviorSources` 保留来源与快照。`playerResponses` 保留动作、作用域和显式覆盖，缺省、零和关闭各有含义。本局选择、诊断历史和草稿不跨局。
 - 文件缺失时从默认值开始。遇到不认识的顶层字段、缺失或不支持的格式号、无法读取或解析的 XML 时保留原件，拒绝覆盖。能解析的文件仍会按字段规则处理，例如无效的播放模式会变成关闭。官方无法安全读取时管理入口可能不可用。先退出游戏，备份该文件，再用匹配版本恢复，或将文件移出 Config 后重新设置。
 - 不导入 v1 之前的实验格式。未来如果无法按 v1 保留原意，需随新格式提供旧文件的读取或迁移路径，失败时保留原件。无需旧程序反读新格式，也不承诺 XML 排版或运行时类结构不变。

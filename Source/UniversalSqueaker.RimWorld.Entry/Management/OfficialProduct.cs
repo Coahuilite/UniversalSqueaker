@@ -87,34 +87,20 @@ internal sealed partial class OfficialProduct
 
             if (!Authorized()) { Unavailable("SettingsAuthorityUnavailable"); return; }
             string folder = pack.FolderName;
-            string target = GameSettingsPersistence.TargetFileFor(folder, Handle);
-            var proof = UsConfigFormat.ProveForCommit(target);
-            if (!UsConfigFormat.AllowsRewrite(proof.State))
-            { Unavailable(UsConfigFormat.Reason(proof.State, proof.Format)); return; }
-            UsConfigFormat.ValidateForLoad(proof);
-
-            // GameSettings and the deep records are in the native Mod assembly. Keep the
-            // exact old Class spelling and let Verse resolve it through the normal type list.
-            var settings = proof.State == UsConfigFormat.DiskState.NewFile ? new GameSettings()
-                : LoadedModManager.ReadModSettings<GameSettings>(folder, Handle);
+            var settings = LoadedModManager.ReadModSettings<GameSettings>(folder, Handle);
+            if (settings.IsConfigurationUnreadable)
+            { Unavailable("UnsupportedSettingsFormat"); return; }
             if (!double.IsFinite(settings.activity) || settings.activity <= 0
                 || !float.IsFinite(settings.globalVolumeFactor) || settings.globalVolumeFactor is < 0 or > 1)
             { Unavailable("InvalidSystemProfile"); return; }
 
-            // A malformed source document requires a fresh read on Retry, not an endless
-            // publication retry with an unusable in-memory copy.
             _ = settings.ScopedSources(Catalog);
             var local = new GameSettingsPersistence(settings, folder, Handle,
                 () => Authorized() && pack.FolderName == folder && ReferenceEquals(writer?.LocalSettings, settings), PackageId);
-            local.InitializeLoadedProof(proof);
             writer = local;
-            if (!local.WindowWritable) { writer = null; Unavailable("ConfigLoadedDocumentNotProven"); return; }
             local.SetHostWriteAvailability(static () => GameRuntime.IsOwnerThread && !LongEventHandler.ShouldWaitForEvent);
             SqueakLog.SettingsOrigin(local.LoadedFromFile ? SqueakSettingsOrigin.LoadedFromFile : SqueakSettingsOrigin.FreshCreated);
             RecoverWorkshopSelections(local, Catalog);
-            Catalog.LoadExtensions(local);
-            // Validate after ID recovery but before the first persist-first refresh.
-            // A bad file needs a new load on Retry, not publication of the same snapshot.
             string invalid = Catalog.Validate(settings.CaptureBehaviorConfiguration(), settings.EffectiveDistance, settings.devLoggingMode);
             if (invalid.Length != 0) { writer = null; Unavailable(invalid); return; }
             if (settings.behaviorSourcesXml.Length != 0)
@@ -127,7 +113,7 @@ internal sealed partial class OfficialProduct
                 catch (Exception error) when (SqueakLog.IsOrdinary(error))
                 { SqueakLog.BehaviorRefreshPaused(error.GetType().Name); }
             }
-            if (settings.ConsumeAppearanceRepair()) local.QueueStartupRepair();
+            if (settings.ConsumeAppearanceRepair()) local.Queue();
             GameSettingsMaintenance.Start(local);
             failure = "";
             if (!local.PublishInitial(out string reason)) Unavailable(reason);
@@ -161,8 +147,7 @@ internal sealed partial class OfficialProduct
             VoicePackDirectory.Refresh(Catalog!.Packs);
             RaceDefinitionCatalog.CollectAndPublish();
             SqueakXenotypeCatalog.Refresh();
-            if (reloading) UniversalSqueakerMod.Instance?.RefreshPresentation();
-            else
+            if (!reloading)
             {
                 settings.ApplySettingsRuntimeSideEffects(false);
                 Patch_DebugTabMenu_Actions.SetEnabled(settings.localizeDebugActions);
@@ -196,7 +181,7 @@ internal sealed partial class OfficialProduct
         else if (writer.WindowWritable)
         {
             if (!viewReady) InitializeView(writer.LocalSettings);
-            if (writer.Owner.PublicationPending || writer.Owner.Dirty) writer.Retry();
+            if (writer.PublicationPending || writer.Dirty || writer.State == SettingsSaveState.Failed) writer.Retry();
         }
     }
 

@@ -99,7 +99,6 @@ internal sealed class UsSnapshot
 
 internal sealed class UsCatalog
 {
-    public UsScalar[] OverrideScalars { get; set; } = Array.Empty<UsScalar>();
     public UsPack[] Packs { get; set; } = Array.Empty<UsPack>();
     public string[] Actions { get; set; } = Array.Empty<string>();
     public string[] Sources { get; set; } = Array.Empty<string>();
@@ -109,23 +108,6 @@ internal sealed class UsCatalog
     public string[] UnavailablePacks { get; set; } = Array.Empty<string>();
     public string[] SourceDescriptions { get; set; } = Array.Empty<string>();
     public string[] RelativeActions { get; set; } = Array.Empty<string>();
-}
-
-// Wire names, types and defaults only. Product storage is private to each SDK.
-internal sealed record UsScalar(string Name, string Kind, string Default)
-{
-    // Frozen v2 baseline. A later Framework appends descriptors to its catalog
-    // without changing the set every compatible older service must supply.
-    internal static readonly UsScalar[] Known =
-    {
-        new("Enabled", "bool", "True"), new("TalkingEnabled", "bool", "False"),
-        new("SimulationIntervalTicks", "long", "0"), new("InteractionIntervalSeconds", "number", "0"),
-        new("Volume", "number", "1"), new("Pitch", "number", "1"),
-        new("Scope", "label", "AnyOccurrence"), new("Phase", "label", "WholeProcess"),
-        new("NutritionScope", "label", "Any"), new("DrugScope", "label", "Any"),
-        new("SelectRequirePlayerControlled", "bool", "True"), new("SelectRequireAwake", "bool", "True"),
-        new("SelectRequireNotDowned", "bool", "True")
-    };
 }
 
 internal sealed class UsExplanation

@@ -326,7 +326,7 @@ internal static class SqueakLogText
         return Limit(Path.Replace(clean, "<path>"));
     }
 
-    // SettingsSaveOwner joins type and message with ':'. The last letter of
+    // GameSettingsPersistence joins type and message with ':'. The last letter of
     // "Exception:" otherwise looks like the start of a drive-relative path.
     internal static string SanitizeSaveFailure(string? reason)
     {

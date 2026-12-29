@@ -6,7 +6,33 @@ import { createDeterministicZipFromDirectory, readAndValidateZipBuffer } from '.
 import { extractUniqueMetadataValue, readFileIdentity } from './engine/identity-bridge.mjs';
 import { args, assertPlainPath, cli, command, config, dotnet, files, git, hosted, repoRoot, select, statOrMissing, value, xml } from './us-script-support.mjs';
 import { sha256Buffer, sha256File, toPosixRel } from './engine/runtime.mjs';
-import { frameworkManifest, signingAuthority, protocol, target } from './engine/framework-signing.mjs';
+
+export const target = 'RimWorld17';
+export const protocol = '1';
+const candidateFields = ['target', 'protocol', 'version', 'buildTimeUtc', 'sha256'];
+const utcSeconds = date => date.toISOString().replace(/\.\d{3}Z$/, 'Z');
+
+export function verifiedCandidate(record, version, sha256) {
+  const { buildTimeUtc } = record;
+  if (Object.keys(record).length !== candidateFields.length ||
+      record.target !== target || record.protocol !== protocol || record.version !== version ||
+      record.sha256 !== sha256 || !/^[a-f0-9]{64}$/.test(sha256) ||
+      !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(buildTimeUtc) ||
+      !Number.isFinite(Date.parse(buildTimeUtc)) || utcSeconds(new Date(buildTimeUtc)) !== buildTimeUtc) {
+    throw new Error('Framework manifest candidate does not match the final image.');
+  }
+  return record;
+}
+
+export function frameworkManifest(record, official) {
+  return [
+    '<UsFramework>',
+    ...(official ? ['  <Requirement packageId="' + config.packageId + '" target="' + target +
+      '" protocol="' + protocol + '" min="0.8.3" maxExclusive="1.0.0"/>'] : []),
+    '  <Candidate ' + candidateFields.map(key => key + '="' + record[key] + '"').join(' ') + '/>',
+    '</UsFramework>', '',
+  ].join('\n');
+}
 
 export const bootstrap = 'UniversalSqueaker.Bootstrap';
 export const frameworkImage = 'UniversalSqueaker.Framework';
@@ -45,10 +71,9 @@ const productPatches = [
   'Patch_BasicSettingsShellClose', 'Patch_DebugTabMenu_Actions', 'Patch_Root_SettingsMaintenance',
 ];
 const productTypes = [
-  'GameSettings', 'GameSettingsPersistence', 'GameSettingsMaintenance', 'UsConfigFormat', 'UsAtomicConfigFile',
-  'SettingsSaveOwner', 'BehaviorPresetImporter', 'OfficialProduct', 'SettingsWindow', 'SettingsWindowOwner',
-  'NativeSettingsPage', 'AboutWindow', 'SqueakAudioPoolNotificationService', 'Sdk.UsClient',
-  'Sdk.EmbeddedDocument', 'Sdk.EmbeddedSettings',
+  'GameSettings', 'GameSettingsPersistence', 'GameSettingsMaintenance', 'BehaviorPresetImporter',
+  'OfficialProduct', 'SettingsWindow', 'SettingsWindowOwner', 'NativeSettingsPage', 'AboutWindow',
+  'SqueakAudioPoolNotificationService', 'Sdk.UsClient',
 ];
 const serviceTypes = ['FrameworkEntry', 'SqueakerRuntime', 'GameBootstrap', 'UsInstanceOutput', 'KernelComposition'];
 
@@ -183,11 +208,12 @@ function checkRevision(product, version, commit) {
     throw new Error('Release entry does not identify the reviewed product revision.');
 }
 
-export function checkReleaseImages(dir, version, frameworkVersion, stamps, commit) {
-  readShape(path.join(dir, bootstrapPath), bootstrap, bootstrapVersion, metadata, [], stamps);
+export function checkReleaseImages(dir, version, frameworkVersion, commit) {
+  const boot = readShape(path.join(dir, bootstrapPath), bootstrap, bootstrapVersion, metadata, [], {});
   const product = readShape(path.join(dir, entryPath), entry, version + '.0', entryRefs, [bootstrap], {});
   checkRevision(product, version, commit);
-  return readShape(path.join(dir, imagePath), frameworkImage, frameworkVersion + '.0', serviceRefs, [bootstrap, '0Harmony'], {});
+  const image = readShape(path.join(dir, imagePath), frameworkImage, frameworkVersion + '.0', serviceRefs, [bootstrap, '0Harmony'], {});
+  return { bootstrap: boot, entry: product, framework: image };
 }
 
 const options = ['project-root', 'output-root', 'rimworld17-dir', 'harmony17-artifact-path', 'icespar-root', 'framework-version'];
@@ -220,7 +246,7 @@ export function productFiles(root) {
 
 export function sdkFiles(root) {
   const source = assertPlainPath(path.join(root, 'Source', 'UniversalSqueaker.SDK'));
-  const code = ['Configuration.cs', 'EmbeddedDocument.cs', 'EmbeddedSettings.cs', 'Observations.cs', 'UsClient.cs'];
+  const code = ['Configuration.cs', 'Observations.cs', 'UsClient.cs'];
   const sources = fs.readdirSync(source, { withFileTypes: true }).filter(f => /\.cs$/i.test(f.name));
   for (const f of sources) {
     if (!f.isFile() || !code.includes(f.name)) throw new Error('Unexpected consumer SDK source: ' + f.name);
@@ -231,8 +257,6 @@ export function sdkFiles(root) {
   return new Map([
     ['LICENSE', path.join(root, 'LICENSE')],
     ['framework-sdk-zh.md', path.join(root, 'docs', 'framework-sdk-zh.md')],
-    ...['UsConfigFormat.cs', 'UsAtomicConfigFile.cs'].map(name =>
-      ['SDK/' + name, path.join(root, 'Source', 'UniversalSqueaker', 'Settings', name)]),
     ...code.map(name => ['SDK/' + name, path.join(source, name)]),
   ]);
 }
@@ -254,7 +278,6 @@ export async function packDev(root, f) {
   const commit = git(root, ['rev-parse', '--short', 'HEAD']) +
     (git(root, ['status', '--porcelain', '--untracked-files=normal']) ? '-dirty' : '');
   if (steam && (sdk || commit.endsWith('-dirty'))) throw new Error('Steam requires a clean native build.');
-  const authority = signingAuthority(root, Boolean(steam));
   const stage = path.join(out, 'UniversalSqueaker');
   const payload = path.join(out, 'UniversalSqueaker.Framework');
   fs.mkdirSync(path.dirname(out), { recursive: true });
@@ -284,8 +307,7 @@ export async function packDev(root, f) {
     }
   }
 
-  const log = hosted ? () => {} : line => console.log(line
-    .replaceAll(authority.stamps.PrimarySpki, '<primary>').replaceAll(authority.stamps.BackupSpki, '<backup>'));
+  const log = hosted ? () => {} : line => console.log(line);
   const build = (project, properties) => command(root, dotnet, [
     'build', path.join(root, 'Source', project), '-c', 'Release', '--disable-build-servers', ...properties,
   ], { log });
@@ -310,13 +332,16 @@ export async function packDev(root, f) {
   readShape(builtImage('core', 'UniversalSqueaker.Core'), 'UniversalSqueaker.Core', release, bcl, [], {});
   const stamped = stamps => Object.entries(stamps).map(([key, value]) => '-p:Us' + key + '=' + value);
   const reuse = [...properties, '-p:BuildProjectReferences=false'];
-  await build('UniversalSqueaker.Hosting', [...properties, ...stamped(authority.stamps)]);
-  stageImage('hosting', bootstrap, 'Assemblies', metadata, { version: bootstrapVersion, stamps: authority.stamps });
+  await build('UniversalSqueaker.Hosting', properties);
+  const boot = stageImage('hosting', bootstrap, 'Assemblies', metadata, { version: bootstrapVersion });
   await build('UniversalSqueaker.Kernel', [...reuse, '-p:UsReleasePackage=' + Boolean(steam),
     '-p:UsFrameworkVersion=' + frameworkVersion]);
   const image = stageImage('kernel', frameworkImage, 'UsFramework', serviceRefs,
     { version: frameworkVersion + '.0', required: [bootstrap, '0Harmony'] });
-  const record = authority.candidate(frameworkVersion, image.hash);
+  const buildTimeUtc = commit.endsWith('-dirty')
+    ? utcSeconds(new Date()) : utcSeconds(new Date(git(root, ['log', '-1', '--format=%cI'])));
+  const record = verifiedCandidate({ target, protocol, version: frameworkVersion, buildTimeUtc, sha256: image.hash },
+    frameworkVersion, image.hash);
 
   // Validate one SDK pair for compilation. Pin only the US-owned adapter in the Mod.
   const uiTrust = {};
@@ -402,11 +427,21 @@ export async function packDev(root, f) {
   };
   const player = delivery(stage, playerFiles);
   const embedded = delivery(payload, frameworkFiles);
+  const checksumLines = [
+    boot.hash + '  ' + bootstrapPath,
+    image.hash + '  ' + imagePath,
+    product.hash + '  ' + entryPath,
+    ...(player.zip ? [sha256File(player.zip.zipPath) + '  UniversalSqueaker.zip'] : []),
+    ...(embedded.zip ? [sha256File(embedded.zip.zipPath) + '  UniversalSqueaker.Framework.zip'] : []),
+    '',
+  ].join('\n');
+  fs.writeFileSync(path.join(out, 'SHA256SUMS.txt'), checksumLines, { flag: 'wx' });
   if (steam) {
     verifyDirectory(steamMod, playerFiles);
     console.log('[pack-steam] Staged player Mod' + (hosted ? '' : ' -> ' + steamMod));
   }
-  return { ...player, framework: embedded, verifyConsumerInputs: () => verifyDirectory(payload, frameworkFiles) };
+  return { ...player, framework: embedded, checksums: { bootstrap: boot.hash, framework: image.hash, entry: product.hash },
+    verifyConsumerInputs: () => verifyDirectory(payload, frameworkFiles) };
 }
 
 cli(import.meta.url, async (argv) => {

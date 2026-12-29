@@ -5,11 +5,11 @@ import { assertDistChildPath } from './dist-stage.mjs';
 import { resolveGitExe } from './runtime.mjs';
 
 export const playbackBase = '68dbd5c309330e261d076a8851b9932b27606277';
-export const replayGates = new Set([1, 2, 3, 4, 5, 12, 17, 18, 30]);
+export const replayGates = new Set([1, 3, 4, 5, 12, 17, 18, 30]);
 
 const inputs = [
   'Directory.Build.props', 'Source', 'Common/Languages', 'docs/examples',
-  ...['Kernel', 'ConfigCopy', 'SettingsMigration', 'Log', 'UiLogic', 'AudioBinding']
+  ...['Kernel', 'SettingsMigration', 'Log', 'UiLogic', 'AudioBinding']
     .map(name => 'tools/UniversalSqueaker' + name + 'Tests'),
 ];
 const frozen = new Map([
