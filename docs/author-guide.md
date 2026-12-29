@@ -88,6 +88,6 @@ Start with [contribution guidance](../CONTRIBUTING.md), the [package layout](mod
 | Document | Purpose |
 | --- | --- |
 | [Specification index](specification.md) and [candidate decisions](development/specification/p0-2.md) | Check the version and scope of each guarantee. |
-| [Implementation map](development/specification/implementation.md) and [candidate acceptance](../TODO.md#p0-kernel-boundaries-and-host-compatibility) | Follow a caller and check remaining gaps. |
+| [Implementation map](development/specification/implementation.md) and [release checklist](../TODO.md) | Follow a caller and check remaining gaps. |
 | [Release process](release-runbook-zh.md) and [privacy gate](push-privacy-gate.md) | Prepare a delivery. |
 | [Documentation index](README.md) | Find current guides and evidence by revision. |

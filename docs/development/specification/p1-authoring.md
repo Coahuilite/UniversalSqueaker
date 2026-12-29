@@ -1,6 +1,6 @@
 # P1 作者调参与原版管理界面
 
-**已在本地开发配对实施，尚未发布或并入正式规格。** 当前候选 `8c2b741` 为 US 0.8.6、Framework 和 SDK 0.8.7，见[原版窗口与宿主复核](#原版窗口与宿主复核)。最初调参配对为 US 0.8.5、Framework 和 SDK 0.8.6（`5ae280c`，英文修正 `87ce1b1`）。作者可为目标中点名的动作单独给出基础概率、是否检查共享冷却、是否延长共享冷却。三个值均可省略。玩家决定是否启用来源。见[可复制示例](../../voice-packs-zh.md#只改动作的概率和共享冷却)、[实机证据](../../archive/0.8/evidence.md#p1-目标动作调参)及 [P1-1](../../../TODO.md#p1-1-review-action-identity-and-tuning)。
+**已并入 [现行 0.8.x 规格](../../specification.md)（本页保留设计依据与阶段复核记录）。** 当前候选为 US 0.8.6、Framework 和 SDK 0.8.7，见[原版窗口与宿主复核](#原版窗口与宿主复核)。最初调参配对为 US 0.8.5、Framework 和 SDK 0.8.6（`5ae280c`，英文修正 `87ce1b1`）。作者可为目标中点名的动作单独给出基础概率、是否检查共享冷却、是否延长共享冷却。三个值均可省略。玩家决定是否启用来源。见[可复制示例](../../voice-packs-zh.md#只改动作的概率和共享冷却)、[实机证据](../../archive/0.8/evidence.md#p1-目标动作调参)及 [待办清单](../../../TODO.md)。
 
 对照 [D4、D5、D6](../../archive/0.8/p0.md#作者能依赖哪些含义)、[P0-2 产品自治](p0-2.md#运行域与配置归属)和 [P0-7 设置兼容](p0-delta.md#同代兼容的条件)。本次保留原动作、一次概率判定和旧默认值。下文另列原版窗口的后续改动。
 
@@ -69,7 +69,7 @@
 ## 兼容边界
 
 - **作者声明。** 胜选 Framework 的 [ContractAdapter](../../../Source/UniversalSqueaker.Kernel/ContractAdapter.cs) 解析声明。旧服务会拒绝含未知属性的来源，失去新调参。[声音包单独注册](../../../Source/UniversalSqueaker.Kernel/DomainDeclarations.cs)，保持 `UsVoicePackDef` 不变可保留旧版能用的声音映射。保留 Bootstrap 类型。预设也会调用来源解析器，[玩家覆盖](../../../Source/UniversalSqueaker.Kernel/DomainConfiguration.cs)会反序列化 `BehaviorValues`，两处均不接受这三项新属性。
-- **读取目录。** `72adb06` 的官方产品直接解析 `SourceDescriptions`，遇到未知属性会拒绝。保留旧目录可读，无法安全描述的新候选不交给旧写入者。自官方 0.8.4、Framework 与 SDK 0.8.5 的开发配对起，由[管理端](../../../Source/UniversalSqueaker.RimWorld.Entry/Management/ProductCatalog.cs)通过 [`us.configuration.sources`](../../framework-sdk-zh.md#同代版本与扩展) 请求目录、范围、变更和刷新（`catalog`、`scope`、`change`、`refresh`）。
+- **读取目录。** `72adb06` 的官方产品直接解析 `SourceDescriptions`，遇到未知属性会拒绝。保留旧目录可读，无法安全描述的新候选不交给旧写入者。自官方 0.8.4、Framework 与 SDK 0.8.5 的开发配对起，由[管理端](../../../Source/UniversalSqueaker.RimWorld.Entry/Management/ProductCatalog.cs)通过 [`us.configuration.sources`](../../framework-sdk-zh.md#能力与版本扩展) 请求目录、范围、变更和刷新（`catalog`、`scope`、`change`、`refresh`）。
 - **降级与恢复。** 三个属性沿用 `semantics=1`，只在[已保存快照的动作](../../../Source/UniversalSqueaker.Kernel/SourceConfiguration.cs)上用 `optional-*`。0.8.5 在解释副本上移除这些属性，自动刷新跳过对应绑定。切勿把 `scope` 副本写回原件。降级时即使 `chance=0` 也可能按旧节奏出声，已有玩家禁用仍须保留。恢复新版时还要看原绑定是否留存、是否有同 ID 的有效现场声明。显式更换或继承会替换原绑定，现场声明也可能优先于快照。
 - **必需效果。** 直接改用 `semantics=2` 不能保证只停受影响的动作。[旧解析器](../../../Source/UniversalSqueaker/Core/Configuration/BehaviorSources.cs)缺少合法现场来源时可能连同一快照里的旧动作一起暂停，有同 ID 的有效旧声明时又可能采用旧值。强依赖新节奏的宿主需声明最低胜选版本。纯 XML 包不参与选举，需写明要求或另供兼容版本。
 - **验证范围。** [实机对照](../../archive/0.8/evidence.md#冷启动降级及跨宿主)在来源缺失时重复旧版无关写入和新版冷启动，排除现场声明重建快照。官方验证、独立宿主和 [P0-7 自治 SR 验收](p0-delta.md#自治-sr-卸载与装回-us)各自取证。
@@ -86,7 +86,7 @@
 | D2 · 目标与动作 | 分配、选择、撤销、跨包和跨产品有实机记录。同一目标多个包共用调参，两个产品各自处理同一次选中。[逐层解析](../../../Source/UniversalSqueaker/Core/Configuration/BehaviorSources.cs)保留已有继承白名单。 | 种族到异种的逐项覆盖、父子动作不传这三项仅按代码核对。已有目标入口条件不变。 |
 | D3 · 时机与结算 | 选中、征召、装备、移动和闲置覆盖真实秒、模拟刻、共享写入和免查、自身保护、状态排期及概率拒绝。选音仍在资格判定之后。 | [判定与调度](../../../Source/UniversalSqueaker/Core/Responses/ResponseDecision.cs)核对活动度、说话、重试、不确定回执和持续音。未实测全部分支或分布。 |
 | D4 · 兼容与写权 | 同一来源在旧版改衰减后仍能由新版从快照恢复，继承清除快照。旧管理端与新服务混装可选用来源。 | 更早的 `SourceDescriptions`、无关未知扩展、拒绝玩家或预设写入按代码核对。独立 Worker 未提供手选来源入口。原子写入和发布失败另见 [P0-7](p0-delta.md#p0-7-双向核对)。 |
-| D5 · 解释 | 双语详情显示作者值和来源，撤销后保留旧判定。[新版读模型](../../framework-sdk-zh.md#同代版本与扩展)保留独立的 `Gate`、`SourceTiming`。 | 判断说话能力的独立拒绝原因与 `Explain` 投影按代码核对。补验实见两种模拟冷却拒绝，见下文。 |
+| D5 · 解释 | 双语详情显示作者值和来源，撤销后保留旧判定。[新版读模型](../../framework-sdk-zh.md#能力与版本扩展)保留独立的 `Gate`、`SourceTiming`。 | 判断说话能力的独立拒绝原因与 `Explain` 投影按代码核对。补验实见两种模拟冷却拒绝，见下文。 |
 | I1 · 原有入口 | 既有动作声明、通知、供音、默认策略和原快照路径保留。只分配包未选用来源时仍按旧值。 | 原声明、既有检查与对照配对相符。 |
 | I2 · 运行域 | Bootstrap 协议和字节相同。独立 Worker 可离开官方产品读回并派发。未新增存档业务状态。 | 证据限已列宿主，独立产品的旧设置及回执仍按各自契约处理。 |
 | I3 · 边界 | BCL Core 独立构建，原有检查未改，两个包与示例均已检查。 | 未增加测试、探针、管理控件、发布或正式规格变更。 |

@@ -114,7 +114,7 @@ dotnet run --project tools/UniversalSqueakerSettingsMigrationTests -c Release --
 dotnet run --project tools/UniversalSqueakerAudioBindingTests -c Release -- --work-core
 ```
 
-Deprecated 0.8.x compatibility entry points scheduled for removal in `0.9.x`: `tools/UniversalSqueakerOneShotTests` (forwards to `KernelTests --oneshot`), `tools/UniversalSqueakerResetTests` (forwards to `SettingsMigrationTests --reset`), `AudioBindingTests --partial-observation` (final-object binding now runs in Gate 18), `AudioBindingTests --equip-dev-entry` (ResponseDebugActions retired; forwards to `--dc-native`), and `[Obsolete]` zero-caller `SqueakLog` / legacy Core helpers.
+Deprecated 0.8.x compatibility entry points scheduled for removal in `0.9.x`: `tools/UniversalSqueakerOneShotTests` (forwards to `KernelTests --oneshot`), `tools/UniversalSqueakerResetTests` (forwards to `SettingsMigrationTests --reset`), `AudioBindingTests --partial-observation` (final-object binding now runs in Gate 18), `AudioBindingTests --equip-dev-entry` (ResponseDebugActions retired; forwards to `--dc-native`), `AudioBindingTests --da-select-missing-target` (prefer `--da-select-missing-internal` / `--da-select-missing-feedback`), and `[Obsolete]` zero-caller `SqueakLog` / legacy Core helpers.
 
 Legacy Gates 2 (VF1 config-copy), 19 (retired raw XML observation fault injection), 35 (custom atomic commit contract) and the `68dbd5c` historical playback rebuild are retired. For historical VF1 / Remix playback behavior, check out tag `v0.8.2` directly.
 

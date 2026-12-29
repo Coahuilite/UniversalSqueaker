@@ -61,6 +61,6 @@ Framework 内含 Core 和 Kernel。[Core](../Source/UniversalSqueaker/Core/) 决
 | 文档 | 用途 |
 | --- | --- |
 | [规格索引](specification.md)和[候选决议](development/specification/p0-2.md) | 核对各项保证适用的版本和范围。 |
-| [实现地图](development/specification/implementation.md)和[候选验收项](../TODO.md#p0-kernel-boundaries-and-host-compatibility) | 查实际调用路径和剩余缺口。 |
+| [实现地图](development/specification/implementation.md)和[发版待办](../TODO.md) | 查实际调用路径和剩余缺口。 |
 | [发布流程](release-runbook-zh.md)和[隐私门禁](push-privacy-gate.md) | 准备交付。 |
 | [文档目录](README.md) | 按版本找历史指南与证据。 |

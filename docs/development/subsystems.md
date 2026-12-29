@@ -1,6 +1,6 @@
 # 子系统导航
 
-先按发生故障的产品查入口，再按加载阶段查程序集。这里描述 [P0 内核](../../TODO.md#p0-kernel-boundaries-and-host-compatibility)及 [P1 作者调参](specification/p1-authoring.md)的本地开发版本。[现行规格](../specification.md)和[已发布的 0.8.2](https://github.com/Coahuilite/UniversalSqueaker/tree/v0.8.2)保留原意。另见 [P0 规格差异审阅](specification/p0-delta.md)及[按版本归档的运行记录](../archive/README.md)。
+先按发生故障的产品查入口，再按加载阶段查程序集。这里描述现行 0.8.x 瘦身基线（[现行规格](../specification.md)、[发版待办](../../TODO.md)与 [P1 作者调参记录](specification/p1-authoring.md)）。已发布的旧代基线保留在[标签 v0.8.2](https://github.com/Coahuilite/UniversalSqueaker/tree/v0.8.2)。历史设计审阅见 [P0 规格差异归档](specification/p0-delta.md)及[按版本归档的运行记录](../archive/README.md)。
 
 ## 目标交付
 
@@ -20,7 +20,7 @@
 | 从症状开始 | 首查 | 再查 |
 | --- | --- | --- |
 | 宿主不可用、换序后结果不同 | [实际挂载与选举](#接入与发现) | [兼容基线](#兼容基线) |
-| 只想改节奏、选中条件或录音，却要复制动作 | [作者接入](#作者接入) | [P1 调参与管理设计](specification/p1-authoring.md) · [动作身份与调参审阅](../../TODO.md#p1-1-review-action-identity-and-tuning) |
+| 只想改节奏、选中条件或录音，却要复制动作 | [作者接入](#作者接入) | [P1 调参与管理设计](specification/p1-authoring.md) · [发版待办](../../TODO.md) |
 | 内容不在列表、作者回调没有触发 | [作者接入](#作者接入) | [域与来源](#运行域隔离) |
 | 能选包但没有声音、声音重复或关不掉 | [内核服务](#内核服务) | [逐步跟踪判定和回执](specification/implementation.md) |
 | 改了设置却未生效、停用一个产品影响另一个 | [管理协议与运行时](#管理协议与运行时) | [官方管理端](#官方管理端)或[独立宿主](../framework-sdk-zh.md) |
@@ -103,7 +103,7 @@
 
 ### 运行域隔离
 
-[P0-4A](../../TODO.md#p0-4a-isolate-runtime-domains)先处理运行状态。[FreezeRoutes](../../Source/UniversalSqueaker.Kernel/KernelComposition.cs)在接入完成后确定产品归属。[RuntimeDomain](../../Source/UniversalSqueaker.Kernel/RuntimeDomain.cs)持有独立目录、快照和声音修订。[DomainConfiguration](../../Source/UniversalSqueaker.Kernel/DomainConfiguration.cs)复核配置作用域。停用时撤销旧输出绑定、结束本域持续音，保留分配和冷却。对比同一主体同次机会，按 `runtimeDomain` 分开看记录。
+[FreezeRoutes](../../Source/UniversalSqueaker.Kernel/KernelComposition.cs)在接入完成后确定产品归属。[RuntimeDomain](../../Source/UniversalSqueaker.Kernel/RuntimeDomain.cs)持有独立目录、快照和声音修订。[DomainConfiguration](../../Source/UniversalSqueaker.Kernel/DomainConfiguration.cs)复核配置作用域。停用时撤销旧输出绑定、结束本域持续音，保留分配和冷却。对比同一主体同次机会，按 `runtimeDomain` 分开看记录。
 
 ### 管理协议与运行时
 
@@ -112,7 +112,7 @@
 | 入口 | 由谁提供 | 谁可以用 |
 | --- | --- | --- |
 | Authoring | Bootstrap 保持公开类型与 raw `XmlNode` 捕获，Framework 解释和执行 | 普通 XML 内容、已接入作者及回调实现 |
-| Configuration | Framework 提供目录、检查和发布。产品使用薄 [SDK](../framework-sdk-zh.md#能力与独立管理) | 获权产品用原生 `ModSettings` 自治，或 `DelegateTo` 委托给其他宿主（如官方 US） |
+| Configuration | Framework 提供目录、检查和发布。产品使用薄 [SDK](../framework-sdk-zh.md#能力与版本扩展) | 获权产品用原生 `ModSettings` 自治，或 `DelegateTo` 委托给其他宿主（如官方 US） |
 
 **恢复。** 委托前仍登记自己的目录回调。受托方成功接入时，原产品不触发私有发布。接收方缺席或撤回委托后，原产品恢复自治。高版本或无法识别的配置文件保持只读并暂停本域。
 
