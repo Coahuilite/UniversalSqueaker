@@ -1,6 +1,4 @@
-#if US_SPLIT_KERNEL
-using RuntimeSettingsOwner = UniversalSqueaker.KernelComposition;
-#else
+#if !US_OFFICIAL
 using RuntimeSettingsOwner = UniversalSqueaker.SqueakerMod;
 #endif
 using System;
@@ -15,9 +13,7 @@ public partial class GameSettings : ModSettings
 {
     private static readonly FloatRange FallbackBalancedDistanceRange = new(15f, 50f);
 
-    // 0.2.3 产品决策:默认音源策略为 Fallback。Scribe 省略等于默认值的节点,
-    // 因此"从未显式选择"的配置(无 voicePackMode 节点)天然落到 Fallback;显式 Off 仍写入节点并保留。
-    public SqueakVoicePackMode voicePackMode = SqueakVoicePackMode.Fallback;
+    public bool enabled = true;
     public bool scaleFrequencyWithTalking = true;
     public bool localizeDebugActions = false;
     // Visibility only. Missing fields default on; an explicitly saved false is never repaired away.
@@ -82,6 +78,9 @@ public partial class GameSettings : ModSettings
         devLoggingMode = normalized;
         ApplyDevLoggingModeToRuntime(true);
         QueuePersistence();
+#if US_OFFICIAL
+        persistence?.PublishQueuedSettings();
+#endif
     }
 
     private void ApplyDevLoggingModeToRuntime(bool announceChange)
@@ -95,16 +94,32 @@ public partial class GameSettings : ModSettings
     public void ApplyToRuntime()
     {
         GameRuntime.PublishConfiguration(this);
+#if US_OFFICIAL
+        if (persistence?.PackageId == OfficialProduct.PackageId) Patch_DebugTabMenu_Actions.SetEnabled(localizeDebugActions);
+#else
         Patch_DebugTabMenu_Actions.SetEnabled(localizeDebugActions);
-#if !US_SPLIT_KERNEL
         SqueakDebug.ShowCameraIndicator = showCameraIndicator;
-#endif
         CompSqueaker.ApplyDistanceRange(ClampDistanceRange(distanceRange));
+#endif
     }
 
 
 
-    public void NotifyDistanceRuntimeChanged() => CompSqueaker.ApplyDistanceRange(ClampDistanceRange(distanceRange));
+    internal FloatRange EffectiveDistance => ClampDistanceRange(distanceRange);
+
+    public void NotifyDistanceRuntimeChanged()
+    {
+#if US_OFFICIAL
+        if (persistence?.WindowWritable == true && RuntimeDomain is { Ready: true } runtime)
+        {
+            if (persistence.Owner.PublicationPending) persistence.PublishQueuedSettings();
+            else if (!persistence.Owner.PublishQueued(() => runtime.Publish(runtime.Configuration, EffectiveDistance, devLoggingMode),
+                out string reason)) SqueakLog.PublicationRepairFailed(reason);
+        }
+#else
+        CompSqueaker.ApplyDistanceRange(ClampDistanceRange(distanceRange));
+#endif
+    }
 
     /// <summary>A3: switch the distance preset and republish the effective range (cheap, no resolver rebuild).</summary>
     internal void SetDistancePreset(SqueakDistancePreset preset)
@@ -122,15 +137,15 @@ public partial class GameSettings : ModSettings
     {
         if (float.IsNaN(value) || float.IsInfinity(value)) return;
         float clamped = Math.Max(0f, Math.Min(1f, value));
-#if US_SPLIT_KERNEL
+#if US_OFFICIAL
         // Exact percentage input can change by less than the legacy slider tolerance.
         if (clamped == globalVolumeFactor) return;
 #else
         if (System.Math.Abs(clamped - globalVolumeFactor) < 0.0001f) return;
 #endif
         globalVolumeFactor = clamped;
-#if US_SPLIT_KERNEL
-        if (RuntimeSettingsOwner.Instance is { } owner)
+#if US_OFFICIAL
+        if (persistence is { } owner)
         {
             QueuePersistence();
             owner.PublishQueuedSettings();
@@ -170,14 +185,14 @@ public partial class GameSettings : ModSettings
     internal void SetTalkingScaling(bool value)
     {
         if (scaleFrequencyWithTalking == value) return;
-        scaleFrequencyWithTalking = value; PublishBehaviorConfiguration(); QueuePersistence();
+        scaleFrequencyWithTalking = value; PublishResolverChange();
     }
 
     internal void SetCameraIndicator(bool value)
     {
         if (showCameraIndicator == value) return;
         showCameraIndicator = value;
-#if !US_SPLIT_KERNEL
+#if !US_OFFICIAL
         SqueakDebug.ShowCameraIndicator = value;
 #endif
         QueuePersistence();
@@ -199,7 +214,14 @@ public partial class GameSettings : ModSettings
 
     public void NotifyContinuousXenotypeRuntimeChanged() => GameRuntime.PublishConfiguration(this);
     public void NotifyDiscreteResolverRuntimeChanged() => GameRuntime.PublishConfiguration(this);
-    public void QueuePersistence() => RuntimeSettingsOwner.Instance?.QueueSettingsSave();
+    public void QueuePersistence()
+    {
+#if US_OFFICIAL
+        persistence?.Queue();
+#else
+        RuntimeSettingsOwner.Instance?.QueueSettingsSave();
+#endif
+    }
 
 
     internal void ApplySettingsRuntimeSideEffects(bool announceLoggingChange = true)
@@ -247,8 +269,11 @@ public partial class GameSettings : ModSettings
             actionTuning.RemoveAll(c => SameActionTuningIdentity(c, actionKey, actionRaceDefName, actionXenotypeDefName)
                 && !CarriesAnyActionTuningField(c));
 
-            NotifyDiscreteResolverRuntimeChanged();
-            QueuePersistence();
+#if US_OFFICIAL
+            PublishResolverChange(SettingsField.Scope);
+#else
+            PublishResolverChange();
+#endif
             return;
         }
 
@@ -291,8 +316,11 @@ public partial class GameSettings : ModSettings
             && SameActionTuningIdentity(c, actionKey, actionRaceDefName, actionXenotypeDefName)
             && !CarriesAnyActionTuningField(c));
 
-        NotifyDiscreteResolverRuntimeChanged();
-        QueuePersistence();
+#if US_OFFICIAL
+        PublishResolverChange(SettingsField.Scope);
+#else
+        PublishResolverChange();
+#endif
     }
 
     private static bool CarriesAnyActionTuningField(ActionTuningRecord? record) => record != null
@@ -319,12 +347,12 @@ public partial class GameSettings : ModSettings
         var current = ReadPlayerActionOverride(action, race, xeno);
         current.Overlay(template!);
         ReplacePlayerValues(action, race, xeno, current, anchor!);
-        PublishBehaviorConfiguration(); QueuePersistence(); return true;
+        PublishResolverChange(); return true;
     }
     internal PresetImportResult ImportBaselinePreset(UsBehaviorPresetDef preset, BehaviorPresetImporter.Selection selection)
     {
         var result = BehaviorPresetImporter.Import(preset, selection, this);
-        if (result.ActionsImported > 0) { PublishBehaviorConfiguration(); QueuePersistence(); }
+        if (result.ActionsImported > 0) PublishResolverChange();
         return result;
     }
     /// <summary>0.3.1 波 3c 彩蛋开关读取（决策 §2.4：默认关，路由输入随快照）。</summary>
@@ -334,6 +362,10 @@ public partial class GameSettings : ModSettings
     internal void SetAllowEasterEggSounds(bool value)
     {
         if (allowEasterEggSounds == value) return;
+#if US_OFFICIAL
+        allowEasterEggSounds = value;
+        PublishResolverChange();
+#else
         bool previous = allowEasterEggSounds;
         allowEasterEggSounds = value;
         try
@@ -347,6 +379,7 @@ public partial class GameSettings : ModSettings
             throw;
         }
         QueuePersistence();
+#endif
     }
 
     /// <summary>Explicit future D2 refresh entry; intentionally does not evaluate notifications or normalize saved records.</summary>
@@ -356,18 +389,10 @@ public partial class GameSettings : ModSettings
         NotifyDiscreteResolverRuntimeChanged();
     }
 
-    /// <summary>Core mode commit: updates the persisted policy, publishes a discrete resolver rebuild, and queues save.</summary>
-    internal void CommitVoicePackMode(SqueakVoicePackMode target)
+    internal void SetEnabled(bool value)
     {
-        if (target == voicePackMode) return;
-        voicePackMode = target;
-        PublishResolverChange();
-    }
-
-    internal void SetUseFallbackTable(bool enabled)
-    {
-        if (useFallbackTable == enabled) return;
-        useFallbackTable = enabled;
+        if (enabled == value) return;
+        enabled = value;
         PublishResolverChange();
     }
 
@@ -416,15 +441,18 @@ public partial class GameSettings : ModSettings
         });
     }
 
-    private void PublishResolverChange()
+#if US_OFFICIAL
+    private void PublishResolverChange(SettingsField? field = null, bool resetBasics = false)
     {
-#if US_SPLIT_KERNEL
-        if (RuntimeSettingsOwner.Instance is { } owner)
+        if (persistence is { } owner)
         {
-            QueuePersistence();
+            owner.QueueEdit(field, resetBasics);
             owner.PublishQueuedSettings();
             return;
         }
+#else
+    private void PublishResolverChange()
+    {
 #endif
         NotifyDiscreteResolverRuntimeChanged();
         QueuePersistence();
@@ -440,16 +468,14 @@ public partial class GameSettings : ModSettings
     {
         string target = scope == SqueakVoicePackScope.Race ? "" : targetDefName ?? "";
         voicePackSelections.RemoveAll(x => VoicePackSelectionRecord.SameDomain(x, scope, raceDefName, target));
-        NotifyDiscreteResolverRuntimeChanged();
-        QueuePersistence();
+        PublishResolverChange();
     }
 
     public void ForgetXenotypeTarget(string targetDefName)
     {
         if (string.IsNullOrEmpty(targetDefName)) return;
         voicePackSelections.RemoveAll(x => x != null && x.scope == SqueakVoicePackScope.Xenotype && string.Equals(x.xenotypeDefName, targetDefName, StringComparison.Ordinal));
-        NotifyDiscreteResolverRuntimeChanged();
-        QueuePersistence();
+        PublishResolverChange();
     }
 
     /// <summary>Compatibility bridge: race is implied by a single-race catalog or, for Race scope, by targetDefName.</summary>
@@ -464,6 +490,11 @@ public partial class GameSettings : ModSettings
         VoicePackSelectionRecord? record = (voicePackSelections ?? new List<VoicePackSelectionRecord>())
             .LastOrDefault(x => VoicePackSelectionRecord.SameDomain(x, scope, raceDefName, target));
         List<string> keys = new(record?.enabledPackKeys ?? new List<string>());
+#if US_OFFICIAL
+        if (RuntimeDomain is not { } runtime)
+            return new SqueakVoicePackDomainStatus(SqueakVoicePackDomainState.TargetUnavailable, new List<string>());
+        keys.RemoveAll(k => !HostPackSelection.Visible(runtime, k));
+#endif
         SqueakXenotypeCatalogSnapshot catalog = SqueakXenotypeCatalog.Current;
         if (scope == SqueakVoicePackScope.Xenotype && !ModsConfig.BiotechActive) return new SqueakVoicePackDomainStatus(SqueakVoicePackDomainState.Dormant, keys);
         IEnumerable<VoicePackInfo> domainPacks = catalog.GetVoicePackDomainPacks(scope, scope == SqueakVoicePackScope.Race ? raceDefName : target);
@@ -473,7 +504,11 @@ public partial class GameSettings : ModSettings
         HashSet<string> domainKeys = new(StringComparer.Ordinal);
         foreach (VoicePackInfo pack in domainPacks)
         {
-            if (pack.TryGetPackKey(out string key)) domainKeys.Add(key);
+            if (!pack.TryGetPackKey(out string key)) continue;
+#if US_OFFICIAL
+            if (!runtime.OwnsPack(key)) continue;
+#endif
+            domainKeys.Add(key);
         }
         if (scope == SqueakVoicePackScope.Xenotype && !catalog.XenotypeByDefName.ContainsKey(target)) return new SqueakVoicePackDomainStatus(SqueakVoicePackDomainState.TargetUnavailable, keys);
         foreach (string key in keys) if (!domainKeys.Contains(key)) return new SqueakVoicePackDomainStatus(SqueakVoicePackDomainState.Orphan, keys);

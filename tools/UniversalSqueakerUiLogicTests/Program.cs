@@ -43,11 +43,8 @@ internal static class Program
     }
 
     /// <summary>
-    /// Anti-drift gate for the voice-pack routing-mode domain: SqueakVoicePackModes.IsKnown is the
-    /// single authority the runtime resolver uses to accept or downgrade a persisted mode
-    /// (unknown values Log.Error once and degrade to Vanilla). If someone adds a fifth enum member
-    /// without extending the All table, this assertion goes red — silently absorbing a new mode as
-    /// "unknown" would be a behaviour change the resolver's one-time error would bury in logs.
+    /// Historical mode vocabulary for the pre-retirement board and help fixtures.
+    /// The original production resolver is checked in the 68dbd5c replay.
     /// </summary>
     private static void TestVoicePackModeDomain()
     {

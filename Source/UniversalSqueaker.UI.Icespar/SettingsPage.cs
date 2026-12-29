@@ -32,7 +32,7 @@ internal sealed class SettingsPage : IUsSettingsPage
     private WindowContentFailure contentFailure;
     private string? failure;
 
-    public void Open(string root, IUsSettingsQueries queries, Func<SettingsCommand, SettingsResult> submit,
+    public void Open(string root, IUsRuntimeQueries queries, Func<SettingsCommand, SettingsResult> submit,
         Func<SettingsClose, string?> prepareClose, Action<SettingsPageExit, string?> finished)
     {
         if (!UnityData.IsInMainThread || !IcesparHost.TryGet(Package, out client))

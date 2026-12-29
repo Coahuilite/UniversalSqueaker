@@ -2,100 +2,93 @@
 
 ## 0.8.x embedded framework
 
-**0.8.1 · [Workshop identity (#6)](https://github.com/Coahuilite/UniversalSqueaker/issues/6).** Keep the player and embedded packages together from build `dd86f64`.
+**P1 feature freeze.** The runtime at `8c2b741` pairs US 0.8.6 with Framework and SDK 0.8.7, Bootstrap protocol 1, for RimWorld 1.7. Prepare the `0.8.x` branch and [paired packages](docs/release-runbook-zh.md) from a clean commit. [Native results](docs/archive/0.8/evidence.md#p1-原版窗口与宿主收尾) cover local development builds. Listening and [release signing](#p0-6-verify-delivered-hosts) remain open. No release, remote issue closure or [specification adoption](#specification-review-across-p0).
 
-- [x] [First stable delivery and local release rehearsal](docs/archive/0.8/evidence.md#081-正式交付). Keep Workshop descriptions in Markdown and derive each language before joining the two versions.
-- [ ] On the next authorized push, check both hosted workflows for Node 24 execution and unchanged receipt visibility. On the next authorized stable release, verify the PR and draft publication steps against GitHub. Keep Steam upload and visibility under manual control.
+### P1 author experience and open checks
 
-- [x] With the local copy installed but disabled, Steam reproduced `NoValidCarrier` on the 0.8.0 test build. The same selection reached the menu with the official 0.8.1 kernel attached. The original subscription was restored after the check.
-- [ ] Check duplicate installations of an embedded host and XML pack on Steam, including recovery of existing selections. Isolated runs verified normal host ownership and saved assignments across load orders without Steam's installation suffix.
+#### P1-1 Review action identity and tuning
 
-- [x] **Visual assets.** Include the [Workshop preview](About/Preview.png) and [mod icon](About/ModIcon.png) in the player ZIP and Steam folder. Leave the embedded framework, RC2 tag and published RC2 ZIPs unchanged.
+- [#5](https://github.com/Coahuilite/UniversalSqueaker/issues/5) · Native filter wrapping and the distinction between a dispatch, the game click and actual sound.
+- [#9](https://github.com/Coahuilite/UniversalSqueaker/issues/9) · [Optional source fields](docs/voice-packs-zh.md#只改动作的概率和共享冷却), target lists, parent groups, search and explicit recommendation review. [Quiet Patrol](docs/examples/QuietPatrol/) demonstrates the complete path.
+- [#11](https://github.com/Coahuilite/UniversalSqueaker/issues/11) · Same-generation hosts and [language reload](docs/framework-sdk-zh.md#主菜单切换语言). Older Bootstrap or SDK builds can still require restart or a host update. Keep legacy migration separate.
 
-**[0.8.0 RC2](https://github.com/Coahuilite/UniversalSqueaker/releases/tag/v0.8.0-rc2) is a GitHub prerelease.** [Adopted specification](docs/specification.md) · RimWorld 1.7 / net10.0. [Frozen scope](docs/archive/0.8/design.md#首发边界) · [Decisions](docs/archive/0.8/p0.md) · [Implementation](docs/development/specification/implementation.md) · [Candidate evidence](docs/archive/0.8/evidence.md#原生-p1-候选收尾).
+- [ ] **US lead.** Close [authoring](docs/development/specification/p1-authoring.md#双向核对) and [native review](docs/development/specification/p1-authoring.md#原版窗口与宿主复核) gaps with existing callers or obtain an explicit scope decision.
 
-The native P1 candidate `5c8053a` excludes development features from `ec6c711`. RC2 `c511dc2` includes the follow-up D4 repair. The client results below refer to `5c8053a` unless another build is identified. [RC2 evidence](docs/archive/0.8/evidence.md#rc2-预发布) covers the actual release pair.
+### Offline authoring project
 
-### Release target and stopping point
+**[#10](https://github.com/Coahuilite/UniversalSqueaker/issues/10) is a separate project, deferred this cycle.** The [example](docs/examples/SharedRecording/) and [recording workflow](docs/voice-packs-zh.md#同一条录音用于装备和闲置) are complete. Keep tools independent of the runtime.
 
-Engineering stages 2–5 and native P1 closeout are complete. These stages track work, separately from the P0/P1 acceptance priorities and the development features called P2/P3. Flag any request that would cross this boundary to the maintainer before acting on it. End this cycle after closeout. Publishing, pushing, tagging and adopting a different contract require specific authorization.
+- [ ] Generate existing XML from a recording inventory and action assignments. List uses per recording. Flag duplicate definitions, missing files and unused clips. Separate load errors from creative choices.
+- [ ] Optionally use FFmpeg to check encoding, true peaks, duplicate content and loudness differences within a group. Audition by action with and without variant gain. Verify triggers and spatial mixing in the game.
 
-- [x] **1. Runtime cost.** [Measured on 7db95bc](docs/archive/0.8/evidence.md#64-人聚落的状态重试与分配). Keep decisions, timing, audio ownership and public behavior intact.
-- [x] **2. Sustainer lifetime.** Retire inactive owned slots for Pawns, Things and WorldObjects. Release references without a second native end. Preserve ordinary OneShot isolation, sustained fallback priority, source checks, late-sample handling and diagnostic meaning.
-- [x] **3. Verification tools.** Share settings migration and reset builds, consolidate Core inputs for Kernel and OneShot, and audit the legacy UI fixtures against current consumers. Separate offline-only code where possible. Retain command entry points, isolated runs, numbered results, frozen data and the independent external author check.
-- [x] **4. Authoring to Kernel.** Remove declaration reconstruction and positional condition-tree dependencies. Review shared compilation, retain assembly and BCL boundaries, public signatures, detached inputs and callback behavior.
-- [x] **5. Settings and identity.** Remove unused proof/cache paths, reduce repeated serialization and keep legacy identity encoding isolated. Preserve writer authority, content checks, rollback, journal ownership, v1 readback and publication repair.
-- [x] **Closeout.** Keep the native P1 pair built from clean `5c8053a` together. Record the scope, evidence, open decisions and disposition. This ends the current implementation plan. A later documentation commit does not identify a new build.
+### Next features
 
-### Candidate results
+**P2 and P3 are paused.** No P4 or release date is scheduled. Historical [offline results](docs/archive/0.8/evidence.md#p1-到-p3-的离线核对) at `ec6c711` require native verification on resumption.
 
-- [x] **Delivery.** The player archive has four DLLs and the official requirement. The framework has three DLLs. Both have the expected manifests. All shared assemblies match, including Steam staging. The existing external author and Worker build against the extracted framework. All 28 existing verification groups passed.
-- [x] **Discovery and takeover.** Observed one service attachment per launch with the Worker alone, both orders, an official manager using only the host's kernel and removal. A rejected offer and a refused caller had different outcomes. Official settings stayed separate from private choices.
-- [x] **[Settings v1](docs/specification.md#玩家设置与升级).** With the previous file set aside, saved fresh assignments, nondefault volume and an override. A cold restart in the same directory retained a missing pack, an explicit empty choice and the other settings. File contention and retry were observed in the private editor and the official window.
-- [x] **Lifetime and history.** Checked arrival, selection, cancelled exit, menu clearing, same-process reload, reused identity and loading the resulting save with Core only. The Worker arrival used an XML declaration. One visible result identifies the route and entry. It cannot establish the number of native invocations.
-- [x] **[Native P1 window](docs/archive/0.8/evidence.md#玩家路径与边界).** Checked fallback-only editing, a read-only definition, low nonzero volume, removal of the last missing xenotype pack and clearing that child's tuning while race audio remained available. Checked return state, VF1 cancellation and restoration, pending edits, replacement and removal of author snapshots, cold readback and switching between the last event and state. Both English and Simplified Chinese were exercised.
-- [x] **D6 evidence.** On this pair the official table supplied Ratkin Select, Move and Work. Preserve the [earlier moving-worker comparison](docs/archive/0.8/evidence.md#首发有声实机对照) separately. With the same mining Ratkin, Fallback chose Work from the assigned pack, Vanilla and Remix chose Move from the official table and Disabled produced no US dispatch. Gate 1 covers exact-target pack backups. Gates 27 and 34 cover authorization and stopping. These offline results have a different scope from the client runs.
+- [ ] **[P2 session voices](docs/development/specification/implementation.md#本局角色配音).** Resolve personal, namesake and ordinary choices per game and Pawn in Kernel, without persistence. Check rename, xenotypes, inheritance, exclusion, disable, slot reuse and reload. Observe sound, receipt and sustained source without replay.
+- [ ] **[P3 action lookup](docs/development/specification/implementation.md#从判定回查当前动作).** Search past 100 instances by name or full ID. Compare event/state history with live read-only resolution of sources, inheritance, child tuning over race audio, age/mood layers, `response`, snapshots, overrides and pending publication. Retain long IDs, position, history, filters, selection and drafts. Never trigger playback.
+
+### P0 kernel boundaries and host compatibility
+
+#### P0-7 Configuration compatibility
+
+7A–7C implemented in `c88da9f` (US 0.8.4, Framework and SDK 0.8.5). [7D remains open](docs/archive/0.8/evidence.md#p0-7-配置兼容).
+
+- [ ] **SR maintainer · [autonomous round trip](docs/development/specification/p0-delta.md#自治-sr-卸载与装回-us).** Supply the same-generation build and a real writer for a non-default setting. Keep the binary and file unchanged except for player edits. Record election, ownership, readback and effect. Legacy SR, Worker and Companion cannot substitute. Leave SR source and sessions untouched.
+- [ ] **US lead · [recovery and write authority](docs/development/specification/p0-delta.md#p0-7-双向核对).** Check a host without a view, a failing management entry, revocation between queue and replacement, Scribe contention and in-game publication failure after commit. Verify file ownership, same-window saved choice, last effective snapshot and publication-only retry. Gate 35 uses doubles.
+- [ ] **US lead · [independent review](docs/development/specification/p0-delta.md#p0-7-审阅记录).** The third review stopped at `4452308`. Include the subsequent cache fix when review resumes with missing evidence.
+
+#### P0-6 Verify delivered hosts
+
+[Delivered hosts](docs/archive/0.8/evidence.md#同代成品和实际入口) cover SwitchManager removal and independent Worker dispatch.
+
+- [ ] **Listening.** Follow the [P1 listening steps](docs/archive/0.8/evidence.md#实机试听). Also hear both products on one subject, toggle one during sustained output from the other and check unrelated game sounds.
+- [ ] **Release trust.** The maintainer supplies reviewed public keys and an offline signed candidate. Verify the actual files against the [runbook](docs/release-runbook-zh.md). Development signatures cover local builds only.
+
+#### Specification review across P0
+
+- [ ] Resolve [P0 evidence gaps](docs/development/specification/p0-delta.md#审阅记录), [7D](#p0-7-configuration-compatibility) and [P1 review](#p1-1-review-action-identity-and-tuning) within their respective scopes. Changing the [adopted specification](docs/specification.md) requires maintainer approval.
+
+### Delivery follow-up
+
+- [ ] **Optional Icespar sidebar.** Stay offline until provider and SDK are ready. Check layout, switching, recovery, drafts and development features separately. Share one settings session and writer, preserve native fallback and keep adapter resources optional.
+- [ ] **Distribution.** On the next authorized push check both hosted workflows for Node 24 and visible receipts. On the next authorized stable release verify GitHub PR and draft steps. Keep Steam upload and visibility manual.
+- [ ] **Steam duplicates.** Verify recovery of selections with duplicate embedded hosts and XML packs under Steam installation suffixes.
+- [ ] **Optional Authenticode.** Evaluate [SignPath Foundation](https://signpath.org/terms) and [hosted builds](https://docs.signpath.io/trusted-build-systems/github) without uploading [private game references](Source/UsNativeReferences.props). If adopted, sign DLLs before Framework hashing and offline manifest signing.
 
 ### Remaining acceptance
 
-Keep the [client plan](docs/archive/0.8/p0.md#快测计划) for evidence that can change a release decision. Batch related observations with a real caller. A missing observation stays open without creating a new feature, fixture or release requirement.
+Carry forward [frozen candidate gaps](docs/archive/0.8/evidence.md#原生-p1-候选收尾) only where evidence affects a decision. Write failures are tracked under [7D](#p0-7-configuration-compatibility).
 
-- [ ] **P0 hosting and lifetime.** Distinct simultaneous embedded hosts, a live C# declaration, a third-party veto of Pawn.DeSpawn and delayed callbacks still need affected callers. Preserve earlier held-item, view, WorldObject and sustained results. Recheck the original source under revocation and the exact-target backup with suitable material. Worker-only management was observed. Audible standalone output was not checked in this batch.
-- [ ] **P0 write authority.** Check which caller owns each written file. A real revocation between queue and replacement, Scribe contention and publication failure after a successful commit need an actual caller or an existing failure record. Gate 35 covers publication-only repair without rewriting using doubles. The VF1 write has its own receipt.
-- [ ] **P1 player experience.** Reserve audible playback, suitability, repetition, physical input and unassisted discovery for a person. Check Talking and Easter egg effects with qualifying material. Track [Chinese text wrapping at 1024 × 768](https://github.com/Coahuilite/UniversalSqueaker/issues/5) separately.
-- [x] **Independent RC2 review.** The reviewer cleared the D4 blocker after rechecking the production paths and the new pair. Two live C# callers and independent third-party integration remain outside this evidence.
-- [x] **GitHub prerelease.** Published the source tag and both matched ZIPs after history review. Both downloads match their local and server digests. The stable release and Workshop distribution remain separate decisions.
-
-### Post-RC2 toolchain cleanup
-
-- [x] Align offline tools and CI with the RimWorld 1.7 and .NET 10 build. Keep standalone OneShot and Reset entry points, separate Release and Dev invocations, isolated variants, the frozen inputs and the external author build. The [build guide](docs/build-and-debug.md) describes the current checkout. The published RC2 tag keeps its original build prerequisites.
-- [x] Recheck both public downloads and all release tags after removing the unmatched remote `v0.5.0-rc1` reference. Its commit remains in the history of `v0.5.0-rc2`.
-- [x] [Archive designs and evidence by version](docs/archive/README.md), consolidate pending work here and keep offline fixtures with their build owners. Leave the production source layout in place for 0.8.
-
-### When to reorganize source
-
-Reorganize only the code a future feature needs, as it enters development. Commit moves separately before changing behavior. Start with files owned by one assembly and check linked tool inputs. For shared files, compare what each project compiles under its own symbols. In particular, [SqueakerRuntime.cs](Source/UniversalSqueaker/Game/SqueakerRuntime.cs) exposes definitions to Authoring and runtime behavior to Kernel. Keep Core free of game types and preserve public type names, assembly identities, XML references, settings identities and the two package layouts.
-
-### Recorded options outside this cycle
-
-These are retained directions, with no implementation or release obligation this cycle.
-
-- **Hearing distance chart.** If restoring the two draggable endpoints, start in the [native Output page](Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Playback.cs). Reuse the fade start and maximum distance settings behind its three presets and numeric fields. Extract the chart after its interaction is clear. A camera height illustration must leave the game's actual falloff unchanged.
-- **Attribution.** The [64-colonist comparison](docs/archive/0.8/evidence.md#64-人聚落的状态重试与分配) measures allocations and game CPU at `7db95bc`. Isolate `ChooseAction` for misses, final tables and overlapping actions before attributing any speedup to selection. Reopen only for a material performance question.
-- **Performance follow-up.** Revisit Work lookup by JobDef, ingestion lookup by actual recipient, compact fact storage, temporary DecisionInput collections and sound candidates grouped by domain/action/age only where a representative workload justifies the change. Preserve callback, draw and evaluation order. Profile large packs, work, combat, unrelated native audio and long-session memory/GC before broad speed claims. Reassess deeper audio hooks with evidence for late samples, fade-out, ownership and pool reuse. Keep the 10× and 100× ideas as hypotheses.
-- **Hosting.** Preserve election and same-build support for 0.8. Before different framework builds ship together, separate version selection from discovery, caller admission and management rights. Reconcile loader identity, locator protocol, API epoch and existing hosts' accepted ranges first. The proposed rule is to choose the highest version in the largest compatible version interval.
-- **Creator tools.** Defer the full VF1 editor, preset import and fine-grained numeric editing. Reassess editor scope alongside VF1 retirement.
-
-### Development beyond the frozen release
-
-Use the versioned development pair for these features. Keep optional Icespar assets with their adapter and out of native acceptance.
-
-- [ ] **[P2 session voices](docs/development/specification/implementation.md#本局角色配音).** Check the actual choice, receipt and sustained source after a rename, a personal override, inheritance, explicit exclusion, a mode switch, slot reuse and reload. Watch namesakes with different xenotypes. Confirm ordinary assignments and saved settings stay intact. Existing offline checks do not operate these controls.
-  - When resuming P2, isolate session choices and their cleanup in Kernel. Tie them to the current game and actual pawn, keep them out of saves and v1 settings, and recheck the original sustained source without replay.
-- [ ] **[P3 action lookup](docs/development/specification/implementation.md#从判定回查当前动作).** In the native view, find an older instance by name or full ID beyond the first 100 results. Switch from an event to a later state. Compare recorded and current sources, inherited defaults, snapshots and player overrides. Check race audio with distinct child tuning, including age or mood set by attribute and by `response` on different layers. Check pending publication, long IDs, return position, filters and unchanged selections.
-  - When resuming P3, separate the recorded decision from the read-only lookup of current tuning. Reuse the live resolver. Inspection must leave history, selection and drafts intact and never trigger playback.
-- [ ] **Optional sidebar.** If resuming adapter delivery, validate the layout with the corresponding SDK, then check switching, recovery, drafts and the development features in that build. These checks apply only to the optional package.
-  - Isolate the adapter when reintroducing it. Share the settings session with the native window while keeping SDK references and resources optional. Preserve native fallback and a single settings writer.
+- [ ] **External callers.** Check a third-party veto of `Pawn.DeSpawn` and a delayed sample reusing a retired source with affected callers. Two live C# callers and independent third-party integration remain outside RC2 evidence.
+- [ ] **Player experience.** Listen for repetition and suitability. Check unaided discovery, physical input and Easter egg effects with qualifying material. The [Talking control](docs/archive/0.8/evidence.md#说话能力与基础概率) has a native contrast.
 
 ### After 0.8
 
-- [ ] **Spatial audio.** Explore richer spatial cues beyond the existing [native positioning and distance attenuation](Source/UniversalSqueaker.Kernel/WaylithAudio.cs). Judge the benefit by what players can hear during play.
-  - Before adding an output path, separate spatial parameters from native sample handling. Keep Waylith in the adapter. Preserve camera sounds, ownership of late samples, fades and sustained cleanup. Leave unrelated game audio alone.
-- [ ] **Lightweight digital audio workstation (DAW) for modulation.** Explore a focused editor for shaping and auditioning sound changes, building on [existing modulation rules](Source/UniversalSqueaker/Core/Responses/ResponseModulation.cs).
-  - Once the editing model is clear, separate drafts and undo, preview playback, preset storage and runtime modulation before implementing the editor. Keep previews out of game cooldowns and active slots. Decide preset identity and versioning before sharing files with authors.
-- [ ] **VF1 retirement.** Decide the replacement, treatment of existing player tables, muted entries and migration or removal policy before replacing the current table or its storage.
-  - [x] **0.8.2 interim patch · opt in to the final table.** In [Output → Fallback](docs/player-guide.md), the collapsed row shows the current choice. Expand it to see **Use fallback table**, the condition and the animal sound notice. Opening or closing the details leaves playback unchanged. The v1 field `useFallbackTable` defaults to false on fresh installs and upgrades. Resetting playback settings also turns it off. This is a deliberate exception to preserving missing-field behaviour. Keep assignments, exact pack backups, VF1 mappings and mutes. Vanilla and Remix still use the table. The table remains a last resort in Fallback when enabled. Treating it as a regular pack would let it compete with assigned voices.
-  - **Native check, RimWorld 1.7.5041 rev1065.** With NewRatkinPlus and no Ratkin pack, 0.8.1 dispatched Select from the table. On the 0.8.2 development pair the same Ratkin switched between `NoBoundAudio` and `BuiltInFallback` at the same tick. Checked collapse, reopening, saved opt-in after restart, failed-save discard, reset, a Human pack and the other modes. English with no packs and Simplified Chinese with unrelated packs used the native window. The device was silent. See the [decision path](docs/development/specification/implementation.md#选不到声音先分清准入和供给).
-  - [ ] Reconcile the candidate with D6, the native window and v1 defaults in an independent review before specification archival. Keep VF1 retirement open.
-  - [x] **0.8.2 companion · [About and diagnostics](docs/player-guide.md#check-versions-and-report-an-issue).** Click the native title version to check the loaded kernel and provider separately from the player build. Copy diagnostics includes the current playback mode and the Fallback table preference. The preference alone does not establish which source supplied a response.
-  - While designing the replacement format, separate official profile storage from the Kernel's final audio table. Preserve explicit silence, inheritance, recovery of originals and the distinction between a committed file and a published snapshot.
-- [ ] **Compatibility for breaking changes.** Plan a separate compatibility module when a concrete breaking change identifies affected callers, input formats, migration and retirement conditions. Preserve existing bridges and the v1 baseline this cycle.
-  - Isolate translation at the affected public boundary before shipping the first incompatible change. Specify who reads old data, how failure preserves the original and when the bridge can retire. Keep legacy rules out of routine selection and playback.
+Unscheduled options. Revisit each when there is a concrete use.
 
-- [ ] Revisit [deferred proposals](docs/archive/0.8/p0.md#暂不开放) only for a concrete use. These include persistent per-instance assignments, custom assignment conditions, replacement fallback packs, multiple fallback levels, cross-rule cooldowns, dynamically generated built-in definitions and a shared rules editor. Start with [separate sound and tuning choices](docs/voice-packs-zh.md#用甲的录音和乙的调音) and the built-in `Sleep` action. Keep simple XML entry points.
-- [ ] Preserve explicit zero, false, clear and inherit through journal replay if field-level editing is added. Existing writes replace entire rows. If field-level commands are added, discarding a window draft that changed pitch must preserve an external volume edit.
-- [ ] Keep input simplification and high-level non-Pawn `Respond` and `Review` coverage open. Preserve explicit overrides and callback snapshots.
+- **Audio.** Explore audible spatial improvements beyond [native positioning](Source/UniversalSqueaker.Kernel/WaylithAudio.cs). Preserve camera sounds, fades, late samples and ownership. A hearing-distance chart could reuse the native controls without changing falloff.
+- **Creator tools.** Explore a lightweight [modulation](Source/UniversalSqueaker/Core/Responses/ResponseModulation.cs) DAW. Separate drafts, undo, previews, preset storage and runtime playback. Keep previews out of cooldowns and active slots. Define preset identity and versioning before sharing. Defer import and fine-grained editing.
+- **Compatibility and editing.** Consider a migration module only for recurring breaking changes. If field-level journal replay replaces whole rows, preserve zero, false, clear and inherit. Discarding pitch edits must keep external volume changes.
+- **Author APIs.** Consider simpler inputs and non-Pawn `Respond` and `Review` with explicit overrides and callback snapshots. [Deferred proposals](docs/archive/0.8/p0.md#暂不开放) include persistent instance assignments, conditions, cross-rule cooldowns, dynamic definitions and a shared rules editor.
+- **Performance and layout.** Reopen profiling for representative workloads. [Earlier measurements](docs/archive/0.8/evidence.md#64-人聚落的状态重试与分配) cannot isolate `ChooseAction`. Move only feature-relevant files separately from behavior changes. Check [compilation boundaries](docs/development/subsystems.md#目标交付), public identities and package layouts.
+
+### Implementation milestones
+
+[0.8.1 delivery](docs/archive/0.8/evidence.md#081-正式交付) · [RC2](docs/archive/0.8/evidence.md#rc2-预发布) · [P0-1 through P0-6](docs/archive/0.8/evidence.md#p0-开发候选) (`72adb06`, US 0.8.3 / Framework 0.8.4). P0-3 retired final tables, VF1, pack backups and mode selection. For the 0.8.2 baseline and full former checklists use `git show 84d50d5:TODO.md`.
+
+#### P0-2 Decide the transition before removal
+
+[Rev2 decisions](docs/development/specification/p0-2.md#已确认的产品决策) cover Bootstrap election, product autonomy, delegation and migration.
+
+#### P0-4A Isolate runtime domains
+
+[Runtime ownership](docs/development/subsystems.md#运行域隔离) separates per-product decisions, cooldowns, history and sustained output.
+
+#### P0-4B Move persistence and management to products
+
+[Management boundaries](docs/development/subsystems.md#管理协议与运行时) assign files, recovery and presentation to products. Framework validates callers and snapshots.
 
 ## Retained 0.7 acceptance
 
-The unresolved settings, input, audio, lifetime, admission and diagnostic checks remain at `git show 5377bc7:TODO.md` under the 0.7 and open acceptance sections. All three independent review attempts were spent. Reopening that review requires separate authorization. No 0.8 result closes those checks. Earlier monolith and release evidence stays at `8509779:TODO.md`.
+See `git show 5377bc7:TODO.md` for unresolved 0.7 checks and `8509779:TODO.md` for earlier evidence. All three independent review attempts were spent. Reopening requires separate authorization. No 0.8 result closes those checks.

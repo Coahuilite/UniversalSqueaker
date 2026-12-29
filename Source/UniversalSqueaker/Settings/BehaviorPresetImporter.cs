@@ -29,13 +29,20 @@ public static class BehaviorPresetImporter
         {
             foreach (var row in rows)
             {
-                if (!Authoring.AuthorXml.ActionId(row.ActionId) || !row.Values.Valid || !row.Values.ApplicableTo("Pawn")) throw new ArgumentException("InvalidPlayerTemplate");
-                if (!values.TryGetValue(row.ActionId, out var target)) values.Add(row.ActionId, target = new BehaviorValues());
-                #if US_SPLIT_KERNEL
-                target.Overlay(ContractAdapter.Values(row.Values));
+#if US_OFFICIAL
+                // The native shell holds XML. Only Framework interprets and validates its grammar.
+                var (actionId, contribution) = ProductCatalog.Preset(row);
 #else
-                target.Overlay(row.Values);
+                if (!Authoring.AuthorXml.ActionId(row.ActionId) || !row.Values.Valid || !row.Values.ApplicableTo("Pawn")) throw new ArgumentException("InvalidPlayerTemplate");
+                string actionId = row.ActionId;
+#if US_SPLIT_KERNEL
+                var contribution = ContractAdapter.Values(row.Values);
+#else
+                var contribution = row.Values;
 #endif
+#endif
+                if (!values.TryGetValue(actionId, out var target)) values.Add(actionId, target = new BehaviorValues());
+                target.Overlay(contribution);
             }
         }
         if (child == null || child.inheritFromRace) Add(parent.actions);

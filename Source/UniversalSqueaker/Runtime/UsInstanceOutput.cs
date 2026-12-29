@@ -17,10 +17,20 @@ internal sealed class UsOutputContribution
 {
     internal readonly double Volume;
     internal bool FaultReported;
+#if US_SPLIT_KERNEL
+    private readonly UsInstanceOutput.OutputBinding binding;
+    internal RuntimeDomain? Runtime => binding.Runtime;
+    internal UsOutputContribution(double volume, RuntimeDomain runtime)
+    {
+        Volume = volume;
+        binding = UsInstanceOutput.Bind(runtime);
+    }
+#else
     internal UsOutputContribution(double volume)
     {
         Volume = volume;
     }
+#endif
 }
 
 internal static class UsInstanceOutput
@@ -36,9 +46,52 @@ internal static class UsInstanceOutput
     internal static bool OneShotAvailable { get; private set; }
     private static string oneShotFailure = "OutputAdapterNotInitialized";
     internal static string Failure { get; private set; } = "OutputAdapterNotInitialized";
-    internal static FloatRange Distance = new(15, 50);
 #if US_SPLIT_KERNEL
     private static WaylithSpatialOutput? spatial;
+    private static readonly ConditionalWeakTable<Sample, System.WeakReference<Sustainer>> retiredSamples = new();
+    // All requests from one domain in one game share a revocable reference. A late callback
+    // keeps its own binding even when the same domain ID or subject slot is used again.
+    private static readonly Dictionary<RuntimeDomain, OutputBinding> bindings = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
+    private static System.WeakReference<Game>? game;
+    private static bool InCurrentGame => game != null && game.TryGetTarget(out var owner)
+        && ReferenceEquals(owner, Current.Game) && !SqueakerRuntime.HasEnded(owner);
+
+    internal sealed class OutputBinding
+    {
+        private RuntimeDomain? domain;
+        internal OutputBinding(RuntimeDomain runtime) => domain = runtime;
+        internal RuntimeDomain? Runtime => domain != null && InCurrentGame ? domain : null;
+        internal void Close() => domain = null;
+    }
+
+    internal static OutputBinding Bind(RuntimeDomain runtime)
+    {
+        ReleaseEndedGame();
+        if (game == null)
+        {
+            if (Current.Game is not { } current || SqueakerRuntime.HasEnded(current))
+                throw new InvalidOperationException("OutputGameUnavailable");
+            game = new System.WeakReference<Game>(current);
+        }
+        if (!bindings.TryGetValue(runtime, out var binding))
+            bindings.Add(runtime, binding = new OutputBinding(runtime));
+        return binding;
+    }
+
+    internal static void ReleaseDomain(RuntimeDomain runtime)
+    {
+        if (bindings.Remove(runtime, out var binding)) binding.Close();
+    }
+
+    internal static void ReleaseEndedGame()
+    {
+        if (game == null || InCurrentGame) return;
+        game = null;
+        foreach (var binding in bindings.Values) binding.Close();
+        bindings.Clear();
+    }
+#else
+    internal static FloatRange Distance = new(15, 50);
 #endif
 
     internal static void Initialize(Harmony harmony)
@@ -190,6 +243,9 @@ internal static class UsInstanceOutput
             sound.PlayOneShot(info);
             return;
         }
+#if US_SPLIT_KERNEL
+        if (owner.Runtime?.Configuration.SystemEnabled != true) return;
+#endif
         int token = Mark(ref info, owner);
         try
         {
@@ -207,12 +263,25 @@ internal static class UsInstanceOutput
         {
             return owner;
         }
-        if (sample is SampleSustainer sustained && sustained.subSustainer?.parent != null)
+#if US_SPLIT_KERNEL
+        if (sample is SampleSustainer sustained)
         {
-            owner = OwnerOf(sustained.subSustainer.parent);
+            if (sustained.subSustainer?.parent is not { } parent) return null;
+            if (retiredSamples.TryGetValue(sample, out var retired))
+            {
+                if (retired.TryGetTarget(out var prior) && ReferenceEquals(prior, parent)) return null;
+                retiredSamples.Remove(sample);
+            }
+            owner = OwnerOf(parent);
         }
-        // A later grain can still inherit from its parent after ReleaseRequest.
+        // A parent is authoritative even after its request closes. Never rebind a delayed
+        // grain to another dispatch whose token happens to be live.
+        else if (requests.Count != 0) owner = FromInfo(sample.Info);
+#else
+        if (sample is SampleSustainer sustained && sustained.subSustainer?.parent != null)
+            owner = OwnerOf(sustained.subSustainer.parent);
         if (owner == null && requests.Count != 0) owner = FromInfo(sample.Info);
+#endif
         if (owner != null)
         {
             Remember(samples, sample, owner);
@@ -227,7 +296,17 @@ internal static class UsInstanceOutput
         {
             return;
         }
+#if US_SPLIT_KERNEL
+        var configuration = owner.Runtime?.Configuration;
+        if (configuration?.SystemEnabled != true)
+        {
+            originalNativeVolume = 0;
+            return;
+        }
+        double factor = owner.Volume * configuration.SystemVolume;
+#else
         double factor = owner.Volume * SqueakerRuntime.CurrentSystemVolume;
+#endif
         double result = originalNativeVolume * factor;
         if (!OneShotOutput.TryPrepare(result, 1, 1, out float volume, out _))
         {
@@ -244,9 +323,10 @@ internal static class UsInstanceOutput
 
     internal static void ApplyDistance(Sample sample)
     {
-        if (OwnerOf(sample) == null || sample.subDef.onCamera) return;
+        var owner = OwnerOf(sample);
+        if (owner == null || sample.subDef.onCamera) return;
 #if US_SPLIT_KERNEL
-        spatial?.Apply(sample, Distance);
+        if (owner.Runtime is { } runtime) spatial?.Apply(sample, runtime.Distance);
 #else
         if (sample.source == null) return;
         sample.source.minDistance = Distance.TrueMin;
@@ -254,12 +334,28 @@ internal static class UsInstanceOutput
 #endif
     }
 
-    internal static void ReleaseSample(Sample sample) => samples.Remove(sample);
+    internal static void ReleaseSample(Sample sample)
+    {
+        if (!samples.Remove(sample)) return;
+#if US_SPLIT_KERNEL
+        // A retired grain can still point to an active parent. Reuse its sample only
+        // with a different parent, never by following a stale sub-sustainer.
+        if (sample is SampleSustainer sustained && sustained.subSustainer?.parent is { } parent)
+            retiredSamples.Add(sample, new System.WeakReference<Sustainer>(parent));
+        spatial?.Restore(sample);
+#endif
+    }
     internal static bool IsClosedOwned(Sustainer sustainer) => closedOwnedParents.TryGetValue(sustainer, out _);
 
     internal static bool RejectNewSample(Sustainer sustainer)
     {
-        return IsClosedOwned(sustainer) || sustainer.Ended && OwnerOf(sustainer) != null;
+        if (IsClosedOwned(sustainer)) return true;
+#if US_SPLIT_KERNEL
+        var owner = OwnerOf(sustainer);
+        return owner != null && (sustainer.Ended || owner.Runtime?.Configuration.SystemEnabled != true);
+#else
+        return sustainer.Ended && OwnerOf(sustainer) != null;
+#endif
     }
 
     internal static void ReleaseSustainer(Sustainer sustainer)
@@ -304,7 +400,15 @@ internal static class UsSampleDistancePatch
 internal static class UsSampleCleanupPatch
 {
     private static bool Prepare() => AccessTools.Method(typeof(Sample), nameof(Sample.SampleCleanup)) != null;
+#if US_SPLIT_KERNEL
+    [HarmonyPriority(HarmonyLib.Priority.Last)]
+    private static void Prefix(Sample __instance, bool __runOriginal)
+    {
+        if (__runOriginal) UsInstanceOutput.ReleaseSample(__instance);
+    }
+#else
     private static void Postfix(Sample __instance) => UsInstanceOutput.ReleaseSample(__instance);
+#endif
 }
 [HarmonyPatch(typeof(Sustainer), MethodType.Constructor, new[] { typeof(SoundDef), typeof(SoundInfo) })]
 internal static class UsSustainerCapturePatch

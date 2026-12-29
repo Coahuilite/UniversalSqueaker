@@ -15,7 +15,7 @@ internal sealed partial class NativeSettingsPage
         roster.Reset();
     }
 
-    private SettingsCommand? Packs(Rect area, SettingsSnapshot state)
+    private SettingsCommand? Packs(Rect area, SettingsSnapshot state, IUsRuntimeQueries queries)
     {
         var f = assignments.Current;
         float x = area.width - 408f;
@@ -29,22 +29,19 @@ internal sealed partial class NativeSettingsPage
         if (Option(new Rect(x + 240f, area.y + 1f, 132f, 32f), f.KindLabel)) f = f.NextKind();
         if (f.Kind.HasValue && Option(new Rect(x + 374f, area.y + 1f, 34f, 32f), "×")) f = f with { Kind = null };
         assignments.Update(state);
-        float width = (area.width - 48f) / 5f;
-        Rect Facet(int i) => new(width * i, area.y + 38f, width, 32f);
-        if (Check(Facet(0), T("US.Panel.Assigned"), f.Assigned == true) != (f.Assigned == true))
+        // The last filter needs room for its clear button even when the label is disabled.
+        Rect Facet(float start, float end) => new(area.width * start, area.y + 38f, area.width * (end - start), 32f);
+        if (Check(Facet(0f, .15f), T("US.Panel.Assigned"), f.Assigned == true) != (f.Assigned == true))
             f = f.ToggleStatus(true);
-        if (Check(Facet(1), T("US.Native.Unassigned"), f.Assigned == false) != (f.Assigned == false))
+        if (Check(Facet(.15f, .32f), T("US.Native.Unassigned"), f.Assigned == false) != (f.Assigned == false))
             f = f.ToggleStatus(false);
-        if (Check(Facet(2), assignments.MissingLabel, f.Missing) != f.Missing)
+        if (Check(Facet(.32f, .52f), assignments.MissingLabel, f.Missing) != f.Missing)
             f = f.ToggleIssue(Assignments.Issue.MissingPack);
-        var unloaded = Facet(3);
-        unloaded.width += 48f;
-        if (Check(unloaded, assignments.UnloadedLabel, f.Unloaded) != f.Unloaded)
+        if (Check(Facet(.52f, .76f), assignments.UnloadedLabel, f.Unloaded) != f.Unloaded)
             f = f.ToggleIssue(Assignments.Issue.UnloadedTarget);
         // The check describes the visible rows. A separate × clears a saved
         // preference even when the current view cannot show packless objects.
-        var packless = Facet(4);
-        packless.x += 48f;
+        var packless = Facet(.76f, 1f);
         if (f.ShowPackless.HasValue)
         {
             packless.xMax -= 36f;
@@ -64,14 +61,14 @@ internal sealed partial class NativeSettingsPage
         search.noResultsMatched = lines.Count == 0;
         area.yMin += 78f;
 
-        if (state.Output.Mode is SettingsMode.Disabled or SettingsMode.Vanilla)
+        if (!state.Output.Enabled)
         {
-            string note = T("US.Panel.Route." + state.Output.Mode);
+            string note = T("US.Panel.Route.Disabled");
             float w = state.Readable ? Math.Min(300f, area.width * .45f) : 0f;
             float h = Math.Max(38f, Text.CalcHeight(note, area.width - w - 12f));
             CenterLabel(new Rect(0f, area.y, area.width - w - 12f, h), note, Gold);
             if (state.Readable && Widgets.ButtonText(new Rect(area.width - w, area.y, w, h), T("US.Panel.UsePacks")))
-                return new SetMode(SettingsMode.Fallback);
+                return new SetSwitch(SettingsSwitch.Enabled, true);
             area.yMin += h + 8f;
         }
         if (state.Output.Status.Muted) Note(ref area, T("US.Native.Muted"), Gold);
@@ -81,8 +78,7 @@ internal sealed partial class NativeSettingsPage
             bool filtered = f.Searching || f.Narrowed;
             string title = T(filtered ? "US.Panel.NoMatches" : "US.Native.NoPack");
             string help = filtered ? "" : T("US.Native.NoPacks");
-            // A race admitted by a final table can have editable actions even
-            // when there is no pack. Reuse the directory and its edit checks.
+            // An editable child can retain tuning after its last pack is removed.
             bool browse = !filtered && state.Domains.Any(d => d.Editable && d.Packs.Count == 0);
             string? action = browse ? T("US.Panel.ShowPackless")
                 : filtered || f.ByPack ? T("US.Panel.ClearFilters") : null;
@@ -174,7 +170,20 @@ internal sealed partial class NativeSettingsPage
                 Cell(packCell, item.Status, line.Detail);
                 continue;
             }
-            Link(columns.LinkX, rect.center.y, assigned ? ink : new Color32(113, 129, 136, 255));
+            if (state.Readable && item.Domain is { Editable: true } editable && pack.Available &&
+                !item.CanRemove && pack.Recommendation is { } source)
+            {
+                var review = new Rect(columns.LinkX - 35f, rect.center.y - 16f, 70f, 32f);
+                if (Option(review, T("US.Native.ReviewTuning")))
+                {
+                    var behavior = queries.Behavior(editable.Target);
+                    var offer = behavior.Sources.FirstOrDefault(s => s.Key == source);
+                    if (!behavior.CanChangeSource || offer == null || behavior.SourceId == source)
+                        Navigate(Page.Packs, editable.Target);
+                    else ConfirmSource(editable.Target, behavior, offer, pack);
+                }
+            }
+            else Link(columns.LinkX, rect.center.y, assigned ? ink : new Color32(113, 129, 136, 255));
             if (item.CanRemove)
             {
                 var tag = new Rect(packCell.x, packCell.y, 82f, packCell.height);
@@ -288,8 +297,9 @@ internal sealed partial class NativeSettingsPage
             var icon = item.Domain != null ? Thumbnail(item.Domain.Target) : pawnIcons.Get(d!.DefName, d.IsXenotype);
             string detail = p == null ? item.Source : item.Status;
             if (item.Alternative && p is { Selected: false }) detail = T("US.Panel.Alternative") + " · " + detail;
+            if (p?.Recommendation != null) detail += " · " + T("US.Native.Recommended");
             string tip = string.Join("\n", new[] { item.Label, item.Identity, item.Source, d?.PackageId, item.Baseline?.PackageId,
-                p?.Label, p?.Key, p?.Author, p?.Source, item.Domain?.Status }.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct());
+                p?.Label, p?.Key, p?.Author, p?.Source, p?.Recommendation, item.Domain?.Status }.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct());
             lines.Add(new(item, icon, item.Identity, item.PackLabel, detail, tip, shaded));
         }
         measured = assignments.Rows;

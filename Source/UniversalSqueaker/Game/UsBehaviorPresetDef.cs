@@ -30,12 +30,16 @@ public sealed class PresetXenotypeEntry
 /// <summary>The same action/value grammar as behavior sources; no alternate multiplier/mood schema.</summary>
 public sealed class PresetActionValues
 {
+#if US_DISCOVERY_CONTRACT
+    internal XmlNode? Node { get; private set; }
+    public void LoadDataFromXmlCustom(XmlNode node) => Node = Authoring.DeclarationXml.Capture(node);
+#else
     public string ActionId { get; private set; } = "";
     public BehaviorValues Values { get; private set; } = new();
     public PresetActionValues() { }
     public PresetActionValues(string actionId, BehaviorValues values)
     {
-        if (!Authoring.AuthorXml.ActionId(actionId) || !values.Valid || !values.ApplicableTo("Pawn"))
+        if (!Authoring.AuthorXml.ActionId(actionId) || values.HasSourceTiming || !values.Valid || !values.ApplicableTo("Pawn"))
             throw new ArgumentException("InvalidPlayerTemplate");
         ActionId = actionId; Values = values.Copy();
     }
@@ -47,9 +51,10 @@ public sealed class PresetActionValues
         foreach (XmlAttribute attribute in node.Attributes!) action.SetAttribute(attribute.Name, attribute.Value);
         foreach (XmlNode child in node.ChildNodes) action.AppendChild(document.ImportNode(child, true));
         source.AppendChild(action);
-        var parsed = BehaviorSourceXml.ReadSource(source, new BehaviorDomain("Pawn", "", "template"), "template").Contributions.Single();
+        var parsed = BehaviorSourceXml.ReadSource(source, new BehaviorDomain("Pawn", "", "template"), "template", preset: true).Contributions.Single();
         if (parsed.RequiredFacts.Length != 0) throw new ArgumentException("PlayerTemplateCannotChangeFixedCondition");
         var checkedValue = new PresetActionValues(parsed.Action, parsed.Values);
         ActionId = checkedValue.ActionId; Values = checkedValue.Values;
     }
+#endif
 }

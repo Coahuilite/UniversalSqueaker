@@ -3,7 +3,6 @@ namespace UniversalSqueaker.UI.Icespar;
 internal sealed partial class SettingsModel
 {
     private bool moreOutput, showGlobal;
-    private bool showFallbackTable;
     private Action? Writable(Action action) => state.Readable ? action : null;
 
     private void Toggle(SettingsSwitch key, string label, bool current, string detail = "") =>
@@ -16,7 +15,7 @@ internal sealed partial class SettingsModel
         captions[Caption.Level] = FieldText.VolumeLabel(volume);
         flags[Flag.ShowLevel] = state.Readable;
         captions[Caption.Volume] = (state.Readable ? T("US.Basic.Volume") : captions[Caption.Level])
-            + " · " + FieldText.Value(state.Output.Mode);
+            + " · " + FieldText.Value(state.Output.Enabled);
         flags[Flag.CanAdjust] = state.Readable;
         if (!state.Readable) return;
 
@@ -34,9 +33,6 @@ internal sealed partial class SettingsModel
         actions[Click.Raise] = () => Step(10f);
     }
 
-    private static readonly SettingsMode[] Modes =
-        [SettingsMode.Fallback, SettingsMode.Remix, SettingsMode.Vanilla, SettingsMode.Disabled];
-
     // The rail shows a compact approximation; opening the field reads the original multiplier.
     private static string FrequencyLabel(double value)
     {
@@ -48,17 +44,8 @@ internal sealed partial class SettingsModel
     {
         Heading(T("US.Ice.Global"));
         var o = state.Output;
-        items.Add(new("mode", T("US.Ice.PlaybackMode"), T("US.Panel.Route." + o.Mode),
-            FieldText.Value(o.Mode), Indicator: !state.Readable,
-            Mode: state.Readable ? Array.IndexOf(Modes, o.Mode) : null));
-        if (o.Mode == SettingsMode.Fallback)
-        {
-            items.Add(new("fallback-details", T(o.UseFallbackTable ? "US.Panel.TableOn" : "US.Panel.TableOff"), "",
-                T(showFallbackTable ? "US.Panel.Less" : "US.Panel.More"), () => showFallbackTable = !showFallbackTable));
-            if (showFallbackTable)
-                Toggle(SettingsSwitch.UseFallbackTable, "US.Panel.UseFallbackTable", o.UseFallbackTable,
-                    T("US.Panel.UseFallbackTableHint") + " " + T("US.Panel.FallbackAnimals"));
-        }
+        Toggle(SettingsSwitch.Enabled, "US.Panel.Playback", o.Enabled,
+            T(o.Enabled ? "US.Panel.Route.Enabled" : "US.Panel.Route.Disabled"));
 
         // Only the quick slider has a range. Custom positive multipliers stay editable.
         bool onScale = o.Activity is >= 0.1 and <= 3;
@@ -89,26 +76,11 @@ internal sealed partial class SettingsModel
         }), Indicator: !state.Readable));
     }
 
-    private void PickMode(SettingsMode mode)
-    {
-        if (mode == state.Output.Mode) return;
-        if (mode == SettingsMode.Remix) ReviewRemix();
-        else Send(new SetMode(mode));
-    }
-
     private static Segments Presets<T>(T current, T first, T second, T third, Action<T> choose) where T : struct
     {
         string Label(T value) => Mark(current.Equals(value), FieldText.Value(value));
         return new(Label(first), Label(second), Label(third), () => choose(first), () => choose(second), () => choose(third));
     }
-
-    private void ReviewRemix() => dialog = new(T("US.Remix.Confirm.Title"), T("US.Panel.ReviewRemix"),
-        T("US.Remix.Confirm.Continue"), () =>
-        {
-            dialog = new(T("US.Remix.Confirm.Title"), T("US.Remix.Confirm2.Body"), T("US.Remix.Confirm.Enable"),
-                () => Send(new SetMode(SettingsMode.Remix)), Tone: Impact.Review);
-            return true;
-        }, Tone: Impact.Review);
 
     private void SystemPage()
     {

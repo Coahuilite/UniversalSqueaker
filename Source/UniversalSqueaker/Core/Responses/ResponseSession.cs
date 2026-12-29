@@ -136,7 +136,7 @@ public sealed class ResponseSession
                 : view.Configuration.ResolveAction(domain, action, selectedPolicy, view.Definitions.BehaviorSources, frame.AvailableFacts.Contains);
             if (previous == null) effectiveActions.Add(action.Key, effective);
             var behavior = effective.Captured;
-            string invalid = BehaviorContract.InvalidParameters(action, behavior);
+            string invalid = BehaviorContract.InvalidParameters(action, behavior, selectedPolicy);
             string? block = null, source = null;
             if (!BehaviorContract.ConfigurationAllows(view.Configuration, effective, behavior) || invalid != "")
                 block = effective.Paused ? effective.Failure : invalid != "" ? invalid : "ActionOrScopeRejected";
@@ -175,9 +175,8 @@ public sealed class ResponseSession
             HasVocalOrgans = frame.HasVocalOrgans, TalkingChance = frame.TalkingChance,
             Activity = view.Configuration.Activity, StateWaitFactor = selectedPolicy.StateWaitFactor * frame.StateWaitFactor,
             TargetSpeedFactor = frame.TargetSpeedFactor, AudioCatalog = view.Audio,
-            LimitToPacks = view.Configuration.LimitToPacks,
             AudioContext = new Kernel.SelectionContext(domain.Identity, "", frame.Age, true, view.Configuration.AllowEggs),
-            SoundGate = frame.SoundGate, SourceMode = view.Configuration.SourceMode, SelectedPacks = view.Configuration.IsPackSelected
+            SoundGate = frame.SoundGate, SelectedPacks = view.Configuration.IsPackSelected
         }, random, output);
     }
 
@@ -199,14 +198,14 @@ public sealed class ResponseSession
         }
         return Review(frame.Tick, frame.Facts, BehaviorContract.EffectiveCondition(action, behavior),
             frame.Eligible && BehaviorContract.Authorized(view.Configuration, effective, behavior, frame)
-            && BehaviorContract.InvalidParameters(action, behavior) == "" && (!action.RequiresVocal || frame.HasVocalOrgans), force);
+            && BehaviorContract.InvalidParameters(action, behavior, selectedPolicy) == "" && (!action.RequiresVocal || frame.HasVocalOrgans), force);
     }
 
     private bool AudioAuthorized(RuntimeView view, ResponseFrame frame, AudioCandidate active,
         UsResponsePolicy policy, EffectiveBehavior? current = null)
     {
         if (view.Definitions.FindAction(active.Action) is not { Sustained: true } action) return false;
-        if (view.Configuration.LimitToPacks && active.SourceTier == Kernel.ChainTier.BuiltInFallback) return false;
+        if (!view.Configuration.SystemEnabled) return false;
         // A zero local gain with a positive action gain is already silent independently
         // of this setting. Changing the action alone cannot make that handle audible.
         if (active.ActionMuted is bool muted && (muted || active.Volume != 0))
@@ -220,7 +219,7 @@ public sealed class ResponseSession
         }
         return view.Audio.Authorizes(active,
             new Kernel.SelectionContext(frame.Domain.Identity, active.Action, frame.Age, true, view.Configuration.AllowEggs, true),
-            view.Configuration.SourceMode, frame.SoundGate, view.Configuration.IsPackSelected);
+            frame.SoundGate, view.Configuration.IsPackSelected);
     }
 
     public PlaybackReceipt StartPrepared(PlaybackRequest request, bool sustainedMaterial, Func<SustainedStart> start)

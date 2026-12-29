@@ -8,7 +8,7 @@ namespace UniversalSqueaker;
 /// <summary>Native serialization/notification adapter for the single neutral save owner.</summary>
 internal sealed class GameSettingsPersistence
 {
-#if US_SPLIT_KERNEL
+#if US_OFFICIAL
     private static double RealtimeSeconds => Waylith.Time.RealtimeSinceStartupAsDouble;
 #else
     private static double RealtimeSeconds => UnityEngine.Time.realtimeSinceStartup;
@@ -22,48 +22,65 @@ internal sealed class GameSettingsPersistence
     private readonly string folder, handle;
     private Func<bool>? canWriteInHost;
     private readonly Func<bool> hasAuthority;
-    private readonly GameSettingsPersistence[]? localWriters;
     internal GameSettings LocalSettings => settings;
-#if US_SPLIT_KERNEL
+#if US_OFFICIAL
+    internal string PackageId { get; }
     private readonly SettingsJournal journal;
     private Guid? session;
     private bool loadProofUnavailable;
     private bool carriedExternalChanges;
+    private bool startupRepairPending;
     internal bool WindowWritable => hasAuthority() && !settings.IsConfigurationUnreadable && !loadProofUnavailable;
+    internal bool AdvancedEditsNeedReload => carriedExternalChanges;
     internal bool HasPendingEdits(Guid token) => journal.HasSession(token);
+    internal bool CanReplace(Func<SettingsJournal.ActionAddress, bool>? action = null,
+        VoicePackSelectionRecord? selection = null)
+        => WindowWritable && (selection != null || !carriedExternalChanges)
+            && journal.CanReplace(committedDocument, action, selection);
+    internal void RecoverActionKey(ActionTuningRecord row, string key) => journal.RecoverActionKey(row, key);
+    internal System.Xml.XmlElement? ReadCommittedSettings() =>
+        committedDocument?.Bytes is { } bytes ? journal.ReadSettings(bytes) : null;
 #endif
     private long notifiedFailure = -1, messagedFailure = -1;
     internal SettingsSaveOwner Owner { get; } = new();
-    internal GameSettingsPersistence(GameSettings settings, string folder, string handle, Func<bool> hasAuthority)
+    internal GameSettingsPersistence(GameSettings settings, string folder, string handle, Func<bool> hasAuthority,
+        string packageId = "")
     {
         this.settings = settings; this.folder = folder; this.handle = handle;
         this.hasAuthority = hasAuthority;
-#if US_SPLIT_KERNEL
+#if US_OFFICIAL
+        PackageId = packageId;
+        settings.BindPersistence(this);
         journal = new SettingsJournal(settings);
 #endif
     }
-    // A composite drives each local journal through the existing process maintenance pump.
-    // Its own runtime settings must never become a filesystem target.
-    internal bool LoadedFromFile => localWriters == null ? settings.SettingsLoadedFromFile
-        : Array.Exists(localWriters, local => local.settings.SettingsLoadedFromFile);
-
-    internal GameSettingsPersistence(GameSettings settings, GameSettingsPersistence[] writers)
-        : this(settings, "", "", static () => false) => localWriters = writers;
+    internal bool LoadedFromFile => settings.SettingsLoadedFromFile;
 
     internal void SetHostWriteAvailability(Func<bool> isSafe)
     {
         canWriteInHost = isSafe;
-        if (localWriters != null)
-            foreach (var local in localWriters) local.SetHostWriteAvailability(isSafe);
     }
 
-#if US_SPLIT_KERNEL
-    internal void QueueHostSelection()
+#if US_OFFICIAL
+    // A v1 load never creates a save request. Include startup repairs in the
+    // baseline for discard and in the first player-authorized whole-file write.
+    internal void QueueStartupRepair()
     {
-        RequireAuthority();
-        Queue();
-        PublishQueuedSettings();
+        if (committedDocument?.State != UsConfigFormat.DiskState.Legacy) { Queue(); return; }
+        journal.Confirm(Owner.Generation, new SettingsJournal.Snapshot(settings), saved: false);
+        startupRepairPending = true;
     }
+
+    internal bool AcceptStartupBehaviorCandidate(string candidate)
+    {
+        if (committedDocument?.State != UsConfigFormat.DiskState.Legacy) return PersistBehaviorCandidate(candidate);
+        if (!WindowWritable || settings.ValidateBehaviorCandidate(candidate).Length != 0) return false;
+        startupRepairPending = true;
+        return true;
+    }
+
+    internal bool PublishInitial(out string diagnostic)
+        => Owner.PublishCommitted(PublishConfiguration, out diagnostic);
 #endif
 
     private void RequireAuthority()
@@ -81,29 +98,20 @@ internal sealed class GameSettingsPersistence
     private bool HostBusy => Scribe.mode != LoadSaveMode.Inactive || canWriteInHost?.Invoke() == false;
 
     internal void Queue()
+#if US_OFFICIAL
+        => QueueEdit(null);
+
+    internal void QueueEdit(SettingsField? field, bool resetBasics = false)
+#endif
     {
         if (!hasAuthority() || settings.IsConfigurationUnreadable) return;
         Owner.Edited(RealtimeSeconds);
-#if US_SPLIT_KERNEL
-        journal.Observe(settings, session, Owner.Generation);
+#if US_OFFICIAL
+        journal.Observe(settings, session, Owner.Generation, field, resetBasics);
 #endif
     }
 
-#if US_SPLIT_KERNEL
-    internal bool TryQueueBehaviorOverride(string family, string targetNamespace, string target, string child, string action,
-        BehaviorValues values, out string diagnostic)
-    {
-        if (!WindowWritable) { diagnostic = "SettingsAuthorityUnavailable"; return false; }
-        if (!settings.TryReplaceBehaviorOverride(family, targetNamespace, target, child, action, values,
-            () => true, out diagnostic)) return false;
-        Owner.Edited(RealtimeSeconds);
-        journal.Observe(settings, null, Owner.Generation,
-            new SettingsJournal.ActionAddress(family, targetNamespace, family == "Pawn" ? "" : target,
-                family == "Pawn" ? target : "", child, action));
-        Owner.PublishQueued(PublishConfiguration, out diagnostic);
-        return true;
-    }
-
+#if US_OFFICIAL
     internal void EditFromWindow(Guid token, Action edit)
     {
         if (!WindowWritable) return;
@@ -118,6 +126,7 @@ internal sealed class GameSettingsPersistence
         if (!Owner.PublishQueued(PublishConfiguration, out string reason))
         {
             SqueakLog.PublicationRepairFailed(reason);
+            if (PackageId != OfficialProduct.PackageId) return;
             try { Messages.Message("US.Basic.PublicationPending".Translate(), MessageTypeDefOf.RejectInput, false); }
             catch (Exception error) { SqueakLog.PublicationRepairFailed("NoticeFailed:" + error.GetType().Name); }
         }
@@ -155,22 +164,12 @@ internal sealed class GameSettingsPersistence
 #endif
     internal void Tick()
     {
-        if (localWriters != null)
-        {
-            foreach (var local in localWriters) local.Tick();
-            return;
-        }
         RepairPublication();
         FlushPhysical();
         Owner.TickStatus(RealtimeSeconds);
     }
     internal void Flush(bool force = false, bool closing = false)
     {
-        if (localWriters != null)
-        {
-            foreach (var local in localWriters) local.Flush(force, closing);
-            return;
-        }
         if (settings.IsConfigurationUnreadable) return;
         RepairPublication();
         FlushPhysical(force, closing);
@@ -211,7 +210,11 @@ internal sealed class GameSettingsPersistence
         }
         if (Owner.AutomaticRetryPending || messagedFailure == generation) return;
         messagedFailure = generation;
-        Messages.Message("US.Settings.Save.Failed".Translate(), MessageTypeDefOf.RejectInput, false);
+#if US_OFFICIAL
+        if (PackageId != OfficialProduct.PackageId) return;
+#endif
+        try { Messages.Message("US.Settings.Save.Failed".Translate(), MessageTypeDefOf.RejectInput, false); }
+        catch (Exception error) { SqueakLog.SettingsSaveFailed(generation, "NoticeFailed:" + error.GetType().Name); }
     }
     internal void Retry()
     {
@@ -227,7 +230,7 @@ internal sealed class GameSettingsPersistence
         GenText.SanitizeFilename("Mod_" + folder + "_" + handle + ".xml"));
     private string TargetFile => TargetFileFor(folder, handle);
 
-#if US_SPLIT_KERNEL
+#if US_OFFICIAL
     internal void InitializeLoadedProof(UsConfigFormat.Snapshot before)
     {
         var after = UsConfigFormat.ProveForCommit(TargetFile);
@@ -241,7 +244,7 @@ internal sealed class GameSettingsPersistence
     internal void PrimeTargetProof()
     {
         if (!hasAuthority()) return;
-#if US_SPLIT_KERNEL
+#if US_OFFICIAL
         // The load boundary has proved (or declined to prove) the initial document.
         if (loadProofUnavailable) return;
 #endif
@@ -260,10 +263,12 @@ internal sealed class GameSettingsPersistence
         string target = TargetFile;
         var verified = UsConfigFormat.ProveForCommit(target);
         if (Refusal(verified) is Exception refusal) throw refusal;
-#if US_SPLIT_KERNEL
+#if US_OFFICIAL
         long writtenGeneration = Owner.Generation;
         var writtenBasic = new SettingsJournal.Snapshot(settings, writing: true);
-        bool basicOnly = journal.OnlyBasicEdits(writtenGeneration) && settings.StagedBehaviorSourcesXml == null && settings.StagedActionTuning == null;
+        bool merge = !startupRepairPending;
+        bool basicOnly = merge && journal.OnlyBasicEdits(writtenGeneration)
+            && settings.StagedBehaviorSourcesXml == null && settings.StagedActionTuning == null;
         if (loadProofUnavailable)
             throw new InvalidDataException("ConfigLoadedDocumentNotProven");
         // An external advanced subtree carried through a basic edit was not adopted in memory.
@@ -272,22 +277,25 @@ internal sealed class GameSettingsPersistence
             throw new InvalidDataException("ConfigDocumentChangedSinceLoad");
         bool carry = false;
 #else
-        const bool basicOnly = false;
+        const bool merge = false;
 #endif
         if (committedDocument != null && !UsConfigFormat.SameDocument(committedDocument, verified))
         {
-#if US_SPLIT_KERNEL
+#if US_OFFICIAL
             if (!basicOnly || committedDocument.Bytes == null || verified.Bytes == null
                 || !SettingsJournal.CanCarryChangedDocument(committedDocument.Bytes, verified.Bytes))
 #endif
                 throw new InvalidDataException("ConfigDocumentChangedSinceLoad");
-#if US_SPLIT_KERNEL
+#if US_OFFICIAL
+            UsConfigFormat.ValidateForLoad(verified);
             carry = true;
 #endif
         }
+        if (verified.State == UsConfigFormat.DiskState.Legacy && (committedDocument == null || !settings.SettingsLoadedFromFile))
+            throw new InvalidDataException("ConfigLoadedDocumentNotProven");
         committedDocument ??= verified;
         // A narrow merge already retains the original wrapper and untouched subtrees.
-        string? settingsClass = !basicOnly && verified.State == UsConfigFormat.DiskState.Current
+        string? settingsClass = !merge && verified.State != UsConfigFormat.DiskState.NewFile
             ? UsConfigFormat.ValidateAndReadSettingsClass(verified) : null;
         UsConfigFormat.Snapshot? candidate = null;
         UsAtomicConfigFile.Write(target, staging =>
@@ -317,19 +325,24 @@ internal sealed class GameSettingsPersistence
                 throw new InvalidDataException("ConfigStagedDocumentInvalid");
             if (UsConfigFormat.ValidateAndReadSettingsClass(candidate) != settingsClass)
                 throw new InvalidDataException("ConfigStagedSettingsClassMismatch");
-#if US_SPLIT_KERNEL
+#if US_OFFICIAL
             var written = SettingsJournal.RequireWrittenBasic(candidate.Bytes!, writtenBasic);
-            if (basicOnly
-                && verified.State == UsConfigFormat.DiskState.Current && verified.Bytes != null)
+            if (merge && verified.Bytes != null)
             {
-                journal.PreserveUnedited(staging, verified.Bytes, written, writtenGeneration);
+                journal.PreserveUnedited(staging, verified, written, writtenGeneration, writtenBasic, settings.StagedBehaviorSourcesXml);
                 candidate = UsConfigFormat.ProveForCommit(staging);
                 if (candidate.State != UsConfigFormat.DiskState.Current)
                     throw new InvalidDataException("ConfigMergedDocumentInvalid");
+                UsConfigFormat.ValidateForLoad(candidate);
             }
 #endif
         }, () =>
         {
+            if (verified.State == UsConfigFormat.DiskState.Legacy)
+            {
+                RequireAuthority();
+                PreserveLegacyFile(target, verified);
+            }
             var now = UsConfigFormat.ProveForCommit(target);
             if (Refusal(now) is Exception late) throw late;
             if (!UsConfigFormat.SameDocument(verified, now))
@@ -339,11 +352,30 @@ internal sealed class GameSettingsPersistence
             RequireAuthority();
         }, targetExisted: verified.State != UsConfigFormat.DiskState.NewFile);
         committedDocument = candidate!;
-#if US_SPLIT_KERNEL
+#if US_OFFICIAL
+        startupRepairPending = false;
         carriedExternalChanges |= carry;
         journal.Confirm(writtenGeneration, writtenBasic);
 #endif
     }
+
+    // Keep the original bytes with the same product identity. A failed replacement
+    // can reuse its verified backup, but a previous migration must never be overwritten.
+    private void PreserveLegacyFile(string target, UsConfigFormat.Snapshot original)
+    {
+        string backup = target + ".v1.bak";
+        var existing = UsConfigFormat.ProveForCommit(backup);
+        if (UsConfigFormat.SameDocument(original, existing)) return;
+        if (existing.State != UsConfigFormat.DiskState.NewFile)
+            backup = target + ".v1-" + Guid.NewGuid().ToString("N") + ".bak";
+        UsAtomicConfigFile.Write(backup, staging =>
+        {
+            File.WriteAllBytes(staging, original.Bytes!);
+            if (!UsConfigFormat.SameDocument(original, UsConfigFormat.ProveForCommit(staging)))
+                throw new IOException("ConfigLegacyBackupMismatch");
+        }, RequireAuthority, targetExisted: false);
+    }
+
     // The writer-side half of the format lock: the load-side gate refuses what US read as an unsupported
     // marker, this refuses what is on disk now - a newer document, bytes that never parsed, a document
     // with no understood marker, or top-level content this build has no rule to carry. A genuinely absent
@@ -366,12 +398,10 @@ internal sealed class GameSettingsPersistence
     private void PublishConfiguration()
     {
         RequireAuthority();
-#if US_SPLIT_KERNEL
-        if (!ReferenceEquals(settings, KernelComposition.Settings)) KernelComposition.MergeHostSettings();
-        GameRuntime.PublishConfiguration(KernelComposition.Settings);
-#else
-        GameRuntime.PublishConfiguration(settings);
+#if US_OFFICIAL
+        if (settings.RuntimeDomain == null) throw new InvalidDataException("SettingsDomainUnavailable");
 #endif
+        GameRuntime.PublishConfiguration(settings);
     }
     private void RepairPublication()
     {
@@ -390,6 +420,10 @@ internal sealed class GameSettingsPersistence
         // not adopted and no publication is issued; the caller receives false with its own rejection
         // diagnostic and the debounce generation stays exactly as it was.
         if (HostBusy) { commitFailure = "SettingsWriterBusy"; return false; }
+#if US_OFFICIAL
+        commitFailure = settings.ValidateBehaviorCandidate(candidate);
+        if (commitFailure.Length != 0) return false;
+#endif
         bool committed = Owner.CommitAtomic(RealtimeSeconds, () =>
             settings.WithStagedBehaviorCandidate(candidate, () =>
             {
@@ -401,13 +435,34 @@ internal sealed class GameSettingsPersistence
     }
     internal bool TryCommitBehaviorSource(BehaviorDomain domain, string? source, out string diagnostic)
     {
-        bool committed = settings.TryChangeBehaviorSource(domain, source, SqueakerRuntime.BehaviorSources, PersistBehaviorCandidate, out diagnostic);
+#if US_OFFICIAL
+        if (settings.RuntimeDomain is not { } runtime || !runtime.OwnsTarget(domain.Family, domain.Namespace, domain.Target, domain.Child)
+            || source != null && !runtime.OwnsSource(source))
+        { diagnostic = "OutsideHostScope"; return false; }
+        var directory = runtime.BehaviorSources;
+#else
+        var directory = SqueakerRuntime.BehaviorSources;
+#endif
+        string physicalFailure = "";
+        bool committed = settings.TryChangeBehaviorSource(domain, source, directory,
+            candidate => PersistBehaviorCandidate(candidate, out physicalFailure), out diagnostic);
         if (committed) Owner.PublishCommitted(PublishConfiguration, out diagnostic);
+        // The source model sees only a yes/no commit. Tell the view when it must
+        // reload the file, without forwarding a filesystem exception or path.
+        else if (diagnostic == "BehaviorSourceCandidateRejected" && physicalFailure is
+            "InvalidDataException:ConfigDocumentChangedSinceLoad" or "IOException:ConfigDocumentChangedBeforeCommit")
+            diagnostic = "ConfigDocumentChangedSinceLoad";
         return committed;
     }
     internal bool TryCommitBehaviorOverride(string family, string targetNamespace, string target, string child, string action,
         BehaviorValues values, out string diagnostic)
     {
+#if US_OFFICIAL
+        if (settings.RuntimeDomain is not { } runtime || !runtime.OwnsAction(action)
+            || (target == "" ? targetNamespace != "" || child != "" || family is not ("Pawn" or "Thing" or "WorldObject")
+                : !runtime.OwnsTarget(family, targetNamespace, target, child)))
+        { diagnostic = "OutsideHostScope"; return false; }
+#endif
         string physicalFailure = "";
         bool committed = settings.TryReplaceBehaviorOverride(family, targetNamespace, target, child, action, values,
             () => PersistBehaviorCandidate(settings.behaviorSourcesXml, out physicalFailure), out diagnostic);
@@ -420,5 +475,31 @@ internal sealed class GameSettingsPersistence
 
 public partial class GameSettings
 {
+#if US_OFFICIAL
+    private GameSettingsPersistence? persistence;
+    internal ProductCatalog? RuntimeDomain => persistence?.PackageId == OfficialProduct.PackageId
+        ? OfficialProduct.Instance?.Catalog : null;
+    internal void BindPersistence(GameSettingsPersistence writer)
+    {
+        persistence = writer;
+        // Never reuse a deserialization-time snapshot captured before ownership was known.
+        publishedBehavior = null;
+    }
+    internal string ValidateBehaviorCandidate(string candidate)
+    {
+        if (RuntimeDomain is not { } runtime) return "SettingsDomainUnavailable";
+        // Project the same rows that Scribe would see without adopting them, advancing
+        // the live revision or sending a publication before the file commit.
+        var draft = (GameSettings)MemberwiseClone();
+        draft.behaviorSourcesXml = candidate;
+        draft.actionTuning = StagedActionTuning ?? actionTuning;
+        return runtime.Validate(draft.BuildBehaviorConfiguration(), draft.EffectiveDistance, draft.devLoggingMode);
+    }
+    partial void PopulateBehaviorDirectory(ref BehaviorSourceDirectory directory)
+    {
+        if (RuntimeDomain is { } runtime) directory = runtime.BehaviorSources;
+    }
+#else
     partial void PopulateBehaviorDirectory(ref BehaviorSourceDirectory directory) => directory = SqueakerRuntime.BehaviorSources;
+#endif
 }

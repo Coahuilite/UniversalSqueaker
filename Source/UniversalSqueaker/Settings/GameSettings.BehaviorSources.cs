@@ -10,8 +10,6 @@ public partial class GameSettings
     public string behaviorSourcesXml = "";
     // Independent positive activity. Invalid external/Config input is rejected by the opportunity owner.
     public double activity = 1;
-    // Opt in even on upgrade. The table and its per-action overrides stay intact.
-    internal bool useFallbackTable = false;
 
     public void SetActivity(double value)
     {
@@ -24,12 +22,17 @@ public partial class GameSettings
             return;
         }
         activity = value;
+#if US_OFFICIAL
+        PublishResolverChange();
+#else
         PublishBehaviorConfiguration();
         QueuePersistence();
+#endif
     }
 
     internal string? StagedBehaviorSourcesXml { get; private set; }
     internal List<ActionTuningRecord>? StagedActionTuning { get; private set; }
+    internal ActionTuningRecord? StagedReplacement { get; private set; }
 
     internal bool TryWriteBehaviorCandidate(string path, string candidate, Action<string> serialize,
         out string failure, Action? beforeCommit = null)
@@ -70,6 +73,15 @@ public partial class GameSettings
         }
         try
         {
+#if US_OFFICIAL
+            if (RuntimeDomain?.Prepare(new Sdk.UsSourceRequest
+                {
+                    Operation = "change", Xml = behaviorSourcesXml, Source = sourceId,
+                    Address = new Sdk.UsTarget { Family = domain.Family, Namespace = domain.Namespace,
+                        Target = domain.Target, Child = domain.Child }
+                }) is { } prepared)
+                return TryAdoptBehaviorState(prepared.Xml, acceptCandidate, out diagnostic, prepared: true);
+#endif
             var candidate = BehaviorSourceState.FromXml(behaviorSourcesXml);
             if (sourceId == null)
             {
@@ -99,10 +111,15 @@ public partial class GameSettings
         }
         try
         {
+#if US_OFFICIAL
+            if (RuntimeDomain?.Prepare(new Sdk.UsSourceRequest { Operation = "refresh", Xml = behaviorSourcesXml }) is { } prepared)
+                return prepared.Xml == behaviorSourcesXml ||
+                    TryAdoptBehaviorState(prepared.Xml, acceptCandidate, out failure, prepared: true);
+#endif
             var candidate = BehaviorSourceState.FromXml(behaviorSourcesXml);
             string before = candidate.ToXml();
-#if US_SPLIT_KERNEL
-            KernelComposition.RecoverWorkshopSources(candidate, directory);
+#if US_OFFICIAL
+            OfficialProduct.RecoverWorkshopSources(candidate, directory);
 #endif
             candidate.Refresh(directory);
             string refreshed = candidate.ToXml();
@@ -115,10 +132,10 @@ public partial class GameSettings
         }
     }
 
-    private bool TryAdoptBehaviorState(string xml, Func<string, bool> acceptCandidate, out string failure)
+    private bool TryAdoptBehaviorState(string xml, Func<string, bool> acceptCandidate, out string failure, bool prepared = false)
     {
         failure = "";
-        if (BehaviorSourceState.FromXml(xml).ToXml() != xml)
+        if (!prepared && BehaviorSourceState.FromXml(xml).ToXml() != xml)
         {
             throw new InvalidOperationException("Unstable source serialization");
         }
@@ -144,21 +161,103 @@ public partial class GameSettings
     private BehaviorConfiguration? publishedBehavior;
     private long behaviorRevision;
     public BehaviorConfiguration CaptureBehaviorConfiguration() => publishedBehavior ??= BuildBehaviorConfiguration();
-    internal void PublishBehaviorConfiguration() => publishedBehavior = BuildBehaviorConfiguration();
+    internal void PublishBehaviorConfiguration()
+    {
+        var next = BuildBehaviorConfiguration();
+#if US_OFFICIAL
+        if (persistence != null)
+        {
+            if (!persistence.WindowWritable || RuntimeDomain is not { } runtime)
+                throw new InvalidOperationException("SettingsDomainUnavailable");
+            runtime.Publish(next, EffectiveDistance, devLoggingMode);
+        }
+#endif
+        publishedBehavior = next;
+    }
     private BehaviorConfiguration BuildBehaviorConfiguration()
     {
+#if US_OFFICIAL
+        // Never expose unfiltered deserialization state before the owning directory exists.
+        if (IsConfigurationUnreadable || RuntimeDomain is not { } runtime)
+            return new BehaviorConfiguration("", Array.Empty<BehaviorPlayerOverride>(), false, 1, 0,
+                Array.Empty<Kernel.AudioPackSelection>());
+        var players = actionTuning.Where(r => runtime.OwnsAction(r.actionKey) &&
+            (r.IsValidLayer(out int layer) && layer == 0 && r.targetNamespace == ""
+                || runtime.OwnsTarget(r.serviceFamily, r.targetNamespace,
+                    r.serviceFamily == "Pawn" ? r.raceDefName : r.objectTarget, r.xenotypeDefName)));
+        return new BehaviorConfiguration(ScopedSources(runtime), players.Select(CapturePlayerRecord),
+            enabled, activity, globalVolumeFactor, CaptureAudioSelection(),
+            AllowEasterEggSounds, scaleFrequencyWithTalking, ++behaviorRevision, publishedBehavior, scopedProjection);
+#else
         return new BehaviorConfiguration(behaviorSourcesXml, actionTuning.Select(CapturePlayerRecord),
-            !IsConfigurationUnreadable && voicePackMode != SqueakVoicePackMode.Disabled, activity, globalVolumeFactor,
-            SqueakKernelAdapter.ToSelectionMode(voicePackMode), CaptureAudioSelection(), AllowEasterEggSounds, scaleFrequencyWithTalking, ++behaviorRevision, publishedBehavior)
-        {
-            LimitToPacks = voicePackMode == SqueakVoicePackMode.Fallback && !useFallbackTable
-        };
+            !IsConfigurationUnreadable && enabled, activity, globalVolumeFactor, CaptureAudioSelection(),
+            AllowEasterEggSounds, scaleFrequencyWithTalking, ++behaviorRevision, publishedBehavior);
+#endif
     }
+#if US_OFFICIAL
+    // The original rows and captured sources remain in their owner's document.
+    // Only the runtime projection excludes a now-independent product's contributions.
+    private ProductCatalog? scopedOwner;
+    private string? scopedInput;
+    private string scopedXml = "";
+    private BehaviorSourceState? scopedProjection;
+    internal BehaviorBinding ReadBinding(ProductCatalog runtime, BehaviorDomain domain)
+    {
+        ScopedSources(runtime);
+        return scopedProjection!.Read(domain);
+    }
+    internal string ScopedSources(ProductCatalog runtime)
+    {
+        if (runtime == scopedOwner && behaviorSourcesXml == scopedInput) return scopedXml;
+        if (runtime.Prepare(new Sdk.UsSourceRequest { Operation = "scope", Xml = behaviorSourcesXml }) is { } view)
+        {
+            scopedProjection = ProductCatalog.ReadProjection(view);
+            scopedXml = view.Xml;
+            scopedInput = behaviorSourcesXml;
+            scopedOwner = runtime;
+            return scopedXml;
+        }
+        var sources = BehaviorSourceState.FromXml(behaviorSourcesXml);
+        int removed = sources.Bindings.RemoveAll(b =>
+            !runtime.OwnsTarget(b.Domain.Family, b.Domain.Namespace, b.Domain.Target, b.Domain.Child)
+            || b.Intent == BehaviorSourceIntent.Bound && ForeignSource(b.SourceId));
+        scopedXml = removed == 0 ? behaviorSourcesXml : sources.ToXml();
+        scopedProjection = sources;
+        scopedInput = behaviorSourcesXml;
+        scopedOwner = runtime;
+        return scopedXml;
+
+        bool ForeignSource(string id)
+        {
+            if (runtime.OwnsSource(id)) return false;
+            // A missing source can still supply its saved snapshot. An installed
+            // independent host stays private even when its own settings failed to load.
+            int separator = id.IndexOf('/');
+            if (separator < 1) return false;
+            string owner = id.Substring(0, separator);
+            return runtime.OtherProduct(owner);
+        }
+    }
+#endif
     private IEnumerable<Kernel.AudioPackSelection> CaptureAudioSelection()
     {
+#if US_OFFICIAL
+        if (RuntimeDomain is not { } runtime) yield break;
+#endif
         foreach (var row in voicePackSelections)
-            if (row != null && row.TryDomain(out var domain))
-                yield return new Kernel.AudioPackSelection(domain, row.enabledPackKeys);
+        {
+            if (row == null || !row.TryDomain(out var domain)) continue;
+#if US_OFFICIAL
+            // A saved row for a missing target stays in Config. Sending even an empty row
+            // for that target would reject the entire product's snapshot.
+            if (!runtime.OwnsTarget(domain.Host, domain.ObjectNamespace ?? "",
+                domain.IsNonPawn ? domain.ObjectTarget! : domain.Race.DefName, domain.Xenotype?.DefName ?? "")) continue;
+            yield return new Kernel.AudioPackSelection(domain,
+                row.enabledPackKeys.Where(key => HostPackSelection.Matches(runtime, domain, key)));
+#else
+            yield return new Kernel.AudioPackSelection(domain, row.enabledPackKeys);
+#endif
+        }
     }
     private static BehaviorPlayerOverride CapturePlayerRecord(ActionTuningRecord record)
     {
@@ -211,9 +310,11 @@ public partial class GameSettings
         // SetGlobalVolume in BeforeFinalize) never see staged data and are never rolled back on failure.
         // Merge uses normalized stagedValues projected from the written row, never re-reading mutable caller values.
         var previousStaged = StagedActionTuning;
+        var previousReplacement = StagedReplacement;
         try
         {
             StagedActionTuning = candidate;
+            StagedReplacement = row;
             if (acceptCandidate())
             {
                 var currentValues = CaptureTargetValues();
@@ -232,9 +333,24 @@ public partial class GameSettings
         finally
         {
             StagedActionTuning = previousStaged;
+            StagedReplacement = previousReplacement;
         }
         return false;
     }
+
+#if US_OFFICIAL
+    internal void ReplayField(SettingsJournal.ActionAddress key, ActionTuningRecord[] prior, ActionTuningRecord[] next)
+    {
+        bool Matches(ActionTuningRecord row) => SettingsJournal.ActionKey(row) == key;
+        var current = FoldPlayerActionOverrides(actionTuning.Where(Matches));
+        OverlayConcurrentRowDelta(current, FoldPlayerActionOverrides(prior), FoldPlayerActionOverrides(next));
+        var merged = CreatePlayerRecord(key.Family, key.Namespace, key.Family == "Pawn" ? key.Race : key.Object,
+            key.Child, key.Action, current);
+        merged.sourcePresetDefName = actionTuning.LastOrDefault(Matches)?.sourcePresetDefName ?? "";
+        actionTuning.RemoveAll(Matches);
+        actionTuning.Add(merged);
+    }
+#endif
 
     private static void OverlayConcurrentRowDelta(BehaviorValues target, BehaviorValues before, BehaviorValues current)
     {
@@ -373,8 +489,13 @@ public partial class GameSettings
     {
         var configuration = CaptureBehaviorConfiguration();
         var directory = UsBehaviorDirectoryForSettings();
-        return (race == "" ? configuration.ResolveProfile("Pawn", "", action, defaults, directory, SqueakerRuntime.ImplementationAvailable)
-            : configuration.Resolve(new BehaviorDomain("Pawn", "", race, child), action, defaults, directory, SqueakerRuntime.ImplementationAvailable)).Read();
+#if US_OFFICIAL
+        bool Available(string key) => RuntimeDomain?.ImplementationAvailable(key) == true;
+#else
+        bool Available(string key) => SqueakerRuntime.ImplementationAvailable(key);
+#endif
+        return (race == "" ? configuration.ResolveProfile("Pawn", "", action, defaults, directory, Available)
+            : configuration.Resolve(new BehaviorDomain("Pawn", "", race, child), action, defaults, directory, Available)).Read();
     }
 
     // Supplied by the platform partial; harnesses may keep the immutable empty author directory.
@@ -415,7 +536,16 @@ public partial class GameSettings
                 row.hasDrugScope = value.HasValue; row.drugScope = (EatDrugScope)(value ?? 0); break;
             default: throw new ArgumentException("Unknown Eat parameter", nameof(key));
         }
+#if US_OFFICIAL
+        PublishResolverChange(key switch
+        {
+            "phase" => SettingsField.Phase,
+            "nutritionScope" => SettingsField.NutritionScope,
+            _ => SettingsField.DrugScope
+        });
+#else
         PublishBehaviorConfiguration();
         QueuePersistence();
+#endif
     }
 }

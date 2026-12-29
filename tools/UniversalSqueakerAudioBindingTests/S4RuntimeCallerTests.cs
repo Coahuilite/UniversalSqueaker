@@ -36,7 +36,7 @@ internal static partial class Program
         Console.WriteLine("MODE normal/r2 caller: actual declared contracts, production published settings, one owner and native output double");
         var settings = SqueakerMod.Settings;
         settings.actionTuning.Clear(); settings.voicePackSelections.Clear(); settings.behaviorSourcesXml = "";
-        settings.activity = 2; settings.globalVolumeFactor = .8f; settings.voicePackMode = SqueakVoicePackMode.Fallback;
+        settings.activity = 2; settings.globalVolumeFactor = .8f; settings.enabled = true;
         var pawn = new Pawn { IsPlayerControlled = true, CurJob = new Job { def = new JobDef { defName = "Wait" } },
             jobs = new Pawn_JobTracker { curDriver = new JobDriver() }, pather = new Pawn_PathFollower(),
             mindState = new Pawn_MindState { IsIdle = true }, needs = new Pawn_NeedsTracker { mood = new FixtureMood { CurLevelPercentage = .9f } } };
@@ -124,10 +124,10 @@ internal static partial class Program
             "exact current pack filter removes audio without unloading independent behavior definitions");
         ProjectSelection(directory, selections); Find.TickManager.TicksGame = 3120; comp.Notify_Wounded();
         Check(SoundStarter.Played.Count == starts + 1, "reenabled pack resumes on the same owner and canonical audio catalog");
-        settings.voicePackMode = SqueakVoicePackMode.Disabled; settings.PublishBehaviorConfiguration();
+        settings.enabled = false; settings.PublishBehaviorConfiguration();
         Find.TickManager.TicksGame = 3300; comp.Notify_Wounded();
         Check(SoundStarter.Played.Count == starts + 1, "disabled system cannot be reopened by author/domain enabled settings");
-        settings.voicePackMode = SqueakVoicePackMode.Fallback; settings.PublishBehaviorConfiguration();
+        settings.enabled = true; settings.PublishBehaviorConfiguration();
         var material = DefDatabase<SoundDef>.GetNamedSilentFail("Ratkin1")!; material.sustain = true; MaintainSubject(pawn, true);
         Find.TickManager.TicksGame = 3500; comp.Notify_Wounded(); var mapHandle = SoundStarter.Spawned.Last();
         var map = pawn.MapHeld; pawn.MapHeld = new Map(); Find.TickManager.TicksGame = 3501; comp.CompTick();

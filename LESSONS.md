@@ -3,8 +3,18 @@
 ## Split Kernel and author entry points
 
 - **Review owner:** US development lead, native service and author entry points.
-- **Reviewed at:** 2026-12-20T04:05:11.7446978+08:00 (Asia/Hong_Kong).
-- **Reviewed through:** `cf0b739` and the [D5 phase clarification](docs/archive/0.8/p0.md#作者能依赖哪些含义). Checked condition construction and inherited fields against the maintainer's decision. No new client run, stable specification adoption or publication.
+- **Reviewed at:** 2026-12-29T01:48:38.3925540+08:00 (Asia/Hong_Kong).
+- **Reviewed through:** `9b3ea70` and the P1 freeze documentation. Reviewed the outgoing branch from `4030aa2`, the [runtime evidence at `8c2b741`](docs/archive/0.8/evidence.md#p1-原版窗口与宿主收尾), package versions and rendered Workshop copy. The US lead retains [P1 gaps](TODO.md#p1-1-review-action-identity-and-tuning) and [P0-7 acceptance](TODO.md#p0-7-configuration-compatibility), including failure paths, the earlier cache fix and autonomous SR. No listening, distribution measurement, adoption or publication.
+
+**Read the rendered Workshop copy.** The 0.8.6 checkout still advertised a 0.8.5 draft in both descriptions. The [renderer](scripts/workshop.mjs) preserves those lines even when it supplies the correct version in the changelog. Keep the description independent of the version and check both languages after rendering. **Seen:** 2026-12-29.
+
+**Check the first choice as well as the saved one.** At `054c1fe` the [source menu](Source/UniversalSqueaker.RimWorld.Entry/NativeSettingsPage.Actions.cs) marked inheritance as current whenever the source ID was absent. New targets and explicit inheritance both had that representation. Compare the saved intent before disabling the row. At `8c2b741` the first confirmation saved inheritance, cancellation kept the file intact and reinstalling a recommended pack preserved the choice. **Seen:** 2026-12-28.
+
+**Inspect the separately built caller.** At `5ae280c` Gate 37 compiled successfully, but the example DLL retained a local PDB path even without a PDB in its Mod folder. [Rebuilding against the delivered SDK without debug symbols](docs/build-and-debug.md#compile-against-the-dll-the-author-receives) produced a clean host. Identify the exact bytes used for native observations. **Seen:** 2026-12-28.
+
+**Use an explicit base for archive extraction.** During P1 verification, PowerShell's current location and the process working directory differed. A one-argument `GetFullPath` placed the first private extraction outside the intended output root. Use the absolute checkout as the second argument, confirm the destination and compare extracted bytes before installing. **Seen:** 2026-12-28.
+
+**Keep the saved choice and effective value separate.** On `4452308` the [source selector](Source/UniversalSqueaker.RimWorld.Entry/Management/SettingsSession.Behavior.cs) reused a view keyed by the edit generation and published configuration. A synchronous source commit could change neither key while updating the saved choice. Include the saved source when caching the selector. Keep effective values tied to successful publication. [The commit checks](tools/UniversalSqueakerSettingsMigrationTests/ModSaveCallerTests.cs) count disk writes and exercise publication repair, but do not render the window. **Seen:** 2026-12-28.
 
 **Keep both alternatives eligible when defaults change.** In 0.8.2 the [moving worker](tools/UniversalSqueakerAudioBindingTests/WorkCoreTests.cs) still picked Work with the table disabled. That result alone could no longer show priority over a playable Move. Explicitly enable the table for the existing comparison and check the default separately through the [native window](TODO.md#after-08). **Seen:** 2026-12-22.
 
@@ -22,7 +32,7 @@
 
 **Compare the exact key at both ends of a preference.** The directory represents no child with an empty string. The raw historical constructor retains an empty xenotype, while a saved Race-only row has no xenotype. Construct the canonical race root before both reading and merging, then distinguish a queued preference from its runtime use. **Seen:** 2026-12-18.
 
-**Put playable native examples in mod folders.** The top-level examples inventory exercises US declarations with a pure loader. A combined native SoundDef and US pack needs its own mod folder and the game loader. Keep both consumers intact and verify the actual delivered template with audio added only in the isolated copy. Compare the same selection before assignment, after restart and after removal to isolate the game click. **Seen:** 2026-12-18, 2026-12-19.
+**Put playable native examples in mod folders.** [Gate 32](docs/build-and-debug.md#select-the-checks-affected-by-a-local-change) reads only top-level declaration examples. It passed without loading the native SoundDef or pack in `ad71914`. Verify the delivered mod in isolation, adding any missing recordings only to that copy. Compare [the same action across assignment, restart and removal](docs/archive/0.8/evidence.md#p1-作者示例) to distinguish dispatch from a game click. **Seen:** 2026-12-18, 2026-12-19, 2026-12-28.
 
 **Check the actual playback binding independently of the target.** A Human component can be present without playable audio. The earlier provider-prefix examples apply only to the old binding rules. For [0.8](docs/voice-packs-zh.md), check the final native Def, its context and the actual playback result. The vanilla UI click is camera-only. Keep pack ownership separate from sound references. **Seen:** 2026-12-18, 2026-12-20.
 
@@ -46,9 +56,9 @@
 
 **Check isolation before spending a review.** The first two observers had prior context. The [third source review](docs/archive/0.7/evidence.md#独立观察覆盖了什么) had no evidence of dragging or resizing. Check what the reader can see and which interactions the evidence actually covers before handing over a candidate. **Seen:** 2026-12-16.
 
-**Validate the review source before copying.** A failed path conversion left an empty source and a recursive copy started at the filesystem root. Stop on conversion failure, require the intended directory and copy only listed files. Compare the resulting inventory before opening an isolated review. **Seen:** 2026-12-15.
+**Validate the review source before copying.** A failed path conversion left an empty source and a recursive copy started at the filesystem root. Stop on conversion failure, require the intended directory and copy only listed files. The copy for the first [P0-7 observation](docs/development/specification/p0-delta.md#p0-7-双向核对) omitted one Keyed file per language. Compare the inventory with the actual package before treating missing strings as a product defect. **Seen:** 2026-12-15, 2026-12-28.
 
-**Exercise the previous writer, not just a new file.** The native base-type writer can include a concrete class on the settings node. The Scribe double omits it. Loading and editing assignments did not expose the [full writer's refusal](docs/development/specification/implementation.md#改了设置下一次读什么). On the same v1 input, changing frequency failed on `a50f77f` and survived a restart on `a6059ea`. For a refusal, keep the stable reason distinct from path-bearing exception text. **Seen:** 2026-12-15.
+**Exercise the previous writer with a real document.** A native v1 file could carry a class marker omitted by the Scribe double. With that marker the [full writer](docs/development/specification/implementation.md#改了设置下一次读什么) rejected a frequency edit on `a50f77f` and recovered it on `a6059ea`. On `72adb06` the [replacement switch](docs/archive/0.8/evidence.md#前后对照) read a v2 file but could not save beside an unknown scalar. Compare presence and sibling values at the same address after an actual edit. In `462221a` a rejected source confirmation kept the file but hid the conflict behind a generic reason. Report a stable reason without leaking exception paths. **Seen:** 2026-12-15, 2026-12-28.
 
 **Capture the visible row before replacing the list.** In `a6059ea` the mixer still pointed at Steel on return, but the assignment list showed Kiiro at the top. Read the current row key and offset while that list is still on screen. Compare the rows on either side of the [round trip](docs/archive/0.7/evidence.md#icespar-03-的关窗和列表), not just the selected item. **Seen:** 2026-12-15.
 
@@ -74,7 +84,7 @@
 
 **SDK validation does not establish what players can read.** A clipped mode in `e3921ec`, a crowded bilingual title in `81d5fb9` and a missing pack key overlapping its status in `a50f77f` led to the [in-game layout check](docs/build-and-debug.md#read-the-pack-list-in-game). The widest percentage still wrapped on `1904544`. Compare the actual content area, not the panel bounds or just one value. **Seen:** 2026-12-13, 2026-12-14, 2026-12-15, 2026-12-16.
 
-**An identical edit can have a different owner.** A window edit followed by an external override of the same value leaves no value difference. If the caller received a queued receipt, the [journal](Source/UniversalSqueaker.Kernel/SettingsJournal.cs) must keep that caller's row when the window discards its own edits. Check pending work by window token, not the global dirty flag: a background retry can also commit a refused close before the player returns. **Seen:** 2026-12-13.
+**An identical edit can have a different owner.** A window edit followed by an external override of the same value leaves no value difference. If the caller received a queued receipt, the [journal](Source/UniversalSqueaker.RimWorld.Entry/Management/SettingsJournal.cs) must keep that caller's row when the window discards its own edits. Check pending work by window token, not the global dirty flag: a background retry can also commit a refused close before the player returns. **Seen:** 2026-12-13.
 
 **A selection click can survive a suppressed response.** Inside A's deadline the native selection sound advanced even though US did not request a voice. Match the Pawn, decision and exact pack clip to the playing instance before attributing audio. Check the deadline against the game-side monotonic clock, not input receipt times. **Seen:** 2026-12-13.
 

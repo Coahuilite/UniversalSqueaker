@@ -54,6 +54,12 @@ internal sealed partial class NativeSettingsPage
 
     internal bool Back()
     {
+        if (target != null)
+        {
+            if (actionSearch.CurrentlyFocused()) { actionSearch.Unfocus(); return true; }
+            if (actionSearch.filter.Active) { actionSearch.Reset(); Details.Reset(); return true; }
+            if (choosingSource) { choosingSource = false; return true; }
+        }
         if (page == Page.Recent)
         {
             if (recentSearch.CurrentlyFocused()) { recentSearch.Unfocus(); return true; }
@@ -72,15 +78,21 @@ internal sealed partial class NativeSettingsPage
         if (!owner.ResolveDraft()) return;
         search.Unfocus();
         recentSearch.Unfocus();
+        actionSearch.Unfocus();
+        actionSearch.Reset();
+        allActions = false;
+        expandedGroups.Clear();
+        grouped = null;
         page = next;
         target = selection;
         layer = Layer.Target;
         choosingSource = false;
+        if (selection != null) Details.Reset();
         observations = null;
         expanded = null;
     }
 
-    internal SettingsCommand? Draw(Rect body, Rect mixer, SettingsSnapshot state, IUsSettingsQueries queries)
+    internal SettingsCommand? Draw(Rect body, Rect mixer, SettingsSnapshot state, IUsRuntimeQueries queries)
     {
         if (confirmation != null)
         {
@@ -91,7 +103,7 @@ internal sealed partial class NativeSettingsPage
         var volume = Volume(mixer, state);
         body.yMin += TabDrawer.TabHeight;
         Widgets.DrawMenuSection(body);
-        tabs[(int)Page.Playback].label = T("US.UI.Nav.Output") + " · " + FieldText.Value(state.Output.Mode);
+        tabs[(int)Page.Playback].label = T("US.UI.Nav.Output") + " · " + FieldText.Value(state.Output.Enabled);
         for (int i = 0; i < tabs.Count; i++)
         {
             tabs[i].selected = i == (int)page;
@@ -108,7 +120,7 @@ internal sealed partial class NativeSettingsPage
             if (page == Page.Playback) return Playback(area, state) ?? volume;
             if (page == Page.Recent) { Recent(area, state, queries); return volume; }
             if (target is { } selected) return Actions(area, state, queries, selected) ?? volume;
-            return Packs(area, state) ?? volume;
+            return Packs(area, state, queries) ?? volume;
         }
         finally { Widgets.EndGroup(); }
     }
@@ -182,8 +194,11 @@ internal sealed partial class NativeSettingsPage
         float y = rect.center.y - 10f;
         if (value) Widgets.CheckboxDraw(rect.x + 6f, y, true, !enabled, 20f);
         else Widgets.DrawBoxSolidWithOutline(new Rect(rect.x + 8f, y + 2f, 16f, 16f), Recess, Muted);
-        CenterLabel(new Rect(rect.x + 34f, rect.y, rect.width - 34f, rect.height), label,
-            !enabled ? Muted : value ? Gold : Color.white);
+        var caption = new Rect(rect.x + 34f, rect.y, rect.width - 34f, rect.height);
+        using (new TextBlock(TextAnchor.MiddleLeft, !enabled ? Muted : value ? Gold : Color.white))
+            Widgets.LabelEllipses(caption, label);
+        if (Mouse.IsOver(rect) && Text.CalcSize(label).x > caption.width)
+            TooltipHandler.TipRegion(rect, label);
         if (enabled) Widgets.ToggleInvisibleDraggable(rect, ref value, doMouseoverSound: true);
         return value;
     }

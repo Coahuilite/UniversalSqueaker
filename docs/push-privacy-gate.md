@@ -118,11 +118,29 @@ The same content at a different path or case, a changed object, another rule,
 or a later reintroduction cannot borrow an approval. Neither selected files
 nor changes in a known outgoing range receive historical exemptions.
 
-The maintainer separately reviewed the GitHub-generated author display name
-on squash commit `e6ba4a7`. It coincides with a local account name. The
-`reviewedMetadata` commitment in the US entry covers only that commit, empty
-path and rule outside the outgoing range. The existing file-history boundary
-and sealed list stay unchanged. No display name is allowed globally.
+## Public GitHub author names
+
+A public GitHub display name can coincide with the local username. The
+maintainer has confirmed the public attribution on squash commit `e6ba4a7`.
+The existing `reviewedMetadata` commitment identifies that commit, empty path
+and rule. During the metadata scan the audit reads the attribution from that
+object in memory. No name, email address or hash of either is configured or
+printed. Later merges need no new entries.
+
+Only the author display field qualifies, including on outgoing commits.
+The complete author name and GitHub no-reply address must match the reviewed
+pair exactly, the committer must be the GitHub bot, and the display name must
+equal the local username. The audit reports an aggregate count. If the
+reference is unavailable, the identity changes, or the name also matches
+the hostname, the ordinary checks apply. Matching metadata does not establish
+who signed a commit.
+
+The audit checks the rest of the raw commit independently. The same local
+name in a message, trailer, another field, tag, path or file can still block
+the audit. All other rules continue to cover the original bytes. Historical
+exceptions remain restricted to their original scope.
+
+## Other review boundaries
 
 Image pixels do not require manual privacy review (2026-11-07 decision).
 Filename/path, credentials, messages/identities, reachable history, binary metadata

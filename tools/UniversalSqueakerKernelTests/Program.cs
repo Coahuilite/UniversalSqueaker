@@ -7,16 +7,8 @@ using UniversalSqueaker.Kernel;
 
 namespace UniversalSqueaker.KernelTests;
 
-/// <summary>
-/// US 内核验证门：
-/// 1) 单测：语义规范逐条断言（UnitTests）。
-/// 2) 正常运行：冻结的历史路由输入矩阵（不是当前官方包装目录）生成确定性
-///    输入→期望 ChainResult 字节，并在写入前与提交的 US 0.1.0 冻结基线比较。
-///    重建该基线只有显式 <c>--update-corpus</c> 维护模式；<c>--emit-corpus &lt;path&gt;</c> 写调用方显式给定的那个路径，
-///    不隐式选择默认基线，两写法互斥（把默认基线路径显式交给 emit 时，该路径同样会被写入）。
-/// 3) 确定性重放：生成两遍必须字节相同。
-/// 基线是 US 自己的语料（S1-S7 构造场景），不依赖任何历史内容快照。
-/// </summary>
+/// <summary>Replay the ordinary routing matrix and check deterministic results.
+/// The complete historical mode matrix runs against its original selector at 68dbd5c.</summary>
 public static class Program
 {
     private const string CorpusFileName = "us-corpus-0.1.0.txt";
@@ -30,7 +22,6 @@ public static class Program
     private static int Main(string[] args)
     {
         if (args.Length == 1 && args[0] == "--oneshot") return RunOneShot();
-        bool updateCorpus = false;
         string? emitCorpusPath = null;
         if (args.Length == 0)
         {
@@ -38,12 +29,12 @@ public static class Program
         }
         else if (args.Length == 1 && string.Equals(args[0], UpdateCorpusArgument, StringComparison.Ordinal))
         {
-            updateCorpus = true;
+            Console.Error.WriteLine("The historical corpus is frozen. Use --emit-corpus <path> for an ordinary routing trace.");
+            return 2;
         }
         else if (args.Length == 2 && string.Equals(args[0], EmitCorpusArgument, StringComparison.Ordinal)
             && !string.IsNullOrWhiteSpace(args[1]))
         {
-            // 取证出口：只写调用方显式给定的那个路径（对路径本身无额外限制）；本分支不隐式选择默认基线，且与 --update-corpus 互斥。
             emitCorpusPath = args[1];
         }
         else
@@ -53,7 +44,7 @@ public static class Program
         }
         try
         {
-            return Run(updateCorpus, emitCorpusPath);
+            return Run(emitCorpusPath);
         }
         catch (Exception ex)
         {
@@ -62,7 +53,7 @@ public static class Program
         }
     }
 
-    private static int Run(bool updateCorpus, string? emitCorpusPath = null)
+    private static int Run(string? emitCorpusPath)
     {
         int failures = 0;
         Console.WriteLine("Unit tests...");
@@ -71,7 +62,7 @@ public static class Program
         string corpusDir = Path.Combine(FindRepositoryRoot(), "tools", "UniversalSqueakerKernelTests", "fixtures", "corpus");
         string corpusPath = Path.Combine(corpusDir, CorpusFileName);
 
-        Console.WriteLine("Golden corpus generation (frozen string-key inputs, not the official package inventory)...");
+        Console.WriteLine("Ordinary pack replay (frozen string-key inputs)...");
         string corpus;
         try
         {
@@ -86,8 +77,12 @@ public static class Program
 
         if (emitCorpusPath != null)
         {
-            // 只写调用方显式指定的那个路径；本分支不隐式选择默认基线（fixtures/corpus），改写默认基线的入口是 --update-corpus。
             string fullPath = Path.GetFullPath(emitCorpusPath);
+            if (string.Equals(fullPath, corpusPath, StringComparison.OrdinalIgnoreCase))
+            {
+                Console.Error.WriteLine("Refusing to overwrite the frozen historical corpus.");
+                return 2;
+            }
             string? parentDir = Path.GetDirectoryName(fullPath);
             if (parentDir != null) Directory.CreateDirectory(parentDir);
             File.WriteAllBytes(fullPath, generated);
@@ -95,29 +90,12 @@ public static class Program
                 + " (" + CountLines(corpus) + " cases, " + generated.Length + " bytes)");
         }
 
-        Console.WriteLine(updateCorpus ? "Golden corpus update..." : "Golden corpus replay...");
-        if (updateCorpus)
-        {
-            Directory.CreateDirectory(corpusDir);
-            File.WriteAllBytes(corpusPath, generated);
-            Console.WriteLine("  corpus updated: " + corpusPath + " (" + CountLines(corpus) + " cases)");
-        }
-        else if (!File.Exists(corpusPath))
-        {
-            Console.Error.WriteLine("  FAIL: committed corpus missing: " + corpusPath);
-            return 1;
-        }
-
-        byte[] baseline = File.ReadAllBytes(corpusPath);
+        byte[] baseline = Utf8WithoutBom.GetBytes(OrdinaryExpectations(corpusPath));
         if (BytesEqual(generated, baseline))
-        {
-            Console.WriteLine(updateCorpus
-                ? "  ok: updated corpus byte-stable"
-                : "  ok: committed corpus replay zero delta (byte-identical)");
-        }
+            Console.WriteLine("  ok: ordinary assignments match, table-only inputs are silent (" + CountLines(corpus) + " cases)");
         else
         {
-            Console.Error.WriteLine("  FAIL: corpus delta detected (generated " + generated.Length + " bytes, baseline " + baseline.Length + " bytes)");
+            Console.Error.WriteLine("  FAIL: ordinary routing delta detected (generated " + generated.Length + " bytes, expected " + baseline.Length + " bytes)");
             failures++;
         }
 
@@ -144,12 +122,27 @@ public static class Program
         return true;
     }
 
-    /// <summary>全矩阵语料生成。确定性：每 case 独立 roll 流（seed 派生），同输入同输出。</summary>
+    // The old Fallback route checked ordinary packs in the same order. Keep those
+    // frozen rows verbatim except for table-only hits, which now require silence.
+    private static string OrdinaryExpectations(string corpusPath)
+    {
+        StringBuilder expected = new();
+        foreach (string line in File.ReadLines(corpusPath))
+        {
+            if (!line.Contains("|Fallback|", StringComparison.Ordinal)) continue;
+            var fields = line.Split('|');
+            if (fields[8] == "BuiltInFallback")
+                expected.AppendJoin('|', fields[..7]).Append("|-|-|-");
+            else
+                expected.Append(line);
+            expected.Append('\n');
+        }
+        return expected.ToString();
+    }
+
     private static string GenerateCorpus()
     {
         StringBuilder sb = new();
-        sb.Append("# us 0.1.0 golden corpus - kernel Select (UniversalSqueaker). Lines: scenario|mode|domain|action|seed|gate|eggs|soundKey|tier|poolStableKey; '-' = none.\n");
-        sb.Append("# Rebuilt by tools/UniversalSqueakerKernelTests; scenarios frozen in Scenarios.cs (S1-S7 constructed, two-race equal routing). Any delta on replay = regression.\n");
         foreach (string scenario in Scenarios.ScenarioNames)
         {
             SqueakPoolRegistry registry = Scenarios.BuildRegistry(scenario);
@@ -161,27 +154,24 @@ public static class Program
     private static void AppendScenarioCases(StringBuilder sb, string scenario, SqueakPoolRegistry registry, AudioDomain[] domains)
     {
         bool[] eggFlags = new[] { false, true };
-        foreach (SelectionMode mode in new[] { SelectionMode.Off, SelectionMode.Fallback, SelectionMode.Remix })
+        foreach (AudioDomain domain in domains)
         {
-            foreach (AudioDomain domain in domains)
+            foreach (string actionKey in Scenarios.FrozenRoutingKeys)
             {
-                foreach (string actionKey in Scenarios.FrozenRoutingKeys)
+                foreach (bool allowEggs in eggFlags)
                 {
-                    foreach (bool allowEggs in eggFlags)
+                    foreach (long seed in Seeds)
                     {
-                        foreach (long seed in Seeds)
+                        foreach (SimGate gate in new[] { SimGate.All, SimGate.Partial })
                         {
-                            foreach (SimGate gate in new[] { SimGate.All, SimGate.Partial })
-                            {
-                                ChainResult result = registry.Select(
-                                    new SelectionContext(domain, ActionKeyMirror.FrozenId(actionKey), AgeBucket.Adult, false, allowEggs),
-                                    mode, gate, new LcgRandom(seed));
-                                sb.Append(scenario).Append('|').Append(ModeName(mode)).Append('|').Append(domain).Append('|')
-                                  .Append(actionKey).Append('|').Append(seed).Append('|').Append(gate == SimGate.All ? "all" : "partial").Append('|');
-                                sb.Append(allowEggs ? "on" : "off").Append('|');
-                                sb.Append(result.SoundKey ?? "-").Append('|').Append(TierName(result.Tier)).Append('|')
-                                  .Append(result.PoolStableKey ?? "-").Append('\n');
-                            }
+                            ChainResult result = registry.Select(
+                                new SelectionContext(domain, ActionKeyMirror.FrozenId(actionKey), AgeBucket.Adult, false, allowEggs),
+                                gate, new LcgRandom(seed));
+                            sb.Append(scenario).Append("|Fallback|").Append(domain).Append('|')
+                              .Append(actionKey).Append('|').Append(seed).Append('|').Append(gate == SimGate.All ? "all" : "partial").Append('|');
+                            sb.Append(allowEggs ? "on" : "off").Append('|');
+                            sb.Append(result.SoundKey ?? "-").Append('|').Append(TierName(result.Tier)).Append('|')
+                              .Append(result.PoolStableKey ?? "-").Append('\n');
                         }
                     }
                 }
@@ -189,19 +179,10 @@ public static class Program
         }
     }
 
-    private static string ModeName(SelectionMode mode) => mode switch
-    {
-        SelectionMode.Off => "Off",
-        SelectionMode.Fallback => "Fallback",
-        _ => "Remix",
-    };
-
     private static string TierName(ChainTier? tier) => tier switch
     {
         ChainTier.XenotypePack => "XenotypePack",
         ChainTier.RacePack => "RacePack",
-        ChainTier.PackFallback => "PackFallback",
-        ChainTier.BuiltInFallback => "BuiltInFallback",
         _ => "-",
     };
 

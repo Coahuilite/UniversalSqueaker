@@ -26,12 +26,13 @@ public sealed class VoiceEntry
 public sealed class VoicePackDeclaration
 {
     public double Weight = 1;
+    public double DefaultVolume = 1;
     public int FormatVersion = 1;
     public string Subject = "";
     public string? SubjectKind;
     public string Child = "";
     public readonly List<VoiceEntry> Entries = new();
-    public Dictionary<string, string> Fallbacks = new(StringComparer.Ordinal);
+    internal bool IgnoredLegacyFallbacks;
     public Dictionary<string, bool> Participation = new(StringComparer.Ordinal);
     public Dictionary<string, Dictionary<string, bool>> ActionParticipation = new(StringComparer.Ordinal);
 
@@ -48,7 +49,7 @@ public sealed class VoicePackDeclaration
     {
         // A failed custom load must not leave a partially parsed pack eligible for admission.
         Subject = "";
-        AuthorXml.Fields(node, "formatVersion", "subject", "child", "weight", "entries", "sounds", "fallbacks", "participation", "actionParticipation");
+        AuthorXml.Fields(node, "formatVersion", "subject", "child", "weight", "defaultVolume", "entries", "sounds", "fallbacks", "participation", "actionParticipation");
         var subject = node.SelectSingleNode("subject") ?? throw new ArgumentException("Missing subject defName");
         SubjectKind = subject.Attributes?["kind"]?.Value;
         if (subject.Attributes?.Count != (SubjectKind == null ? 0 : 1) || subject.ChildNodes.OfType<XmlElement>().Any())
@@ -58,6 +59,10 @@ public sealed class VoicePackDeclaration
             throw new ArgumentException("Expected child xenotype defName text");
         Child = child == null ? "" : AuthorXml.Required(node, "child");
         Weight = double.Parse(node.SelectSingleNode("weight")?.InnerText ?? "1", CultureInfo.InvariantCulture);
+        var volume = node.SelectSingleNode("defaultVolume");
+        if (volume != null && (volume.Attributes?.Count != 0 || volume.ChildNodes.OfType<XmlElement>().Any()))
+            throw new ArgumentException("Expected defaultVolume number");
+        DefaultVolume = volume == null ? 1 : double.Parse(volume.InnerText, NumberStyles.Float, CultureInfo.InvariantCulture);
         Participation = AuthorXml.Participation(node.SelectSingleNode("participation"));
         ActionParticipation.Clear();
         if (node.SelectSingleNode("actionParticipation")?.Attributes?.Count > 0)
@@ -75,15 +80,8 @@ public sealed class VoicePackDeclaration
         }
         FormatVersion = AuthorXml.Version(node);
         Entries.Clear();
-        Fallbacks.Clear();
-        foreach (XmlNode fallback in AuthorXml.Elements(node.SelectSingleNode("fallbacks")))
-        {
-            string action = fallback.Attributes?["action"]?.Value ?? "";
-            if (fallback.Name != "li" || fallback.Attributes?.Count != 1 || !AuthorXml.ActionId(action)
-                || fallback.ChildNodes.OfType<XmlElement>().Any() || !AuthorXml.ExactKey(fallback.InnerText))
-                throw new ArgumentException("Expected exact fallback action and sound");
-            Fallbacks.Add(action, fallback.InnerText);
-        }
+        // Retain only presence for a pack-level migration notice. Never bind legacy references.
+        IgnoredLegacyFallbacks = node.SelectSingleNode("fallbacks") != null;
         foreach (XmlNode entry in AuthorXml.Elements(node.SelectSingleNode("entries")))
         {
             if (entry.Name != "li")
@@ -238,7 +236,7 @@ public sealed class ActionDeclaration
     }
 }
 
-public static class AuthorXml
+public static partial class AuthorXml
 {
     public static Dictionary<string, bool> Participation(XmlNode? node, bool actionContainer = false)
     {
@@ -300,8 +298,6 @@ public static class AuthorXml
         }
     }
 
-    public static bool ActionId(string value) => ExactKey(value) && value.IndexOf('/') > 0 && !value.EndsWith("/", StringComparison.Ordinal);
-    public static bool ExactKey(string value) => !string.IsNullOrWhiteSpace(value) && value == value.Trim();
     public static int Version(XmlNode node)
     {
         var text = node.SelectSingleNode("formatVersion")?.InnerText;
@@ -565,7 +561,8 @@ public sealed class DefinitionCatalog
     public bool AddProvider(IUsDefinitionProvider provider) =>
         AddProvider(provider, provider?.GetType().FullName ?? provider?.GetType().Name ?? "Provider");
 
-    internal bool AddProvider(IUsDefinitionProvider provider, string providerId)
+    internal bool AddProvider(IUsDefinitionProvider provider, string providerId,
+        ISet<string>? admittedFacts = null, ISet<string>? admittedResponses = null)
     {
         RequireBuilding();
         try
@@ -578,7 +575,7 @@ public sealed class DefinitionCatalog
             {
                 // Key is author code: read exactly once before publishing any fact.
                 string key = fact.Key;
-                if (!AuthorXml.ExactKey(key) || facts.ContainsKey(key) || pending.ContainsKey(key))
+                if (!AuthorXml.ExactKey(key) || facts.ContainsKey(key) || admittedFacts?.Contains(key) == true || pending.ContainsKey(key))
                 {
                     throw new ArgumentException("Duplicate/invalid fact " + key);
                 }
@@ -590,7 +587,7 @@ public sealed class DefinitionCatalog
             {
                 string key = response.Key;
                 var stage = response.Stage;
-                if (!AuthorXml.ExactKey(key) || responses.ContainsKey(key) || pendingResponses.ContainsKey(key)
+                if (!AuthorXml.ExactKey(key) || responses.ContainsKey(key) || admittedResponses?.Contains(key) == true || pendingResponses.ContainsKey(key)
                     || !Enum.IsDefined(typeof(ResponseStage), stage))
                 {
                     throw new ArgumentException("Duplicate/invalid response " + key);
@@ -600,10 +597,12 @@ public sealed class DefinitionCatalog
             foreach (var entry in pending)
             {
                 facts.Add(entry.Key, entry.Value);
+                admittedFacts?.Add(entry.Key);
             }
             foreach (var entry in pendingResponses)
             {
                 responses.Add(entry.Key, entry.Value);
+                admittedResponses?.Add(entry.Key);
             }
 
             return true;

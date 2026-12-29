@@ -11,6 +11,7 @@
     "requireRemoteOnPrePush": true
   },
   "release": {
+    "frameworkKeys": { "primary": null, "backup": null },
     "enforceRcChain": false,
     "assetPrefix": "UniversalSqueaker"
   }

@@ -2,16 +2,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createExclusiveLogDirectory } from './engine/dist-stage.mjs';
 import { formatEvidenceFooter, VerifyRunner } from './engine/verify-runner.mjs';
+import { checkFrozenInputs, historicalRestorePath, playbackBase, removePlaybackBase,
+  replayGates, stagePlaybackBase } from './engine/playback-history.mjs';
 import { checkLicense } from './verify-license.mjs';
-import { gameVersion, packDev } from './pack-dev.mjs';
+import { bootstrapPath, checkExternalAuthor, entryPath, imagePath, manifestPath, packDev } from './pack-dev.mjs';
 import { appendOutput, args, assertPlainPath, cli, command, dotnet, git, hosted,
   repoRoot, scriptsDir, value, xml } from './us-script-support.mjs';
 
 const historicalGate16 = 'archived at 5377bc7:scripts/verify-historical-inputs.ps1; not a current compiler/runtime input';
 const tempGates = new Set([2, 3, 35]);
 const activeNames = new Map([
-  [1, 'Kernel tests and frozen corpus replay'],
-  [2, 'Config-copy lifecycle'],
+  [1, 'Kernel selection and frozen corpus'],
+  [2, 'Historical VF1 config-copy lifecycle only'],
   [3, 'Settings migration and baseline'],
   [4, 'Release log protocol'],
   [5, 'Dev log protocol'],
@@ -39,9 +41,12 @@ const activeNames = new Map([
   [36, 'Public template through production loader'],
   [37, 'RimWorld 1.7 external author and host examples'],
 ]);
+for (const id of replayGates) {
+  activeNames.set(id, activeNames.get(id) + (id === 2 ? ' at ' : ' + historical replay at ') + playbackBase.slice(0, 7));
+}
 
 const offlineIds = [...activeNames.keys()].filter(id => id !== 37);
-const nativeInputs = ['rimworld17-dir', 'harmony17-artifact-path', 'icespar-root', 'output-root'];
+const nativeInputs = ['rimworld17-dir', 'harmony17-artifact-path', 'icespar-root', 'output-root', 'framework-version'];
 
 function exactKeys(obj, keys) {
   return obj && typeof obj === 'object' && !Array.isArray(obj) &&
@@ -122,15 +127,16 @@ async function verify(f) {
   const logs = runner.logsDir;
   const localLog = (name) => (line) => fs.appendFileSync(path.join(logs, name), line + '\n');
   const rootFile = (rel) => path.join(root, rel);
-  let authorDll;
+  const artifactPaths = [];
   let phase = 'setup';
   let exit = 1;
   let taskTempDir;
+  let history;
   const fmt = (error) => error?.stack || error?.message || String(error);
   const notRun = () => gateIds.filter((id) => !runner.groups.some((group) => group.id === id && group.status !== 'BLOCKED'));
 
   try {
-    runner.meta = { scope, noRestore: Boolean(f['no-restore']), historicalGate16 };
+    runner.meta = { scope, noRestore: Boolean(f['no-restore']), historicalGate16, playbackBase };
     console.log('[verify] scope=' + scope + (native ? '' : ' (excludes RimWorld 1.7 packaging and Gate 37)'));
     if (f['task-temp-dir'] && !f['skip-temp-fixture-gates']) {
       taskTempDir = createExclusiveLogDirectory(root, assertPlainPath(path.resolve(root, f['task-temp-dir'])));
@@ -138,6 +144,7 @@ async function verify(f) {
     const buildArgs = ['--no-restore', '--disable-build-servers'];
     const setup = (argv, log) => command(root, dotnet, argv, { log: localLog(log) });
     await setup(['--info'], 'dotnet-info.log');
+    history = await stagePlaybackBase(root, localLog('playback-history.log'));
     phase = 'gates';
     const builds = new Set();
     const restored = new Set();
@@ -145,21 +152,23 @@ async function verify(f) {
       id, name: activeNames.get(id), retryHint, configuration, actionDescription: retryHint, continueAfterFailure: true,
       ready: !(tempGates.has(id) && f['skip-temp-fixture-gates']),
       async fn({ writeLog }) {
-        const run = (exe, argv, env) => command(root, exe, argv, { log: writeLog, env });
+        const run = (exe, argv, env, cwd = root) => command(cwd, exe, argv, { log: writeLog, env });
         try { await action(run, writeLog); }
         catch (error) { return { exitCode: error.exitCode || 1, message: fmt(error) }; }
       },
     });
 
-    const runTool = async (run, log, id, name, configuration, flags) => {
-      const p = rootFile('tools/' + name + '/' + name + '.csproj');
-      const key = name + '/' + configuration;
+    const runTool = async (run, log, id, name, configuration, flags, cwd = root) => {
+      const p = path.join(cwd, 'tools', name, name + '.csproj');
+      const key = p + '/' + configuration;
+      const invoke = (argv, env) => run(dotnet, argv, env, cwd);
+      const restoreArgs = cwd === history ? ['-p:MSBuildProjectExtensionsPath=' + historicalRestorePath(root, name) + '/'] : [];
       if (!builds.has(key)) {
-        if (!f['no-restore'] && !restored.has(name)) {
-          await run(dotnet, ['restore', p, '--nologo']);
-          restored.add(name);
+        if (!f['no-restore'] && !restored.has(p)) {
+          await invoke(['restore', p, '--nologo', ...restoreArgs]);
+          restored.add(p);
         }
-        await run(dotnet, ['build', p, '-c', configuration, '--nologo', ...buildArgs]);
+        await invoke(['build', p, '-c', configuration, '--nologo', ...buildArgs, ...restoreArgs]);
         builds.add(key);
       } else log('Reusing this invocation build: ' + key);
       const info = xml(p);
@@ -167,11 +176,27 @@ async function verify(f) {
       if (!framework) throw new Error('Tool needs one explicit TargetFramework: ' + name);
       const file = path.join(path.dirname(p), 'bin', configuration, framework, value(info, 'PropertyGroup', 'AssemblyName') || name);
       const env = tempGates.has(id) && taskTempDir ? { ...process.env, TEMP: taskTempDir, TMP: taskTempDir, TMPDIR: taskTempDir } : undefined;
-      await run(dotnet, [file + '.dll', ...flags], env);
+      await invoke([file + '.dll', ...flags], env);
     };
     const tool = (id, name, configuration = 'Release', flags = []) => gate(id,
-      'dotnet run --project tools/' + name + ' -c ' + configuration + (flags.length ? ' -- ' + flags.join(' ') : ''),
-      (run, log) => runTool(run, log, id, name, configuration, flags), configuration);
+      (replayGates.has(id) ? 'Run node scripts/verify-local.mjs with local commit ' + playbackBase + '. ' : '') +
+        (id === 2 ? '' : 'dotnet run --project tools/' + name + ' -c ' + configuration + (flags.length ? ' -- ' + flags.join(' ') : '')),
+      async (run, log) => {
+        let failure;
+        for (const cwd of id === 2 ? [history] : replayGates.has(id) ? [root, history] : [root]) {
+          const label = cwd === history ? 'historical ' + playbackBase : 'candidate';
+          log('[' + label + '] cwd=' + cwd);
+          try {
+            if (cwd === history) checkFrozenInputs(root, history, id, log);
+            await runTool(run, log, id, name, configuration, flags, cwd);
+            log('[' + label + '] PASS');
+          } catch (error) {
+            log('[' + label + '] FAIL ' + fmt(error));
+            failure ??= error;
+          }
+        }
+        if (failure) throw failure;
+      }, configuration);
     const audioName = 'UniversalSqueakerAudioBindingTests';
     const settings = 'UniversalSqueakerSettingsMigrationTests';
     const kernel = 'UniversalSqueakerKernelTests';
@@ -216,17 +241,32 @@ async function verify(f) {
     await tool(35, settings, 'Release', ['--commit-contract']);
     await tool(36, settings, 'Release', ['--public-template']);
     if (runner.failed || notRun().some(id => id !== 37)) throw new Error('Offline verification failed or was incomplete.');
+    removePlaybackBase(root, history);
+    history = undefined;
     if (native) {
       phase = 'pack';
       const inputs = Object.fromEntries(nativeInputs.filter(key => f[key]).map(key => [key, f[key]]));
       const delivery = await packDev(root, { ...inputs, zip: f.zip, steam: f.steam });
-      authorDll = path.join(delivery.framework.deliveryDir, gameVersion, 'Assemblies/UniversalSqueaker.Authoring.dll');
+      const bootstrapDll = path.join(delivery.framework.deliveryDir, bootstrapPath);
+      const record = file => artifactPaths.push(path.relative(root, file));
+      for (const p of [entryPath, bootstrapPath, imagePath, manifestPath])
+        record(path.join(delivery.deliveryDir, p));
+      for (const p of delivery.framework.stagedFiles) record(path.join(delivery.framework.deliveryDir, p));
+      for (const item of [delivery, delivery.framework]) if (item.zip) record(item.zip.zipPath);
       phase = 'gates';
-      await gate(37, 'Compile external authors against the staged Authoring assembly for RimWorld 1.7.',
-        run => run(dotnet, ['build', rootFile('tools/UniversalSqueakerExternalAuthorTests'), '-c', 'Release',
-          '-f', 'net10.0', '--no-incremental', '--nologo', '--disable-build-servers', '-p:RimWorld17Dir=' + path.resolve(root, f['rimworld17-dir']),
-          ...(f['harmony17-artifact-path'] ? ['-p:Harmony17ArtifactPath=' + path.resolve(root, f['harmony17-artifact-path'])] : []),
-          '-p:UniversalSqueakerArtifactPath=' + authorDll]), 'Release');
+      await gate(37, 'Compile external authors against the staged Bootstrap and SDK for RimWorld 1.7.',
+        async (run, log) => {
+          const project = rootFile('tools/UniversalSqueakerExternalAuthorTests');
+          await run(dotnet, ['build', project, '-c', 'Release', '-f', 'net10.0', '--no-incremental', '--nologo',
+            '--disable-build-servers', '-p:RimWorld17Dir=' + path.resolve(root, f['rimworld17-dir']),
+            ...(f['harmony17-artifact-path'] ? ['-p:Harmony17ArtifactPath=' + path.resolve(root, f['harmony17-artifact-path'])] : []),
+            '-p:UniversalSqueakerArtifactPath=' + bootstrapDll]);
+          delivery.verifyConsumerInputs();
+          const worker = path.join(project, 'bin/Release/net10.0/Example.Worker.dll');
+          const image = checkExternalAuthor(worker);
+          record(worker);
+          log('Example.Worker ' + image.version + ' sha256=' + image.hash + ' references=' + image.refs.join(', '));
+        }, 'Release');
       if (runner.failed || notRun().length) throw new Error('External author verification failed or was incomplete.');
     }
     phase = 'complete';
@@ -236,13 +276,17 @@ async function verify(f) {
     localLog('verification-error.log')(fmt(error));
     if (!ciMode) console.error(error.message + ' Logs: ' + logs);
   } finally {
+    if (history) {
+      try { removePlaybackBase(root, history); }
+      catch (error) { localLog('verification-error.log')(fmt(error)); }
+    }
     runner.writeSummary({ results: runner.groups.map((g) => ({ id: g.id, name: g.name, exit: g.exit, seconds: g.elapsed_ms / 1000, log: g.log })),
       notRunGateIds: notRun(), historicalGate16, verificationExit: exit, taskTempDir, phase });
     if (f['evidence-footer']) {
       fs.writeFileSync(path.join(logs, 'evidence-footer.txt'), formatEvidenceFooter({
         repoRoot: root, generatorPath: path.join(scriptsDir, 'verify-local.mjs'), configuration: 'Release + Dev', subject: 'US verification ' + scope,
         command: [process.execPath, ...process.argv.slice(1)].join(' '), exitCode: exit, gates: runner.gateResults,
-        artifactPaths: authorDll ? [path.relative(root, authorDll)] : [],
+        artifactPaths,
       }) + '\n', { flag: 'wx' });
     }
     if (projection) {

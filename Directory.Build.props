@@ -1,9 +1,8 @@
 <Project>
   <PropertyGroup>
-    <UsVersion>0.8.2</UsVersion>
-    <!-- Author API identity is independent of patch releases. -->
-    <UsApiEpoch>0.8</UsApiEpoch>
-    <UsAuthoringAssembly>UniversalSqueaker.Authoring</UsAuthoringAssembly>
+    <UsVersion>0.8.6</UsVersion>
+    <UsBootstrapProtocol>1</UsBootstrapProtocol>
+    <UsFrameworkVersion Condition="'$(UsFrameworkVersion)' == ''">0.8.7</UsFrameworkVersion>
     <UsRimWorldTarget Condition="'$(UsRimWorldTarget)' == ''">RimWorld17</UsRimWorldTarget>
     <DefaultItemExcludes>$(DefaultItemExcludes);**/obj/**;**/bin/**</DefaultItemExcludes>
   </PropertyGroup>

@@ -224,21 +224,6 @@ namespace UniversalSqueaker
 }
 namespace UniversalSqueaker
 {
-    public sealed class UniversalSqueakerFallbackProfileDef : Verse.Def
-    {
-        public string raceDefName = "";
-        public int profileVersion = 1;
-        public List<UniversalSqueakerFallbackEntry> entries = new();
-    }
-    public sealed class UniversalSqueakerFallbackEntry
-    {
-        public string actionKey = "";
-        public string soundKey = "";
-    }
-    public static class SqueakFallbackProfileStore
-    {
-        public static UniversalSqueaker.Kernel.BuiltInFallbackTable? Current;
-    }
     public sealed class SqueakXenotypeCatalogSnapshot
     {
         public List<string> RaceDefNames = new();
@@ -246,7 +231,7 @@ namespace UniversalSqueaker
         public Dictionary<string, IReadOnlyList<VoicePackInfo>> XenotypePacksByDefName = new();
         public Dictionary<string, VoicePackInfo> PackByKey = new();
     }
-    public enum SqueakSoundSource { None, XenotypePack, RacePack, Vanilla }
+    public enum SqueakSoundSource { None, XenotypePack, RacePack }
     public readonly struct SqueakSoundChoice
     {
         public static readonly SqueakSoundChoice None = default;

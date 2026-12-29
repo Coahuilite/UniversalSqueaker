@@ -45,7 +45,7 @@ internal sealed partial class NativeSettingsPage
         Details.Reset();
     }
 
-    private void Recent(Rect area, SettingsSnapshot state, IUsSettingsQueries queries)
+    private void Recent(Rect area, SettingsSnapshot state, IUsRuntimeQueries queries)
     {
         string previousQuery = recentSearch.filter.Text;
         float searchWidth = Math.Min(320f, area.width * .43f);

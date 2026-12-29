@@ -49,7 +49,7 @@ public sealed class ResponseFrame
 }
 
 /// <summary>The same fixed/default/options explanation is used by response, sustained review and readers.</summary>
-public static class BehaviorContract
+public static partial class BehaviorContract
 {
     public static bool UsesEat(Condition condition) => condition.RequiresFact(EatPolicy.Process) || condition.RequiresFact(EatPolicy.Execution);
     public static bool ConsumesIngestionResult(ActionPlan action)
@@ -90,15 +90,23 @@ public static class BehaviorContract
     public static BehaviorValues Defaults(ActionPlan action, UsDevelopmentPolicy policy, string family)
         => policy.RuntimePolicy.Defaults(action, family);
     public static BehaviorValues Defaults(ActionPlan action, UsResponsePolicy policy, string family) => policy.Defaults(action, family);
-    public static string InvalidTimingUnit(string action, BehaviorValues behavior)
-        => UsResponsePolicy.IsOfficialInteraction(action) && behavior.SimulationIntervalTicks.HasValue
-            ? "InteractionUsesRealSeconds:RemoveSimulationIntervalTicks:" + action
-            : BuiltInActionKeys.Contains(action) && !UsResponsePolicy.IsOfficialInteraction(action) && behavior.InteractionIntervalSeconds.HasValue
-                ? "SimulationUsesGameTicks:RemoveInteractionIntervalSeconds:" + action : "";
     public static string InvalidParameters(ActionPlan action, BehaviorValues behavior)
+        => InvalidParameters(action, behavior, null);
+
+    internal static string InvalidSharedCooldown(ActionPlan action, BehaviorValues behavior, UsResponsePolicy? policy)
+    {
+        if (!behavior.CheckSharedCooldown.HasValue) return "";
+        // A declared false is overridable. A clock or policy exemption is not.
+        if (!action.AcceptsTicks) return "SharedCooldownCheckRequiresSimulation";
+        return policy?.ExemptsSharedCooldown(action) == true ? "SharedCooldownCheckExempt" : "";
+    }
+
+    internal static string InvalidParameters(ActionPlan action, BehaviorValues behavior, UsResponsePolicy? policy)
     {
         string timing = InvalidTimingUnit(action.Key, behavior);
         if (timing != "") return timing;
+        string shared = InvalidSharedCooldown(action, behavior, policy);
+        if (shared != "") return shared;
         return !UsesEat(action.Condition) && (behavior.Phase.HasValue || behavior.NutritionScope.HasValue || behavior.DrugScope.HasValue)
             ? "EatParametersRequireIngestionContract"
             : !SelectConditions.UsesSelection(action.Condition) && SelectPolicy.HasParameters(behavior)

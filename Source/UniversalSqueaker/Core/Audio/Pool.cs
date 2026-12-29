@@ -36,9 +36,8 @@ public sealed class VoicePackEntry
     public readonly AudioDomain Domain;
     public readonly float Weight;
     public readonly IReadOnlyDictionary<string, IReadOnlyList<ActionSoundSet>> Actions;
-    public readonly IReadOnlyDictionary<string, string>? PackFallback;
 
-    public VoicePackEntry(string packKey, AudioDomain domain, float weight, IReadOnlyDictionary<string, IReadOnlyList<ActionSoundSet>> actions, IReadOnlyDictionary<string, string>? packFallback = null)
+    public VoicePackEntry(string packKey, AudioDomain domain, float weight, IReadOnlyDictionary<string, IReadOnlyList<ActionSoundSet>> actions)
     {
         PackKey = packKey;
         Domain = domain;
@@ -46,42 +45,14 @@ public sealed class VoicePackEntry
         var frozen = new Dictionary<string, IReadOnlyList<ActionSoundSet>>(StringComparer.Ordinal);
         foreach (var pair in actions) frozen.Add(pair.Key, Array.AsReadOnly(new List<ActionSoundSet>(pair.Value).ToArray()));
         Actions = new System.Collections.ObjectModel.ReadOnlyDictionary<string, IReadOnlyList<ActionSoundSet>>(frozen);
-        if (packFallback != null)
-        {
-            var copy = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (var pair in packFallback) copy.Add(pair.Key, pair.Value);
-            PackFallback = new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(copy);
-        }
     }
-
-    // A declaration's entry key uses its author identity. The player's pack-selection key
-    // may differ. Keep both so a continuing sound is checked against its actual declaration.
-    private readonly Dictionary<string, string>? fallbackEntryKeys;
-
-    internal VoicePackEntry(string packKey, AudioDomain domain, float weight,
-        IEnumerable<Responses.AudioCandidate> fallbacks, IReadOnlyDictionary<string, IReadOnlyList<ActionSoundSet>> actions)
-        : this(packKey, domain, weight, actions)
-    {
-        Dictionary<string, string>? sounds = null;
-        foreach (var fallback in fallbacks)
-        {
-            (sounds ??= new(StringComparer.Ordinal)).Add(fallback.Action, fallback.AudioId);
-            (fallbackEntryKeys ??= new(StringComparer.Ordinal)).Add(fallback.Action, fallback.EntryKey);
-        }
-        if (sounds != null)
-            PackFallback = new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(sounds);
-    }
-
-    internal string FallbackKey(string action)
-        => fallbackEntryKeys == null ? PackKey + "/fallback/" + action : fallbackEntryKeys[action];
 
     public bool TryGetAction(string actionKey, out IReadOnlyList<ActionSoundSet> sets) => Actions.TryGetValue(actionKey, out sets!);
 }
 
-public enum ChainTier { XenotypePack, RacePack, PackFallback, BuiltInFallback, ObjectPack }
+public enum ChainTier { XenotypePack, RacePack, ObjectPack = 4 }
 
-/// <summary>选择结果；SoundKey/Tier/PoolStableKey 全 null = 无声。IsEgg 标记所选条目的彩蛋身份
-/// （日志装配适配；BuiltIn/PackFallback 恒 false，普通条目 false）。</summary>
+/// <summary>选择结果。SoundKey/Tier/PoolStableKey 全 null 表示无声。IsEgg 标记所选条目的彩蛋身份。</summary>
 public readonly struct ChainResult
 {
     public static readonly ChainResult None = default;
@@ -93,7 +64,7 @@ public readonly struct ChainResult
 
     public bool IsNone => SoundKey == null;
     public readonly ActionSoundSet? SelectedVariant;
-    // Supplying domain, not the original subject domain (e.g. Race fallback for a Xeno subject).
+    // A Pawn with a xenotype can use a sound supplied by its race.
     public readonly SelectionContext? SelectedContext;
     public readonly string? SelectedEntryKey;
     public AudioId? Resource => AudioId.FromSoundKey(SoundKey);
@@ -143,7 +114,7 @@ public interface ISoundGate
     bool Playable(string soundKey, SelectionContext ctx);
 }
 
-public enum SelectionRollPurpose { Pack, Variant, Sound, Tier }
+public enum SelectionRollPurpose { Pack, Variant, Sound }
 
 public interface ISelectionRollSource : IRollSource
 {

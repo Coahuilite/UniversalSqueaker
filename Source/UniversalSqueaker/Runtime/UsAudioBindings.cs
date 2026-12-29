@@ -24,6 +24,32 @@ internal static class UsAudioBindings
         ready = true;
     }
 
+#if US_SPLIT_KERNEL
+    private static Dictionary<string, string?>? owners;
+
+    // A language switch disposes the old clips. Resolve only previously
+    // admitted keys, retaining the supplying package and native availability gate.
+    internal static void Rebind()
+    {
+        if (owners == null)
+        {
+            owners = new(StringComparer.Ordinal);
+            foreach (var (name, sound) in objects) owners.Add(name, sound.modContentPack?.PackageId);
+        }
+        SqueakSoundAvailabilityCache.Clear();
+        Publish();
+        foreach (var (name, package) in owners)
+        {
+            if (Lookup(name) is not { } next || next.modContentPack?.PackageId != package)
+            {
+                SqueakLog.AudioBindingRejected(name, "ReloadSourceUnavailable");
+                continue;
+            }
+            if (AvailableKey(next, reportRejection: true) != null) objects.Add(name, next);
+        }
+    }
+#endif
+
     private static SoundDef? Lookup(string name)
     {
         if (!ready || string.IsNullOrWhiteSpace(name) || name != name.Trim() || name.Contains("/")) return null;

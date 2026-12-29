@@ -1,12 +1,11 @@
-extern alias author;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using RimWorld.Planet;
 using UniversalSqueaker.Responses;
+using UniversalSqueaker.Sdk;
 using Verse;
 using Verse.Sound;
-using A = author::UniversalSqueaker;
 
 namespace UniversalSqueaker;
 
@@ -16,11 +15,11 @@ public abstract partial class NativeResponseAdapter
     private int attempts;
     private long suppressed;
     private double until;
-    private A.SettingsDecision? lastEvent;
+    private UsDecision? lastEvent;
     internal string InstanceId => owner.Subject;
     internal long EvaluationOrder { get; private set; }
     internal bool HasActiveSlot => owner.ActiveAction.Length != 0;
-    internal bool WantsDetails => SqueakLog.ShouldEmitDev && (attempts < 64 || UsInteractionObservation.RealtimeSeconds >= until);
+    internal bool WantsDetails => Runtime.TraceEnabled && SqueakLog.ShouldEmitDev && (attempts < 64 || UsInteractionObservation.RealtimeSeconds >= until);
 
     // Limit detailed output per actual owner, independently of its def, pack or map.
     private void RecordOutcome(SoundDef? _, PlaybackRequest? request)
@@ -28,7 +27,7 @@ public abstract partial class NativeResponseAdapter
         // A later state poll can be silent. Keep the most recent event separately while this
         // instance lives, even with logging off. Never re-evaluate a fact or draw a sound here.
         if (requestedAction.Length != 0) lastEvent = DescribeDecision();
-        if (!SqueakLog.ShouldEmitDev) { attempts = 0; until = 0; suppressed = 0; return; }
+        if (!Runtime.TraceEnabled || !SqueakLog.ShouldEmitDev) { attempts = 0; until = 0; suppressed = 0; return; }
         double now = UsInteractionObservation.RealtimeSeconds;
         long previous = 0;
         if (now >= until)
@@ -41,23 +40,25 @@ public abstract partial class NativeResponseAdapter
         SqueakLog.TryKernelResponse(() =>
         {
             var data = CaptureResponseLog();
+            data.Details = FormattableString.Invariant($"runtimeDomain={Runtime.Id} volume={Runtime.Configuration.SystemVolume:R} frequency={Runtime.Configuration.Activity:R} distance={Runtime.Distance.min:R}..{Runtime.Distance.max:R} ") + data.Details;
             data.RateSuppressed = previous;
             data.RateWindowUntil = until;
             return data;
         }, attempts == 64);
     }
 
-    private A.SettingsDecision DescribeDecision()
+    private UsDecision DescribeDecision()
     {
         var kind = Instance switch
         {
-            Pawn => A.SettingsKind.Pawn,
-            WorldObject => A.SettingsKind.WorldObject,
-            _ => A.SettingsKind.Thing
+            Pawn => "Pawn",
+            WorldObject => "WorldObject",
+            _ => "Thing"
         };
         string action = string.IsNullOrEmpty(LastOutcome.Action) ? requestedAction : LastOutcome.Action;
-        string Source(string field) => effectiveActions.TryGetValue(action, out var effective)
-            && effective.Origins.TryGetValue(field, out var source) ? source : "";
+        effectiveActions.TryGetValue(action, out var effective);
+        string Source(string field) => effective != null && effective.Origins.TryGetValue(field, out var source) ? source : "";
+        var tuning = effective?.Captured;
         // These are the intervals remaining immediately after settlement, not a prediction of
         // the next dispatch. In particular a paused game tick is not a stopped interaction clock.
         double? seconds = null;
@@ -69,15 +70,22 @@ public abstract partial class NativeResponseAdapter
             long deadline = decision.ChecksShared ? Math.Max(decision.SharedDeadline, decision.ActionDeadline) : decision.ActionDeadline;
             if (deadline > lastObservation) ticks = deadline - lastObservation;
         }
-        return new(new(kind, observedRace, observedChild), lastObservation, action, LastOutcome.Reason,
+        return new(EvaluationOrder, observedInteraction?.OperationId, kind, observedRace, observedChild,
+            lastObservation, action, LastOutcome.Reason,
             LastOutcome.Receipt?.Result.ToString() ?? "NotRequested", LastOutcome.Receipt?.Reason ?? "",
             lastRequest?.Audio.SourceDomain.ToString() ?? "", lastRequest?.Audio.SourceTier?.ToString() ?? "",
             lastRequest?.Audio.PackKey ?? "", lastRequest?.Audio.EntryKey ?? "",
             lastRequest?.Audio.AudioId ?? "", Source(observedInteraction.HasValue
-                ? "interactionIntervalSeconds" : "simulationIntervalTicks"), Source("volume"), seconds, ticks);
+                ? "interactionIntervalSeconds" : "simulationIntervalTicks"), Source("volume"), seconds, ticks)
+        {
+            Gate = LastOutcome.Reason == "HardDeadline" ? state.LastGate : null,
+            SourceTiming = tuning is { HasSourceTiming: true } ? new UsSourceTiming(tuning.Chance, Source("chance"),
+                tuning.CheckSharedCooldown, Source("checkSharedCooldown"),
+                tuning.WriteSharedCooldown, Source("writeSharedCooldown")) : null
+        };
     }
 
-    internal A.SettingsInstance Describe()
+    internal UsObservedInstance Describe()
     {
         string label = Instance switch
         {
@@ -93,15 +101,26 @@ public abstract partial class NativeResponseAdapter
 
 public static partial class SqueakerRuntime
 {
-    internal static bool WantsDetails(Pawn pawn) => FindSession(pawn)?.WantsDetails ?? SqueakLog.ShouldEmitDev;
+    internal static bool WantsDetails(Pawn pawn)
+    {
+        if (!SqueakLog.ShouldEmitDev) return false;
+        var subject = new NativeSubject(pawn);
+        foreach (var runtime in Domains)
+            if (runtime.Accepts(pawn) && FindNativeSession(runtime, subject, false)?.WantsDetails != false)
+                return true;
+        return false;
+    }
 
-    internal static A.SettingsInstances ObservedInstances(string query)
+    internal static string ObservedInstances(RuntimeDomain domain, string query)
+        => UsWire.Write(ReadHistory(domain, query));
+
+    private static UsHistory ReadHistory(RuntimeDomain domain, string query)
     {
         const int limit = 100;
-        var rows = new List<A.SettingsInstance>();
-        if (!GameRuntime.IsOwnerThread || resetting || !InCurrentGame) return new(rows.AsReadOnly(), false);
+        var rows = new List<UsObservedInstance>();
+        if (!GameRuntime.IsOwnerThread || resetting || !InCurrentGame) return new(rows, false);
         query = query?.Trim() ?? "";
-        var observed = sessions.Values.Where(s => s.HasEvaluation);
+        var observed = sessions.Values.Where(s => ReferenceEquals(s.Runtime, domain) && s.HasEvaluation);
         // The full displayed ID still finds an older Pawn/1 among many newer Pawn/1… rows.
         var ordered = query.Length == 0 ? observed.OrderByDescending(s => s.EvaluationOrder)
             : observed.OrderByDescending(s => s.InstanceId.Equals(query, StringComparison.OrdinalIgnoreCase))
@@ -110,25 +129,22 @@ public static partial class SqueakerRuntime
         {
             var row = session.Describe();
             if (query.Length != 0 && !Matches(row)) continue;
-            if (rows.Count == limit) return new(rows.AsReadOnly(), true);
+            if (rows.Count == limit) return new(rows, true);
             rows.Add(row);
         }
-        return new(rows.AsReadOnly(), false);
+        return new(rows, false);
 
         // Use the values themselves. A record's generated text includes member names
         // such as DefName, which used to make a search for "Name" match every row.
         bool Has(string? value) => value?.Contains(query, StringComparison.OrdinalIgnoreCase) == true;
-        bool Matches(A.SettingsInstance row) => Has(row.Label) || Has(row.Id)
-            || Recorded(row.Latest) || row.LastEvent is { } previous && previous != row.Latest && Recorded(previous);
-        bool Recorded(A.SettingsDecision d) => Has(d.Action) || Has(d.Target.DefName) || Has(d.Target.Child)
+        bool Matches(UsObservedInstance row) => Has(row.Label) || Has(row.Id)
+            || Recorded(row.Latest) || row.LastEvent is { } previous
+                && previous.EvaluationOrder != row.Latest.EvaluationOrder && Recorded(previous);
+        bool Recorded(UsDecision d) => Has(d.Action) || Has(d.Target) || Has(d.Child)
             || Has(d.SourceDomain) || Has(d.Tier) || Has(d.Pack) || Has(d.Entry) || Has(d.Sound)
-            || Has(d.Reason) || Has(d.Result) || Has(d.ReceiptReason)
+            || Has(d.Reason) || Has(d.Gate) || Has(d.Result) || Has(d.ReceiptReason)
+            || d.SourceTiming is { } timing && (Has(timing.ChanceSource) || Has(timing.CheckSource) || Has(timing.WriteSource))
             || Has(d.IntervalSource) || Has(d.VolumeSource) || Has(d.Tick.ToString())
             || Has(d.Ticks?.ToString()) || Has(d.Seconds?.ToString());
     }
-}
-
-internal sealed partial class SettingsSession
-{
-    public A.SettingsInstances Instances(string query) => SqueakerRuntime.ObservedInstances(query);
 }

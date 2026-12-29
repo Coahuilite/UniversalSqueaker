@@ -15,7 +15,6 @@ public enum SqueakTriggerOutcome
     GlobalCooldown,
     VocalOrgansSilent,
     TalkingRejected,
-    NoSoundFallback,
     Dispatched,
     EligibilityRejected,
     PlaybackFailed,
@@ -69,7 +68,9 @@ internal partial class PawnCompRuntime
     // Eat occurrence granularity: cheap same-frame runtime statics published by the settings layer
     // (ApplyToRuntime / NotifyCheapRuntimeChanged). Defaults come from the pure rule, never a literal here.
 
+#if !US_SPLIT_KERNEL
     private static FloatRange activeDistanceRange = new(15f, 50f);
+#endif
 
     private SqueakRecentOutcome? lastEvaluation;
     private SqueakRecentOutcome? lastSignificantOutcome;
@@ -208,6 +209,12 @@ internal partial class PawnCompRuntime
         return false;
     }
 
+#if US_SPLIT_KERNEL
+    internal static void MaintainPeriodicPopulationDiagnostics(RuntimeDomain runtime) => SqueakPeriodicPopulation.Maintain(runtime);
+
+    internal static double StateRhythmFactor(RuntimeDomain runtime) => SqueakPeriodicPopulation.Maintain(runtime).Scale
+        * Math.Max(1d, Find.TickManager.TickRateMultiplier);
+#else
     public static void ApplyDistanceRange(FloatRange range)
     {
         // F-05: identical ranges must not churn the periodic population snapshot (component compare avoids operator assumptions).
@@ -224,6 +231,7 @@ internal partial class PawnCompRuntime
     // game has no state ticks, so normalize its zero tick rate to the neutral speed.
     internal static double StateRhythmFactor() => SqueakPeriodicPopulation.Maintain(activeDistanceRange).Scale
         * Math.Max(1d, Find.TickManager.TickRateMultiplier);
+#endif
 
 
 }

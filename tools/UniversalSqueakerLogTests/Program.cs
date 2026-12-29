@@ -83,7 +83,7 @@ internal static class Program
             D("error", "daily", "voicepack.resolver.rebuild_failed", "VoicePack resolver rebuild failed. error=System.Exception: resolver failed", trailing: " ex_type=System.Exception ex_msg=resolver%20failed"),
             D("warning", "daily", "voicepack.target.rejected", "A Xenotype VoicePack target was rejected. target=target-1 reason=reason-1", target: "target-1", trailing: " reason=reason-1"),
             D("error", "daily", "trigger.attempt.failed", "Squeak trigger attempt failed. action=Select error=System.Exception: trigger failed", action: "Select", trailing: " ex_type=System.Exception ex_msg=trigger%20failed"),
-            D("info", "daily", "audio.dispatch.no_sound", "No fallback SoundDef was found.", action: "Move"),
+            D("info", "daily", "audio.dispatch.no_sound", "No assigned playable sound was found.", action: "Move"),
             D("error", "daily", "audio.dispatch.failed", "Squeak audio dispatch failed. action=Attack sound=US_Attack_1 error=System.Exception: dispatch failed", action: "Attack", trailing: " sound=US_Attack_1 ex_type=System.Exception ex_msg=dispatch%20failed"),
             D("info", "dev_only", "audio.dispatch.ok", "Squeak audio dispatched.", action: "Select", target: "12345", trailing: " sound=US_OfficialExample_Race_Select suppressed_detail=0 pawn=Mousy pawn_id=Thing_Race12345"),
             D("info", "dev_only", "trigger.outcome.summary", "Squeak trigger outcome summary was recorded.", trailing: " dispatched=7 suppressed_detail=2"),
@@ -110,15 +110,20 @@ internal static class Program
         // Once keys are per-domain/per-sound: the same exception type on a different race or sound is not suppressed.
         SqueakLog.ResetSession();
         Verse.Log.Reset();
+#if US_LEGACY_PLAYBACK
+        // VF1 calls and exact protocol lines are replayed together at 68dbd5c.
         SqueakLog.FallbackProfileStoreFailed("RaceA", new Exception("profile fail"));
         SqueakLog.FallbackProfileStoreFailed("RaceA", new Exception("profile fail"));
         SqueakLog.FallbackProfileStoreFailed("RaceB", new Exception("profile fail"));
+#endif
         SqueakLog.AudioDispatchFailed("Attack", "US_Attack_A", new Exception("dispatch fail"));
         SqueakLog.AudioDispatchFailed("Attack", "US_Attack_A", new Exception("dispatch fail"));
         SqueakLog.AudioDispatchFailed("Attack", "US_Attack_B", new Exception("dispatch fail"));
         AssertLines(nameof(VerifyOnceSemantics) + " domain/sound",
+#if US_LEGACY_PLAYBACK
             V2("warning", "daily", "fallback.profile.store_failed", "Fallback profile store operation failed (target RaceA, stage store, System.Exception): profile fail.", race: "RaceA", trailing: " stage=store ex_type=System.Exception ex_msg=profile%20fail"),
             V2("warning", "daily", "fallback.profile.store_failed", "Fallback profile store operation failed (target RaceB, stage store, System.Exception): profile fail.", race: "RaceB", trailing: " stage=store ex_type=System.Exception ex_msg=profile%20fail"),
+#endif
             D("error", "daily", "audio.dispatch.failed", "Squeak audio dispatch failed. action=Attack sound=US_Attack_A error=System.Exception: dispatch fail", action: "Attack", trailing: " sound=US_Attack_A ex_type=System.Exception ex_msg=dispatch%20fail"),
             D("error", "daily", "audio.dispatch.failed", "Squeak audio dispatch failed. action=Attack sound=US_Attack_B error=System.Exception: dispatch fail", action: "Attack", trailing: " sound=US_Attack_B ex_type=System.Exception ex_msg=dispatch%20fail"));
     }
@@ -212,7 +217,7 @@ internal static class Program
             D("warning", "daily", "settings.open.failed", "Mod Settings could not be opened. error=System.ApplicationException: boom at <path> Mods\\file.c<path> second line", trailing: " ex_type=System.ApplicationException ex_inner=System.InvalidOperationException ex_site=UniversalSqueaker.LogCharacterization.Program.CreateNestedException ex_msg=boom%20at%20%3Cpath%3E%20Mods%5Cfile.c%3Cpath%3E%20second%20line"),
             D("error", "daily", "audio.dispatch.failed", "Squeak audio dispatch failed. action=Attack sound=US_Attack_1 error=System.Exception: " + new string('a', 256), action: "Attack", trailing: " sound=US_Attack_1 ex_type=System.Exception ex_msg=" + new string('a', 256)),
             D("warning", "daily", "voicepack.target.rejected", "A Xenotype VoicePack target was rejected. target=t 1", target: "t%201", trailing: " reason=-"),
-            D("info", "daily", "audio.dispatch.no_sound", "No fallback SoundDef was found.", action: "%E4%B8%AD%E6%96%87"),
+            D("info", "daily", "audio.dispatch.no_sound", "No assigned playable sound was found.", action: "%E4%B8%AD%E6%96%87"),
             D("warning", "daily", "voicepack.pack.rejected", "A VoicePack was rejected. pack=p a+b?c reason=duplicate_key count=1", pack: "p%20a+b%3Fc", trailing: " reason=duplicate_key count=1"));
 
         AssertEqual("-", SqueakLogText.PercentEncode(null), nameof(VerifyEncodingAndExceptionMetadata) + " null encoding");
@@ -246,8 +251,10 @@ internal static class Program
         SqueakLog.AudioRouteSelected("Move", "RaceA", null, "1", "US_Move_1", "vanilla", null, pawnControlled: true, pawnFaction: "PlayerColony");
         // 0.3.2 egg/log 重排：audio.route.selected 承载 egg/pawn/suppressed/faction/pawn_ctrl 完整明细。
         SqueakLog.AudioRouteSelected("Joy", "RaceA", null, "888", "US_EggTest_Select_Joy", "race_pack", "coahuilite.universalsqueaker.eggtest:US_EggTest_Select", true, 3, "Mousy", "Thing_Race888", false, "Pirate");
+#if US_LEGACY_PLAYBACK
         SqueakLog.AudioVanillaFallback("Move", "RaceA", null, "99", "US_Move_Vanilla", "vanilla", null, false, "Mousy", "Thing_Race99", false, "Pirate");
         SqueakLog.FallbackProfileStoreFailed("RaceA", new Exception("profile write failed"));
+#endif
         SqueakLog.AudioDisabled("Select");
 
         AssertLines(nameof(VerifyV2Protocol) + " enabled",
@@ -256,8 +263,10 @@ internal static class Program
             V2("info", "dev_only", "audio.route.selected", "Audio route: coahuilite.universalsqueaker.external_action -> US_Baseliner_Select (xenotype_pack, nonplayer).", action: "coahuilite.universalsqueaker.external_action", target: "777", pack: "coahuilite.universalsqueaker:US_Baseliner", race: "RaceA", xenotype: "Baseliner", trailing: " sound=US_Baseliner_Select tier=xenotype_pack egg=false suppressed_detail=0 pawn_faction=Pirate pawn_ctrl=nonplayer"),
             V2("info", "dev_only", "audio.route.selected", "Audio route: Move -> US_Move_1 (vanilla).", action: "Move", target: "1", pack: "-", race: "RaceA", trailing: " sound=US_Move_1 tier=vanilla egg=false suppressed_detail=0 pawn_faction=PlayerColony pawn_ctrl=player"),
             V2("info", "dev_only", "audio.route.selected", "Audio route: Joy -> US_EggTest_Select_Joy (race_pack, egg, nonplayer).", action: "Joy", target: "888", pack: "coahuilite.universalsqueaker.eggtest:US_EggTest_Select", race: "RaceA", trailing: " sound=US_EggTest_Select_Joy tier=race_pack egg=true suppressed_detail=3 pawn=Mousy pawn_id=Thing_Race888 pawn_faction=Pirate pawn_ctrl=nonplayer"),
+#if US_LEGACY_PLAYBACK
             V2("info", "dev_only", "audio.dispatch.vanilla_fallback", "Audio dispatch fell back to vanilla: Move -> US_Move_Vanilla (vanilla, nonplayer).", action: "Move", target: "99", race: "RaceA", trailing: " sound=US_Move_Vanilla tier=vanilla egg=false pawn=Mousy pawn_id=Thing_Race99 pawn_faction=Pirate pawn_ctrl=nonplayer"),
             V2("warning", "daily", "fallback.profile.store_failed", "Fallback profile store operation failed (target RaceA, stage store, System.Exception): profile write failed.", race: "RaceA", trailing: " stage=store ex_type=System.Exception ex_msg=profile%20write%20failed"),
+#endif
             V2("info", "daily", "audio.disabled", "Squeak audio is disabled (true bypass): Select not intercepted.", action: "Select"));
         CaptureV2Coverage();
         // log-v2 once: the first settings.origin claim wins per session; ResetSession reopens the domain.
@@ -355,7 +364,15 @@ internal static class Program
             if (definition.Version >= 2) expected.Add(SqueakLogRegistry.EventId(e));
         }
 
+#if US_LEGACY_PLAYBACK
         AssertEqual(9, expected.Count, nameof(VerifyV2Completeness) + " active v2 registry after dedicated MentalFit retirement");
+#else
+        AssertEqual(true, expected.SetEquals(new[]
+        {
+            "audio.disabled", "audio.route.selected", "settings.origin", "ui.text.overflow",
+            "voicepack.comp.attach_failed", "voicepack.comp.attach_skipped", "voicepack.comp.auto_attached"
+        }), nameof(VerifyV2Completeness) + " exact active v2 registry after playback retirement");
+#endif
         AssertEqual(false, expected.Contains("hook.mental_fit.unavailable"), "retired dedicated hook has no active log registry entry");
         foreach (string id in expected)
             AssertEqual(true, v2CoveredEvents.Contains(id), nameof(VerifyV2Completeness) + " exercised " + id);

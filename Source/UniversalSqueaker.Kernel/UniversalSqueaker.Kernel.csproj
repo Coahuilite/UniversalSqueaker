@@ -4,24 +4,26 @@
   </PropertyGroup>
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
   <PropertyGroup>
-    <AssemblyName>UniversalSqueaker.Kernel</AssemblyName>
+    <AssemblyName>UniversalSqueaker.Framework</AssemblyName>
     <RootNamespace>UniversalSqueaker</RootNamespace>
     <UsNeedsHarmony>true</UsNeedsHarmony>
-    <Version>$(UsVersion)</Version>
-    <DefineConstants>$(DefineConstants);US_SPLIT_KERNEL</DefineConstants>
+    <Version>$(UsFrameworkVersion)</Version>
+    <DefineConstants>$(DefineConstants);US_SPLIT_KERNEL;US_FRAMEWORK</DefineConstants>
     <DefineConstants Condition="'$(Configuration)' == 'Release' and '$(UsReleasePackage)' == 'true'">$(DefineConstants);US_RELEASE</DefineConstants>
     <OutputPath>../../dist/build/kernel/$(Configuration)/$(UsRimWorldTarget)/</OutputPath>
   </PropertyGroup>
   <Import Project="../UsNativeReferences.props" />
   <ItemGroup>
-    <ProjectReference Include="../UniversalSqueaker.Authoring/UniversalSqueaker.Authoring.csproj" Aliases="author" />
-    <!-- The elected image includes the same Core tree compiled independently by the BCL-only project. -->
-    <Compile Include="../UniversalSqueaker/**/*.cs"
-             Exclude="../UniversalSqueaker/Fallback/**;../UniversalSqueaker/obj/**;../UniversalSqueaker/bin/**;
-                      ../UniversalSqueaker/Patches/Patch_SettingsEntries.cs;../UniversalSqueaker/Patches/Patch_RedirectModSettingsWindow.cs;
-                      ../UniversalSqueaker/Game/UsBehaviorPresetDef.cs;../UniversalSqueaker/Runtime/CompProperties_Squeaker.cs;
-                      ../UniversalSqueaker/Runtime/UniversalSqueakerFallbackProfileDef.cs" />
-    <EmbeddedResource Include="../UniversalSqueaker/Themes/Palettes.xml" LogicalName="UniversalSqueaker.Themes.Palettes.xml" />
+    <ProjectReference Include="../UniversalSqueaker.Hosting/UniversalSqueaker.Hosting.csproj" Aliases="author" />
+    <!-- Only the elected image contains the runtime. Keep the file and view layers out of its inputs. -->
+    <Compile Include="../UniversalSqueaker/Core/**/*.cs" />
+    <Compile Include="../UniversalSqueaker/CompSqueaker.cs;../UniversalSqueaker/Diagnostics/*.cs;../UniversalSqueaker/Logging/*.cs" />
+    <Compile Include="../UniversalSqueaker/Catalog/SqueakXenotypeCatalog.cs;../UniversalSqueaker/Catalog/VoicePackCompAttach.cs" />
+    <Compile Include="../UniversalSqueaker/Models/UsPackageIdentity.cs;../UniversalSqueaker/Models/SqueakVoicePack*.cs" />
+    <Compile Include="../UniversalSqueaker/Game/*.cs" Exclude="../UniversalSqueaker/Game/GameSettings*.cs;../UniversalSqueaker/Game/UsBehaviorPresetDef.cs;../UniversalSqueaker/Game/ResponseDebugActions.cs" />
+    <Compile Include="../UniversalSqueaker/Runtime/*.cs" Exclude="../UniversalSqueaker/Runtime/CompProperties_Squeaker.cs;../UniversalSqueaker/Runtime/SqueakAudioPoolNotificationService.cs;../UniversalSqueaker/Runtime/SqueakGameDefs.cs" />
+    <Compile Include="../UniversalSqueaker/Patches/*.cs" Exclude="../UniversalSqueaker/Patches/Patch_SettingsEntries.cs;../UniversalSqueaker/Patches/Patch_RedirectModSettingsWindow.cs;../UniversalSqueaker/Patches/Patch_DebugTabMenu_Actions.cs" />
+    <Compile Include="../UniversalSqueaker.SDK/Configuration.cs;../UniversalSqueaker.SDK/Observations.cs" />
   </ItemGroup>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>

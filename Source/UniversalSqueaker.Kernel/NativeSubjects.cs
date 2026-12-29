@@ -76,7 +76,8 @@ internal sealed class ObjectResponseAdapter : NativeResponseAdapter, ISoundGate
     private readonly Def definition;
     private readonly BehaviorDomain domain;
     internal ObjectResponseAdapter(NativeSubject subject, BehaviorDomain domain, DefinitionCatalog catalog,
-        UsResponsePolicy policy, ResponseSession session) : base(subject.Instance, subject.Slot.Id, catalog, policy, session)
+        UsResponsePolicy policy, ResponseSession session, RuntimeDomain runtime)
+        : base(subject.Instance, subject.Slot.Id, catalog, policy, session, runtime)
     {
         Subject = subject;
         definition = subject.Definition;
@@ -118,14 +119,14 @@ internal sealed class ObjectResponseAdapter : NativeResponseAdapter, ISoundGate
             Facts = catalog.Capture(owner.Subject, values), SoundGate = this
         };
         foreach (string key in catalog.FactKeys)
-            if (SqueakerRuntime.ObjectFactAvailable(domain.Family, key)) frame.AvailableFacts.Add(key);
+            if (SqueakerRuntime.ObjectFactAvailable(catalog, domain.Family, key)) frame.AvailableFacts.Add(key);
         return frame;
     }
 }
 
 public static partial class SqueakerRuntime
 {
-    private static readonly Dictionary<(bool World, int Id), NativeResponseAdapter> sessions = new();
+    private static readonly Dictionary<(RuntimeDomain Runtime, bool World, int Id), NativeResponseAdapter> sessions = new();
     private static readonly Dictionary<Def, BehaviorDomain> objectDomains = new();
     // Only objects that have actually received an event. No scene traversal or global comp.
     private static readonly HashSet<ObjectResponseAdapter> maintained = new();
@@ -147,11 +148,14 @@ public static partial class SqueakerRuntime
     }
 
     internal static bool ObjectFactAvailable(string family, string key)
+        => DomainFor(KernelComposition.PackageId) is { } runtime && ObjectFactAvailable(runtime.Catalog, family, key);
+
+    internal static bool ObjectFactAvailable(DefinitionCatalog definitions, string family, string key)
         => key == UsSelectObservation.FactKey
             ? family == "WorldObject" ? WorldSelection.Ready : UsSelectObservation.Ready
-            : catalog.HasProviderFact(key);
+            : definitions.HasProviderFact(key);
 
-    private static NativeResponseAdapter? FindNativeSession(NativeSubject subject, bool create)
+    private static NativeResponseAdapter? FindNativeSession(RuntimeDomain runtime, NativeSubject subject, bool create)
     {
         if (!UnityData.IsInMainThread || resetting) return null;
         if (!InCurrentGame)
@@ -160,55 +164,73 @@ public static partial class SqueakerRuntime
             ApplyPendingMainThreadLifecycle();
             if (!InCurrentGame) return null;
         }
-        if (sessions.TryGetValue(subject.Slot, out var existing))
+        // Keep existing owners reachable for maintenance and release after eligibility changes.
+        if (create && !(subject.Thing is Pawn target ? runtime.Accepts(target) : runtime.Accepts(subject.Definition)))
+            return null;
+        var key = (runtime, subject.Slot.World, subject.Slot.Id);
+        if (sessions.TryGetValue(key, out var existing))
             return existing.Owns(subject.Instance) ? existing : null;
         if (!create || CurrentPolicy is not { } policy || !subject.Present) return null;
         NativeResponseAdapter adapter;
         if (subject.Thing is Pawn pawn)
         {
             if (!pawn.Spawned || pawn.Destroyed || CompSqueaker.For(pawn) == null) return null;
-            adapter = new PawnResponseAdapter(pawn, catalog, policy, StartSession(subject.SubjectKey, subject.Slot.Id, policy));
+            adapter = new PawnResponseAdapter(pawn, runtime.Catalog, policy,
+                StartSession(subject.SubjectKey, subject.Slot.Id, policy), runtime);
         }
         else
         {
             if (subject.Slot.Id < 0 || !objectDomains.TryGetValue(subject.Definition, out var domain)) return null;
-            var item = new ObjectResponseAdapter(subject, domain, catalog, policy, StartSession(subject.SubjectKey, subject.Slot.Id, policy));
+            var item = new ObjectResponseAdapter(subject, domain, runtime.Catalog, policy,
+                StartSession(subject.SubjectKey, subject.Slot.Id, policy), runtime);
             maintained.Add(item);
             adapter = item;
         }
-        lock (sessions) sessions.Add(subject.Slot, adapter);
+        lock (sessions) sessions.Add(key, adapter);
         return adapter;
     }
 
     internal static void Selected(NativeSubject subject, long operation)
     {
-        if (!DiscoveryRuntime.Ready || !objectDomains.ContainsKey(subject.Definition)) return;
+        if (!UnityData.IsInMainThread || !DiscoveryRuntime.Ready || !objectDomains.ContainsKey(subject.Definition)) return;
         var fact = UsSelectObservation.FactKey;
-        var plans = catalog.Candidates(false, fact);
-        if (plans.Length == 0 || !KernelComposition.Settings.CaptureBehaviorConfiguration().SystemEnabled) return;
+        // All eligible products observe one native operation and the same monotonic timestamp.
         var interaction = UsInteractionObservation.Accepted(fact, operation);
-        if (FindNativeSession(subject, true) is ObjectResponseAdapter item && item.Present)
-            item.Tick(CoreActions.Select, interaction: interaction, eventInput: (fact, plans));
+        foreach (var runtime in Domains)
+        {
+            if (!runtime.Ready || !runtime.Configuration.SystemEnabled) continue;
+            var plans = runtime.Catalog.Candidates(false, fact);
+            if (plans.Length != 0 && FindNativeSession(runtime, subject, true) is ObjectResponseAdapter item && item.Present)
+                item.Tick(CoreActions.Select, interaction: interaction, eventInput: (fact, plans));
+        }
     }
 
-    internal static bool NotifyObject(NativeSubject subject, string action)
+    internal static bool NotifyObject(string packageId, NativeSubject subject, string action)
     {
         if (!UnityData.IsInMainThread || !DiscoveryRuntime.Ready || string.IsNullOrEmpty(action)) return false;
-        if (subject.Thing is Pawn pawn) return TryProcessDeclaredNotification(pawn, action);
-        if (!catalog.TryGetNotificationFact(action, out var fact)) return false;
-        var plans = catalog.Candidates(false, fact);
-        if (plans.Length == 0 || FindNativeSession(subject, true) is not ObjectResponseAdapter item || !item.Present)
+        if (DomainFor(packageId) is not { } runtime || !runtime.OwnsNotification(packageId, action)
+            || !runtime.Catalog.TryGetNotificationFact(action, out var fact)) return false;
+        var plans = runtime.Catalog.Candidates(false, fact);
+        if (plans.Length == 0 || FindNativeSession(runtime, subject, true) is not { } session
+            || session is ObjectResponseAdapter { Present: false })
             return false;
-        item.Tick(action, declaredNotification: true, eventInput: (fact, plans));
+        session.Tick(action, evidence: "DeclaredNotification:" + action, declaredNotification: true, eventInput: (fact, plans));
         return true;
     }
 
     internal static void Departed(NativeSubject subject)
     {
-        if (FindNativeSession(subject, false) is not ObjectResponseAdapter item || item.Present) return;
-        lock (sessions) sessions.Remove(subject.Slot);
-        maintained.Remove(item);
-        item.Release();
+        // Detach every matching owner before a native End callback can re-enter the registry.
+        List<ObjectResponseAdapter>? exiting = null;
+        foreach (var runtime in Domains)
+        {
+            if (FindNativeSession(runtime, subject, false) is not ObjectResponseAdapter item || item.Present) continue;
+            lock (sessions) sessions.Remove((runtime, subject.Slot.World, subject.Slot.Id));
+            maintained.Remove(item);
+            (exiting ??= new()).Add(item);
+        }
+        if (exiting != null)
+            foreach (var item in exiting) item.Release();
     }
 
     internal static void MaintainObjects()

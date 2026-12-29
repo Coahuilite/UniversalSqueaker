@@ -26,7 +26,7 @@ public static class ResetChecks
                 before=settings.CaptureBehaviorConfiguration().Id;queued=mod.SaveQueueRequestCount;
                 Check(reset()==SqueakResetOutcome.NoChange && settings.CaptureBehaviorConfiguration().Id==before && mod.SaveQueueRequestCount==queued,label+" repeat has no side effects");
             }
-            settings.voicePackMode=SqueakVoicePackMode.Remix;settings.globalVolumeFactor=0;settings.activity=2;
+            settings.enabled=false;settings.globalVolumeFactor=0;settings.activity=2;
             settings.scaleFrequencyWithTalking=false;settings.allowEasterEggSounds=true;settings.showCameraIndicator=true;
             settings.localizeDebugActions=true;settings.devLoggingMode=SqueakDevLoggingMode.Enabled;
             settings.distancePreset=SqueakDistancePreset.Custom;settings.distanceRange=new FloatRange(20,60);

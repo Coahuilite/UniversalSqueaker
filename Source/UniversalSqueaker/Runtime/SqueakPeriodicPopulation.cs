@@ -5,19 +5,24 @@ using Verse;
 
 namespace UniversalSqueaker;
 
-/// <summary>Current-map membership plus a shared, bounded-cadence audible snapshot.</summary>
+/// <summary>Shared map membership. Each domain counts its own audible Pawns at bounded cadence.</summary>
 internal static class SqueakPeriodicPopulation
 {
     private const int MovementRefreshTicks = 30;
     private static readonly Dictionary<Map, HashSet<CompSqueaker>> MembersByMap = new();
     private static Game? ownerGame;
-    private static Map? snapshotMap;
-    private static int snapshotTick = int.MinValue;
-    private static int lastMaintenanceTick = int.MinValue;
-    private static bool dirty = true;
-    private static CellRect lastView;
-    private static Vector3 lastListener;
-    private static float lastMaximumDistance;
+    private static long membershipRevision;
+
+    private sealed class Population
+    {
+        internal Map? Map;
+        internal int LastMaintenanceTick = int.MinValue;
+        internal long MembershipRevision;
+        internal Snapshot Value = EmptySnapshot;
+#if US_SPLIT_KERNEL
+        internal BehaviorConfiguration? Configuration;
+#endif
+    }
 
     internal readonly struct Snapshot
     {
@@ -36,7 +41,12 @@ internal static class SqueakPeriodicPopulation
     }
 
     internal static readonly Snapshot EmptySnapshot = new(0, 0, int.MinValue, default, default, 0f, true);
-    private static Snapshot snapshot = EmptySnapshot;
+#if US_SPLIT_KERNEL
+    private static readonly Dictionary<RuntimeDomain, Population> populations = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
+    internal static void ReleaseDomain(RuntimeDomain runtime) => populations.Remove(runtime);
+#else
+    private static Population shared = new();
+#endif
 
     /// <summary>Explicit maintenance boundary. Never call this from a read-only diagnostic getter.</summary>
     private static void EnsureOwner()
@@ -49,6 +59,9 @@ internal static class SqueakPeriodicPopulation
 
     internal static void ReleaseEndedGame()
     {
+#if US_SPLIT_KERNEL
+        UsInstanceOutput.ReleaseEndedGame();
+#endif
         if (ownerGame != null && (SqueakerRuntime.HasEnded(ownerGame) || !ReferenceEquals(ownerGame, Current.Game)))
             ResetOwner(null);
     }
@@ -56,8 +69,13 @@ internal static class SqueakPeriodicPopulation
     private static void ResetOwner(Game? game)
     {
         ownerGame = game;
-        MembersByMap.Clear(); snapshotMap = null; snapshotTick = int.MinValue; lastMaintenanceTick = int.MinValue;
-        lastView = default; lastListener = default; lastMaximumDistance = 0f; snapshot = EmptySnapshot; dirty = true;
+        MembersByMap.Clear();
+        membershipRevision = 0;
+#if US_SPLIT_KERNEL
+        populations.Clear();
+#else
+        shared = new();
+#endif
     }
 
     internal static void Register(CompSqueaker squeaker, Map? map)
@@ -66,7 +84,7 @@ internal static class SqueakPeriodicPopulation
         if (map == null) return;
         if (ownerGame == null || map.Disposed || map.spawnedThings?.Contains(squeaker.RegisteredPawn) != true) return;
         if (!MembersByMap.TryGetValue(map, out HashSet<CompSqueaker>? members)) MembersByMap[map] = members = new();
-        if (members.Add(squeaker)) dirty = true;
+        if (members.Add(squeaker)) membershipRevision++;
     }
 
     internal static void Unregister(CompSqueaker squeaker, Map? map)
@@ -75,52 +93,61 @@ internal static class SqueakPeriodicPopulation
         if (map != null && MembersByMap.TryGetValue(map, out HashSet<CompSqueaker>? members) && members.Remove(squeaker))
         {
             if (members.Count == 0) MembersByMap.Remove(map);
-            dirty = true;
+            membershipRevision++;
         }
     }
 
-    internal static void NotifyDistanceChanged() { EnsureOwner(); dirty = true; }
+#if !US_SPLIT_KERNEL
+    internal static void NotifyDistanceChanged() { EnsureOwner(); membershipRevision++; }
+#endif
 
     internal static void RemoveMap(Map? map)
     {
         EnsureOwner();
         if (map == null) return;
-        if (MembersByMap.Remove(map)) dirty = true;
-        if (ReferenceEquals(snapshotMap, map)) { snapshotMap = null; snapshotTick = int.MinValue; snapshot = EmptySnapshot; }
+        if (MembersByMap.Remove(map)) membershipRevision++;
+#if US_SPLIT_KERNEL
+        foreach (var population in populations.Values)
+            if (ReferenceEquals(population.Map, map)) population.Map = null;
+#else
+        if (ReferenceEquals(shared.Map, map)) shared = new();
+#endif
     }
 
-    /// <summary>Explicit diagnostic/production maintenance. At most one O(N) scan per game tick.</summary>
+    /// <summary>Batch spawns invalidate membership without forcing repeated scans within one tick.</summary>
+#if US_SPLIT_KERNEL
+    internal static Snapshot Maintain(RuntimeDomain runtime)
+#else
     internal static Snapshot Maintain(FloatRange audibleDistance)
+#endif
     {
         EnsureOwner();
         if (ownerGame == null) return EmptySnapshot;
         Map? map = Find.CurrentMap;
         if (map == null) return EmptySnapshot;
         int now = Find.TickManager.TicksGame;
-        // The first caller owns this tick. Membership changes afterwards defer to the next tick,
-        // rather than allowing batch spawning to repeatedly rescan the registry. If the map changed
-        // within the same tick, the old snapshot belongs to a different map, so fall through and rebuild.
-        if (lastMaintenanceTick == now && snapshotMap == map) return snapshot;
-        lastMaintenanceTick = now;
+#if US_SPLIT_KERNEL
+        if (!populations.TryGetValue(runtime, out var population))
+            populations.Add(runtime, population = new Population());
+        var configuration = runtime.Configuration;
+        var audibleDistance = runtime.Distance;
+        bool changed = !ReferenceEquals(population.Configuration, configuration)
+            || population.Value.MaximumDistance != audibleDistance.TrueMax;
+#else
+        var population = shared;
+        bool changed = false;
+#endif
+        if (!changed && population.LastMaintenanceTick == now && population.Map == map) return population.Value;
+        population.LastMaintenanceTick = now;
         CellRect view = Find.CameraDriver.CurrentViewRect.ExpandedBy(10);
         Vector3 listener = ListenerPosition(Find.CameraDriver);
-        float maximumDistance = Math.Max(0f, audibleDistance.max);
-        bool observerChanged = snapshotMap != map || !SameRect(lastView, view)
-            || DistanceSquared(lastListener, listener) > .0001f || Math.Abs(lastMaximumDistance - maximumDistance) > .001f;
-        if (dirty || observerChanged || now - snapshotTick >= MovementRefreshTicks) Rebuild(map, view, listener, maximumDistance, now);
-        return snapshot;
-    }
+        float maximumDistance = Math.Max(0f, audibleDistance.TrueMax);
+        var last = population.Value;
+        if (!changed && population.Map == map && population.MembershipRevision == membershipRevision
+            && SameRect(last.View, view) && DistanceSquared(last.Listener, listener) <= .0001f
+            && Math.Abs(last.MaximumDistance - maximumDistance) <= .001f && now - last.Tick < MovementRefreshTicks)
+            return last;
 
-    /// <summary>Pure read: never resets ownership, rebuilds, iterates membership, or initializes state.</summary>
-    internal static Snapshot GetSnapshot()
-    {
-        Game? game = Current.Game;
-        if (game == null || !ReferenceEquals(ownerGame, game)) return EmptySnapshot;
-        return dirty || Find.TickManager.TicksGame - snapshotTick >= MovementRefreshTicks ? snapshot.AsStale() : snapshot;
-    }
-
-    private static void Rebuild(Map map, CellRect view, Vector3 listener, float maximumDistance, int now)
-    {
         int count = 0, candidates = 0;
         float limitSquared = maximumDistance * maximumDistance;
         if (MembersByMap.TryGetValue(map, out HashSet<CompSqueaker>? members))
@@ -129,13 +156,43 @@ internal static class SqueakPeriodicPopulation
             {
                 Pawn pawn = squeaker.RegisteredPawn;
                 if (!pawn.Spawned || pawn.MapHeld != map || !view.Contains(pawn.Position)) continue;
+#if US_SPLIT_KERNEL
+                if (!configuration.SystemEnabled || !runtime.Accepts(pawn)) continue;
+#endif
                 candidates++;
                 if (DistanceSquared(pawn.DrawPos, listener) <= limitSquared) count++;
             }
         }
-        snapshotMap = map; snapshotTick = now; lastView = view;
-        lastListener = listener; lastMaximumDistance = maximumDistance; dirty = false;
-        snapshot = new Snapshot(candidates, count, now, view, listener, maximumDistance);
+        population.Map = map;
+        population.MembershipRevision = membershipRevision;
+#if US_SPLIT_KERNEL
+        population.Configuration = configuration;
+#endif
+        return population.Value = new Snapshot(candidates, count, now, view, listener, maximumDistance);
+    }
+
+    /// <summary>Pure read: never resets ownership, rebuilds, iterates membership, or initializes state.</summary>
+#if US_SPLIT_KERNEL
+    internal static Snapshot GetSnapshot(RuntimeDomain runtime)
+#else
+    internal static Snapshot GetSnapshot()
+#endif
+    {
+        Game? game = Current.Game;
+        if (game == null || !ReferenceEquals(ownerGame, game) || SqueakerRuntime.HasEnded(game)) return EmptySnapshot;
+#if US_SPLIT_KERNEL
+        if (!populations.TryGetValue(runtime, out var population)) return EmptySnapshot;
+#else
+        var population = shared;
+#endif
+        if (population.Map == null || population.Map != Find.CurrentMap) return EmptySnapshot;
+        var last = population.Value;
+#if US_SPLIT_KERNEL
+        if (!ReferenceEquals(population.Configuration, runtime.Configuration)
+            || last.MaximumDistance != runtime.Distance.TrueMax) return last.AsStale();
+#endif
+        return population.MembershipRevision != membershipRevision || Find.TickManager.TicksGame - last.Tick >= MovementRefreshTicks
+            ? last.AsStale() : last;
     }
 
     // Read the same three coordinates Verse uses for CurrentViewRect. MapPosition drops height and rounds to cells.

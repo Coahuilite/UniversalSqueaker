@@ -18,6 +18,7 @@ try {
         $mvid = $reader.GetGuid($reader.GetModuleDefinition().Mvid).ToString()
         $attrs = @{}
         $metaRows = [Collections.Generic.List[object]]::new()
+        $friends = [Collections.Generic.List[string]]::new()
         foreach ($h in $asm.GetCustomAttributes()) {
             $ca = $reader.GetCustomAttribute($h)
             if ($ca.Constructor.Kind -ne 'MemberReference') { continue }
@@ -27,6 +28,12 @@ try {
             $tr = $reader.GetTypeReference([System.Reflection.Metadata.Ecma335.MetadataTokens]::TypeReferenceHandle(
                 [System.Reflection.Metadata.Ecma335.MetadataTokens]::GetRowNumber($mr.Parent)))
             $full = $reader.GetString($tr.Namespace) + '.' + $reader.GetString($tr.Name)
+            if ($full -ceq 'System.Runtime.CompilerServices.InternalsVisibleToAttribute') {
+                $blob = $reader.GetBlobReader($ca.Value)
+                if ($blob.ReadUInt16() -ne 1) { throw 'Invalid friend attribute.' }
+                $friends.Add($blob.ReadSerializedString())
+                continue
+            }
             if ($full -eq 'System.Reflection.AssemblyMetadataAttribute') {
                 $blob = $reader.GetBlobReader($ca.Value)
                 if ($blob.ReadUInt16() -ne 1) { throw 'Invalid AssemblyMetadataAttribute blob.' }
@@ -77,6 +84,36 @@ try {
                     assembly = $scope
                 })
             }
+            $members = [Collections.Generic.HashSet[string]]::new()
+            $patchCtors = [Collections.Generic.HashSet[int]]::new()
+            foreach ($h in $reader.MemberReferences) {
+                $mr = $reader.GetMemberReference($h)
+                if ($mr.Parent.Kind -ne 'TypeReference') { continue }
+                $row = [System.Reflection.Metadata.Ecma335.MetadataTokens]::GetRowNumber($mr.Parent)
+                $owner = $typeRefs[$row - 1]
+                $member = $owner.namespace + '.' + $owner.name + '::' + $reader.GetString($mr.Name)
+                [void]$members.Add($member)
+                if ($member -ceq 'HarmonyLib.HarmonyPatch::.ctor') {
+                    [void]$patchCtors.Add([System.Reflection.Metadata.Ecma335.MetadataTokens]::GetRowNumber($h))
+                }
+            }
+            $patches = [Collections.Generic.HashSet[string]]::new()
+            if ($patchCtors.Count) {
+                foreach ($h in $reader.CustomAttributes) {
+                    $ca = $reader.GetCustomAttribute($h)
+                    if ($ca.Constructor.Kind -ne 'MemberReference' -or
+                        !$patchCtors.Contains([System.Reflection.Metadata.Ecma335.MetadataTokens]::GetRowNumber($ca.Constructor))) { continue }
+                    $row = [System.Reflection.Metadata.Ecma335.MetadataTokens]::GetRowNumber($ca.Parent)
+                    if ($ca.Parent.Kind -eq 'TypeDefinition') {
+                        $type = [System.Reflection.Metadata.Ecma335.MetadataTokens]::TypeDefinitionHandle($row)
+                    } elseif ($ca.Parent.Kind -eq 'MethodDefinition') {
+                        $method = $reader.GetMethodDefinition([System.Reflection.Metadata.Ecma335.MetadataTokens]::MethodDefinitionHandle($row))
+                        $type = $method.GetDeclaringType()
+                    } else { throw 'Unexpected HarmonyPatch owner.' }
+                    $td = $reader.GetTypeDefinition($type)
+                    [void]$patches.Add($reader.GetString($td.Namespace) + '.' + $reader.GetString($td.Name))
+                }
+            }
             foreach ($h in $reader.TypeDefinitions) {
                 $td = $reader.GetTypeDefinition($h)
                 $name = $reader.GetString($td.Namespace) + '.' + $reader.GetString($td.Name)
@@ -103,6 +140,16 @@ try {
                 hasMetadata = $pe.HasMetadata
                 machine = $pe.PEHeaders.CoffHeader.Machine.ToString()
                 corFlags = [int]$pe.PEHeaders.CorHeader.Flags
+                friends = @($friends.ToArray())
+                resources = @(foreach ($h in $reader.ManifestResources) {
+                    $reader.GetString($reader.GetManifestResource($h).Name)
+                })
+                memberReferences = @($members)
+                patchTypes = @($patches)
+                assemblyReferences = @(foreach ($h in $reader.AssemblyReferences) {
+                    $ar = $reader.GetAssemblyReference($h)
+                    [ordered]@{ name = $reader.GetString($ar.Name); version = $ar.Version.ToString() }
+                })
                 types = @($typeRows.ToArray())
                 typeReferences = @($typeRefs.ToArray())
             }

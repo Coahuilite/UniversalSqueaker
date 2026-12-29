@@ -147,7 +147,6 @@ internal static class FieldText
         BehaviorScope.ActiveCommand => "US.Tuning.Scope.Command".Translate(),
         EatPhase or EatNutritionScope or EatDrugScope => ("US.Eat." + value).Translate(),
         SettingsDistance => ("US.Distance.Preset." + value).Translate(),
-        SettingsMode => ("US.Tuning.Mode." + value).Translate(),
         SettingsLogging => ("US.Diagnostics.Logging." + value).Translate(),
         double number => number.ToString("R", CultureInfo.InvariantCulture),
         float number => number.ToString("R", CultureInfo.InvariantCulture),

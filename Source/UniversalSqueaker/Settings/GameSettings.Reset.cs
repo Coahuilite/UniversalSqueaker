@@ -1,14 +1,13 @@
 using System;
 using Verse;
 namespace UniversalSqueaker;
-/// <summary>Exact player-owned resets. Author definitions and separate final-fallback files are never reset here.</summary>
+/// <summary>Exact player-owned resets. Author definitions are never reset here.</summary>
 public partial class GameSettings
 {
     internal SqueakResetOutcome ResetAllSettings()
     {
         var d = new GameSettings();
-        bool changed = voicePackMode != d.voicePackMode || scaleFrequencyWithTalking != d.scaleFrequencyWithTalking
-            || useFallbackTable != d.useFallbackTable
+        bool changed = enabled != d.enabled || scaleFrequencyWithTalking != d.scaleFrequencyWithTalking
             || globalVolumeFactor != d.globalVolumeFactor || activity != d.activity
             || distancePreset != d.distancePreset || !DistanceRangesEqual(distanceRange, d.distanceRange)
             || localizeDebugActions != d.localizeDebugActions || showCameraIndicator != d.showCameraIndicator
@@ -17,8 +16,7 @@ public partial class GameSettings
             || moveWholeWindow != d.moveWholeWindow
             || allowEasterEggSounds != d.allowEasterEggSounds || voicePackSelections.Count != 0 || actionTuning.Count != 0;
         if (!changed) return SqueakResetOutcome.NoChange;
-        voicePackMode = d.voicePackMode; scaleFrequencyWithTalking = d.scaleFrequencyWithTalking;
-        useFallbackTable = d.useFallbackTable;
+        enabled = d.enabled; scaleFrequencyWithTalking = d.scaleFrequencyWithTalking;
         globalVolumeFactor = d.globalVolumeFactor; activity = d.activity;
         distancePreset = d.distancePreset; distanceRange = d.distanceRange;
         localizeDebugActions = d.localizeDebugActions; showCameraIndicator = d.showCameraIndicator;
@@ -28,7 +26,13 @@ public partial class GameSettings
         allowEasterEggSounds = d.allowEasterEggSounds;
         // Source binding intent and last-good author snapshots are not player tuning defaults.
         voicePackSelections = d.voicePackSelections; actionTuning = d.actionTuning;
-        ApplySettingsRuntimeSideEffects(); ApplyToRuntime(); QueuePersistence();
+        ApplySettingsRuntimeSideEffects();
+#if US_OFFICIAL
+        Patch_DebugTabMenu_Actions.SetEnabled(localizeDebugActions);
+        PublishResolverChange();
+#else
+        ApplyToRuntime(); QueuePersistence();
+#endif
         return SqueakResetOutcome.Applied;
     }
     internal SqueakResetOutcome ResetDistanceDefaults()
@@ -42,13 +46,13 @@ public partial class GameSettings
     {
         if (!Authoring.AuthorXml.ActionId(action) || !IsValidTuningDomain(race, child)) return SqueakResetOutcome.Rejected;
         if (actionTuning.RemoveAll(x => SameActionTuningIdentity(x, action, race, child)) == 0) return SqueakResetOutcome.NoChange;
-        PublishBehaviorConfiguration(); QueuePersistence(); return SqueakResetOutcome.Applied;
+        PublishResolverChange(); return SqueakResetOutcome.Applied;
     }
     internal SqueakResetOutcome ResetActionTuningArea(string race, string child)
     {
         if (!IsValidTuningDomain(race, child)) return SqueakResetOutcome.Rejected;
         if (actionTuning.RemoveAll(x => x.serviceFamily == "Pawn" && x.raceDefName == race && x.xenotypeDefName == child) == 0) return SqueakResetOutcome.NoChange;
-        PublishBehaviorConfiguration(); QueuePersistence(); return SqueakResetOutcome.Applied;
+        PublishResolverChange(); return SqueakResetOutcome.Applied;
     }
     internal SqueakResetOutcome ResetNormalArea(SqueakNormalResetArea area)
     {
@@ -58,12 +62,20 @@ public partial class GameSettings
                 var d = new GameSettings();
                 if (globalVolumeFactor == d.globalVolumeFactor && distancePreset == d.distancePreset && DistanceRangesEqual(distanceRange, d.distanceRange)) return SqueakResetOutcome.NoChange;
                 globalVolumeFactor = d.globalVolumeFactor; distancePreset = d.distancePreset; distanceRange = d.distanceRange;
-                PublishBehaviorConfiguration(); NotifyDistanceRuntimeChanged(); QueuePersistence(); return SqueakResetOutcome.Applied;
+#if US_OFFICIAL
+                PublishResolverChange();
+#else
+                PublishBehaviorConfiguration(); NotifyDistanceRuntimeChanged(); QueuePersistence();
+#endif
+                return SqueakResetOutcome.Applied;
             case SqueakNormalResetArea.Basics: return ResetBasicsArea();
             case SqueakNormalResetArea.Diagnostics:
                 if (devLoggingMode == SqueakDevLoggingMode.Auto && !localizeDebugActions) return SqueakResetOutcome.NoChange;
                 devLoggingMode = SqueakDevLoggingMode.Auto; localizeDebugActions = false;
                 ApplyDevLoggingModeToRuntime(true); Patch_DebugTabMenu_Actions.SetEnabled(false); QueuePersistence();
+#if US_OFFICIAL
+                persistence?.PublishQueuedSettings();
+#endif
                 return SqueakResetOutcome.Applied;
             default: return SqueakResetOutcome.Rejected;
         }
@@ -72,7 +84,7 @@ public partial class GameSettings
     {
         var d = new GameSettings();
         bool changed = allowEasterEggSounds != d.allowEasterEggSounds || activity != d.activity
-            || useFallbackTable != d.useFallbackTable
+            || enabled != d.enabled
             || scaleFrequencyWithTalking != d.scaleFrequencyWithTalking || showCameraIndicator != d.showCameraIndicator;
         foreach (var row in actionTuning)
         {
@@ -88,13 +100,16 @@ public partial class GameSettings
         }
         if (!changed) return SqueakResetOutcome.NoChange;
         activity = d.activity;
-        useFallbackTable = d.useFallbackTable;
+        enabled = d.enabled;
         allowEasterEggSounds = d.allowEasterEggSounds; scaleFrequencyWithTalking = d.scaleFrequencyWithTalking;
         showCameraIndicator = d.showCameraIndicator;
-#if !US_SPLIT_KERNEL
+#if !US_OFFICIAL
         SqueakDebug.ShowCameraIndicator = showCameraIndicator;
+        PublishResolverChange();
+#else
+        PublishResolverChange(resetBasics: true);
 #endif
-        PublishBehaviorConfiguration(); QueuePersistence(); return SqueakResetOutcome.Applied;
+        return SqueakResetOutcome.Applied;
     }
     private static bool IsValidTuningDomain(string? race, string? child) => race != null && child != null
         && race == race.Trim() && child == child.Trim() && (race != "" || child == "");

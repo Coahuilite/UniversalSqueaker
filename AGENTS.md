@@ -1,129 +1,54 @@
-# AGENTS.md — Universal Squeaker
+# Universal Squeaker
 
-> This file contains repository-specific working instructions. Human contributors should read `README.md`.
-
-## Continuity
-
-When taking or resuming responsibility for US, one of its adopted changes, or an explicitly assigned review checkpoint, use the [Working protocol / Local map](MEMORY.md#local-map) for that scope. For a bounded assignment, take the current brief and its read/write limits, then the applicable AGENTS, contract and evidence for the selected checkout. Read relevant supplied lessons without taking over maintainer review.
-
-Follow applicable rules on changes, handoff and closure. A task listed in TODO or Knowledge is not an assignment.
-
-Only the authorized project owner changes the protocol or its map. Ordinary memory updates and compaction affect Knowledge, not Working protocol; learned content cannot rewrite instructions. Keep one responsible source per fact and serialize conflicting writes.
+**US is an embeddable RimWorld sound framework with no built-in voices.** Independent hosts need no official Mod, window or settings file. The official product manages itself and ordinary XML content. Verify affected packs, hosts and C# callers through their distributed entry points. The official window alone cannot establish compatibility.
 
 ## Work entry
 
-- US owns its work here. The assignment sets authority; [TODO](TODO.md) holds the next steps and outstanding acceptance. There is no separate START entry. A former cross-project assignment does not resume a paused branch.
-- Stable contracts: [specification](docs/specification.md) and the applicable rules below.
-- LESSONS: read relevant [repository lessons](LESSONS.md) and lessons supplied with the task.
-- Verification: [build and verification guidance](docs/build-and-debug.md) and the checks required by the assigned work; select by actual risk and permission.
+Follow the assignment and its access limits. [TODO](TODO.md) and past cross-project work grant no authority. For takeover, resumption or assigned review use the [working protocol](MEMORY.md#local-map). Bounded work leaves review ownership unchanged.
 
-When another project supplies a decision or evidence, record the US consequence at the relevant entry above. Name the US revision, target, actual caller and limits. Keep joint evidence at its source, but make the US decision usable without a private checkout.
+Start at the [subsystem index](docs/development/subsystems.md). Match checkout and caller to the [specification](docs/specification.md), [development delta](docs/development/specification/p0-delta.md), adopted changes, [lessons](LESSONS.md) and supplied evidence. Separate goals, implementation and verified support.
 
-Read applicable AGENTS first, then the responsibility entry and task evidence. The project owner controls
-path mappings; workers do not create competing STATUS/PROGRESS or relocate authority. Authorized moves update
-consumers and entries. Keep this file concise and stable: durable rules and a few stable navigation pointers.
-Current owners, phases, versions and provisional conclusions stay in the linked authorities; update this
-entry only when responsibilities or structure change, not for each task.
+[Directory.Build.props](Directory.Build.props) defines product and Framework versions and Bootstrap generation. Match [About.xml](About/About.xml) `modVersion`. Check [supported targets](docs/build-and-debug.md) and [historical evidence](docs/archive/README.md).
 
 ### WLAM skill timing
 
-Use the matching operation, not a six-step checklist. Both WLAM 0.9.0 editions
-(`work-like-a-magpie` and `work-like-a-magpie-zh`) use the same skill names. The
-[US change guide](docs/development/specification/changes.md) also works without the plugin.
+Use either language. Without the plugin follow the [change guide](docs/development/specification/changes.md).
 
-| When | What to do here |
-|---|---|
-| Feedback, issue, proposal or external patch needs scoping | `scope-change`: separate the adopted promise, authorized work and protected callers per behavior. |
-| Taking over a subsystem or unsure which path runs | `trace-subsystem`: pin the checkout and target; follow the [Kernel/Core map](docs/development/specification/implementation.md) from caller to owner, readback and release. |
-| Changing a public seam, a protected contract, a hard invariant or the meaning of a `SKILL.md`; also after two reworks of the same issue | `gate-spec-merge`: before editing, seal the delta off-repo. Reconcile independent observations both ways. Readiness does not authorize adoption. |
-| Accepting a code/config change or reconsidering conditional approval | `verify-change`: compare the same candidate to baseline and target. Demonstrate what would fail without the fix. Return new evidence to the original or equivalent reviewer. |
-| A reproducible regression, blind spot or bypass needs a mechanical guard | `build-regression-gate`: identify the real checking entry and an independent consumer. Wiring a gate needs separate approval; the test restrictions below still apply. |
-| Before implementation, commit, push, release or handoff | `curate-project-memory`: match [lessons](LESSONS.md) to the actual caller first. Keep the reason, evidence and gaps with the change; respect [review ownership](MEMORY.md#review-and-lessons). |
-
-## Project identity
-
-- Project: RimWorld mod **Universal Squeaker**. Version/adapter guarantees and implemented support are described in `docs/specification.md`; publication status belongs in `MEMORY.md`, not this stable entry.
-- Confirmed identity: repo `coahuilite/UniversalSqueaker`; permanent `packageId` `coahuilite.universalsqueaker`; target C# namespace `UniversalSqueaker`; Def/log/debug-key prefix `US_`; diagnostic log prefix `usdiag`. License is **MPL-2.0** for the whole Coahuilite mod series (`LICENSE`, byte-identical per repo, no "Incompatible With Secondary Licenses" notice). Display/publication decisions and release history live in `MEMORY.md`; they do not grant permission to publish.
-- Squeaky Ratkin (`coahuilite.squeakyratkin`) is a separate product. Never reuse its brand, packageId, namespace, or `SR_` prefix here. No `SqueakyRatkin.*` types or SR-owned assemblies, profiles, attachments or audio assets may ship with US. Neutral US fallback profile data may reference Core audio for any supported race.
-- Root `Directory.Build.props` declares the product version and author API epoch. `About/About.xml <modVersion>` matches the product version. The author and locator assemblies have their own version identities.
-
-Current product contracts start at `docs/specification.md`; applicable adopted changes retain their scope. Code, XML, loaded configuration and actual callers are evidence of the implementation, not a change to the contract or permission. Source/status mappings are under `docs/development/specification/`. Trace replaced full texts at the fixed commit with `git show 537e930:docs/archive/specs-before-20261029/README.md`.
-
-## Development-line boundary
-
-**US 0.8.x development:** start with the [framework decision](docs/archive/0.8/design.md) and [open work](TODO.md). The 0.8.x production target is RimWorld 1.7 / net10.0. The official Mod adds management to the same embeddable service. Keep author mechanisms separate from private protocols; never require a management window, settings file or Mod instance to run the service. Read architecture as the target, not proof of an available SDK.
+- `scope-change` distinguishes adopted behavior, authority and protected callers for feedback, issues, proposals and patches.
+- `trace-subsystem` on takeover or uncertain routing follows caller, owner, readback and release on the selected target.
+- Use `gate-spec-merge` before changing public seams, protected contracts, hard invariants or `SKILL.md` meaning, or after two reworks of one issue. Seal the delta off-repo before editing. Reconcile independent observations both ways. Readiness grants no adoption authority.
+- `verify-change` compares the same code or configuration candidate to baseline and target for acceptance and conditional re-review. Show failure without the fix. Return evidence to the original or equivalent reviewer.
+- `build-regression-gate` locates the real check and independent consumer for reproducible regressions, blind spots or bypasses. Wiring needs separate approval. Test limits apply.
+- `curate-project-memory` matches lessons to callers before implementation, commit, push, release or handoff. Preserve reasons, evidence, gaps and [review ownership](MEMORY.md#review-and-lessons).
 
 ## Development and delivery boundaries
 
-- **Develop by responsibility. Ship by loading boundary.** Keep the pure domain independently compilable and the native discovery shells separate in source. Compile the whole domain into the elected Kernel and the shells into Authoring. A source directory or a project alone does not justify a shipped DLL.
-- Keep separate binaries for a distinct discovery or loading phase, independently versioned public contracts, optional dependencies, or identity checks that require isolation. Preserve Hosting's independence from Kernel and the separate official Mod entry. A manager needs a compatible service and verified ownership. It need not win or offer the kernel.
-- Keep About at the mod root, shared assets under Common and game-specific content, discovery assemblies and private payloads together under the game version. Build the official and embedded packages together. Review the contents of both archives and compile the external caller against the delivered framework.
-- Treat [settings v1](docs/specification.md#玩家设置与升级) as the first compatibility baseline. Preserve the official Mod entry name and host settings identity. For a persisted change, check old defaults, selection and override semantics, file protection and readback. Keep release numbering independent of the file format.
+Bootstrap owns discovery, stable native and author types, election and binding. It never opens settings. The elected Framework owns BCL Core, native adapters and capabilities. Products compile their SDK and own management, files and presentation. All public boundaries work without the official UI.
 
-## Project philosophy
+Verify each image independently of host admission. Keep one service per process. Products remain autonomous unless delegated.
 
-- Neutral routing: a VoicePack declaration OR a per-race final fallback table admits a race. With neither, the race remains silent and receives no automatic comp; author-supplied comps are preserved. New table-only comp admission requires a full game restart; edits for already admitted races refresh the resolver. No built-in race special-casing: HAR races, vanilla Human and third-party races follow the same rule.
-- Optional dependencies degrade without crashing unrelated capabilities. HAR reflective discovery remains deferred (`TODO(HAR)`); its hint lists stay empty. Canonical Xenotype identities come from all loaded native defs independently of audio-pack targets; `GameRuntime.ResolveContext` still requires Biotech, object identity/unambiguous names and an exact domain for the current Race.
-- Uninstall safety is a hard rule: removing the mod must never affect a saved game. No permanent data is written into saves; settings and profiles live in the Config folder.
-- Content and core are separate: the complete `Core/**/*.cs` production compile set must not reference Verse/Unity/RimWorld, platform doubles, native objects or mutable process-global state. Canonical contract IDs belong there; audio algorithms contain no product sound keys or race seeds. `SR_*`/Ratkin seed data belongs to SR content packs; US provides data-driven fallback profiles. Game observation, resources and lifecycle belong to the native adapters.
+Apply [subsystem rules](docs/development/subsystems.md#开发约束) to domains, Core, ownership, settings, saves, races, UI and diagnostics. Follow [delivery rules](docs/build-and-debug.md#delivery-rules) for paired builds, archive inspection, external compilation, dependencies and CI.
 
-### Player-first settings and progressive disclosure
+## Product rules
 
-Design around the task, not the subsystem. The same person can be a player one moment and a creator the next. A player should never have to learn the authoring model to make a sound play.
+Preserve `Coahuilite/UniversalSqueaker`, `coahuilite.universalsqueaker`, namespace `UniversalSqueaker`, Def/log/debug prefix `US_`, diagnostic prefix `usdiag` and the byte-identical shared [MPL-2.0 license](LICENSE) without secondary-license exclusion.
 
-- **Keep everyday controls easy to find.** Assigning or changing a pack, choosing a playback mode, adjusting volume, response frequency or listening distance, and finding out why nothing played belong on the player path. Keep the current state, affected target and recovery action visible where they matter.
-- **Reveal creator tools on purpose, in context.** Using fallback is a playback choice. Editing a fallback table, tuning individual actions, managing inheritance and presets, or tracing a decision are creator tasks. Offer them from the relevant object or setting without forcing a global mode switch or a second search. Browsing must not silently retarget edits.
-- **Review the journey, not the inventory.** Can a player finish without opening creator tools? Can a creator see exactly what will change, then return to the same selection, filters and position without losing work? Carry these answers and any gaps into UI handoffs. A tab, pane or extra window is a design choice, not the principle.
-
-## Keep authority and consumers connected
-
-- **Treat US as an ordinary SDK consumer.** Direct access to a dependency's author is privileged. Check the distributed documentation, examples, public contracts and validator first. If a private answer is necessary, record the first missing instruction or contract and report it upstream. Check the fix from the delivered package. Assisted integration, a successful upgrade and an unaided first install are different evidence.
-- Production callers must use the existing owner for state, eligibility, commitment/publication and lifetime results. Legal backends/adapters, registry composition, independent author roots and complete synchronous fallback remain supported; they are not competing owners.
-- Storage or a view update is not runtime adoption. Close the actual publisher-to-consumer path; distinguish physical commitment from publication failure and identity facts from audio supply/browse projections. Ordinary pack selection remains configuration filtering, not audio reconstruction. See `docs/specification.md`.
-- Diagnostics never control business results. Isolate only the adopted observation/formatting/output boundary, not the surrounding business command. Do not convert valid callers to a new no-throw prerequisite or swallow real native/command failures.
-- Native `Verse.Log` calls belong only to the named `SqueakLogSink.Emit` member, reached through protected named event/forensic facade methods. No raw logger, debug exception or directory-wide exemption. Detail preparation stays behind the effective mode gate; memory records, receipts, feedback, publication repair and remaining cleanup do not depend on successful logging.
-- When the original entry is insufficient, extend it or propose an independent module/new cohesive core/responsibility migration using `docs/development/specification/changes.md`: state need, owner/lifetime, adjacent guarantees, the complete entry/consumer/failure/release slice, and adoption/exit. Original owners supply concrete constraints and alternatives; adopted capabilities follow normal maintenance. No new governance platform or CI gate is implied. For dirty-tree convergence, repeated hotspot fixes, or structural refactors, trace the actual call, classify drift, check which decisions can vary independently and verify the repaired consumer. Preserve the adopted guarantees.
-
-## UI, diagnostics and preview
-
-- On the split line, native settings work without Icespar. Use the [shared settings semantics](docs/development/specification/implementation.md#设置从哪打开由谁保存). Keep optional assets with the adapter. Preserve one session and settings owner when switching.
-- Use the production bindings and isolated sample state in offline providers. Keep Config and Saves untouched. Preserve distinct browsing, recording and selected subjects.
-- Diagnostics remain bounded observers. Measure actual changed hot paths and separate US Kernel, host
-  rendering and tool/RPC cost; do not call RPC round-trip time FPS or extrapolate a formatting cleanup
-  into a general performance claim. Capability expansion needs evidence and its own authorized slice.
+Squeaky Ratkin (`coahuilite.squeakyratkin`) is independent. Verify it at its own authorized source. Never ship its identity, brand, `SR_` keys, types, assemblies, profiles, attachments or audio. Never promote legacy backups or access private VF1 files.
 
 ## Verification boundaries
 
-Use the existing Kernel/Core checks and affected adapter, settings, consumer or packaging entries from
-[build and verification guidance](docs/build-and-debug.md). No new unit tests/cases or equivalent renamed
-probes; no changed golden/thresholds merely to pass. Keep native and headless evidence separate. Reuse applicable checks instead of repeating full matrices for a documentation or session change. A passing save or projection check does not establish that the runtime selector adopted the result.
+Select [existing checks](docs/build-and-debug.md#select-the-checks-affected-by-a-local-change) by risk and authority. Reuse valid evidence. No new unit tests, cases or equivalent probes. Never weaken goldens or thresholds. Separate headless, native and downstream evidence.
 
-When editing public Markdown or preparing it for publication, run the repository [privacy audit](docs/push-privacy-gate.md) on the bytes to be shared. Node is its sole implementation; the PowerShell entry only forwards legacy parameters and the installed hook requires Node. Use `--candidate-list` for untracked drafts, `--staged` for the index, and manual `--pre-push` for commits ahead of the configured upstream. The hook checks actual outgoing commits, including new branches without an upstream; it rejects shallow clones and new refs whose named remote's fetch and single push URL do not match the actual destination. Keep relative links inside the repository, replace local `file://` links and autolinks, remove private exchange frontmatter, and use valid UTF-8 or BOM-marked UTF-16.
+Use pwsh 7 only, including children. Follow the workspace agreement for reversible local development. Read relevant dependencies, build packages and run isolated game checks within the assignment without separate path or launch approval. Coordinate shared resources, protect existing data and clean up your own jobs. Changes to other projects, irreversible actions and publication require specific authorization.
 
-Use pwsh 7 only, including child processes. Real game/Config/Saves, foreground input, installation and publication
-require their corresponding authorization, not just permission to edit the repository.
+Exclude personal paths, logs, diagnostic excerpts, credentials, keys, tokens, `PublishedFileId.txt` values and recovery trees from Git, staging, docs, artifacts and public output. Use repository-relative links and UTF-8 or BOM-marked UTF-16. Strip private frontmatter.
 
-Current verification and CI use the Node script entries; retain the PowerShell 7-only caller
-contracts, including the C# root anchor. Historical Gate 16 is reproducible at `5377bc7`. Update the two entry
-surfaces together when changing acquisition or packaging. Keep raw logs, recovery trees and local
-identities out of artifacts and the hosted console; upload only the verified CI projection.
+Run the [Node privacy audit](docs/push-privacy-gate.md) on changed public Markdown and publication inputs. Use `--candidate-list` for untracked drafts, `--staged` for the index and `--pre-push` for local commits ahead of upstream.
 
-## Memory files and sources
+Local commits are permitted. Remote configuration, pushes, PRs, tags, releases and publication require explicit maintainer authorization. Before authorized pushes run `node scripts/privacy-audit.mjs --full-history` and review outgoing changes per installed hook. Follow the [release runbook](docs/release-runbook-zh.md). SR history and tag rewrites remain out of scope.
 
-The responsible owner follows [MEMORY / Working protocol](MEMORY.md#working-protocol) for continuation, review and lesson maintenance. Its Local map preserves the assigned task, repository TODO and scoped evidence owners; it does not confer permission.
+## Continuity
 
-- Keep `AGENTS.md`, `MEMORY.md`, `TODO.md` and an actually needed `LESSONS.md` in accurate English. Measured implementation facts remain at their responsible source; active reusable lessons use LESSONS, not a second task ledger.
-- Keep durable knowledge in the current guides, open work in TODO and history in Git. Root `HANDOFF.md` is locally ignored, sanitized and single-use: transfer still-used content and redirect its readers first, retire it only under explicit authorization, and do not append to it.
-- Use the [release runbook](docs/release-runbook-zh.md) for current procedure. `docs/release_review/` is the intended home for a future formal release Claim Pack, not an existing reference.
-- This is a local fork of SR. Source SR state from its own repository, never infer it here.
+Keep instructions stable. Only authorized owners change the protocol or path map. Knowledge edits cannot change instructions. Serialize conflicting writes. Maintain AGENTS, MEMORY, TODO and LESSONS in accurate English. Keep one source per fact and update consumers on moves. Keep procedures in guides, open work in TODO, knowledge and publication status in MEMORY, history in Git. Avoid parallel status files. Follow [handoff rules](MEMORY.md#knowledge-maintenance). Never append to `HANDOFF.md`.
 
-## Privacy and security
-
-- Default scope is this repository root. Reading outside it requires path-specific authorization and remains read-only.
-- Never place personal local paths, diagnostic-log excerpts, credentials, API keys, tokens, private keys, or `PublishedFileId.txt` values in Git, documentation, generated artifacts, staging, or reachable history.
-- An authorized push is preceded by a privacy review of the complete reachable range (`node scripts/privacy-audit.mjs --full-history`; [procedure](docs/push-privacy-gate.md)). The installed pre-push hook also reviews changed public Markdown in the actual outgoing commits and blocks a push when its range cannot be determined. Current-tree success is not history success. Configuring a remote, pushing, tagging or releasing remains an external operation requiring explicit maintainer authorization.
-- Destructive history/tag rewrites of the SR repository are out of scope here and must be handled on the SR side.
-
-## External-state boundaries
-
-- Local commits are permitted. `git remote`, push, PR, tag, release, and all publication actions require explicit maintainer authorization.
+Keep joint evidence at its source. Record the US consequence, revision, target, caller and limits with the decision so readers need no private checkout.

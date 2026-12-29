@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Verse;
@@ -114,6 +115,25 @@ public static partial class SqueakerRuntime
         life.Ended = true;
         UsIngestionObservation.Reset(game);
         RequestLifecycle();
+    }
+
+    // The caller withdraws this runtime from routing first. Detach its owners and
+    // revoke late output before native End can call back into another live domain.
+    internal static void ReleaseDomain(RuntimeDomain runtime)
+    {
+        if (!UnityData.IsInMainThread) throw new InvalidOperationException("GameRuntimeOwnerThreadRequired");
+        var exiting = sessions.Where(pair => ReferenceEquals(pair.Key.Runtime, runtime)).ToArray();
+        lock (sessions)
+        {
+            foreach (var pair in exiting)
+            {
+                sessions.Remove(pair.Key);
+                if (pair.Value is ObjectResponseAdapter item) maintained.Remove(item);
+            }
+        }
+        SqueakPeriodicPopulation.ReleaseDomain(runtime);
+        UsInstanceOutput.ReleaseDomain(runtime);
+        foreach (var pair in exiting) pair.Value.Release();
     }
 
     private static void RequestLifecycle()

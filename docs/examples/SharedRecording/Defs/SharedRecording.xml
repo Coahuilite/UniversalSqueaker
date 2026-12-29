@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <SoundDef>
+    <defName>Example_SharedRecording_Chirp</defName>
+    <context>MapOnly</context>
+    <subSounds>
+      <li>
+        <grains>
+          <li Class="AudioGrain_Clip">
+            <!-- For Sounds/ExampleStudio/Clips/chirp.ogg use ExampleStudio/Clips/chirp here. -->
+            <clipPath>Pawn/Animal/Boomrat/Boomrat_Call/Boomrat_Call_1a</clipPath>
+          </li>
+        </grains>
+        <volumeRange>50~50</volumeRange>
+        <pitchRange>1~1</pitchRange>
+        <distRange>15~70</distRange>
+      </li>
+    </subSounds>
+  </SoundDef>
+  <UniversalSqueaker.UsVoicePackDef>
+    <defName>Example_SharedRecording_Human</defName>
+    <label>一声两用 · Shared Recording</label>
+    <declaration>
+      <subject>Human</subject>
+      <sounds>
+        <Equip>
+          <li><sound>Example_SharedRecording_Chirp</sound><weight>3</weight></li>
+          <li><sound>Pawn_Chick_Call</sound><weight>1</weight></li>
+        </Equip>
+        <Call>
+          <li><sound>Example_SharedRecording_Chirp</sound><weight>3</weight><volume>0.77</volume></li>
+          <li><sound>Pawn_Chick_Call</sound><weight>7</weight></li>
+        </Call>
+      </sounds>
+    </declaration>
+  </UniversalSqueaker.UsVoicePackDef>
+</Defs>

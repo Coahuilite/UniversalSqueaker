@@ -1,22 +1,30 @@
-using UniversalSqueaker;
+using System.Text.Json.Nodes;
+using UniversalSqueaker.Sdk;
 
 namespace Example.Worker;
 
-// For an unmanaged host that owns the target race. Worker Voices supplies a pack for
-// Human but does not own that race. Both calls replace the whole Work override row,
-// so every omitted field (including Pitch) returns to inheritance.
+// Replace the complete Work row for a target in this product's catalog.
+// Other products can use Human without inheriting this choice.
 public static class QuietWorkOverride
 {
-    // false: not committed; prior memory/file remain.
-    // true: already committed. A Committed:RuntimePublishFailed diagnostic
-    // schedules publication repair; do not retry the disk transaction as a rollback.
-    public static bool TryCommit(string ownedRace, out string diagnostic)
-        => SqueakerBehaviorOverrides.CommitOverride("Pawn", "", ownedRace, "", CoreActions.Work,
-            new BehaviorValues { Volume = 0 }, out diagnostic) == BehaviorOverrideResult.Committed;
+    private static UsOverride Quiet(string race) => new()
+    {
+        Family = "Pawn", Target = race, Action = "us.core/Work",
+        Values = new JsonObject { ["Volume"] = 0d }
+    };
 
-    // Ordinary-edit alternative: true means row accepted and saving queued, not disk Committed.
-    // Run on the native owner thread; the same 0.35s save owner handles the physical write later.
+    // A committed change may still need publication. The update pump repairs
+    // that publication without writing the document again.
+    public static bool TryCommit(string ownedRace, out string diagnostic)
+    {
+        diagnostic = "SettingsAuthorityUnavailable";
+        return WorkerMod.Voices is { } settings && settings.CommitOverride(Quiet(ownedRace), out diagnostic);
+    }
+
+    // A queued edit is visible immediately and saved after the debounce interval.
     public static bool TryQueue(string ownedRace, out string diagnostic)
-        => SqueakerBehaviorOverrides.QueueRaceOverride(ownedRace, CoreActions.Work,
-            new BehaviorValues { Volume = 0 }, out diagnostic) == BehaviorOverrideResult.Queued;
+    {
+        diagnostic = "SettingsAuthorityUnavailable";
+        return WorkerMod.Voices is { } settings && settings.QueueOverride(Quiet(ownedRace), out diagnostic);
+    }
 }

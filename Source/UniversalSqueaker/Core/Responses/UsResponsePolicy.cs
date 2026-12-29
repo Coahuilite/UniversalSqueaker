@@ -8,7 +8,7 @@ using UniversalSqueaker.Responses;
 namespace UniversalSqueaker;
 
 /// <summary>Immutable runtime input. Ordinary defaults and explicit development inputs share one owner.</summary>
-public sealed class UsResponsePolicy
+public sealed partial class UsResponsePolicy
 {
     internal readonly StatePolicy State;
     internal readonly long InitialSpread;
@@ -92,7 +92,8 @@ public sealed class UsResponsePolicy
         return values;
     }
 
-    internal bool ChecksShared(ActionPlan action) => action.CheckShared && !sharedExemptions.Contains(action.Key);
-    internal static bool IsOfficialInteraction(string key)
-        => key == CoreActions.Select || key == CoreActions.Draft || key == CoreActions.Undraft;
+    internal bool ExemptsSharedCooldown(ActionPlan action) => sharedExemptions.Contains(action.Key);
+
+    internal bool ChecksShared(ActionPlan action, bool? requested = null)
+        => (requested ?? action.CheckShared) && !ExemptsSharedCooldown(action);
 }

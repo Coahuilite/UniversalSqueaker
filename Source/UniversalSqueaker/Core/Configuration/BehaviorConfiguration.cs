@@ -13,6 +13,7 @@ public sealed class BehaviorPlayerOverride
     public readonly bool ValidScope;
     public BehaviorPlayerOverride(string family, string targetNamespace, string target, string child, string action, BehaviorValues values, bool validScope = true)
     {
+        if (values.HasSourceTiming) throw new ArgumentException("AuthorTimingInPlayerOverride");
         Family = family; Namespace = targetNamespace; Target = target; Child = child; Action = action;
         this.values = values.Copy(); ValidScope = validScope;
     }
@@ -56,13 +57,11 @@ public sealed class EffectiveBehavior
 }
 
 /// <summary>A bounded decision snapshot: authors first, all player layers after them; system controls stay separate.</summary>
-public sealed class BehaviorConfiguration
+public sealed partial class BehaviorConfiguration
 {
     public readonly long Id;
     public readonly bool SystemEnabled;
     public readonly double Activity, SystemVolume;
-    public readonly Kernel.SelectionMode SourceMode;
-    internal bool LimitToPacks { get; init; }
     public readonly bool AllowEggs, TalkingScaling;
     private readonly Dictionary<Kernel.AudioDomain, HashSet<string>>? selectedPacks;
     public bool IsPackSelected(Kernel.AudioDomain domain, string key) => selectedPacks == null
@@ -78,14 +77,15 @@ public sealed class BehaviorConfiguration
     public bool HasDomain(Kernel.AudioDomain domain) => configuredDomains.Contains(domain)
         || selectedPacks != null && selectedPacks.TryGetValue(domain, out var keys) && keys.Count != 0;
     private readonly string failure = "";
+    internal string Failure => failure;
     public BehaviorConfiguration(string sourcesXml, IEnumerable<BehaviorPlayerOverride> players, bool enabled, double activity, double systemVolume,
-        Kernel.SelectionMode sourceMode = Kernel.SelectionMode.Fallback, IEnumerable<Kernel.AudioPackSelection>? selection = null,
+        IEnumerable<Kernel.AudioPackSelection>? selection = null,
         bool allowEggs = false, bool talkingScaling = true, long revision = 0)
-        : this(sourcesXml, players, enabled, activity, systemVolume, sourceMode, selection, allowEggs, talkingScaling, revision, null) { }
+        : this(sourcesXml, players, enabled, activity, systemVolume, selection, allowEggs, talkingScaling, revision, null) { }
 
     internal BehaviorConfiguration(string sourcesXml, IEnumerable<BehaviorPlayerOverride> players, bool enabled, double activity, double systemVolume,
-        Kernel.SelectionMode sourceMode, IEnumerable<Kernel.AudioPackSelection>? selection,
-        bool allowEggs, bool talkingScaling, long revision, BehaviorConfiguration? previous)
+        IEnumerable<Kernel.AudioPackSelection>? selection,
+        bool allowEggs, bool talkingScaling, long revision, BehaviorConfiguration? previous, BehaviorSourceState? projection = null)
     {
         Id = revision;
         // A captured row is sealed and owns its private values; Read still returns a copy. Capture
@@ -94,7 +94,7 @@ public sealed class BehaviorConfiguration
         playersByAction = this.players.OrderBy(x => x.Layer).ToLookup(x => x.Action, StringComparer.Ordinal);
         this.sourcesXml = sourcesXml;
         SystemEnabled = enabled; Activity = activity; SystemVolume = systemVolume;
-        SourceMode = sourceMode; AllowEggs = allowEggs; TalkingScaling = talkingScaling;
+        AllowEggs = allowEggs; TalkingScaling = talkingScaling;
         if (selection != null)
         {
             selectedPacks = new Dictionary<Kernel.AudioDomain, HashSet<string>>();
@@ -107,7 +107,7 @@ public sealed class BehaviorConfiguration
             // The parsed state is private to immutable configurations and Resolve never mutates it.
             // Exact XML reuse does not skip capturing any public settings field/player/selection.
             sources = previous?.sources != null && string.Equals(previous.sourcesXml, sourcesXml, StringComparison.Ordinal)
-                ? previous.sources : BehaviorSourceState.FromXml(sourcesXml).Bindings.ToDictionary(x => x.Domain);
+                ? previous.sources : (projection ?? BehaviorSourceState.FromXml(sourcesXml)).Bindings.ToDictionary(x => x.Domain);
             foreach (var domain in sources.Keys) configuredDomains.Add(domain.Identity);
             foreach (var row in this.players.Where(x => x.ValidScope && x.Target != ""))
                 configuredDomains.Add(new BehaviorDomain(row.Family, row.Namespace, row.Target, row.Child).Identity);
@@ -120,8 +120,7 @@ public sealed class BehaviorConfiguration
     internal bool SameDisplayOutsideAction(BehaviorConfiguration other, string action)
     {
         if (SystemEnabled != other.SystemEnabled || !Activity.Equals(other.Activity)
-            || !SystemVolume.Equals(other.SystemVolume) || SourceMode != other.SourceMode
-            || LimitToPacks != other.LimitToPacks
+            || !SystemVolume.Equals(other.SystemVolume)
             || AllowEggs != other.AllowEggs || TalkingScaling != other.TalkingScaling
             || sourcesXml != other.sourcesXml || failure != other.failure
             || !configuredDomains.SetEquals(other.configuredDomains)) return false;
@@ -145,11 +144,6 @@ public sealed class BehaviorConfiguration
 
     // The policy creates a fresh set of defaults for this fold only. Public callers instead
     // retain ownership of their defaults and can still edit them after resolution.
-    internal EffectiveBehavior ResolveAction(BehaviorDomain domain, Responses.ActionPlan action, UsResponsePolicy policy,
-        BehaviorSourceDirectory directory, Func<string, bool> implementationAvailable)
-        => ResolveCore(domain, domain.Family, domain.Namespace, action.Key, policy.Defaults(action, domain.Family),
-            directory, implementationAvailable, action.RequiredFacts, ownsDefaults: true);
-
     public EffectiveBehavior ResolveProfile(string family, string targetNamespace, string action, BehaviorValues defaults, BehaviorSourceDirectory directory,
         Func<string, bool> implementationAvailable, IEnumerable<string>? fixedFacts = null)
         => ResolveCore(null, family, targetNamespace, action, defaults, directory, implementationAvailable, fixedFacts);

@@ -28,23 +28,6 @@ public static class Scenarios
     public const string XenoPack = "us.test:US_Pack_XenoA";
     public const string EggPack = "us.test:US_EggPack";
 
-    /// <summary>内置表测试种子：RaceA/RaceB 各注入完全相同的 15 项中性映射（数据注入的对称性）。
-    /// 内核本身不携带任何产品种子。</summary>
-    public static BuiltInFallbackTable BuildBuiltIn()
-    {
-        Dictionary<string, string> keys = new(StringComparer.Ordinal);
-        for (int i = 0; i < ActionKeyMirror.BuiltInCount; i++)
-        {
-            string action = CoreActions.All[i];
-            keys[action!] = ActionKeyMirror.BuiltInFallbackKey(action);
-        }
-        return new BuiltInFallbackTable(new[]
-        {
-            new FallbackProfile(RaceA, 1, keys),
-            new FallbackProfile(RaceB, 1, keys),
-        });
-    }
-
     public static string[] ScenarioNames { get; } =
     {
         "S1-empty",
@@ -58,49 +41,48 @@ public static class Scenarios
 
     public static SqueakPoolRegistry BuildRegistry(string scenario)
     {
-        BuiltInFallbackTable builtIn = BuildBuiltIn();
         switch (scenario)
         {
             case "S1-empty":
-                return new SqueakPoolRegistry(Array.Empty<VoicePackEntry>(), builtIn);
+                return new SqueakPoolRegistry(Array.Empty<VoicePackEntry>());
             case "S2-builtin-seed":
                 return new SqueakPoolRegistry(new[]
                 {
                     RaceEntry(RacePackA, 2),
-                }, builtIn);
+                });
             case "S3-builtin-plus-xeno":
                 return new SqueakPoolRegistry(new[]
                 {
                     RaceEntry(RacePackA, 2),
                     XenoEntry(XenoPack, 2),
-                }, builtIn);
+                });
             case "S4-orphan-xeno":
                 // xeno 域选择存在但未装配：域池不注入 = 无 (RaceA,XenoA) 池。
                 return new SqueakPoolRegistry(new[]
                 {
                     RaceEntry(RacePackA, 2),
-                }, builtIn);
+                });
             case "S5-dormant-xeno":
                 // Biotech 关闭：xeno 域由适配层不注入，内核侧与 S4 同形。
                 return new SqueakPoolRegistry(new[]
                 {
                     RaceEntry(RacePackA, 2),
-                }, builtIn);
+                });
             case "S6-egg":
                 // 彩蛋维度：EggPack 的 Call 有普通+彩蛋变体（开关开 = 加性池成员），Move 只有彩蛋变体
-                // （开关关 = 该 pack 无 Move 候选 → 其他 pack/内置兜底）。开关作为 SelectionContext.AllowEggs 路由输入。
+                // （开关关 = 该 pack 无 Move 候选 → 其他 pack）。开关作为 SelectionContext.AllowEggs 路由输入。
                 return new SqueakPoolRegistry(new[]
                 {
                     RaceEntry(RacePackA, 2),
                     EggRaceEntry(),
-                }, builtIn);
+                });
             case "S7-two-races":
-                // per-race 池隔离：RaceA + RaceB 两 race 池，构造相同 pool 结构；内置表对两族同形。
+                // per-race 池隔离：RaceA + RaceB 两 race 池，构造相同 pool 结构。
                 return new SqueakPoolRegistry(new[]
                 {
                     RaceEntry(RacePackA, 2),
                     RaceEntry(RacePackB, 2, RaceBDomain),
-                }, builtIn);
+                });
             default:
                 throw new ArgumentException("Unknown scenario: " + scenario);
         }
@@ -113,7 +95,7 @@ public static class Scenarios
     public static AudioDomain[] DomainsFor(string scenario)
     {
         // S3 的域注入面含 (RaceA,XenoA)；S4 的 orphan 语义需要同时查询 RaceDomain 与 XenoDomain，
-        // 以覆盖“xeno 域选择存在但池空 → RacePack/BuiltIn 回退”；S7 含 RaceB race 域。
+        // 以覆盖“xeno 域选择存在但池空 → 查询 RacePack”；S7 含 RaceB race 域。
         // S5 dormant 表示适配层不注入也不查询 xeno 域，因此只保留 RaceDomain；把 XenoDomain 加入会
         // 把它误标成可查询状态并与 S4 重复（S4/S5 的 BuildRegistry 虽同形，但语义角色不同）。
         switch (scenario)

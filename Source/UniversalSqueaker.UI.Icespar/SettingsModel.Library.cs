@@ -120,11 +120,16 @@ internal sealed partial class SettingsModel
         captions[Caption.SearchNote] = T(f.Assigned.HasValue ? "US.Panel.Retained"
             : !f.ByPack && (f.Searching || f.Missing || f.Unloaded) ? "US.Panel.CountHits" : "US.Native.SearchHint");
         var output = state.Output;
-        if (output.Mode is SettingsMode.Disabled or SettingsMode.Vanilla || output.Status.Muted)
+        if (!output.Enabled || output.Status.Muted)
         {
             flags[Flag.HasNotice] = true;
-            captions[Caption.Notice] = output.Mode is SettingsMode.Disabled or SettingsMode.Vanilla
-                ? T("US.Panel.Route." + output.Mode) : T("US.Ice.Muted");
+            captions[Caption.Notice] = !output.Enabled
+                ? T("US.Panel.Route.Disabled") : T("US.Ice.Muted");
+            if (!output.Enabled && state.Readable)
+            {
+                flags[Flag.CanEnable] = true;
+                Button(Click.Enable, T("US.Panel.UsePacks"), () => Send(new SetSwitch(SettingsSwitch.Enabled, true)));
+            }
         }
         if (assignments.Rows.Count > 0) return;
 

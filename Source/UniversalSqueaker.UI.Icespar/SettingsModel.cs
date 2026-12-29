@@ -6,12 +6,11 @@ internal sealed partial class SettingsModel
 {
     private enum Screen
     {
-        Voices, Targets, Actions, Fields, FieldChoices, Sources, Output, FallbackTargets, CreateTargets,
-        TableSources, CreateSources, Fallback, Sounds,
+        Voices, Targets, Actions, Fields, FieldChoices, Sources, Output,
         PresetTargets, Presets, Entries, Diagnostics, Restore
     }
 
-    private readonly IUsSettingsQueries queries;
+    private readonly IUsRuntimeQueries queries;
     private readonly Func<SettingsCommand, SettingsResult> submit;
     private readonly Action<SettingsClose, bool> close;
     private readonly Action resetWindow;
@@ -43,7 +42,7 @@ internal sealed partial class SettingsModel
     private bool Matches(params string[] texts) =>
         Query.Length == 0 || texts.Any(t => t.Contains(Query.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    internal SettingsModel(IUsSettingsQueries queries, Func<SettingsCommand, SettingsResult> submit, RadioArt art,
+    internal SettingsModel(IUsRuntimeQueries queries, Func<SettingsCommand, SettingsResult> submit, RadioArt art,
         Action<SettingsClose, bool> close, Action resetWindow)
     {
         this.queries = queries;
@@ -52,7 +51,6 @@ internal sealed partial class SettingsModel
         this.close = close;
         this.resetWindow = resetWindow;
         rateSlot = RowSchemas["Rows"].ResolveRead<float>("Rate");
-        modeSlot = RowSchemas["Rows"].ResolveRead<float>("PlaybackMode");
         state = queries.Read();
         Rebuild();
     }
@@ -183,11 +181,11 @@ internal sealed partial class SettingsModel
         bool sys = screen >= Screen.Entries;
         flags[Flag.OnVoices] = voices;
         flags[Flag.ShowWhy] = voices && !flags[Flag.CanRetry] && Draft == null;
-        flags[Flag.OnMode] = screen == Screen.Output;
+        flags[Flag.OnOutput] = screen == Screen.Output;
         flags[Flag.OnTuning] = !voices && !sys && screen != Screen.Output;
         flags[Flag.OnSystem] = sys;
         flags[Flag.OffVoices] = !voices;
-        flags[Flag.OffMode] = !flags[Flag.OnMode];
+        flags[Flag.OffOutput] = !flags[Flag.OnOutput];
         flags[Flag.OffTuning] = !flags[Flag.OnTuning];
         flags[Flag.OffSystem] = !sys;
         Button(Click.Voices, T("US.Panel.Packs"), () =>
@@ -201,7 +199,7 @@ internal sealed partial class SettingsModel
             else if (voices) Navigate(Screen.Targets);
             else Navigate(tuning);
         });
-        Button(Click.Mode, T("US.Ice.Global"), () => Navigate(Screen.Output));
+        Button(Click.Output, T("US.Ice.Global"), () => Navigate(Screen.Output));
         Button(Click.System, T("US.Ice.Settings"), () => Navigate(system));
         VolumeControls();
 
@@ -237,6 +235,7 @@ internal sealed partial class SettingsModel
         flags[Flag.ThirdActive] = index == 2;
         Button(Click.First, first, selectFirst);
         Button(Click.Second, second, selectSecond);
+        flags[Flag.ShowSections] = screen != Screen.Voices;
         flags[Flag.HasThird] = selectThird != null;
         if (selectThird != null) Button(Click.Third, third!, selectThird);
     }

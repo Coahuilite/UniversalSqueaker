@@ -14,7 +14,6 @@
     <ProjectReference Include="../UniversalSqueaker.RimWorld.Entry/UniversalSqueaker.RimWorld.Entry.csproj" Private="false" />
     <EmbeddedResource Include="UniversalSqueaker.svg" LogicalName="UniversalSqueaker.svg" />
     <EmbeddedResource Include="Horizon.png" LogicalName="Horizon.png" />
-    <ProjectReference Include="../UniversalSqueaker.Authoring/UniversalSqueaker.Authoring.csproj" Private="false" />
     <Reference Include="Icespar.Core" HintPath="$(IcesparSdkRoot)/1.7/Assemblies/Icespar.Core.dll" Private="false" />
     <Reference Include="Icespar.RimWorld" HintPath="$(IcesparSdkRoot)/1.7/Assemblies/Icespar.RimWorld.dll" Private="false" />
   </ItemGroup>

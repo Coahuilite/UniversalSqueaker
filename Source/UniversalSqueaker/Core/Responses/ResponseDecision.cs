@@ -295,8 +295,9 @@ public sealed class ActionPlan
     internal ActionPlan(ActionPlan action, BehaviorValues behavior, UsResponsePolicy policy, bool stateOpportunity,
         string? blockReason, string? sourceRejection)
         : this(action.Key, action.Priority, BehaviorContract.EffectiveCondition(action, behavior),
-            behavior.SimulationIntervalTicks ?? action.Interval, policy.ChecksShared(action), action.WriteShared,
-            stateOpportunity ? action.Chance : action.Chance * policy.EventProbability, action.BaseAction,
+            behavior.SimulationIntervalTicks ?? action.Interval, policy.ChecksShared(action, behavior.CheckSharedCooldown),
+            behavior.WriteSharedCooldown ?? action.WriteShared,
+            (behavior.Chance ?? action.Chance) * (stateOpportunity ? 1 : policy.EventProbability), action.BaseAction,
             behavior.TalkingEnabled != true, behavior.Volume ?? 1, behavior.Pitch ?? 1, action.Sustained,
             action.RequiresVocal, action.SubjectRole, action.Scope, blockReason == null ? behavior.InteractionIntervalSeconds ?? 0 : 0)
     {
@@ -454,7 +455,7 @@ public sealed class AudioCandidate
     public readonly string AudioId;
     public readonly IReadOnlyList<string> SoundIds;
     public readonly Kernel.AgeBucket? Age;
-    public readonly bool Egg, IsFallback;
+    public readonly bool Egg;
     // Set only on the detached dispatch copy. Composed volume also includes the
     // variant and modulation, so it cannot identify a muted action on its own.
     internal readonly bool? ActionMuted;
@@ -480,7 +481,7 @@ public sealed class AudioCandidate
     public AudioCandidate(string entryKey, string audioId, string action, string domain, double weight, double volume = 1, SubjectFamily family = SubjectFamily.PawnRace, string targetNamespace = "", double pitch = 1,
         IReadOnlyDictionary<string, bool>? participation = null, string packKey = "", double packWeight = 1, string childDomain = "",
         Kernel.AudioDomain? sourceDomain = null, Kernel.ChainTier? sourceTier = null, IReadOnlyList<string>? sounds = null,
-        Kernel.AgeBucket? age = null, bool egg = false, bool fallback = false)
+        Kernel.AgeBucket? age = null, bool egg = false)
     {
         if (audioId == null || double.IsNaN(weight) || double.IsInfinity(weight) || weight <= 0 || weight > float.MaxValue
             || double.IsNaN(volume) || double.IsInfinity(volume) || volume < 0 || volume > float.MaxValue
@@ -494,7 +495,7 @@ public sealed class AudioCandidate
         PackWeight = packWeight;
         AudioId = audioId;
         SoundIds = Array.AsReadOnly((sounds ?? (audioId == "" ? Array.Empty<string>() : new[] { audioId })).ToArray());
-        Age = age; Egg = egg; IsFallback = fallback;
+        Age = age; Egg = egg;
         Action = action;
         Domain = domain;
         Weight = weight;
@@ -574,8 +575,6 @@ public sealed class DecisionInput
     public ActionPlan[] Actions = Array.Empty<ActionPlan>();
     public Kernel.AudioCatalog AudioCatalog = Kernel.AudioCatalog.Empty;
     public Func<Kernel.AudioDomain, string, bool>? SelectedPacks;
-    public Kernel.SelectionMode SourceMode = Kernel.SelectionMode.Fallback;
-    internal bool LimitToPacks;
     public Kernel.SelectionContext? AudioContext;
     public Kernel.ISoundGate? SoundGate;
     public double Activity = 1;
@@ -708,7 +707,7 @@ public sealed class ResponseDecision
         }
 
         ActionPlan? action = ChooseAction(input, out string rejectedAction, out string selectionReason, out var diagnostics,
-            out var selection, out var pass, out var supplyFailure);
+            out var selection, out var supplyFailure);
         if (action == null)
         {
             return Stop(state, policy, input, "", selectionReason, diagnostics, rejectedAction);
@@ -772,7 +771,7 @@ public sealed class ResponseDecision
                 return Stop(state, policy, input, action.Key, "ChanceRejected", diagnostics);
             }
 
-            var audio = input.AudioCatalog.Select(selection, input.SourceMode, pass, input.SoundGate ?? BoundAudioGate.Instance,
+            var audio = input.AudioCatalog.Select(selection, input.SoundGate ?? BoundAudioGate.Instance,
                 new SelectionRandom(random), input.SelectedPacks);
             if (audio == null)
             {
@@ -825,10 +824,9 @@ public sealed class ResponseDecision
 
     private static ActionPlan? ChooseAction(DecisionInput input, out string rejectedAction, out string reason,
         out IReadOnlyList<FactDiagnostic> diagnostics, out Kernel.SelectionContext selection,
-        out Kernel.AudioPass pass, out PlaybackReceipt? supplyFailure)
+        out PlaybackReceipt? supplyFailure)
     {
         selection = default;
-        pass = input.LimitToPacks ? Kernel.AudioPass.PacksOnly : input.AudioCatalog.FirstPass(input.SourceMode);
         supplyFailure = null;
         rejectedAction = "";
         string? sourceRejection = null;
@@ -837,33 +835,6 @@ public sealed class ResponseDecision
         reason = "NoTrueAction";
         var failures = new List<FactDiagnostic>();
         diagnostics = failures.AsReadOnly();
-        List<(ActionPlan Action, Kernel.AudioSupply Supply)>? deferred = null;
-
-        Kernel.AudioSupply Supply(ActionPlan plan, Kernel.AudioPass currentPass,
-            out Kernel.SelectionContext context, out PlaybackReceipt? fault)
-        {
-            context = new Kernel.SelectionContext(domain, plan.Key, captured?.Age ?? Kernel.AgeBucket.Adult,
-                captured?.Production ?? true, captured?.AllowEggs ?? false, plan.Sustained);
-            fault = null;
-            try
-            {
-                return hasDomain ? input.AudioCatalog.Supply(context, input.SourceMode, currentPass, input.SoundGate, input.SelectedPacks)
-                    : Kernel.AudioSupply.None;
-            }
-            catch (Exception error)
-            {
-                // A broken gate is a failed attempt, never permission to try another sound.
-                fault = new PlaybackReceipt(PlaybackResult.Rejected, error.GetType().Name);
-                return Kernel.AudioSupply.Unavailable;
-            }
-        }
-
-        void Missing(ActionPlan plan, Kernel.AudioSupply supply, string source)
-        {
-            if (supply == Kernel.AudioSupply.Unavailable)
-                failures.Add(new FactDiagnostic(plan.Key, "AudioSupply", "Unavailable"));
-            failures.Add(new FactDiagnostic(plan.Key, source, "NoBoundAudio"));
-        }
 
         foreach (var action in input.Candidates())
         {
@@ -885,21 +856,24 @@ public sealed class ResponseDecision
                     failures.Add(new FactDiagnostic(action.Key, "CandidateSource", rejected));
                 else
                 {
-                    var supply = Supply(action, pass, out selection, out supplyFailure);
-                    if (supplyFailure.HasValue || supply == Kernel.AudioSupply.Playable)
+                    selection = new Kernel.SelectionContext(domain, action.Key, captured?.Age ?? Kernel.AgeBucket.Adult,
+                        captured?.Production ?? true, captured?.AllowEggs ?? false, action.Sustained);
+                    Kernel.AudioSupply supply;
+                    try
                     {
-                        if (deferred != null)
-                            foreach (var earlier in deferred)
-                                Missing(earlier.Action, earlier.Supply, FactDiagnostic.AssignedPacks);
+                        supply = hasDomain ? input.AudioCatalog.Supply(selection, input.SoundGate, input.SelectedPacks)
+                            : Kernel.AudioSupply.None;
+                    }
+                    catch (Exception error)
+                    {
+                        // A broken gate ends this attempt, even when another action has audio.
+                        supplyFailure = new PlaybackReceipt(PlaybackResult.Rejected, error.GetType().Name);
                         return action;
                     }
-                    if (pass == Kernel.AudioPass.PacksOnly && hasDomain)
-                    {
-                        if (input.LimitToPacks) Missing(action, supply, FactDiagnostic.AssignedPacks);
-                        else (deferred ??= new()).Add((action, supply));
-                    }
-                    else
-                        Missing(action, supply, "CandidateSource");
+                    if (supply == Kernel.AudioSupply.Playable) return action;
+                    if (supply == Kernel.AudioSupply.Unavailable)
+                        failures.Add(new FactDiagnostic(action.Key, "AudioSupply", "Unavailable"));
+                    failures.Add(new FactDiagnostic(action.Key, hasDomain ? FactDiagnostic.AssignedPacks : "CandidateSource", "NoBoundAudio"));
                 }
                 if (sourceRejection == null)
                 {
@@ -927,18 +901,6 @@ public sealed class ResponseDecision
             }
         }
 
-        // Reuse the original order and eligibility. A pack winner never asks the final table
-        // for a sound, even if its later cooldown, random draw or output fails.
-        if (deferred != null)
-        {
-            pass = Kernel.AudioPass.FinalOnly;
-            foreach (var (action, packSupply) in deferred)
-            {
-                var supply = Supply(action, pass, out selection, out supplyFailure);
-                if (supplyFailure.HasValue || supply == Kernel.AudioSupply.Playable) return action;
-                Missing(action, supply == Kernel.AudioSupply.None ? packSupply : supply, "CandidateSource");
-            }
-        }
         reason = sourceRejection ?? reason;
         return null;
 

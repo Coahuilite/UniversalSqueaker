@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>安静巡逻 · Quiet Patrol</name>
+  <author>Example</author>
+  <packageId>example.quietpatrol</packageId>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <modDependencies>
+    <li>
+      <packageId>coahuilite.universalsqueaker</packageId>
+      <displayName>Universal Squeaker</displayName>
+      <downloadUrl>https://github.com/Coahuilite/UniversalSqueaker</downloadUrl>
+    </li>
+  </modDependencies>
+  <loadAfter><li>coahuilite.universalsqueaker</li></loadAfter>
+  <description>行为来源需要胜选的 Framework 0.8.6 或更新版。在 US 语音给人类分配声音，然后在「动作 → 仅此对象」选择 example.quietpatrol/QuietPatrol。此来源也影响人类使用的其他包。切回继承可移除这项选择。
+
+The behaviour source needs Framework 0.8.6 or later. Assign voices to humans in US Voices. In Actions → This target choose example.quietpatrol/QuietPatrol. The choice also affects other packs used by humans. Choose Inherit to remove it.</description>
+</ModMetaData>

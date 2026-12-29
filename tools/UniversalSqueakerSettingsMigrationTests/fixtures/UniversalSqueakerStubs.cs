@@ -16,9 +16,6 @@ namespace UniversalSqueaker
         public static void PublicationRepairFailed(string reason) { }
         public static void BehaviorCandidateFailed(string reason) { }
         public static void ConfigurationUnsupported(int format) { }
-        public static void FallbackAudioPublishFailed(string race, Exception error) { }
-
-        public static void FallbackProfileStoreFailed(string race, Exception ex, string stage = "store") { }
     }
     // Only game lifecycle, native catalog/UI and diagnostic boundaries are doubled. The composition root,
     // settings, ExposeData, atomic file adapter and single save owner are linked production source.
@@ -63,12 +60,6 @@ namespace UniversalSqueaker
             if (FailPublish) throw new InvalidOperationException("injected native publication failure");
             settings.PublishBehaviorConfiguration();
         }
-    }
-    public static class SqueakKernelAdapter
-    {
-        public static Kernel.SelectionMode ToSelectionMode(SqueakVoicePackMode mode) => mode == SqueakVoicePackMode.Disabled
-            ? Kernel.SelectionMode.Disabled : mode == SqueakVoicePackMode.Remix ? Kernel.SelectionMode.Remix
-            : mode == SqueakVoicePackMode.Vanilla ? Kernel.SelectionMode.Off : Kernel.SelectionMode.Fallback;
     }
     public static class Patch_DebugTabMenu_Actions { public static void SetEnabled(bool enabled) { } }
     public static class SqueakDebug { public static bool ShowCameraIndicator; }

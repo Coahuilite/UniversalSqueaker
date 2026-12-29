@@ -24,8 +24,8 @@
           <Box key="outputInset" w="fill" h="7px" />
           <Image key="outputArt" w="24px" h="24px" value="{SpeakerArt}" />
         </Box>
-        <Button key="output" style="US_Menu" w="fill" h="fill" p="7" textAlign="Left" textVAlign="Center" text="{Mode}" visible="{OffMode}" onClick="GoMode" />
-        <Button key="outputActive" style="US_CurrentMenu" w="fill" h="fill" p="7" textAlign="Left" textVAlign="Center" text="{Mode}" visible="{OnMode}" onClick="GoMode" />
+        <Button key="output" style="US_Menu" w="fill" h="fill" p="7" textAlign="Left" textVAlign="Center" text="{Output}" visible="{OffOutput}" onClick="GoOutput" />
+        <Button key="outputActive" style="US_CurrentMenu" w="fill" h="fill" p="7" textAlign="Left" textVAlign="Center" text="{Output}" visible="{OnOutput}" onClick="GoOutput" />
       </Box>
       <Box key="navBreak" w="fill" h="15px">
         <Box key="dividerSpace" w="fill" h="7px" />
@@ -89,7 +89,7 @@
         <Text key="hint" style="US_Detail" w="fill" h="fill" textVAlign="Center" text="{SearchNote}" />
         <Text key="count" style="US_Count" w="206px" h="fill" textAlign="Right" textVAlign="Center" text="{Count}" />
       </Box>
-      <Box key="sections" layout="row" w="fill" h="38px" gap="8" visible="{HasThird}">
+      <Box key="sections" layout="row" w="fill" h="38px" gap="8" visible="{ShowSections}">
           <Box key="sectionOneTab" w="138px" h="38px">
             <Button key="sectionOne" style="US_Link" w="fill" h="35px" textAlign="Center" textVAlign="Center" text="{First}" onClick="GoFirst" />
             <Box key="sectionOneLine" style="US_Signal" w="fill" h="3px" visible="{FirstActive}" />
@@ -98,7 +98,7 @@
             <Button key="sectionTwo" style="US_Link" w="fill" h="35px" textAlign="Center" textVAlign="Center" text="{Second}" onClick="GoSecond" />
             <Box key="sectionTwoLine" style="US_Signal" w="fill" h="3px" visible="{SecondActive}" />
           </Box>
-          <Box key="sectionThreeTab" w="132px" h="38px">
+          <Box key="sectionThreeTab" visible="{HasThird}" w="132px" h="38px">
             <Button key="sectionThree" style="US_Link" w="fill" h="35px" textAlign="Center" textVAlign="Center" text="{Third}" onClick="GoThird" />
             <Box key="sectionThreeLine" style="US_Signal" w="fill" h="3px" visible="{ThirdActive}" />
           </Box>
@@ -115,8 +115,6 @@
       <Box key="facets" layout="row" w="fill" h="34px" gap="6" visible="{FiltersOpen}">
         <Button key="assignedOnly" style="US_Control" w="fill" h="fill" p="2" textAlign="Center" textVAlign="Center" visible="{ShowAssigned}" text="{Only}" onClick="GoOnly" />
         <Button key="unassignedOnly" style="US_Control" w="fill" h="fill" p="2" textAlign="Center" textVAlign="Center" visible="{ShowUnassigned}" text="{Unassigned}" onClick="GoUnassigned" />
-        <Button key="tableSource" style="US_Control" w="fill" h="fill" p="2" textAlign="Center" textVAlign="Center" visible="{ShowTableSource}" text="{TableSource}" onClick="GoTableSource" />
-        <Button key="clearSource" style="US_Link" w="34px" h="fill" p="2" textAlign="Center" textVAlign="Center" visible="{HasTableSource}" text="{ClearSource}" onClick="GoClearSource" />
       </Box>
       <Box key="issues" layout="row" w="fill" h="34px" gap="6" visible="{ShowIssues}">
         <Button key="missingOnly" style="US_Control" w="fill" h="fill" p="2" textAlign="Center" textVAlign="Center" text="{Missing}" onClick="GoMissing" />
@@ -127,7 +125,10 @@
         <Button key="clearKind" style="US_Link" w="34px" h="fill" p="2" visible="{HasKind}" textAlign="Center" textVAlign="Center" text="{ClearKind}" onClick="GoClearKind" />
         <Button key="packless" style="US_Control" w="fill" h="fill" p="2" textAlign="Center" textVAlign="Center" text="{Packless}" visible="{CanShowPackless}" onClick="GoPackless" />
       </Box>
-      <Text key="notice" style="US_Notice" w="fill" h="52px" p="6" textVAlign="Center" text="{Notice}" visible="{HasNotice}" />
+      <Box key="noticeRow" layout="row" w="fill" h="52px" gap="8" visible="{HasNotice}">
+        <Text key="notice" style="US_Notice" w="fill" h="fill" p="6" textVAlign="Center" text="{Notice}" />
+        <Button key="enablePlayback" style="US_Control" w="164px" h="fill" p="4" textAlign="Center" textVAlign="Center" text="{Enable}" visible="{CanEnable}" onClick="GoEnable" />
+      </Box>
 
       <!-- One persistent viewport consumes each Rows revision and its one-shot anchor. -->
       <Scroll key="rows" bind="{Rows}" visible="{HasRows}" w="fill" h="fill" rowHeight="78">
@@ -252,7 +253,6 @@
                   <Button key="inspectRisk" style="US_Risk" w="fill" h="38px" textAlign="Center" textVAlign="Center" text="{Primary}" onClick="Choose" />
                 </Box>
               </Box>
-              <Bar key="playbackMode" style="US_Signal" w="fill" h="42px" value="{PlaybackMode}" visible="{HasMode}" />
               <Bar key="responseRate" style="US_Signal" w="fill" h="42px" value="{Rate}" visible="{HasRate}" />
             </Box>
             <Box key="recordGap" w="fill" h="6px" />

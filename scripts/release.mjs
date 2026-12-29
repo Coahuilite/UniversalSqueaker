@@ -2,13 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { args, assertPlainPath, cli, config, files, git, hosted, repoRoot, value, xml } from './us-script-support.mjs';
+import { args, assertPlainPath, cli, config, files, git, hosted, repoRoot, xml } from './us-script-support.mjs';
 import { assertDistChildPath } from './engine/dist-stage.mjs';
 import { sha256File } from './engine/runtime.mjs';
 import { auditPublicArchiveBytes, auditPublicDirectoryBytes } from './engine/software-pack.mjs';
 import { scanBinaryBufferForPrivacy } from './engine/privacy-core.mjs';
 import { readAndValidateZipBuffer } from './engine/archive.mjs';
 import { writeWorkshop } from './workshop.mjs';
+import { bootstrapPath, checkReleaseImages, entryPath, imagePath, manifestPath,
+  packageVersions, productFiles, sdkFiles } from './pack-dev.mjs';
+import { frameworkManifest, releaseTrust, verifiedCandidate } from './engine/framework-signing.mjs';
 
 const repo = config.repository;
 const names = ['UniversalSqueaker.zip', 'UniversalSqueaker.Framework.zip'];
@@ -36,37 +39,53 @@ function auditNotes(root, notes) {
 function checkPackages(dir, version, commit) {
   const steam = path.join(dir, 'Steam/UniversalSqueaker');
   const warnings = auditPublicDirectoryBytes(steam, 'Steam').violations;
+  const common = [bootstrapPath, imagePath, manifestPath];
+  const source = productFiles(repoRoot);
+  const sdk = sdkFiles(repoRoot);
+  const playerFiles = [...source, ...common, entryPath, 'version.txt'];
+  const paths = [...files(steam)].map(file => path.relative(steam, file).replaceAll('\\', '/'));
+  if (JSON.stringify(paths.sort()) !== JSON.stringify(playerFiles.sort()))
+    throw new Error('Steam contents differ from the reviewed player file list.');
+  for (const p of source) {
+    if (sha256File(path.join(steam, p)) !== sha256File(path.join(repoRoot, p)))
+      throw new Error('Steam source content mismatch: ' + p);
+  }
+
+  const trust = releaseTrust();
+  const versions = packageVersions(repoRoot);
+  if (versions.version !== version) throw new Error('Release version differs from checkout.');
+  const image = checkReleaseImages(steam, version, versions.frameworkVersion, trust.stamps, rev(commit + '^{commit}'));
+  const manifest = path.join(steam, manifestPath);
+  const candidate = xml(manifest).children.find(node => node.name === 'Candidate');
+  if (!candidate) throw new Error('Missing signed release candidate.');
+  const record = verifiedCandidate(candidate.attributes, versions.frameworkVersion, image.hash, trust);
+  if (read(manifest) !== frameworkManifest(record, true)) throw new Error('Wrong official Framework manifest.');
+
   for (const name of names) {
     const bytes = fs.readFileSync(path.join(dir, 'GitHub', name));
-    warnings.push(...auditPublicArchiveBytes(bytes, { label: name }).violations,
-      ...scanBinaryBufferForPrivacy(bytes, name, false));
-    const contents = new Map(readAndValidateZipBuffer(bytes).filter(e => !e.isDirectory).map(e => [e.name, e.data]));
     const player = name === names[0];
+    const expected = player ? playerFiles : [...common, ...sdk.keys()];
     const prefix = name.slice(0, -4) + '/';
-    const paths = [...files(steam)].map(file => path.relative(steam, file).replaceAll('\\', '/'));
-    const expected = player ? paths : paths.filter(p => p.endsWith('.dll') && !p.endsWith('/UniversalSqueaker.dll'));
-    if (!player) expected.push('1.7/UsKernel/UsKernelManifest.xml');
-    if (contents.size !== expected.length || paths.filter(p => p.endsWith('.dll')).length !== 4 ||
-        paths.some(p => /PublishedFileId\.txt$/i.test(p))) throw new Error('Unexpected payload in ' + name);
+    warnings.push(...auditPublicArchiveBytes(bytes, { label: name, expectedExactFiles: expected.map(p => prefix + p) }).violations,
+      ...scanBinaryBufferForPrivacy(bytes, name, false));
+    const entries = readAndValidateZipBuffer(bytes).filter(e => !e.isDirectory);
+    if (entries.length !== expected.length) throw new Error('Unexpected payload in ' + name);
+    const contents = new Map(entries.map(e => [e.name, e.data]));
     for (const p of expected) {
       const data = contents.get(prefix + p);
       if (!data) throw new Error('Missing ' + p);
-      const original = fs.readFileSync(path.join(steam, p));
+      if (!player && p === manifestPath) {
+        if (!data.equals(Buffer.from(frameworkManifest(record, false)))) throw new Error('Wrong embedded Framework manifest.');
+        continue;
+      }
+      const original = fs.readFileSync(sdk.get(p) || path.join(steam, p));
       if (p === 'version.txt') {
         const label = 'UniversalSqueaker ' + version + '\nbuild=steam\ncommit=' + commit + '\n';
         if (!original.toString().startsWith(label) || data.toString() !== original.toString().replace('build=steam', 'build=github'))
           throw new Error('Wrong release label or build revision.');
-      } else if (!player && p.endsWith('Manifest.xml')) {
-        if (!data.includes('<providerKind>EmbeddedCarrier</providerKind>') ||
-            !data.includes(value(xml(path.join(steam, p)), 'kernelSha256'))) throw new Error('Wrong embedded manifest.');
       } else if (!original.equals(data)) throw new Error('Payload mismatch: ' + p);
     }
   }
-  const manifest = xml(path.join(steam, '1.7/UsKernel/UsKernelManifest.xml'));
-  if (value(manifest, 'providerKind') !== 'OfficialStandalone' ||
-      value(manifest, 'kernelVersion') !== version + '.0' ||
-      value(manifest, 'kernelSha256') !== sha256File(path.join(steam, '1.7/UsKernel/UniversalSqueaker.Kernel.dll')).toLowerCase() ||
-      value(xml(path.join(steam, 'About/About.xml')), 'modVersion') !== version) throw new Error('Wrong official manifest.');
   return warnings;
 }
 
@@ -194,6 +213,9 @@ cli(import.meta.url, ([action, ...argv]) => {
   const f = args(argv, ['version', ...options[action]]);
   if (!/^\d+\.\d+\.\d+$/.test(f.version) || options[action].some(k => !f[k]))
     throw new Error('Expected --version X.Y.Z and --' + options[action].join(' --'));
+  if (action === 'replay' && packageVersions(repoRoot).version !== f.version)
+    throw new Error('Use the matching source checkout and verifier for historical deliveries.');
+  releaseTrust();
   if (action === 'publish') return publish(underDist(f.from), f.version);
   prepare(f, f.version, action === 'replay');
 });

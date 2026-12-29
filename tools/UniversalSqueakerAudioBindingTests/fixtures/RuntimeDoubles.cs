@@ -103,7 +103,7 @@ namespace UniversalSqueaker
         public List<ActionTuningRecord> actionTuning = new();
         public List<VoicePackSelectionRecord> voicePackSelections = new();
         public bool AllowEasterEggSounds;
-        public SqueakVoicePackMode voicePackMode = SqueakVoicePackMode.Fallback;
+        public bool enabled = true;
         public float globalVolumeFactor = 1; public bool scaleFrequencyWithTalking = true;
         internal bool IsConfigurationUnreadable => false;
         private static bool IsValidTuningDomain(string race, string child) => race != "" || child == "";
@@ -113,7 +113,6 @@ namespace UniversalSqueaker
     public static class GameRuntime { public static readonly RuntimeSnapshot Current = new(); }
     public sealed class RuntimeSnapshot
     {
-        public SqueakVoicePackMode VoicePackMode = SqueakVoicePackMode.Fallback;
         public bool AllowEggs;
         public bool RejectChildContext;
         public RuntimeContext ResolveContext(Pawn pawn, BehaviorConfiguration configuration) => new() { Xenotype = ModsConfig.BiotechActive && !RejectChildContext ? pawn.genes?.Xenotype : null };

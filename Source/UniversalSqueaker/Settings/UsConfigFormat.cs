@@ -30,31 +30,31 @@ internal static class UsConfigFormat
 {
     /// <summary>The discriminator key. <c>GameSettings.ExposeData</c> names it; nothing else does.</summary>
     internal const string MarkerKey = "responseConfigurationFormat";
-    /// <summary>The only document format this build produces. A protection change never raises it.</summary>
-    internal const int Supported = 1;
+    internal const int Legacy = 1;
+    /// <summary>The only document format this build produces.</summary>
+    internal const int Supported = 2;
     // The document element Verse LoadedModManager.WriteModSettings opens, and the element Scribe_Deep
     // wraps the settings object in: the two shapes both of US's writers reproduce.
     internal const string RootKey = "SettingsBlock";
     internal const string SettingsKey = "ModSettings";
     // Persisted v1 identity, not a type lookup or a dynamically selected serializer.
     private const string SettingsClass = "UniversalSqueaker.GameSettings";
-    /// <summary>
-    /// Every label a v1 settings element may carry, exactly as <c>GameSettings.ExposeData</c> writes it
-    /// (that partial class is the same write area, so the two lists move together). A direct child
-    /// outside it is content the v1 writer would silently drop, so the document is refused instead.
-    /// Nodes deeper than a known field are that field's own round-trip and are not judged here.
-    /// </summary>
-    private static readonly string[] V1Fields =
+    // Only these direct fields survive both formats. Disallow mixed settings even
+    // when the discriminator follows the fields it governs.
+    private static readonly string[] SharedFields =
     {
-        MarkerKey, "audioMode", "useFallbackTable", "outputVolume", "activity", "talkingFrequency", "distancePreset",
+        MarkerKey, "outputVolume", "activity", "talkingFrequency", "distancePreset",
         "outputDistance", "eggParticipation", "behaviorSources", "audioSelections", "playerResponses",
         "localizedDebugMenu", "cameraIndicator", "diagnosticLogging", "appearanceSwatch",
         "overviewIntroCollapsed", "showMainMenuEntry", "showOptionsEntry", "moveWholeWindow",
     };
+    private static readonly string[] V1Fields = [.. SharedFields, "audioMode", "useFallbackTable"];
+    private static readonly string[] V2Fields = [.. SharedFields, "enabled"];
 
     internal enum DiskState
     {
         NewFile,          // the open proved FileNotFoundException/DirectoryNotFoundException
+        Legacy,           // known, readable v1 input; preserve a backup before replacing
         Current,          // one understood discriminator, equal to the supported format
         Future,           // discriminator above the supported format: a newer build owns this document
         Older,            // discriminator below the supported format: no unattended replay rule exists
@@ -62,11 +62,12 @@ internal static class UsConfigFormat
         MarkerInvalid,    // discriminator present, but not an integer
         MarkerAmbiguous,  // more than one discriminator, or one at a level the loader would not read
         UnknownField,     // a settings field this build neither reads nor writes
+        InvalidSwitch,    // missing or invalid explicit v2 switch
         WrongWrapper,     // unexpected document element, or content beside the settings element
         Unparseable,      // damaged, truncated, locked or otherwise unreadable bytes
     }
 
-    internal static bool AllowsRewrite(DiskState state) => state is DiskState.NewFile or DiskState.Current;
+    internal static bool AllowsRewrite(DiskState state) => state is DiskState.NewFile or DiskState.Legacy or DiskState.Current;
 
     /// <summary>
     /// Whether a refusal describes a momentary condition rather than a fact about the document. Damaged
@@ -78,13 +79,14 @@ internal static class UsConfigFormat
     /// <summary>Fixed reason codes only: no local path, no exception text, no player content.</summary>
     internal static string Reason(DiskState state, int diskFormat) => state switch
     {
-        DiskState.NewFile or DiskState.Current => "",
+        DiskState.NewFile or DiskState.Legacy or DiskState.Current => "",
         DiskState.Future => "ConfigFormatFuture:" + diskFormat.ToString(CultureInfo.InvariantCulture),
         DiskState.Older => "ConfigFormatOlder:" + diskFormat.ToString(CultureInfo.InvariantCulture),
         DiskState.MarkerMissing => "ConfigFormatMarkerMissing",
         DiskState.MarkerInvalid => "ConfigFormatMarkerInvalid",
         DiskState.MarkerAmbiguous => "ConfigFormatMarkerAmbiguous",
         DiskState.UnknownField => "ConfigDocumentFieldUnrecognized",
+        DiskState.InvalidSwitch => "ConfigEnabledMissingOrInvalid",
         DiskState.WrongWrapper => "ConfigDocumentWrapperUnrecognized",
         _ => "ConfigDocumentUnreadable",
     };
@@ -156,11 +158,20 @@ internal static class UsConfigFormat
         "selectRequireAwake", "hasSelectRequireNotDowned", "selectRequireNotDowned", "responses", "responseParameters",
     };
 
-    // Return the optional type marker so a whole-document write preserves the original
-    // wrapper. Never resolve a type from player-provided text.
-    internal static string? ValidateAndReadSettingsClass(Snapshot snapshot)
+    // Check what both readers actually consume before Verse can resolve a nested Class
+    // or XElement.Value can flatten a malformed scalar. An unrelated row extension can
+    // stay opaque for a narrow edit. A whole-document writer must account for every field.
+    internal static void ValidateForLoad(Snapshot snapshot)
     {
-        if (snapshot.State != DiskState.Current || snapshot.Bytes == null)
+        if (snapshot.State != DiskState.NewFile) ValidateDocument(snapshot, allowRowExtensions: true);
+    }
+
+    internal static string? ValidateAndReadSettingsClass(Snapshot snapshot)
+        => ValidateDocument(snapshot, allowRowExtensions: false);
+
+    private static string? ValidateDocument(Snapshot snapshot, bool allowRowExtensions)
+    {
+        if (snapshot.State is not (DiskState.Legacy or DiskState.Current) || snapshot.Bytes == null)
             throw new InvalidDataException("ConfigDocumentNotProven");
         var document = new XmlDocument { XmlResolver = null };
         using var input = new MemoryStream(snapshot.Bytes, false);
@@ -169,36 +180,54 @@ internal static class UsConfigFormat
         var root = document.DocumentElement!;
         RequireAttributes(root);
         var settings = root[SettingsKey]!;
-        // Verse writes through ModSettings, while the split reader already knows the
-        // concrete GameSettings type. Consume only that exact marker on this validation
-        // copy. RequireFields still rejects every other attribute, including siblings.
+        // Consume only the historic ModSettings marker on this validation copy.
         var marker = settings.GetAttributeNode("Class");
         if (marker != null && marker.Value == SettingsClass)
             settings.RemoveAttributeNode(marker);
-        RequireFields(settings, V1Fields, field =>
+        RequireFields(settings, snapshot.State == DiskState.Legacy ? V1Fields : V2Fields, field =>
         {
-            if (field.Name == "audioSelections") RequireList(field, row => RequireFields(row, SelectionFields,
-                value => { if (value.Name == "enabledPackKeys") RequireList(value, RequireScalar); else RequireScalar(value); }));
-            else if (field.Name == "playerResponses") RequireList(field, row => RequireFields(row, TuningFields,
-                value =>
-                {
-                    if (value.Name == "responses") RequireList(value, item => RequireFields(item, ResponseFields, RequireScalar));
-                    else if (value.Name == "responseParameters") RequireList(value, item => RequireFields(item, ParameterFields, RequireScalar));
-                    else RequireScalar(value);
-                }));
+            if (field.Name == "audioSelections") RequireList(field, row => ValidateRow(row, SelectionFields, allowRowExtensions));
+            else if (field.Name == "playerResponses") RequireList(field, row => ValidateRow(row, TuningFields, allowRowExtensions));
             else RequireScalar(field);
         });
         return marker?.Value;
     }
 
-    private static void RequireFields(XmlElement node, string[] fields, Action<XmlElement> visit)
+    internal static void RequireReplaceableOverride(XmlElement row) => RequireReplaceable(row, TuningFields);
+    internal static void RequireReplaceableSelection(XmlElement row) => RequireReplaceable(row, SelectionFields);
+
+    // The merge retains indentation and comments in the original document.
+    // Apply the exact same reader policy as ValidateDocument to a validation copy.
+    private static void RequireReplaceable(XmlElement row, string[] fields)
     {
-        RequireAttributes(node);
+        var document = new XmlDocument { XmlResolver = null };
+        using var input = new StringReader(row.OuterXml);
+        using var reader = XmlReader.Create(input, ReaderSettings);
+        document.Load(reader);
+        ValidateRow(document.DocumentElement!, fields, false);
+    }
+
+    private static void ValidateRow(XmlElement row, string[] fields, bool extensions)
+        => RequireFields(row, fields, value =>
+        {
+            if (value.Name == "enabledPackKeys") RequireList(value, RequireScalar);
+            else if (value.Name == "responses") RequireList(value, child => ValidateRow(child, ResponseFields, extensions));
+            else if (value.Name == "responseParameters") RequireList(value, child => ValidateRow(child, ParameterFields, extensions));
+            else RequireScalar(value);
+        }, extensions);
+
+    private static void RequireFields(XmlElement node, string[] fields, Action<XmlElement> visit,
+        bool allowRowExtensions = false)
+    {
+        if (!allowRowExtensions || node.HasAttribute("Class") || node.HasAttribute("IsNull")) RequireAttributes(node);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (XmlNode child in node.ChildNodes)
         {
-            if (child is not XmlElement field || field.NamespaceURI.Length != 0
-                || Array.IndexOf(fields, field.Name) < 0 || !seen.Add(field.Name))
+            if (child is not XmlElement field || field.NamespaceURI.Length != 0)
+                throw new InvalidDataException("ConfigDocumentNestedContentUnrecognized");
+            bool known = Array.IndexOf(fields, field.Name) >= 0;
+            if (!known && allowRowExtensions) continue;
+            if (!known || !seen.Add(field.Name))
                 throw new InvalidDataException("ConfigDocumentNestedContentUnrecognized");
             visit(field);
         }
@@ -226,6 +255,28 @@ internal static class UsConfigFormat
         foreach (XmlNode child in field.ChildNodes)
             if (child.NodeType != XmlNodeType.Text && child.NodeType != XmlNodeType.CDATA)
                 throw new InvalidDataException("ConfigDocumentScalarContentUnrecognized");
+        // Scribe can recover a failed conversion with a default. Do not turn that
+        // fallback into a player preference on the next unrelated whole-file edit.
+        string name = field.Name;
+        if (name.StartsWith("has", StringComparison.Ordinal) || name is "enabled" or "apply" or "talkingEnabled"
+            or "talkingFrequency" or "eggParticipation" or "localizedDebugMenu" or "cameraIndicator"
+            or "overviewIntroCollapsed" or "showMainMenuEntry" or "showOptionsEntry" or "moveWholeWindow"
+            or "selectRequirePlayerControlled" or "selectRequireAwake" or "selectRequireNotDowned")
+        {
+            if (!bool.TryParse(field.InnerText, out _)) throw new InvalidDataException("ConfigBooleanInvalid");
+        }
+        else if (name is "simulationIntervalTicks" or "hardIntervalTicks")
+        {
+            if (!long.TryParse(field.InnerText, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
+                throw new InvalidDataException("ConfigIntegerInvalid");
+        }
+        else if (name is "activity" or "outputVolume" or "interactionIntervalSeconds" or "volume" or "pitch" or "value")
+        {
+            if (!double.TryParse(field.InnerText, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)
+                && !double.TryParse(field.InnerText, NumberStyles.Float, CultureInfo.CurrentCulture, out number)
+                || !double.IsFinite(number))
+                throw new InvalidDataException("ConfigNumberInvalid");
+        }
     }
 
     private static void RequireAttributes(XmlElement node)
@@ -241,7 +292,7 @@ internal static class UsConfigFormat
 
     /// <summary>
     /// The single-pass verdict. Refusals return as soon as their shape is decided; only
-    /// <see cref="DiskState.Current"/> requires having read to the end of what it was given.
+    /// a recognized document requires having read to the end of what it was given.
     /// </summary>
     private static DiskState Scan(Stream input, out int diskFormat)
     {
@@ -250,10 +301,10 @@ internal static class UsConfigFormat
         // A document with no root element is not "an old root": the engine could not have produced it
         // either, and loading it failed the same way.
         if (reader.MoveToContent() != XmlNodeType.Element) return DiskState.Unparseable;
-        if (reader.Depth != 0 || !Unqualified(reader, RootKey)) return DiskState.WrongWrapper;
+        if (reader.Depth != 0 || !Unqualified(reader, RootKey) || reader.HasAttributes) return DiskState.WrongWrapper;
         if (reader.IsEmptyElement) return DiskState.MarkerMissing;   // <SettingsBlock/> carries no settings element
 
-        HashSet<string>? seen = null;
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         int settings = 0, markers = 0, namesakes = 0;
         while (true)
         {
@@ -264,32 +315,34 @@ internal static class UsConfigFormat
                     if (reader.Depth == 1)
                     {
                         if (settings != 0 || !Unqualified(reader, SettingsKey)) return DiskState.WrongWrapper;
+                        if (reader.HasAttributes && (reader.AttributeCount != 1 || reader["Class"] != SettingsClass))
+                            return DiskState.WrongWrapper;
                         settings = 1;
                         break;
                     }
                     if (settings == 0) return DiskState.WrongWrapper;   // content wrapped at another level
                     if (reader.Depth == 2)
                     {
-                        // A direct child must be one of the labels this build both reads and writes.
-                        if (reader.NamespaceURI.Length != 0 || Array.IndexOf(V1Fields, reader.Name) < 0)
+                        if (reader.NamespaceURI.Length != 0 || (reader.Name != "enabled" && Array.IndexOf(V1Fields, reader.Name) < 0))
                             return DiskState.UnknownField;
+                        if (!seen.Add(reader.Name))
+                            return reader.Name == MarkerKey ? DiskState.MarkerAmbiguous : DiskState.UnknownField;
                         if (reader.Name == MarkerKey)
                         {
                             namesakes++;   // the loader would consume a scalar at exactly this depth
-                            seen ??= new HashSet<string>(StringComparer.Ordinal);
-                            if (!seen.Add(reader.Name)) return DiskState.MarkerAmbiguous;
                             markers++;
-                            if (reader.IsEmptyElement) return DiskState.MarkerInvalid;   // no text to read
-                            if (!TryReadMarkerValue(reader, out int value)) return DiskState.MarkerInvalid;
-                            diskFormat = value;
-                            // Which document this is has been decided; whether the whole file is safe has
-                            // not, so only a refusal may stop here.
-                            if (value == Supported) break;
-                            return value > Supported ? DiskState.Future : DiskState.Older;
+                            if (!int.TryParse(ReadScalar(reader), NumberStyles.Integer, CultureInfo.InvariantCulture, out diskFormat))
+                                return DiskState.MarkerInvalid;
+                            if (diskFormat is not (Legacy or Supported))
+                                return diskFormat > Supported ? DiskState.Future : DiskState.Older;
                         }
-                        seen ??= new HashSet<string>(StringComparer.Ordinal);
-                        if (!seen.Add(reader.Name)) return DiskState.UnknownField;   // a repeated known field
-                        break;                                                       // is one this writer would drop
+                        else if (reader.Name == "enabled")
+                        {
+                            if (!bool.TryParse(ReadScalar(reader), out _)) return DiskState.InvalidSwitch;
+                        }
+                        else if ((reader.Name is "audioMode" or "useFallbackTable") && ReadScalar(reader) == null)
+                            return DiskState.UnknownField;
+                        break;
                     }
                     // Deeper than a field is that field's own content, except a second discriminator:
                     // the loader never reads it there, and this build could not put it back.
@@ -315,7 +368,11 @@ internal static class UsConfigFormat
                             return DiskState.Unparseable;
                     if (settings == 0) return DiskState.MarkerMissing;
                     if (markers == 0) return namesakes > 0 ? DiskState.MarkerAmbiguous : DiskState.MarkerMissing;
-                    return namesakes != 1 ? DiskState.MarkerAmbiguous : DiskState.Current;
+                    if (namesakes != 1) return DiskState.MarkerAmbiguous;
+                    if (diskFormat == Legacy)
+                        return seen.Contains("enabled") ? DiskState.UnknownField : DiskState.Legacy;
+                    if (seen.Contains("audioMode") || seen.Contains("useFallbackTable")) return DiskState.UnknownField;
+                    return seen.Contains("enabled") ? DiskState.Current : DiskState.InvalidSwitch;
 
                 case XmlNodeType.EndElement:
                     break;   // closing a field or a nested node: the vocabulary test already ran on it
@@ -324,12 +381,14 @@ internal static class UsConfigFormat
     }
 
     /// <summary>
-    /// Reads the discriminator's own text and leaves the reader on its end tag, so an immediately
+    /// Reads a scalar's own text and leaves the reader on its end tag, so an immediately
     /// following duplicate is still seen by the caller. Any nested node inside it makes it something
     /// other than the scalar the loader consumes.
     /// </summary>
-    private static bool TryReadMarkerValue(XmlReader reader, out int value)
+    private static string? ReadScalar(XmlReader reader)
     {
+        if (reader.HasAttributes) return null;
+        if (reader.IsEmptyElement) return "";
         var text = new StringBuilder();
         while (reader.Read())
         {
@@ -340,14 +399,12 @@ internal static class UsConfigFormat
                     text.Append(reader.Value);
                     break;
                 case XmlNodeType.EndElement:
-                    return int.TryParse(text.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
+                    return text.ToString();
                 default:
-                    value = 0;
-                    return false;   // an element or any other node inside is not a scalar
+                    return null;
             }
         }
-        value = 0;
-        return false;   // what it was given ended inside the discriminator
+        return null;
     }
 
     private static bool Unqualified(XmlReader reader, string name) =>
