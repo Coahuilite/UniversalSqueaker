@@ -23,6 +23,7 @@ namespace Verse
     {
         public ModContentPack Content { get; }
         protected Mod(ModContentPack content) => Content = content;
+        public virtual string SettingsCategory() => "";
     }
 
     public static class LoadedModManager

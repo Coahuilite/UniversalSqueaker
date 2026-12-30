@@ -124,12 +124,13 @@ try {
                     $base = $reader.GetString($bt.Namespace) + '.' + $reader.GetString($bt.Name)
                 }
                 $methodRows = [Collections.Generic.List[object]]::new()
-                if ($name -ceq [string]$cfg.shapeType) {
+                if ($name -ceq [string]$cfg.shapeType -or $name -ceq 'UniversalSqueaker.Sdk.UsClient') {
                     foreach ($mh in $td.GetMethods()) {
                         $method = $reader.GetMethodDefinition($mh)
                         $methodRows.Add([ordered]@{
                             name = $reader.GetString($method.Name)
                             attributes = [int]$method.Attributes
+                            implAttributes = [int]$method.ImplAttributes
                             signature = [Convert]::ToBase64String($reader.GetBlobBytes($method.Signature))
                         })
                     }

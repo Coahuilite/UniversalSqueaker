@@ -151,7 +151,7 @@ function checkCiProjection(root, dir) {
 async function verify(f) {
   if (f['list-domains']) {
     const incompatible = ['domain', 'ci-mode', 'ci-projection-dir', 'check-ci-projection', 'pack-dev',
-      'zip', 'steam', 'evidence-footer', 'skip-temp-fixture-gates', ...nativeInputs].filter((key) => Boolean(f[key]));
+      'zip', 'release', 'steam', 'evidence-footer', 'skip-temp-fixture-gates', ...nativeInputs].filter((key) => Boolean(f[key]));
     if (incompatible.length) {
       throw new Error('--list-domains cannot be combined with execution, projection, or packaging options: ' + incompatible.join(', '));
     }
@@ -171,9 +171,10 @@ async function verify(f) {
   if (native && (ciMode || projection || f['no-restore'])) {
     throw new Error('Native packaging and Gate 37 require local verification with restore and no CI projection.');
   }
+  const releaseFlag = Boolean(f.release || f.steam);
   if (native && !f['rimworld17-dir']) throw new Error('--pack-dev requires --rimworld17-dir.');
-  if (!native && (f.zip || f.steam || nativeInputs.some(key => f[key]))) throw new Error('Native build inputs, --steam and --zip require --pack-dev.');
-  if (f.steam && f['icespar-root']) throw new Error('Steam requires the native player window.');
+  if (!native && (f.zip || releaseFlag || nativeInputs.some(key => f[key]))) throw new Error('Native build inputs, --release/--steam and --zip require --pack-dev.');
+  if (releaseFlag && f['icespar-root']) throw new Error('Release builds require the native player window.');
   if (f['check-ci-projection']) {
     if (!projection) throw new Error('--check-ci-projection requires --ci-projection-dir.');
     checkCiProjection(root, projection);
@@ -238,7 +239,7 @@ async function verify(f) {
       toolSpec(3, settingsName),
       toolSpec(36, settingsName, 'Release', ['--public-template']),
       toolSpec(39, settingsName, 'Release', ['--reset']),
-      toolSpec(4, logName, 'Release'),
+      { ...toolSpec(4, logName, 'Release'), releaseVariant: true },
       toolSpec(5, logName, 'Dev'),
       toolSpec(12, uiName),
       toolSpec(18, audioName),
@@ -349,6 +350,14 @@ async function verify(f) {
           const env = tempGates.has(spec.id) && taskTempDir
             ? { ...process.env, TEMP: taskTempDir, TMP: taskTempDir, TMPDIR: taskTempDir } : undefined;
           await run(dotnet, [built.dll, ...spec.flags], env);
+          if (spec.releaseVariant) {
+            const out = path.join(logs, 'variants', 'log', 'us-release');
+            const obj = path.join(logs, 'variants/obj', 'log', 'us-release');
+            await run(dotnet, ['build', rootFile('tools/' + spec.name), '-c', 'Release', '--no-restore', '-m:1',
+              '--disable-build-servers', '-p:UsReleasePackage=true',
+              '-p:OutputPath=' + out + '/', '-p:IntermediateOutputPath=' + obj + '/']);
+            await run(dotnet, [path.join(out, spec.name + '.dll')], env);
+          }
         }, spec.configuration);
         return;
       }
@@ -371,7 +380,7 @@ async function verify(f) {
     if (native) {
       phase = 'pack';
       const inputs = Object.fromEntries(nativeInputs.filter(key => f[key]).map(key => [key, f[key]]));
-      const delivery = await packDev(root, { ...inputs, zip: f.zip, steam: f.steam });
+      const delivery = await packDev(root, { ...inputs, zip: f.zip, release: releaseFlag });
       const bootstrapDll = path.join(delivery.framework.deliveryDir, bootstrapPath);
       const record = file => artifactPaths.push(path.relative(root, file));
       for (const p of [entryPath, bootstrapPath, imagePath, manifestPath])
@@ -435,5 +444,5 @@ async function verify(f) {
 }
 
 cli(import.meta.url, (argv) => verify(args(argv, ['project-root', ...nativeInputs,
-  'log-directory', 'task-temp-dir', 'ci-projection-dir', 'domain', 'concurrency'], ['pack-dev', 'zip', 'steam', 'no-restore',
+  'log-directory', 'task-temp-dir', 'ci-projection-dir', 'domain', 'concurrency'], ['pack-dev', 'zip', 'release', 'steam', 'no-restore',
   'skip-temp-fixture-gates', 'ci-mode', 'check-ci-projection', 'evidence-footer', 'list-domains'])));

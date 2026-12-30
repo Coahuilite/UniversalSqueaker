@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using RimWorld;
 using UniversalSqueaker;
@@ -150,6 +151,10 @@ internal static class CompanionArrival
         if (!__runOriginal || __0 != JobCondition.Succeeded || __instance.job?.def?.defName != "Goto"
             || __instance.pawn is not { Spawned: true, IsFreeColonist: true } pawn
             || pawn.Map != Find.CurrentMap || pawn.def.defName != "Human") return;
-        SqueakerNotifications.TryProcess(pawn, Contract);
+        TryProcessArrived(pawn);
     }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static bool TryProcessArrived(Pawn pawn)
+        => SqueakerNotifications.TryProcess(pawn, Contract);
 }

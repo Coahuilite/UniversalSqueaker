@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <UsVersion>0.8.6</UsVersion>
+    <UsVersion>0.8.7</UsVersion>
     <UsBootstrapProtocol>1</UsBootstrapProtocol>
     <UsFrameworkVersion Condition="'$(UsFrameworkVersion)' == ''">0.8.7</UsFrameworkVersion>
     <UsRimWorldTarget Condition="'$(UsRimWorldTarget)' == ''">RimWorld17</UsRimWorldTarget>

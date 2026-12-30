@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using HarmonyLib;
 using RimWorld;
@@ -237,9 +238,12 @@ internal static class WorkerArrival
             || Current.Game is not { } game || !__instance.Spawned || __instance.def.defName != "Human"
             || !__instance.IsFreeColonist || __instance.Downed || !__instance.Awake()) return;
         if (announced != null && announced.TryGetTarget(out var previous) && ReferenceEquals(previous, game)) return;
-        announced = new(game);
-        SqueakerNotifications.TryProcess(__instance, "example.worker/ColonyReady");
+        if (TryAnnounceColonyReady(__instance)) announced = new(game);
     }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static bool TryAnnounceColonyReady(Pawn pawn)
+        => SqueakerNotifications.TryProcess(pawn, "example.worker/ColonyReady");
 }
 
 [HarmonyPatch(typeof(JobDriver), "Cleanup", new Type[] { typeof(JobCondition) })]

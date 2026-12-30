@@ -13,7 +13,11 @@ namespace UniversalSqueaker.LogCharacterization;
 /// </summary>
 internal static class Program
 {
+#if US_RELEASE
+    private const string Build = "release";
+#else
     private const string Build = "dev";
+#endif
     private const string BuildId = "0.0.0+char";
     private const string Prefix = "[UniversalSqueaker.Kernel] ";
 #if US_DEV
@@ -38,7 +42,7 @@ internal static class Program
 
         if (failures == 0)
         {
-            Console.WriteLine("SqueakLog characterization passed (active fmt=1/2 + fmt=3 production protocol).");
+            Console.WriteLine($"SqueakLog characterization passed (build={Build}, autoDev={AutoEnablesDevLogging}, active fmt=1/2 + fmt=3 production protocol).");
             return 0;
         }
 

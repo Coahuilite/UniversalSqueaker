@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { readAndValidateZipBuffer } from './archive.mjs';
+import { inspectZipContainerMetadata, readAndValidateZipBuffer } from './archive.mjs';
 import { scanBinaryBufferForPrivacy, scanTextForPrivacy } from './privacy-core.mjs';
 
 export function isPeBinary(buf) {
@@ -127,8 +127,32 @@ export function auditPublicArchiveBytes(zipBuffer, {
   _zipDepth = 0,
 } = {}) {
   const entries = readAndValidateZipBuffer(zipBuffer);
+  const container = inspectZipContainerMetadata(zipBuffer);
   const fileEntries = entries.filter((e) => !e.isDirectory);
   const violations = [];
+
+  if (container.unreferencedBytes > 0) {
+    violations.push(`${label}: unexpected unreferenced bytes outside ZIP records (${container.unreferencedBytes} byte(s))`);
+  }
+  if (container.archiveComment.length > 0) {
+    violations.push(...scanBinaryBufferForPrivacy(container.archiveComment, `${label} (archive comment)`, false));
+  }
+  for (const extra of container.entryExtras) {
+    if (extra.localExtra.length > 0) {
+      violations.push(...scanBinaryBufferForPrivacy(extra.localExtra, `${label}!${extra.name} (local extra)`, false));
+    }
+    if (extra.centralExtra.length > 0) {
+      violations.push(...scanBinaryBufferForPrivacy(extra.centralExtra, `${label}!${extra.name} (central extra)`, false));
+    }
+    if (extra.centralComment.length > 0) {
+      violations.push(...scanBinaryBufferForPrivacy(extra.centralComment, `${label}!${extra.name} (comment)`, false));
+    }
+  }
+  for (const entry of entries) {
+    for (const rule of scanTextForPrivacy(entry.name)) {
+      violations.push(`${label}!${entry.name}: entry name privacy hit ${rule}`);
+    }
+  }
 
   if (expectedExactFiles) {
     const actual = fileEntries.map((e) => e.name).sort();

@@ -36,6 +36,7 @@ export function frameworkManifest(record, official) {
 
 export const bootstrap = 'UniversalSqueaker.Bootstrap';
 export const frameworkImage = 'UniversalSqueaker.Framework';
+export const frozenBootstrapSha256 = '6e88a1ca259543d422b9767e4d39cd3e71b09d803410996ff6d4fbd5ba8fe4bc';
 const bootstrapVersion = '1.0.0.0';
 export const gameVersion = '1.7';
 export const manifestPath = gameVersion + '/UsFramework/Manifest.xml';
@@ -219,7 +220,14 @@ function readShape(file, simple, version, allowed, required, stamps) {
   if (mods.length !== (expectedMod ? 1 : 0) || (expectedMod && mods[0].name !== expectedMod)) {
     throw new Error('Unexpected Mod entry: ' + simple);
   }
-  if (expectedMod) requireHostModCtor(shape, expectedMod);
+  if (expectedMod) {
+    requireHostModCtor(shape, expectedMod);
+    const client = shape.types.find(t => t.name === 'UniversalSqueaker.Sdk.UsClient');
+    const resolves = client ? client.methods.filter(m => m.name === 'Resolve') : [];
+    if (resolves.length !== 1 || !(resolves[0].implAttributes & 0x0008)) {
+      throw new Error('UsClient.Resolve must carry MethodImplAttributes.NoInlining in ' + simple);
+    }
+  }
   if ([bootstrap, frameworkImage, entry, adapter].includes(simple)) checkRole(simple, shape);
   if (simple === frameworkImage) requireBind(shape);
   if (sha256File(file) !== hash) throw new Error('Image changed while reading metadata: ' + simple);
@@ -238,6 +246,8 @@ function checkRevision(product, version, commit) {
 
 export function checkReleaseImages(dir, version, frameworkVersion, commit) {
   const boot = readShape(path.join(dir, bootstrapPath), bootstrap, bootstrapVersion, metadata, [], {});
+  if (boot.hash !== frozenBootstrapSha256)
+    throw new Error('Frozen Bootstrap 1.0.0.0 SHA-256 mismatch: expected ' + frozenBootstrapSha256 + ', got ' + boot.hash);
   const product = readShape(path.join(dir, entryPath), entry, version + '.0', entryRefs, [bootstrap], {});
   checkRevision(product, version, commit);
   const image = readShape(path.join(dir, imagePath), frameworkImage, frameworkVersion + '.0', serviceRefs, [bootstrap, '0Harmony'], {});
@@ -291,21 +301,21 @@ export function sdkFiles(root) {
 
 export async function packDev(root, f) {
   for (const key of Object.keys(f)) {
-    if (!options.includes(key) && key !== 'zip' && key !== 'steam') throw new Error('Unsupported pack-dev option: --' + key);
+    if (!options.includes(key) && key !== 'zip' && key !== 'release' && key !== 'steam') throw new Error('Unsupported pack-dev option: --' + key);
   }
-  const steam = f.steam;
+  const isRelease = Boolean(f.release || f.steam);
   if (!f['rimworld17-dir']) throw new Error('Specify --rimworld17-dir for RimWorld 1.7 / net10.0.');
   const sdk = f['icespar-root'] && assertPlainPath(path.resolve(root, f['icespar-root']));
-  const out = assertPlainPath(assertDistChildPath(root, path.resolve(root, f['output-root'] || (steam ? 'dist/delivery' : 'dist/dev'))));
+  const out = assertPlainPath(assertDistChildPath(root, path.resolve(root, f['output-root'] || (isRelease ? 'dist/delivery' : 'dist/dev'))));
   if (statOrMissing(out)) throw new Error('Choose a fresh output root inside dist/. Existing deliveries are never replaced.');
-  if (steam && f['framework-version']) throw new Error('Release builds use the reviewed Framework version.');
+  if (isRelease && f['framework-version']) throw new Error('Release builds use the reviewed Framework version.');
   const { version, frameworkVersion } = packageVersions(root, f['framework-version']);
   const release = version + '.0';
   checkLicense(root);
   const content = productFiles(root);
   const commit = git(root, ['rev-parse', '--short', 'HEAD']) +
     (git(root, ['status', '--porcelain', '--untracked-files=normal']) ? '-dirty' : '');
-  if (steam && (sdk || commit.endsWith('-dirty'))) throw new Error('Steam requires a clean native build.');
+  if (isRelease && (sdk || commit.endsWith('-dirty'))) throw new Error('Release builds require a clean native build.');
   const stage = path.join(out, 'UniversalSqueaker');
   const payload = path.join(out, 'UniversalSqueaker.Framework');
   fs.mkdirSync(path.dirname(out), { recursive: true });
@@ -362,7 +372,10 @@ export async function packDev(root, f) {
   const reuse = [...properties, '-p:BuildProjectReferences=false'];
   await build('UniversalSqueaker.Hosting', properties);
   const boot = stageImage('hosting', bootstrap, 'Assemblies', metadata, { version: bootstrapVersion });
-  await build('UniversalSqueaker.Kernel', [...reuse, '-p:UsReleasePackage=' + Boolean(steam),
+  if (boot.hash !== frozenBootstrapSha256) {
+    throw new Error('Frozen Bootstrap 1.0.0.0 SHA-256 drifted: expected ' + frozenBootstrapSha256 + ', got ' + boot.hash);
+  }
+  await build('UniversalSqueaker.Kernel', [...reuse, '-p:UsReleasePackage=' + Boolean(isRelease),
     '-p:UsFrameworkVersion=' + frameworkVersion]);
   const image = stageImage('kernel', frameworkImage, 'UsFramework', serviceRefs,
     { version: frameworkVersion + '.0', required: [bootstrap, '0Harmony'] });
@@ -389,7 +402,7 @@ export async function packDev(root, f) {
     }
     // Build the management API before compiling its optional consumer. Only metadata changes
     // on the final pass: the official Mod pins the actual adapter, never the external SDK.
-    await build('UniversalSqueaker.RimWorld.Entry', reuse);
+    await build('UniversalSqueaker.RimWorld.Entry', [...reuse, '-p:UsReleasePackage=' + Boolean(isRelease)]);
     await build('UniversalSqueaker.UI.Icespar', [...reuse, '-p:IcesparSdkRoot=' + sdk]);
     const ui = stageImage('ui', 'UniversalSqueaker.UI.Icespar', 'UsUI',
       [...game, 'System.Collections.Immutable', 'System.Numerics.Vectors'],
@@ -397,7 +410,7 @@ export async function packDev(root, f) {
     uiTrust.TrustedUi = ui.hash;
     uiTrust.TrustedUiMvid = ui.mvid;
   }
-  await build('UniversalSqueaker.RimWorld.Entry', [...reuse, ...stamped(uiTrust)]);
+  await build('UniversalSqueaker.RimWorld.Entry', [...reuse, '-p:UsReleasePackage=' + Boolean(isRelease), ...stamped(uiTrust)]);
   const product = stageImage('entry', entry, 'Assemblies', entryRefs,
     { required: [bootstrap], stamps: uiTrust });
 
@@ -411,17 +424,14 @@ export async function packDev(root, f) {
   const common = [bootstrapPath, imagePath, manifestPath];
   const ui = sdk ? [...uiFiles, 'UsUI/UniversalSqueaker.UI.Icespar.dll'].map(name => gameVersion + '/' + name) : [];
   const playerFiles = [...common, entryPath, ...content, ...ui];
-  const steamMod = path.join(out, 'steam', 'UniversalSqueaker');
-  if (steam) {
+  if (isRelease) {
     checkRevision(product, version, git(root, ['rev-parse', 'HEAD']));
     if (git(root, ['rev-parse', '--short', 'HEAD']) !== commit ||
         git(root, ['status', '--porcelain', '--untracked-files=normal'])) {
-      throw new Error('Source changed during the Steam build.');
+      throw new Error('Source changed during the release build.');
     }
-    for (const p of playerFiles) copy(path.join(stage, p), path.join(steamMod, p));
-    write(path.join(steamMod, 'version.txt'), label('steam'));
   }
-  write(path.join(stage, 'version.txt'), label(steam ? 'github' : sdk ? 'development-icespar' : 'development-native'));
+  write(path.join(stage, 'version.txt'), label(isRelease ? 'release' : sdk ? 'development-icespar' : 'development-native'));
   playerFiles.push('version.txt');
   const frameworkFiles = [...common, ...sdkInputs.keys()];
   const verifyDirectory = (dir, expected) => {
@@ -464,16 +474,15 @@ export async function packDev(root, f) {
     '',
   ].join('\n');
   fs.writeFileSync(path.join(out, 'SHA256SUMS.txt'), checksumLines, { flag: 'wx' });
-  if (steam) {
-    verifyDirectory(steamMod, playerFiles);
-    console.log('[pack-steam] Staged player Mod' + (hosted ? '' : ' -> ' + steamMod));
+  if (isRelease) {
+    console.log('[pack-release] Staged unified release Mod' + (hosted ? '' : ' -> ' + stage));
   }
   return { ...player, framework: embedded, checksums: { bootstrap: boot.hash, framework: image.hash, entry: product.hash },
     verifyConsumerInputs: () => verifyDirectory(payload, frameworkFiles) };
 }
 
 cli(import.meta.url, async (argv) => {
-  const f = args(argv, options, ['zip', 'steam']);
+  const f = args(argv, options, ['zip', 'release', 'steam']);
   const result = await packDev(path.resolve(repoRoot, f['project-root'] || '.'), f);
   for (const item of [result, result.framework]) {
     console.log('[pack-dev] staged ' + item.stagedFiles.length + ' files' + (item.zip ? ' and ZIP' : '') +

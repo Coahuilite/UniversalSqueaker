@@ -32,8 +32,12 @@ internal static class Program
         else { failures++; Console.Error.WriteLine("  FAIL " + label); }
     }
 
-    private static int Main()
+    private static int Main(string[] args)
     {
+        string? pgoMode = args.FirstOrDefault(a => a.StartsWith("--pgo-worker=", StringComparison.Ordinal))?["--pgo-worker=".Length..];
+        if (pgoMode != null)
+            return CallerIdentityGateTests.RunPgoWorker(pgoMode, CreateActivePgoBinding);
+
         string tempRoot = Path.Combine(Path.GetTempPath(), "us-hosting-tests-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempRoot);
         try
@@ -43,6 +47,7 @@ internal static class Program
             TestElectionRules();
             TestBootstrapContextAdmissionAndReload(tempRoot);
             TestHostBindingCallerGateAndSdkClient(tempRoot);
+            CallerIdentityGateTests.RunStaticIlAndDynamicPgoChecks(Check);
             TestSdkWireAndStrictDomainContract();
             Console.WriteLine($"Hosting & SDK pure-BCL checks: PASS={checks - failures} FAIL={failures}");
             return failures == 0 ? 0 : 1;
@@ -234,6 +239,20 @@ internal static class Program
         Check(ambiguousOnly == null && UsLocatorEntry.Reports.Any(r => r.Message.Contains("reason=AmbiguousImages")),
             "ambiguous (Version, BuildTimeUtc) images with differing SHA-256 are both excluded");
 
+        // Same-commit dev vs release collision: clean builds share commit timestamp t2 and version 0.8.7
+        // with differing US_RELEASE digests -> both colliding builds are excluded while an earlier unambiguous candidate survives.
+        UsLocatorEntry.Reset();
+        var devVsReleaseFallback = FrameworkElection.Choose(new[]
+        {
+            new FrameworkImage("coahuilite.universalsqueaker", new Version(0, 8, 7), t2, hashA, bytesA),
+            new FrameworkImage("example.host", new Version(0, 8, 7), t2, hashB, bytesB),
+            new FrameworkImage("fallback.carrier", new Version(0, 8, 7), t1, hashC, bytesA)
+        }, demands);
+        Check(devVsReleaseFallback != null && devVsReleaseFallback.PackageId == "fallback.carrier"
+            && devVsReleaseFallback.BuildTimeUtc == t1 && devVsReleaseFallback.Digest == hashC
+            && UsLocatorEntry.Reports.Any(r => r.Message.Contains("reason=AmbiguousImages")),
+            "same-commit dev vs release digest collision excludes colliding pair while preserving earlier unambiguous candidate");
+
         // Coverage > Version > BuildTimeUtc: 0.8.7 covers 2 hosts, 0.8.9 covers only 1 host -> 0.8.7 wins!
         var byCoverage = FrameworkElection.Choose(new[]
         {
@@ -323,6 +342,31 @@ internal static class Program
         ctx.Fail("InjectedFatalError");
         Check(!DiscoveryRuntime.Ready && DiscoveryRuntime.Failure == "InjectedFatalError" && !ctx.AdmitsContent("plain.pack"),
             "BootstrapContext.Fail stops DiscoveryRuntime and revokes all admission");
+    }
+
+    private static UsHostBinding CreateActivePgoBinding(string root)
+    {
+        UsLocatorEntry.Reset();
+        var bootstrapAsm = typeof(UsHost).Assembly;
+        var hostAsm = typeof(FixtureHostMod).Assembly;
+        byte[] goodPe = ValidFrameworkPe(new Version(0, 8, 7));
+        string goodHash = Sha256Hex(goodPe);
+        string hostDir = WriteCarrier(root, "pgo-host",
+            $"<UsFramework><Requirement packageId=\"example.host\" target=\"RimWorld17\" protocol=\"1\" min=\"0.8.0\" maxExclusive=\"0.9.0\" />" +
+            $"<Candidate target=\"RimWorld17\" protocol=\"1\" version=\"0.8.7\" buildTimeUtc=\"2026-12-29T10:00:00Z\" sha256=\"{goodHash}\" /></UsFramework>",
+            goodPe);
+        var hostPack = MakePack("example.host", hostDir, bootstrapAsm, hostAsm);
+        LoadedModManager.RunningModsListForReading = new List<ModContentPack> { hostPack };
+        var ctx = new BootstrapContext(new[] { hostPack });
+        var winner = ctx.Elect(hostPack, FrameworkManifest.Read(hostPack, "example.host"),
+            new Dictionary<string, string>(StringComparer.Ordinal));
+        if (winner == null) throw new InvalidOperationException("PGO fixture failed Elect.");
+        var service = new FakeFrameworkService();
+        service.Capabilities[("us.configuration.owner", 1)] = new Func<bool>(() => true);
+        ctx.Service = service;
+        string reg = ctx.Register(hostPack, hostAsm);
+        if (reg.Length != 0) throw new InvalidOperationException("PGO fixture failed Register: " + reg);
+        return new UsHostBinding("example.host", hostAsm, "", ctx);
     }
 
     private sealed class FakeFrameworkService : IFrameworkService
