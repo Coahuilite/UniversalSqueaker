@@ -3,6 +3,12 @@ import path from 'node:path';
 import { marked } from 'marked';
 import { repoRoot } from './us-script-support.mjs';
 
+function publicHttpsUrl(href, kind) {
+  if (!/^https:\/\/[^\s[\]]+$/i.test(href) || new URL(href).username || new URL(href).password)
+    throw new Error('Workshop ' + kind + ' need a public HTTPS URL.');
+  return href;
+}
+
 function render(tokens) {
   return tokens.map(t => {
     const body = () => render(t.tokens);
@@ -27,9 +33,9 @@ function render(tokens) {
       case 'strong': return '[b]' + body() + '[/b]';
       case 'em': return '[i]' + body() + '[/i]';
       case 'link':
-        if (!/^https:\/\/[^\s[\]]+$/i.test(t.href) || new URL(t.href).username || new URL(t.href).password)
-          throw new Error('Workshop links need a public HTTPS URL.');
-        return '[url=' + t.href + ']' + body() + '[/url]';
+        return '[url=' + publicHttpsUrl(t.href, 'links') + ']' + body() + '[/url]';
+      case 'image':
+        return '[img]' + publicHttpsUrl(t.href, 'images') + '[/img]';
       case 'list': {
         const tag = t.ordered ? 'olist' : 'list';
         const rows = t.items.map(item => {

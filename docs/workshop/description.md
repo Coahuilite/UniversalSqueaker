@@ -1,31 +1,52 @@
 # EVERY THING IN THE WORLD ANSWERS
 
-Click a colonist and hear a greeting.\
-Select a stack of steel and hear a crisp *clink*.\
-Pick a settlement on the world map and hear a bell ring out.
+![Universal Squeaker Overview](https://raw.githubusercontent.com/Coahuilite/UniversalSqueaker/main/docs/workshop/images/en-01.png)
 
-With a matching voice pack, Universal Squeaker (US) lets pawns, items, buildings and world objects respond to you. Selection cooldowns are separate for each target. Try clicking two colonists who share a voice pack, one after the other.
+Click a colonist for a greeting. Select a stack of steel for a crisp *clink*. Pick a settlement on the world map for a distant bell.\
+Yet US doesn’t stop at clicks—hands off the mouse, colonists can still respond when working, eating, chatting, wounded or breaking down.
 
-**RimWorld 1.7 only · Requires [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) · Preferences stay outside your saves.**\
-**US includes no recordings or assignable packs.** Playback starts enabled and stays silent until you assign a compatible pack.
+**Universal Squeaker (US)** is a sound framework for RimWorld 1.7 built directly on **Thing** and **WorldObject**—anything defined on a map or the planet can answer through a voice pack.
+
+- **No bundled audio or packs** — Quiet by default; install and assign a compatible voice pack.
+- **Requirements** — RimWorld 1.7 only · Requires [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) · [Find related mods](https://steamcommunity.com/workshop/browse/?appid=294100&searchtext=Universal+Squeaker) · Preferences stay outside your saves.
+
+![Thing, WorldObject & Actions](https://raw.githubusercontent.com/Coahuilite/UniversalSqueaker/main/docs/workshop/images/en-02.png)
+
+## Two core domains & action scope
+
+- **Thing (everything on a map)** — Pawns (including xenotypes), animals, items, buildings and any modded ThingDef match directly by defName.
+- **WorldObject (planet map)** — Settlements, caravans and sites use independent camera audio without borrowing colony coordinates.
+- **Interactive & autonomous** — Selection cooldowns run per instance; Pawns get 15 interactive and autonomous built-in actions, while other Things and WorldObjects support selection and custom mod events.
+
+![Get Started](https://raw.githubusercontent.com/Coahuilite/UniversalSqueaker/main/docs/workshop/images/en-03.png)
 
 ## Get started in three steps
 
-1. Enable Harmony → Universal Squeaker → a compatible voice pack, in that order. Enable any required race mods too.
-1. Open **US Voices** from the main menu or Options, search for the race or pack, check the target and click **Assign**.
-1. For a pack with a selection sound, load a save and select an awake, player-controlled colonist of that race who isn’t downed. Too chatty? Lower response frequency in **Output** or switch off individual actions.
+1. Load [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → Universal Squeaker → voice pack, along with any race dependencies.
+1. Open **US Voices** from the main menu or Options and search under **Voice packs**.
+1. Verify the target on the left and click **Assign**. In game, try an action covered by the pack—such as selecting or drafting an awake colonist, or clicking a matching item.
 
-**Want the pack author's timing?** Choose **Review** if the pack offers a recommendation. Assigning a pack only selects its sounds. Check the target and affected actions before you confirm. The change can affect other packs on that target too.
+**Suggested author timing:** Assigning a pack selects audio only. If a pack offers tuning, click **Review** to inspect target, base chance and shared cooldown before confirming (applies across packs on that target).\
+*Sample packs shown above are for UI reference; Ratkin and Kiiro require packs made for their races.*
 
-**No sound?** Check **US Voices → Output → Enable** and raise the volume if muted. Open **Why no sound?**, refresh the records for this game and search for the colonist’s name.
+![Mixing & Diagnostics](https://raw.githubusercontent.com/Coahuilite/UniversalSqueaker/main/docs/workshop/images/en-04.png)
 
-**Upgrading from an earlier version?** Back up settings and replace old installations cleanly, including mods that embed the previous generation of US. Only regular sounds from assigned packs play now. Old playback modes, backup sounds and the built-in Ratkin table have been retired. See the [upgrade guide](https://github.com/Coahuilite/UniversalSqueaker/blob/main/docs/player-guide.md#upgrade-or-restore-settings).
+## Mixing & diagnostics
 
-**Other mods with US built in** can manage their own voices. The US playback switch controls official US and voices delegated to it. Independent mods keep their own settings and may still respond.
+- **Volume & pacing** — Adjust master volume at the top, lower **Response frequency** or sound falloff in **Output**, or mute single triggers under **Actions → Relevant actions**.
+- **No sound?** — Confirm assignment, playback toggle and volume; then open **Why no sound?**, click **Refresh** and search by name to read the exact decision.
+- **Upgrading** — Back up settings and replace older installs cleanly (including embedded hosts). Old modes, backup sounds and the built-in Ratkin table are retired. See the [upgrade guide](https://github.com/Coahuilite/UniversalSqueaker/blob/main/docs/player-guide.md#upgrade-or-restore-settings).
+- **Autonomous hosts** — Mods embedding US independently keep their own controls in their own settings.
 
-## Give your mod a voice
+![For Mod Authors](https://raw.githubusercontent.com/Coahuilite/UniversalSqueaker/main/docs/workshop/images/en-05.png)
 
-XML is all you need for existing actions like selecting or drafting a pawn. Download the [Pocket Chirps](https://github.com/Coahuilite/UniversalSqueaker/tree/main/docs/examples/ResourcePack) example from GitHub to get started, or check the [recording template](https://github.com/Coahuilite/UniversalSqueaker/tree/main/docs/examples/RecordedVoice) to add your own recordings. Mod authors can also report custom events via C# or embed the US framework directly into their own mods.
+## For mod authors
 
-[Player guide](https://github.com/Coahuilite/UniversalSqueaker/blob/main/docs/player-guide.md) · [Author & tech guide](https://github.com/Coahuilite/UniversalSqueaker/blob/main/docs/author-guide.md) · [Voice packs & embedding (ZH)](https://github.com/Coahuilite/UniversalSqueaker/blob/main/docs/voice-packs-zh.md)\
+A few lines of XML cover all 15 built-in actions—no C# needed. The repository ships an Ogg folder template and behavior-source examples; use C# for custom events or to embed the US framework directly.
+
+[Player guide & upgrades](https://github.com/Coahuilite/UniversalSqueaker/blob/main/docs/player-guide.md) · [Author & tech guide](https://github.com/Coahuilite/UniversalSqueaker/blob/main/docs/author-guide.md) · [Voice packs & SDK (ZH)](https://github.com/Coahuilite/UniversalSqueaker/blob/main/docs/voice-packs-zh.md) · [Pocket Chirps · XML](https://github.com/Coahuilite/UniversalSqueaker/tree/main/docs/examples/ResourcePack) · [Recording template](https://github.com/Coahuilite/UniversalSqueaker/tree/main/docs/examples/RecordedVoice)\
 [Coahuilite on GitHub](https://github.com/Coahuilite) · [Project source](https://github.com/Coahuilite/UniversalSqueaker/tree/main) · [Issues & suggestions](https://github.com/Coahuilite/UniversalSqueaker/issues)
+
+---
+
+Showcase pawns from [NewRatkinPlus](https://steamcommunity.com/sharedfiles/filedetails/?id=1578693166) and [Kiiro Race](https://steamcommunity.com/sharedfiles/filedetails/?id=2988200143). Your voice pack determines which race mods you need.
