@@ -51,7 +51,7 @@ node scripts/release.mjs prepare --version $version --notes $notes --rimworld17-
 | 位置 | 核对内容 |
 | --- | --- |
 | 玩家包与嵌入包 | `1.7/Assemblies/UniversalSqueaker.Bootstrap.dll`、`1.7/UsFramework/UniversalSqueaker.Framework.dll` 字节分别一致。两份 `1.7/UsFramework/Manifest.xml` 的 `Candidate` 完全相同。 |
-| 玩家包 | 清单另有官方 `Requirement`。正式入口 `1.7/Assemblies/UniversalSqueaker.dll` 的 `AssemblyInformationalVersion` 必须匹配产品版本和源提交的完整哈希。检查 About、Common、`LICENSE` 和 `version.txt`，Steam 标记为 `build=steam`，玩家 ZIP 标记为 `build=github`。 |
+| 玩家包 | 清单另有官方 `Requirement`。正式入口 `1.7/Assemblies/UniversalSqueaker.dll` 的 `AssemblyInformationalVersion` 必须匹配产品版本和源提交的完整哈希。检查 About、Common、`LICENSE` 和 `version.txt`，Steam 纯净目录与玩家 ZIP 逐字节一致且统一标记 `build=release`。 |
 | 嵌入包 | 清单仅含 `Candidate`。根目录有 `LICENSE`、`framework-sdk-zh.md` 和薄 `SDK/`（仅 `Configuration.cs`、`Observations.cs`、`UsClient.cs`）。宿主按实际包 ID 和版本范围补入自己的需求。 |
 
 确认无旧 Hosting、Authoring、Kernel、VF1、额外 DLL 或工坊身份文件。若显示 `[REVIEW]`，先检查告警，自动发布会拒绝带告警的批次。不得通过修改收据放行。
@@ -78,4 +78,4 @@ Steam 由维护者使用 RimWorld 手动上传。更新既有条目时仅在单�
 node scripts/release.mjs replay --version 0.8.1 --delivery-dir $originalBuild
 ```
 
-`$originalBuild` 是原打包输出根目录，包含两个 ZIP 和 `steam/UniversalSqueaker/`。本地须有对应标签和构建提交。演练读取 GitHub Release 正文，使用该检出目录中的工坊 Markdown，核对原包并下载公开附件到新的 `dist/replay-*/`。不会推送、修改 Release 或操作 Steam。演练目录不可交给 publish。生成的更新日志是从公开说明重新提炼的草稿，工坊历史上的手工分条和措辞以实际页面为准。
+`$originalBuild` 是原打包输出根目录，包含两个 ZIP 和纯净的 `UniversalSqueaker/` 目录。本地须有对应标签和构建提交。演练读取 GitHub Release 正文，使用该检出目录中的工坊 Markdown，核对原包并将生成的 `SHA256SUMS.txt` 一起与公开附件回下载比对到新的 `dist/replay-*/`。不会推送、修改 Release 或操作 Steam。演练目录不可交给 publish。生成的更新日志是从公开说明重新提炼的草稿，工坊历史上的手工分条和措辞以实际页面为准。

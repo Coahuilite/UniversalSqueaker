@@ -79,8 +79,8 @@ function checkPackages(dir, version, commit) {
       }
       const original = fs.readFileSync(sdk.get(p) || path.join(steam, p));
       if (p === 'version.txt') {
-        const label = 'UniversalSqueaker ' + version + '\nbuild=steam\ncommit=' + commit + '\n';
-        if (!original.toString().startsWith(label) || data.toString() !== original.toString().replace('build=steam', 'build=github'))
+        const label = 'UniversalSqueaker ' + version + '\nbuild=release\ncommit=' + commit + '\n';
+        if (!original.toString().startsWith(label) || !original.equals(data))
           throw new Error('Wrong release label or build revision.');
       } else if (!original.equals(data)) throw new Error('Payload mismatch: ' + p);
     }
@@ -126,13 +126,13 @@ function prepare(f, version, replay) {
   const build = replay ? assertPlainPath(path.resolve(f['delivery-dir'])) : path.join(root, 'build');
   if (!replay) {
     node('privacy-audit', '--full-history');
-    node('verify-local', '--pack-dev', '--steam', '--zip', '--rimworld17-dir', path.resolve(f['rimworld17-dir']),
+    node('verify-local', '--pack-dev', '--release', '--zip', '--rimworld17-dir', path.resolve(f['rimworld17-dir']),
       '--output-root', build, '--log-directory', path.join(root, 'logs'), '--task-temp-dir', path.join(root, 'fixtures'));
     if (cleanHead() !== head) throw new Error('Source changed during preparation.');
   }
-  const staged = assertPlainPath(path.join(build, 'steam/UniversalSqueaker'));
+  const staged = assertPlainPath(path.join(build, 'UniversalSqueaker'));
   if ([...files(staged)].some(file => path.basename(file).toLowerCase() === 'publishedfileid.txt'))
-    throw new Error('Use clean Steam staging, not an upload copy.');
+    throw new Error('Use clean release staging, not a Steam upload copy.');
   const commit = /^commit=([a-f0-9]{7,40})$/m.exec(read(path.join(staged, 'version.txt')))?.[1];
   if (!commit || (!replay && rev(commit) !== head)) throw new Error('Expected a clean release build.');
   git(repoRoot, ['merge-base', '--is-ancestor', rev(commit), head]);
@@ -145,7 +145,7 @@ function prepare(f, version, replay) {
     [imagePath]: images.framework.hash,
     [entryPath]: images.entry.hash,
   };
-  const checksumPath = path.join(dir, replay ? checksumFile : path.join('GitHub', checksumFile));
+  const checksumPath = path.join(dir, 'GitHub', checksumFile);
   save(checksumPath, [
     ...Object.entries(componentChecksums).map(([file, digest]) => digest + '  ' + file),
     ...names.map(name => sha256File(path.join(dir, 'GitHub', name)) + '  ' + name),

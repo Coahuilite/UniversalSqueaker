@@ -35,14 +35,7 @@ public static class SqueakLog
         {
             Assembly assembly = typeof(SqueakLog).Assembly;
             string informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? assembly.GetName().Version?.ToString() ?? "unknown";
-#if US_STEAM
-            build = "steam";
-            buildId = informational.Split('+')[0];
-#elif US_GITHUB
-            build = "github";
-            buildId = informational;
-#elif US_RELEASE
-            // Steam and GitHub share one Kernel image. The package channel lives in version.txt.
+#if US_RELEASE
             build = "release";
             buildId = informational;
 #else

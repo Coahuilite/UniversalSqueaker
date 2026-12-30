@@ -1,6 +1,6 @@
 # Universal Squeaker 嵌入宿主指南
 
-**本文对应未发布的 Framework 0.8.7 开发候选。** 适用于 RimWorld 1.7、.NET 10 和 Bootstrap 协议 1。独立宿主随自己的 Mod 分发引导器和候选镜像，用 RimWorld 原生 `ModSettings` 管理自己的偏好，或按需委托给官方 Universal Squeaker。玩家无需另装官方 Mod。游戏仍需加载 Harmony。
+**本文对应 Framework 0.8.7（US 0.8.7）。** 适用于 RimWorld 1.7、.NET 10 和 Bootstrap 协议 1。独立宿主随自己的 Mod 分发引导器和候选镜像，用 RimWorld 原生 `ModSettings` 管理自己的偏好，或按需委托给官方 Universal Squeaker。玩家无需另装官方 Mod。游戏仍需加载 Harmony。
 
 > **架构原则（死活分层）：** `UniversalSqueaker.Bootstrap.dll` 与随包源码 `SDK/` 是**死层**（一旦编入外部宿主便不可热更），只保留最薄接口与协议 DTO，不含文件 IO 或后台重试泵；胜选的 `UniversalSqueaker.Framework.dll` 是全进程唯一**活层**。
 
@@ -59,6 +59,7 @@ Worker/
    - **自愿委托模式（典型如 SR）**：如果玩家选择交由官方 US 管理，在注册 `OnCatalog` 之前调用 `client.DelegateTo("coahuilite.universalsqueaker")`。委托生效时，该宿主内容进入官方 US 调音台，本宿主不再触发 `OnCatalog`；卸载官方 US 或取消委托后，重启自动恢复独立设置。
    - **自治模式**：通过 `client.OnCatalog(catalog => { ... Publish(); })` 接收本域目录，根据原生 `ModSettings` 构造 `UsSnapshot` 并调用 `client.Publish(snapshot)`。无需维护自定义 XML 合并器或挂载 `Root.Update` 重试泵；在 `WriteSettings()` 中加一句 `if (Scribe.mode == LoadSaveMode.Inactive) base.WriteSettings();` 即可安全落盘。
 5. 运行时查看 `IsReady` 与 `Failure`，在游戏主线程向 `SqueakerNotifications.TryProcess` 上报事件主体。
+6. **调用者程序集边界（.NET 10 Tier-1 PGO）**：`UsHost.Attach`、`UsHostBinding.Resolve`、`SqueakerNotifications.Declare` 与 `SqueakerNotifications.TryProcess*` 通过 `Assembly.GetCallingAssembly()` 核验宿主程序集身份。随包 `UsClient.Resolve` 已统一收口并标记 `[MethodImpl(MethodImplOptions.NoInlining)]`，防止 `SettingsCategory()` / `DoSettingsWindowContents()` 等虚方法被 .NET 10 Dynamic PGO 守卫去虚化内联进 `Assembly-CSharp.dll`。若宿主绕过 `UsClient` 直接调用 `UsHostBinding.Resolve`，或在 Harmony 补丁（`DynamicMethod`）与跨程序集虚重写中调用 `SqueakerNotifications.Declare` / `TryProcess*`，必须经由宿主程序集内带 `[MethodImpl(MethodImplOptions.NoInlining)]` 的包装方法调用。
 
 完整代码见 `docs/examples/EmbeddedHost.cs`（Worker，含原生 `ModSettings` 与 `DelegateTo`）和 `docs/examples/Companion/CompanionMod.cs`（纯自治示例）。
 

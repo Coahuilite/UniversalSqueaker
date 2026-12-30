@@ -15,7 +15,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="BootstrapUnderTest/**" />
+    <Compile Remove="ForeignUiDriver/**" />
     <ProjectReference Include="BootstrapUnderTest/BootstrapUnderTest.csproj" />
+    <ProjectReference Include="ForeignUiDriver/ForeignUiDriver.csproj" />
     <Compile Include="../../Source/UniversalSqueaker.SDK/Configuration.cs" Link="Production/SDK/Configuration.cs" />
     <Compile Include="../../Source/UniversalSqueaker.SDK/Observations.cs" Link="Production/SDK/Observations.cs" />
     <Compile Include="../../Source/UniversalSqueaker.SDK/UsClient.cs" Link="Production/SDK/UsClient.cs" />

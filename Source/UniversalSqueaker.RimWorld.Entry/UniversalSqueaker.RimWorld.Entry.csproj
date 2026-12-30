@@ -8,6 +8,7 @@
     <RootNamespace>UniversalSqueaker</RootNamespace>
     <UsNeedsHarmony>true</UsNeedsHarmony>
     <DefineConstants>$(DefineConstants);US_OFFICIAL</DefineConstants>
+    <DefineConstants Condition="'$(Configuration)' == 'Release' and '$(UsReleasePackage)' == 'true'">$(DefineConstants);US_RELEASE</DefineConstants>
     <Version>$(UsVersion)</Version>
     <OutputPath>../../dist/build/entry/$(Configuration)/$(UsRimWorldTarget)/</OutputPath>
   </PropertyGroup>

@@ -83,8 +83,7 @@ internal sealed class AboutWindow : Window
             {
                 string? channel = file.ReadLine() switch
                 {
-                    "build=github" => "GitHub",
-                    "build=steam" => "Steam",
+                    "build=release" => "Release",
                     "build=development-native" => "Development (native)",
                     "build=development-icespar" => "Development (Icespar)",
                     _ => null

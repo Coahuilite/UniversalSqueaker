@@ -17,6 +17,9 @@
   <PropertyGroup Condition="'$(Configuration)' == 'Dev'">
     <DefineConstants>$(DefineConstants);US_DEV</DefineConstants>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release' and '$(UsReleasePackage)' == 'true'">
+    <DefineConstants>$(DefineConstants);US_RELEASE</DefineConstants>
+  </PropertyGroup>
 
   <ItemGroup>
     <!-- 日志编译集 = Source/UniversalSqueaker/Logging/*.cs；Verse 由本工具 stub 提供。 -->
