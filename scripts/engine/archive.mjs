@@ -205,6 +205,68 @@ export function createDeterministicZipFromDirectory({
   };
 }
 
+export function inspectZipContainerMetadata(buf) {
+  let eocdOffset = -1;
+  const minPos = Math.max(0, buf.length - 65557);
+  for (let i = buf.length - 22; i >= minPos; i -= 1) {
+    if (buf.readUInt32LE(i) === 0x06054b50) {
+      const commentLen = buf.readUInt16LE(i + 20);
+      if (i + 22 + commentLen === buf.length) {
+        eocdOffset = i;
+        break;
+      }
+    }
+  }
+  if (eocdOffset < 0) throw new Error('Invalid ZIP: EOCD not found.');
+
+  const totalEntries = buf.readUInt16LE(eocdOffset + 10);
+  const cdSize = buf.readUInt32LE(eocdOffset + 12);
+  const cdOffset = buf.readUInt32LE(eocdOffset + 16);
+  const archiveComment = buf.subarray(eocdOffset + 22);
+  const spans = [];
+  const entryExtras = [];
+  let pos = cdOffset;
+
+  for (let idx = 0; idx < totalEntries; idx += 1) {
+    if (pos + 46 > cdOffset + cdSize || buf.readUInt32LE(pos) !== 0x02014b50) {
+      throw new Error(`Corrupt ZIP central directory at entry ${idx}.`);
+    }
+    const compSize = buf.readUInt32LE(pos + 20);
+    const nameLen = buf.readUInt16LE(pos + 28);
+    const extraLen = buf.readUInt16LE(pos + 30);
+    const commentLen = buf.readUInt16LE(pos + 32);
+    const localOffset = buf.readUInt32LE(pos + 42);
+    const name = buf.subarray(pos + 46, pos + 46 + nameLen).toString('utf8');
+    const centralExtra = buf.subarray(pos + 46 + nameLen, pos + 46 + nameLen + extraLen);
+    const centralComment = buf.subarray(pos + 46 + nameLen + extraLen, pos + 46 + nameLen + extraLen + commentLen);
+    pos += 46 + nameLen + extraLen + commentLen;
+
+    if (localOffset + 30 > cdOffset || buf.readUInt32LE(localOffset) !== 0x04034b50) {
+      throw new Error(`Corrupt local header for ZIP entry: ${name}`);
+    }
+    const lNameLen = buf.readUInt16LE(localOffset + 26);
+    const lExtraLen = buf.readUInt16LE(localOffset + 28);
+    const localExtra = buf.subarray(localOffset + 30 + lNameLen, localOffset + 30 + lNameLen + lExtraLen);
+    const localEnd = localOffset + 30 + lNameLen + lExtraLen + compSize;
+    spans.push([localOffset, localEnd]);
+    if (localExtra.length || centralExtra.length || centralComment.length) {
+      entryExtras.push({ name, localExtra, centralExtra, centralComment });
+    }
+  }
+
+  spans.sort((a, b) => a[0] - b[0]);
+  let cursor = 0;
+  let unreferencedBytes = 0;
+  for (const [start, end] of spans) {
+    if (start > cursor) unreferencedBytes += start - cursor;
+    cursor = Math.max(cursor, end);
+  }
+  if (cdOffset > cursor) unreferencedBytes += cdOffset - cursor;
+  if (eocdOffset > cdOffset + cdSize) unreferencedBytes += eocdOffset - (cdOffset + cdSize);
+
+  return { archiveComment, entryExtras, unreferencedBytes };
+}
+
 export function readAndValidateZipBuffer(buf, limits = {}) {
   const maxEntries = limits.maxEntries ?? 10000;
   const maxTotalBytes = limits.maxTotalBytes ?? 512 * 1024 * 1024;

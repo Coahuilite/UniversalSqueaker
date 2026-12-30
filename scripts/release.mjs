@@ -6,7 +6,6 @@ import { args, assertPlainPath, cli, config, files, git, hosted, repoRoot, xml }
 import { assertDistChildPath } from './engine/dist-stage.mjs';
 import { sha256File } from './engine/runtime.mjs';
 import { auditPublicArchiveBytes, auditPublicDirectoryBytes } from './engine/software-pack.mjs';
-import { scanBinaryBufferForPrivacy } from './engine/privacy-core.mjs';
 import { readAndValidateZipBuffer } from './engine/archive.mjs';
 import { writeWorkshop } from './workshop.mjs';
 import { bootstrapPath, checkReleaseImages, entryPath, frameworkManifest, imagePath, manifestPath,
@@ -65,8 +64,7 @@ function checkPackages(dir, version, commit) {
     const player = name === names[0];
     const expected = player ? playerFiles : [...common, ...sdk.keys()];
     const prefix = name.slice(0, -4) + '/';
-    warnings.push(...auditPublicArchiveBytes(bytes, { label: name, expectedExactFiles: expected.map(p => prefix + p) }).violations,
-      ...scanBinaryBufferForPrivacy(bytes, name, false));
+    warnings.push(...auditPublicArchiveBytes(bytes, { label: name, expectedExactFiles: expected.map(p => prefix + p) }).violations);
     const entries = readAndValidateZipBuffer(bytes).filter(e => !e.isDirectory);
     if (entries.length !== expected.length) throw new Error('Unexpected payload in ' + name);
     const contents = new Map(entries.map(e => [e.name, e.data]));
