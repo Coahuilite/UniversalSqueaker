@@ -1,31 +1,52 @@
 # EVERY THING IN THE WORLD ANSWERS
 
-点击殖民者，听他一声招呼。\
-点击钢材，听见一声*叮*的脆响。\
-点击世界地图上的聚落，听远处传来钟鸣。
+![Universal Squeaker 总览](https://raw.githubusercontent.com/Coahuilite/UniversalSqueaker/main/docs/workshop/images/zh-01.png)
 
-配上合适的声音包，Universal Squeaker（US）能让角色、物品、建筑和世界对象回应你。选中回应的冷却按对象分别计算。试试接连点击两位共用同一套语音的殖民者。
+点击殖民者，听一声招呼；点击钢材，听一声*叮*的脆响；点击世界地图聚落，听远处钟鸣。\
+但 US 不止于点击——手离开鼠标，殖民者在干活、吃饭、闲聊、负伤或崩溃时，同样会按声音包自行回应。
 
-**仅支持 RimWorld 1.7 · 需要 [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) · 偏好设置独立于游戏存档。**\
-**US 本体不附带录音或可分配的声音包。** 新装时播放已经启用，分配兼容的声音包后才会有回应。
+**Universal Squeaker（US）** 是 RimWorld 1.7 的通用声音框架——底层直接对接地图实体（**Thing**）与世界对象（**WorldObject**），游戏里有定义的对象都能通过声音包发声。
 
-## 上手只需三步
+- **本体不含录音或声音包** — 新装默认静默，需另装兼容声音包并在游戏内分配。
+- **运行要求** — 仅限 RimWorld 1.7 · 需要 [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) · [搜索相关模组](https://steamcommunity.com/workshop/browse/?appid=294100&searchtext=Universal+Squeaker) · 偏好设置独立于存档。
 
-1. 按顺序启用 Harmony → Universal Squeaker → 兼容的声音包。记得同时启用声音包依赖的种族等模组。
-1. 从主菜单或选项打开 **US 语音**，搜索种族或包名，核对目标对象后点击**分配**。
-1. 若声音包提供选中回应，请进入存档，选中一位该种族的殖民者，确保他清醒、受你控制且未倒地。嫌太热闹？可在**输出**里调低回应频率，或单独关闭某些动作。
+![两大底层域与动作边界](https://raw.githubusercontent.com/Coahuilite/UniversalSqueaker/main/docs/workshop/images/zh-02.png)
 
-**想试试作者推荐的回应频率？** 分配声音包只会选用录音。如果包里有推荐，点**查看推荐**，核对目标和动作后再决定是否采用。确认后，同一目标上的其他包也可能受到影响。
+## 两大底层域与动作边界
 
-**没听到声音？** 检查 **US 语音 → 输出 → 启用**，若显示静音，请调高音量。再打开**为什么没响？**，刷新本局记录，搜索殖民者名字即可查看最近一次判定。
+- **Thing（地图上的一切）** — 角色（支持异种）、动物、物品、建筑，乃至其他模组新增的任意 ThingDef，统一按定义名接入。
+- **WorldObject（世界地图对象）** — 聚落、远行队、地点等 WorldObjectDef 同样可配音，使用独立镜头音，不借用地图坐标。
+- **交互与日常皆可触发** — 选中冷却按个体分别计算（连点两位殖民者互不打断）；角色内置 15 项交互与自主状态动作，其余 Thing 与 WorldObject 原生支持选中及模组自定义事件。
 
-**从旧版升级？** 请先备份设置，整包替换旧版模组，同时更新内置上一代 US 的模组。现在只使用已分配声音包的常规音，旧播放模式、备用音和内置鼠族回退表均已退役。详见[升级与恢复设置](https://github.com/Coahuilite/UniversalSqueaker/blob/main/docs/player-guide-zh.md#升级与恢复设置)。
+![三步上手](https://raw.githubusercontent.com/Coahuilite/UniversalSqueaker/main/docs/workshop/images/zh-03.png)
 
-**同时安装了内置 US 的其他模组？** US 开关控制官方 US 和委托给它的声音。独立管理声音的模组保留各自的设置，仍可能另外回应。
+## 三步上手
 
-## 给你的模组配音
+1. 按顺序启用 [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → Universal Squeaker → 兼容声音包（及包所需的种族等前置）。
+1. 从主菜单或选项打开 **US 语音**，在 **声音包分配** 页搜索包名或目标。
+1. 核对左侧目标对象，点击 **分配**。回到存档按包所配动作试听（例如选中或征召清醒、受控的殖民者，或点选对应物品）。
 
-为选中、征召等已有动作配音，只需编写 XML。可从 GitHub 仓库下载示例包 [短鸣 · Pocket Chirps](https://github.com/Coahuilite/UniversalSqueaker/tree/main/docs/examples/ResourcePack) 直接参考。想使用自己的录音，可查看 [录音模板](https://github.com/Coahuilite/UniversalSqueaker/tree/main/docs/examples/RecordedVoice)。模组作者也可以通过 C# 上报自定义事件，或将 US 框架嵌入自己的模组。
+**作者推荐调参：** 分配仅选用录音。若包带有建议，点 **查看推荐**，核对目标、基础概率与共享冷却后再确认（会同时影响同一目标上的其他包）。\
+*图中示例包仅用于展示游戏内界面；Ratkin 与 Kiiro 请安装各自适用的声音包。*
 
-[玩家指南](https://github.com/Coahuilite/UniversalSqueaker/blob/main/docs/player-guide-zh.md) · [创作与技术指南](https://github.com/Coahuilite/UniversalSqueaker/blob/main/docs/author-guide-zh.md) · [声音包与框架接入](https://github.com/Coahuilite/UniversalSqueaker/blob/main/docs/voice-packs-zh.md)\
+![调音与实机排障](https://raw.githubusercontent.com/Coahuilite/UniversalSqueaker/main/docs/workshop/images/zh-04.png)
+
+## 调音与排障
+
+- **音量与频率** — 窗口顶部调总音量；在 **输出** 调低 **回应频率** 或听音衰减距离；在 **动作 → 相关动作** 单独关闭某一项。
+- **没听到声音** — 核对已分配、播放开启与音量非零；打开 **为什么没响？** 点 **刷新** 搜索对象名，直接查看本局判定原因。
+- **旧版升级** — 先备份设置，整包替换旧版及内置旧代 US 的模组。旧播放模式、备用音与内置鼠族回退表已退役，现仅播已分配包的常规音。详见 [升级与恢复设置](https://github.com/Coahuilite/UniversalSqueaker/blob/main/docs/player-guide-zh.md#升级与恢复设置)。
+- **独立宿主模组** — 内置 US 且独立管理的模组保留各自设置，请在对应模组窗口调整。
+
+![给模组作者](https://raw.githubusercontent.com/Coahuilite/UniversalSqueaker/main/docs/workshop/images/zh-05.png)
+
+## 给模组作者
+
+为已有动作配音只需几行 XML，无需 C#。仓库附带 Ogg 录音目录模板与行为来源示例；进阶场景可通过 C# 上报自定义事件，或将 US 框架嵌入自己的模组独立运行。
+
+[玩家指南与升级](https://github.com/Coahuilite/UniversalSqueaker/blob/main/docs/player-guide-zh.md) · [创作与技术指南](https://github.com/Coahuilite/UniversalSqueaker/blob/main/docs/author-guide-zh.md) · [声音包与框架接入](https://github.com/Coahuilite/UniversalSqueaker/blob/main/docs/voice-packs-zh.md) · [短鸣 · XML 示例](https://github.com/Coahuilite/UniversalSqueaker/tree/main/docs/examples/ResourcePack) · [录音模板](https://github.com/Coahuilite/UniversalSqueaker/tree/main/docs/examples/RecordedVoice)\
 [Coahuilite 的 GitHub 主页](https://github.com/Coahuilite) · [项目源码](https://github.com/Coahuilite/UniversalSqueaker/tree/main) · [反馈问题与建议（Issues）](https://github.com/Coahuilite/UniversalSqueaker/issues)
+
+---
+
+图示角色来自 [NewRatkinPlus](https://steamcommunity.com/sharedfiles/filedetails/?id=1578693166) 与 [Kiiro Race](https://steamcommunity.com/sharedfiles/filedetails/?id=2988200143)，按声音包要求安装种族模组即可。
