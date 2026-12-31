@@ -27,12 +27,31 @@ namespace UniversalSqueaker
     {
         internal string? Recommendation { get; init; }
     }
+    internal enum PackGuide { None, Assign, Replace }
     internal sealed record SettingsDomain(SettingsTarget Target, string Label, string Status,
         bool Editable, IReadOnlyList<SettingsPack> Packs)
     {
         // Neither a disabled DLC nor a catalog entry without playable audio proves absence.
         internal bool TargetUnloaded { get; init; }
         internal bool Dormant { get; init; }
+        // An explicit empty selection is a decision, not a first visit.
+        internal bool HasSelectionRecord { get; init; }
+        internal PackGuide Guide
+        {
+            get
+            {
+                if (!Editable) return PackGuide.None;
+                bool missing = false, offer = false;
+                foreach (var pack in Packs)
+                {
+                    if (pack.Selected && !pack.Missing) return PackGuide.None;
+                    missing |= pack.Selected && pack.Missing;
+                    offer |= pack.Available && pack.HasBoundSounds && !pack.Selected;
+                }
+                if (!offer) return PackGuide.None;
+                return missing ? PackGuide.Replace : HasSelectionRecord ? PackGuide.None : PackGuide.Assign;
+            }
+        }
     }
 
     // RaceGroup is a directory heading only. Only a SettingsDomain supplies a target.

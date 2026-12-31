@@ -91,6 +91,14 @@ internal sealed partial class NativeSettingsPage
             return null;
         }
 
+        if (state.Readable && state.Output.Enabled && !state.Output.Status.Muted
+            && !state.PublicationPending && state.Save != SettingsSave.Failed)
+        {
+            if (showNextStep) Note(ref area, T("US.Native.AfterAssign"));
+            else if (guide != PackGuide.None)
+                Note(ref area, T(guide == PackGuide.Assign ? "US.Native.AssignHint" : "US.Native.ReplaceHint"), Gold);
+        }
+
         var header = new Rect(0f, area.y, columns.Width, 32f);
         Widgets.DrawBoxSolid(header, Recess);
         CenterLabel(columns.Target(header), T("US.Native.Target"), Muted);
@@ -213,7 +221,10 @@ internal sealed partial class NativeSettingsPage
                 }
                 Cell(packCell, summary, detail, assigned ? ink : Muted);
                 if (Assignment(action, pack, state.Readable && item.Domain!.Editable))
+                {
                     change = new SetPack(item.Domain!.Target, pack.Key, !assigned);
+                    lastAssignment = assigned ? null : (item.Domain.Target, pack.Key);
+                }
             }
         }
         return change;
@@ -283,16 +294,33 @@ internal sealed partial class NativeSettingsPage
 
     private readonly List<Line> lines = new();
     private IReadOnlyList<Assignments.Row>? measured;
+    private PackGuide guide;
+    private (SettingsTarget Target, string Key)? lastAssignment;
+    private bool showNextStep;
 
     private void PrepareRows()
     {
         if (ReferenceEquals(measured, assignments.Rows)) return;
         lines.Clear();
+        guide = PackGuide.None;
+        showNextStep = false;
+        SettingsDomain? checkedDomain = null;
         bool shaded = false;
         foreach (var item in assignments.Rows)
         {
             if (!item.Continuation) shaded = !shaded;
             var p = item.Pack;
+            // Read the actual visible pair back. Alternatives and filtered-out rows should
+            // never send players looking for an Assign button that isn't on screen.
+            if (item.Domain is { } domain && p is { Available: true, HasBoundSounds: true })
+            {
+                if (p.Selected && lastAssignment == (domain.Target, p.Key)) showNextStep = true;
+                if (!p.Selected && guide == PackGuide.None && !ReferenceEquals(domain, checkedDomain))
+                {
+                    checkedDomain = domain;
+                    guide = domain.Guide;
+                }
+            }
             var d = item.Definition;
             var icon = item.Domain != null ? Thumbnail(item.Domain.Target) : pawnIcons.Get(d!.DefName, d.IsXenotype);
             string detail = p == null ? item.Source : item.Status;

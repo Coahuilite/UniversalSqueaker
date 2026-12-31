@@ -26,7 +26,7 @@ internal sealed class SettingsWindowOwner(string root, UsHostBinding binding, Of
     private static readonly MethodInfo? InsertWindow = AccessTools.Method(typeof(WindowStack), "InsertAtCorrectPositionInList", new[] { typeof(Window) });
     internal bool IsOpen => panel != null || current != null && Find.WindowStack?.IsOpen(current) == true;
     private bool Idle => !IsOpen && Numbers.Draft == null;
-    // One quiet invitation on the existing launchers. Don't create a session to draw a menu.
+    // Cache across menu repaints. Closing the editor can change the answer in either direction.
     internal bool SuggestAssignment => product?.IsReady == true && !IsOpen &&
         (suggestAssignment ??= product.SuggestPackAssignment);
     internal string Failure => product?.Failure ?? binding.Failure;
@@ -160,7 +160,7 @@ internal sealed class SettingsWindowOwner(string root, UsHostBinding binding, Of
         if (!ResolveDraft()) return false;
         if (session == null) return true;
         var result = session.Close(request);
-        suggestAssignment = false;
+        suggestAssignment = null;
         session = null;
         if (result.PublicationPending)
         {

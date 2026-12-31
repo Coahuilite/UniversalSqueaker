@@ -15,6 +15,7 @@ internal static class Program
         try
         {
             VerifyActionPresentations();
+            VerifyAssignmentGuidance();
             UiSourceInvariantTests.RunAll();
             Console.WriteLine("ALL GREEN");
             return 0;
@@ -24,6 +25,26 @@ internal static class Program
             Console.Error.WriteLine("FAIL: " + ex.Message);
             return 1;
         }
+    }
+
+    private static void VerifyAssignmentGuidance()
+    {
+        var pack = new SettingsPack("voice", "Voice", false, true, HasBoundSounds: true);
+        var target = new SettingsTarget(SettingsKind.Pawn, "TestPawn");
+        var fresh = new SettingsDomain(target, "Test", "", true, [pack]);
+        var chosen = fresh with { HasSelectionRecord = true };
+        Assert(fresh.Guide == PackGuide.Assign, "An available, undecided target needs an invitation");
+        Assert(chosen.Guide == PackGuide.None, "Explicitly empty stays quiet");
+        Assert((fresh with { Editable = false }).Guide == PackGuide.None, "No actionable button on a read-only target");
+        Assert((fresh with { Packs = [pack with { HasBoundSounds = false }] }).Guide == PackGuide.None, "No usable sounds");
+        var missing = pack with { Key = "gone", Selected = true, Available = false, Missing = true };
+        Assert((chosen with { Packs = [missing] }).Guide == PackGuide.None, "No replacement available");
+        Assert((chosen with { Packs = [missing, pack] }).Guide == PackGuide.Replace, "Repair a missing selection");
+        var assigned = pack with { Selected = true };
+        Assert((chosen with { Packs = [missing, assigned, pack] }).Guide == PackGuide.None,
+            "A working selection suppresses invitations for alternatives");
+        Assert((chosen with { Packs = [missing with { Missing = false }, pack] }).Guide == PackGuide.None,
+            "Temporarily unavailable does not imply missing");
     }
 
     private static void VerifyActionPresentations()

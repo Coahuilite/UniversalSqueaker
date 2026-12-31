@@ -149,7 +149,7 @@ internal sealed partial class NativeSettingsPage
         }
         string version = "v" + AboutWindow.ModVersion;
         float width = Text.CalcSize(version).x + 22f;
-        string title = T("US.SettingsCategory");
+        string title = T("US.UI.Entry");
         float left;
         using (new TextBlock(GameFont.Medium, TextAnchor.MiddleLeft))
         {

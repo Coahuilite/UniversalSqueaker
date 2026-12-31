@@ -15,7 +15,7 @@ For a manual install, extract the player package `UniversalSqueaker.zip` into `M
 **A fresh install is silent.** Playback starts enabled, with no packs assigned. Official US includes no recordings or assignable packs. It plays regular sounds from assigned packs only. If none match, US stays silent. The old playback modes, pack backup sounds and fallback tables have been retired, including the built-in Ratkin sounds.
 
 1. For official management, load **[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → Universal Squeaker → a compatible voice pack**. Enable the pack’s dependencies, such as its race mod. Embedded mods also need Harmony.
-2. Open **US Voices** from the main menu or Options, or select **Universal Squeaker** in Mod Settings. If you see **Packs to assign**, click it.
+2. Open **Universal Squeaker** on the main menu, **US Voices** in Options, or **Universal Squeaker** in Mod Settings. **Packs to assign** can reappear after you close the window. If you deliberately unassign the last pack for a target, US stops prompting for it.
 3. In **Voice packs**, browse by target or pack, or search by name, Def, author or source. Check the target and click **Assign** beside the pack. **Unassign** removes the choice. With **Assigned** on, the row stays visible until you change the search or filters.
 4. Choose a pack with a selection sound. Click an awake, player-controlled pawn that isn't downed. The default 0.3-second cooldown applies to that pawn. You can select another one immediately. RimWorld's own selection click is separate.
 

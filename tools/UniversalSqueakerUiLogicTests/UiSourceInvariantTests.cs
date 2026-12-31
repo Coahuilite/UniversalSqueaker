@@ -25,6 +25,12 @@ internal static class UiSourceInvariantTests
     {
         Dictionary<string, string> english = ReadKeyedTable(Path.Combine(root, "Common", "Languages", "English", "Keyed"));
         Dictionary<string, string> chinese = ReadKeyedTable(Path.Combine(root, "Common", "Languages", "ChineseSimplified", "Keyed"));
+        foreach (var table in new[] { english, chinese })
+        {
+            Assert(table["US.Panel.EntryAssign"].StartsWith(table["US.SettingsCategory"], StringComparison.Ordinal),
+                "Main menu assignment hint must identify the full product");
+            Assert(table["US.UI.Entry"].StartsWith("US ", StringComparison.Ordinal), "Keep the compact options label");
+        }
 
         Assert(english.Count >= 100 && chinese.Count >= 100,
             "both Keyed tables must be populated (english=" + english.Count + ", chinese=" + chinese.Count + ")");

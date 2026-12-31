@@ -267,6 +267,7 @@ internal sealed partial class SettingsSession : A.IUsRuntimeSettings
         status += " · " + (settings.enabled ? "US.B.SwitchOn" : "US.B.SwitchOff").Translate();
         return new(target, label, status, available && persistence.WindowWritable, packs.AsReadOnly())
         {
+            HasSelectionRecord = keys != null,
             TargetUnloaded = !loaded && Unloaded(target, definition),
             Dormant = dormant
         };

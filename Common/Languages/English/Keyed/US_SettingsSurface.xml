@@ -23,8 +23,11 @@
   <US.Panel.Basic>Changes save automatically. Assigning a pack leaves the US playback switch unchanged.</US.Panel.Basic>
   <US.Panel.Recovered>Switched to the native window. Check your assignments and save status.</US.Panel.Recovered>
   <US.Panel.IcesparUnavailable>Using native settings. Check that only one compatible copy of Icespar is enabled.</US.Panel.IcesparUnavailable>
-  <US.Panel.EntryAssign>US Voices\nPacks to assign</US.Panel.EntryAssign>
-  <US.Panel.EntryHint>Some targets have no assigned pack. Open US Voices to choose one.</US.Panel.EntryHint>
+  <US.Panel.EntryAssign>Universal Squeaker\nPacks to assign</US.Panel.EntryAssign>
+  <US.Panel.EntryHint>Voice packs are available. Open Voice packs and choose a pack for each target you want to hear.</US.Panel.EntryHint>
+  <US.Native.AssignHint>Packs stay silent until assigned. Check the target and pack name, then click Assign in that row.</US.Native.AssignHint>
+  <US.Native.ReplaceHint>A previously assigned pack is missing. Assign another pack to that target or enable the original pack again.</US.Native.ReplaceHint>
+  <US.Native.AfterAssign>Pack assigned. Try a supported action in game. If you hear nothing, check Why no sound?</US.Native.AfterAssign>
   <US.Native.EntryHint>Assign voice packs, adjust playback or see why a response was silent.</US.Native.EntryHint>
   <US.Panel.Shift>Hold Shift while opening to use the native window.</US.Panel.Shift>
   <US.Native.Why>Why no sound?</US.Native.Why>
@@ -43,7 +46,7 @@
   <US.Native.FrequencyNote>1× is normal. Higher values encourage more responses without changing conditions or cooldowns.</US.Native.FrequencyNote>
   <US.Native.LoggingNote>Auto stays quiet in Release; use "Why no sound?" for ordinary checks. Enabled logs detailed decisions for assigned targets only and folds repeated silent polls.</US.Native.LoggingNote>
   <US.Native.HasSounds>Has sounds</US.Native.HasSounds>
-  <US.Native.NoPacks>Enable a sound pack in Mods, then assign it to a target here.</US.Native.NoPacks>
+  <US.Native.NoPacks>US includes no recordings. Enable a compatible voice pack and its dependencies in Mods, then return here and click Assign.</US.Native.NoPacks>
   <US.Native.PacklessActions>Include packless targets to review their action settings.</US.Native.PacklessActions>
   <US.Native.Muted>US volume is zero. Click + or drag the slider to the right to unmute.</US.Native.Muted>
   <US.Native.ActionsNote>Changes apply to all instances of this target. Inherit removes only the selected override.</US.Native.ActionsNote>
