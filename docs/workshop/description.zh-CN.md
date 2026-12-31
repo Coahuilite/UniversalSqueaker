@@ -7,8 +7,17 @@
 
 **Universal Squeaker（US）** 是 RimWorld 1.7 的通用声音框架——底层直接对接地图实体（**Thing**）与世界对象（**WorldObject**），游戏里有定义的对象都能通过声音包发声。
 
-- **本体不含录音或声音包** — 新装默认静默，需另装兼容声音包并在游戏内分配。
 - **运行要求** — 仅限 RimWorld 1.7 · 需要 [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) · [搜索相关模组](https://steamcommunity.com/workshop/browse/?appid=294100&searchtext=Universal+Squeaker) · 偏好设置独立于存档。
+
+## 三步上手
+
+**装好声音包却没有声音？** US 本体不含录音。原本单装就有声的包，交给 US 管理后也需要手动分配。
+
+1. 启用 [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → Universal Squeaker → 兼容声音包，并启用声音包所需的种族等前置。
+1. 点击主菜单的 **Universal Squeaker** 或选项里的 **US 语音**。在 **声音包分配** 页搜索对象或包名。
+1. 核对对象和声音包名称，点击该行的 **分配**。回到游戏，试试包里支持的动作。例如，包里有选中音时，可以选中一名清醒、未倒地且受你控制的对应种族角色。
+
+**查看推荐是可选的。** 分配声音包只选择录音。如果包提供调音建议，点 **查看推荐** 可以核对目标和涉及的动作。确认更换行为来源后，该对象使用的其他包也会受影响。
 
 ![两大底层域与动作边界](https://raw.githubusercontent.com/Coahuilite/UniversalSqueaker/main/docs/workshop/images/zh-02.png)
 
@@ -20,13 +29,6 @@
 
 ![三步上手](https://raw.githubusercontent.com/Coahuilite/UniversalSqueaker/main/docs/workshop/images/zh-03.png)
 
-## 三步上手
-
-1. 按顺序启用 [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → Universal Squeaker → 兼容声音包（及包所需的种族等前置）。
-1. 从主菜单或选项打开 **US 语音**，在 **声音包分配** 页搜索包名或目标。
-1. 核对左侧目标对象，点击 **分配**。回到存档按包所配动作试听（例如选中或征召清醒、受控的殖民者，或点选对应物品）。
-
-**作者推荐调参：** 分配仅选用录音。若包带有建议，点 **查看推荐**，核对目标、基础概率与共享冷却后再确认（会同时影响同一目标上的其他包）。\
 *图中示例包仅用于展示游戏内界面；Ratkin 与 Kiiro 请安装各自适用的声音包。*
 
 ![调音与实机排障](https://raw.githubusercontent.com/Coahuilite/UniversalSqueaker/main/docs/workshop/images/zh-04.png)
