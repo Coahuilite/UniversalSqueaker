@@ -23,8 +23,11 @@
   <US.Panel.Basic>修改会自动保存。分配声音包不会改变 US 播放开关。</US.Panel.Basic>
   <US.Panel.Recovered>已切回原版界面，请核对当前选择和保存状态。</US.Panel.Recovered>
   <US.Panel.IcesparUnavailable>已切回原版设置。请确认只启用了一份兼容的 Icespar。</US.Panel.IcesparUnavailable>
-  <US.Panel.EntryAssign>US 语音 · 待分配</US.Panel.EntryAssign>
-  <US.Panel.EntryHint>有对象还没分配声音包。打开 US 语音，选择要使用的包。</US.Panel.EntryHint>
+  <US.Panel.EntryAssign>Universal Squeaker\n待分配</US.Panel.EntryAssign>
+  <US.Panel.EntryHint>已发现可用的声音包。打开「声音包分配」，为需要发声的对象选择声音包。</US.Panel.EntryHint>
+  <US.Native.AssignHint>声音包需要分配后才能发声。核对对象和包名，点击该行的「分配」。</US.Native.AssignHint>
+  <US.Native.ReplaceHint>原来的声音包缺失了。可以为同一对象分配其他声音包，或重新启用原来的包。</US.Native.ReplaceHint>
+  <US.Native.AfterAssign>已分配。回到游戏试试包里支持的动作。没听到声音？打开「为什么没响？」查看本局记录。</US.Native.AfterAssign>
   <US.Native.EntryHint>分配声音包、调整播放设置，或查看最近没响的原因。</US.Native.EntryHint>
   <US.Panel.Shift>按住 Shift 再打开，可直接使用原版界面。</US.Panel.Shift>
   <US.Native.Why>为什么没响？</US.Native.Why>
@@ -43,7 +46,7 @@
   <US.Native.FrequencyNote>1× 为正常频率。调高后更容易触发回应，动作条件和冷却时间不变。</US.Native.FrequencyNote>
   <US.Native.LoggingNote>正式版「自动」默认静默；日常排查看「为什么没响？」即可。「开启」仅记录已配包目标的详细判定，重复静默状态自动折叠。</US.Native.LoggingNote>
   <US.Native.HasSounds>有可用声音</US.Native.HasSounds>
-  <US.Native.NoPacks>请先在模组列表启用声音包，再回到这里为目标分配声音包。</US.Native.NoPacks>
+  <US.Native.NoPacks>US 本体不含录音。先在模组列表启用兼容的声音包及其前置，再回到这里点击「分配」。</US.Native.NoPacks>
   <US.Native.PacklessActions>显示无包目标后，可查看这些目标的动作设置。</US.Native.PacklessActions>
   <US.Native.Muted>US 音量为零。点击上方的「+」或向右拖动滑块即可解除总静音。</US.Native.Muted>
   <US.Native.ActionsNote>所有符合该定义的对象都用这套设置。选「继承」只撤掉这一项的覆盖。</US.Native.ActionsNote>

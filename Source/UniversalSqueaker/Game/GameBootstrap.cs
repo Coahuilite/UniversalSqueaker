@@ -22,6 +22,7 @@ internal static class GameBootstrap
                 UsAudioBindings.Publish();
                 var policy = UsResponsePolicy.CreateOrdinary();
                 SqueakerRuntime.Initialize(policy);
+                Verse.LongEventHandler.ExecuteWhenFinished(SqueakerRuntime.RetryPendingAudio);
                 PublishNativeDefinitions();
                 SqueakerRuntime.InstallOrdinaryPolicy(policy);
                 KernelComposition.SupplyCatalogs();

@@ -38,6 +38,7 @@
     <Compile Include="../../Source/UniversalSqueaker/Models/SqueakVoicePackDomain.cs" Link="Production/AudioSettingsVocabulary.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Runtime/SqueakKernelAdapter.cs" Link="Production/SqueakKernelAdapter.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Runtime/UsAudioBindings.cs" Link="Production/UsAudioBindings.cs" />
+    <Compile Include="../../Source/UniversalSqueaker.Kernel/NativePackInputs.cs" Link="Production/NativePackInputs.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Runtime/UsNativeAudioPool.cs" Link="Production/UsNativeAudioPool.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Runtime/UsInstanceOutput.cs" Link="Production/UsInstanceOutput.cs" />
     <Compile Include="../../Source/UniversalSqueaker/Game/SqueakerRuntime.cs" Link="Production/SqueakerRuntime.cs" />

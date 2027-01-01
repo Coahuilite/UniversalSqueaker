@@ -1,8 +1,8 @@
 # 实现与采用映射
 
-**本页追踪未发布的 P0 开发候选。** 官方 Mod 0.8.4、Framework 0.8.5、Bootstrap 协议 1。按[子系统](../subsystems.md)定位代码，再按[待办](../../../TODO.md)核对验收进度。下列调用路径不代表实机通过。
+本页对应 0.8.x 的[产品与框架版本](../../../Directory.Build.props)。按[子系统](../subsystems.md)定位代码，再按[待办](../../../TODO.md)核对验收进度。下列调用路径不代表实机通过。
 
-- [现行规格](../../specification.md)以 0.8.0 RC2 为界。历史决议见 [0.8 P0](../../archive/0.8/p0.md)，观察结果按[对应构建](../../archive/0.8/evidence.md)查证。
+- [现行规格](../../specification.md)定义对外行为。历史决议见 [0.8 P0](../../archive/0.8/p0.md)，观察结果按[对应构建](../../archive/0.8/evidence.md)查证。
 - [P0 rev2 决议](p0-2.md)和[规格差异审阅](p0-delta.md)记录改造目标。旧版实现地图可用 `git show 68dbd5c:docs/development/specification/implementation.md` 回查，更早记录见 `5377bc7`。
 
 ## 0.8.x 原生入口
@@ -11,8 +11,8 @@
 
 | 排查问题 | 调用路径 | 核对点 |
 | --- | --- | --- |
-| 谁触发接入 | [UsHost.Attach](../../../Source/UniversalSqueaker.Hosting/UsHost.cs) → [UsLocatorEntry](../../../Source/UniversalSqueaker.Hosting/UsLocatorEntry.cs) | 宿主在 `Mod` 构造时直接调用，入口与[客户端 SDK](../../../Source/UniversalSqueaker.SDK/UsClient.cs)编入同一程序集。检查实际调用者、包归属、引导器身份和信任渠道。 |
-| 谁参与选举 | [BootstrapContext](../../../Source/UniversalSqueaker.Hosting/BootstrapContext.cs) → [FrameworkManifest](../../../Source/UniversalSqueaker.Hosting/FrameworkManifest.cs) → [FrameworkElection](../../../Source/UniversalSqueaker.Hosting/FrameworkElection.cs) | `UsFramework/Manifest.xml` 的需求和候选各自核验。查有效宿主覆盖数、版本、已签构建时间和歧义排除记录。载体可以只供给镜像。 |
+| 谁触发接入 | [UsHost.Attach](../../../Source/UniversalSqueaker.Hosting/UsHost.cs) → [UsLocatorEntry](../../../Source/UniversalSqueaker.Hosting/UsLocatorEntry.cs) | 宿主在 `Mod` 构造时直接调用，入口与[客户端 SDK](../../../Source/UniversalSqueaker.SDK/UsClient.cs)编入同一程序集。检查实际调用者、包归属、引导器身份和协议版本。 |
+| 谁参与选举 | [BootstrapContext](../../../Source/UniversalSqueaker.Hosting/BootstrapContext.cs) → [FrameworkManifest](../../../Source/UniversalSqueaker.Hosting/FrameworkManifest.cs) → [FrameworkElection](../../../Source/UniversalSqueaker.Hosting/FrameworkElection.cs) | `UsFramework/Manifest.xml` 的需求和候选各自核验。核对镜像 SHA-256，再查有效宿主覆盖数、版本、清单中的构建时间和歧义排除记录。载体可以只供给镜像。 |
 | 为什么接入后还不能播放 | [FrameworkEntry.Bind](../../../Source/UniversalSqueaker.Kernel/KernelComposition.cs) → [GameBootstrap](../../../Source/UniversalSqueaker/Game/GameBootstrap.cs) | 分开看胜出镜像、宿主 `IsAccepted` 与产品 `IsReady`。先登记声明和目录回调，再由产品提交初始配置。 |
 | 哪个产品能改选择 | [FreezeRoutes](../../../Source/UniversalSqueaker.Kernel/KernelComposition.cs) → [RuntimeDomain](../../../Source/UniversalSqueaker.Kernel/RuntimeDomain.cs) → [DomainConfiguration](../../../Source/UniversalSqueaker.Kernel/DomainConfiguration.cs) | 按包找接收域，再查该域的目标、包键与写权。普通 XML 归公共 US，自治宿主通过 `DelegateTo` 主动委托。接收方未接入时，冻结路由阶段恢复自治。 |
 
@@ -60,7 +60,7 @@
 
 先查 [RuntimeDomain.Accepts](../../../Source/UniversalSqueaker.Kernel/RuntimeDomain.cs) 和本域 `enabled`，再按[分配快照](../../../Source/UniversalSqueaker/Settings/GameSettings.BehaviorSources.cs)核对目标和包键。[AudioCatalog](../../../Source/UniversalSqueaker/Core/Audio/AudioCatalog.cs) 调用 [SqueakPoolRegistry](../../../Source/UniversalSqueaker/Core/Audio/SqueakPoolRegistry.cs)，先查精确异种，再查所属种族。核对实际供音目标、动作、年龄、上下文和可用的 `SoundDef`。普通包可以显式引用游戏声音。
 
-候选仅使用合格的常规分配。旧 `fallbacks` 节点只产生提示，VF1 不再供音。查 0.8.2 开发版的 `useFallbackTable` 与 `BuiltInFallback` 时，用本页开头的历史地图区分包内备用音和最终表。
+如果已分配的声音在启动时被拒绝，请查[音效复查与恢复路径](../subsystems.md#已分配的声音包没有声音)。播放只使用合格的常规分配。旧 `fallbacks` 节点只产生提示，VF1 不再供音。查 0.8.2 开发版的 `useFallbackTable` 与 `BuiltInFallback` 时，用本页开头的历史地图区分包内备用音和最终表。
 
 ### 持续音为什么还在，或为什么停了
 
@@ -105,11 +105,11 @@ Pawn 离场查 [ReleasePawn](../../../Source/UniversalSqueaker/Game/SqueakerRunt
 
 ### 本局角色配音
 
-P2 历史实现见 `git show ec6c711:Source/UniversalSqueaker.Kernel/SessionVoices.cs`。查个人、同名与普通分配的先后顺序时使用该版本。当前候选的 [HostPackSelection](../../../Source/UniversalSqueaker.RimWorld.Entry/Management/HostPackSelection.cs) 处理产品分配。本局选择另见[待办](../../../TODO.md)。
+P2 历史实现见 `git show ec6c711:Source/UniversalSqueaker.Kernel/SessionVoices.cs`。查个人、同名与普通分配的先后顺序时使用该版本。当前的 [HostPackSelection](../../../Source/UniversalSqueaker.RimWorld.Entry/Management/HostPackSelection.cs) 处理产品分配。本局选择另见[待办](../../../TODO.md)。
 
 ### 从判定回查当前动作
 
-P3 历史实现见 `git show ec6c711:Source/UniversalSqueaker.Kernel/SettingsSession.Behavior.cs` 中的 `InspectAction`。当前候选用[历史投影](../../../Source/UniversalSqueaker.RimWorld.Entry/Management/RecentDecisions.cs)看当时结果，用 [Explain](../../../Source/UniversalSqueaker.Kernel/DomainConfiguration.cs) 查当前目标的合并结果。两者可能因配置或来源变化而不同。
+P3 历史实现见 `git show ec6c711:Source/UniversalSqueaker.Kernel/SettingsSession.Behavior.cs` 中的 `InspectAction`。当前用[历史投影](../../../Source/UniversalSqueaker.RimWorld.Entry/Management/RecentDecisions.cs)看当时结果，用 [Explain](../../../Source/UniversalSqueaker.Kernel/DomainConfiguration.cs) 查当前目标的合并结果。两者可能因配置或来源变化而不同。
 
 ### 拆分版诊断接入检查
 

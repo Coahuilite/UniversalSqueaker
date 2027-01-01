@@ -2,7 +2,7 @@
 
 ## Purpose
 
-本规格定义 **Universal Squeaker 0.8.x**（当前基线 `US 0.8.6` / `Framework 0.8.7`，Bootstrap 协议 `1`，RimWorld 1.7 / `.NET 10` / Harmony）的对外行为契约，合并了已完成实施并定型的死活分层、透明 `SHA-256` 完整性校验、原生 `ModSettings` v2、多运行域隔离、开关双态与 P1 作者调参基线。
+本规格定义 **Universal Squeaker 0.8.x**（当前基线 `US 0.8.8` / `Framework 0.8.8`，Bootstrap 协议 `1`，RimWorld 1.7 / `.NET 10` / Harmony）的对外行为契约，合并了已完成实施并定型的死活分层、透明 `SHA-256` 完整性校验、原生 `ModSettings` v2、多运行域隔离、开关双态与 P1 作者调参基线。
 
 实现入口见[子系统导航](development/subsystems.md)与[实现地图](development/specification/implementation.md)，构建与六域验证见[构建说明](build-and-debug.md)，版本运行记录见[历史证据索引](archive/README.md)。已退役的 0.8.2 旧基线（Hosting/Authoring/Kernel 三件套、四模式回退、VF1 表与 v1 设置）归档在标签 [`v0.8.2`](https://github.com/Coahuilite/UniversalSqueaker/blob/v0.8.2/docs/specification.md)。
 
@@ -48,6 +48,11 @@ US 采用**死活分层**交付：
 
 供音 SHALL 仅来自已分配包的常规条目，以最终加载的 `SoundDef.defName` 为准，核对可播放性、上下文、年龄与精确域。普通包可显式引用原版 `SoundDef`；历史 VF1 最终回退表与包内 `<fallbacks>` 不再供音。
 
+#### Scenario · 启动时被拒绝的声音恢复可用
+
+- **WHEN** 已接纳的包引用了加载中的声音，随后原提供方的同一声音对象在启动收尾、开局或读档就绪时通过完整音频池检查。
+- **THEN** 恢复原声明对应的可播放候选，保留分配、年龄和目标限制。再次打开设置时显示当前可用状态。未通过检查的声音继续隔离。
+
 #### Scenario · 跨域持续音隔离与回收
 
 - **WHEN** 设置或分配变化，或原生音频句柄失活，或另一运行域在同一主体上触发播放。
@@ -92,6 +97,8 @@ US 采用**死活分层**交付：
 ### Requirement P1 · 官方原版窗口
 
 官方 Mod SHALL 独立提供完整的 RimWorld 原版设置窗口（不依赖任何外部 UI 库；可选 Icespar 侧栏本轮保持离线），提供目标与包检索、包分配、`Enable`/`Disable` 开关、全局音量/频率/听距控制、说话能力与彩蛋开关、按目标相关性过滤并按 `baseAction` 分组的动作列表（支持「全部动作」与完整 ID 检索）、行为来源选择与「查看并采用推荐行为来源」确认流程、近期判定诊断，以及展示已加载三组件版本/来源/`SHA-256` 的「关于」窗口。
+
+主菜单使用 **Universal Squeaker** 全称，选项快捷入口和窗口标题使用 **US 语音 / US Voices**。分配提示在页面内显示。关闭窗口不代表已选择，未决定的对象仍可提示。明确取消最后一项分配后不再为该对象提示。提示本身不改变分配、播放开关或音量。
 
 ## 玩家设置与升级
 

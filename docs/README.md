@@ -1,6 +1,6 @@
 # Universal Squeaker 文档
 
-**未发布开发候选 · RimWorld 1.7 · .NET 10**。查看[各组件版本](mod-structure-reference-zh.md)和[玩家包与嵌入包的用途](mod-structure-reference-zh.md#安装包由脚本构造)。
+**US 0.8.8 · RimWorld 1.7 · .NET 10**。查看[各组件版本](mod-structure-reference-zh.md)和[玩家包与嵌入包的用途](mod-structure-reference-zh.md#安装包由脚本构造)。
 
 - [玩家指南](player-guide-zh.md) · [Player guide](player-guide.md) · [排查为什么没响](player-guide-zh.md#没听到声音)
 - [创作与技术指南](author-guide-zh.md) · [Creating voice packs and mods](author-guide.md) · [声音包与宿主接入详解](voice-packs-zh.md)

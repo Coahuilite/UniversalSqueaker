@@ -6,7 +6,7 @@
 
 选中殖民者时听见一声招呼，点选钢材时听见一声脆响。Universal Squeaker（US）让声音包能响应角色、物品、建筑和世界对象的动作。
 
-**本分支是尚未发布的 US 0.8.6 开发候选，使用 Framework 0.8.7。** 从 0.8.2 升级之前，请先备份设置并阅读[升级说明](docs/player-guide-zh.md)。
+**本分支对应 US 0.8.8 和 Framework 0.8.8。** 从 0.8.2 升级之前，请先备份设置并阅读[升级说明](docs/player-guide-zh.md)。
 
 **[马上试试](#让殖民者回应你)** · **[制作声音包](#制作声音包)** · **[工作原理](#工作原理)** · [反馈问题](https://github.com/Coahuilite/UniversalSqueaker/issues)
 
@@ -15,7 +15,7 @@
 **US 本体不携带任何音频，声音包需另行安装。** 想先试听效果，可以从本仓库把示例包 [短鸣 · Pocket Chirps](docs/examples/ResourcePack/) 的整个 `ResourcePack/` 目录复制到游戏的 `Mods/` 下。它为人类角色配好了两种选中回应，无需自己录音。
 
 1. 按顺序启用 [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → Universal Squeaker →「短鸣」或其他兼容声音包。
-2. 从主菜单或选项打开 **US 语音**，搜索包名，核对目标对象后点击**分配**（安装后不会自动分配）。
+2. 点击主菜单的 **Universal Squeaker** 或选项里的 **US 语音**，搜索包名，核对目标对象后点击**分配**（安装后不会自动分配）。
 3. 将「短鸣」分配给「人类」后，选中一位清醒且未倒地的人类殖民者，即可听到回应。马上再点另一位试试——每个人的冷却单独计算，互不影响。
 
 **没听到声音？** 先检查输出是否启用和音量是否合适，再打开 **US 语音 → 为什么没响？** 刷新本局记录即可排查。[查看安装、调音与排障指南](docs/player-guide-zh.md)

@@ -156,6 +156,10 @@ public static partial class SqueakerRuntime
         // Re-read after stopping sounds. A native callback may have changed
         // the game again. A delayed drain never publishes a captured Game.
         if (Current.Game is { } game && lifetimes.TryGetValue(game, out var life)
-            && life.Ready && !life.Ended) active = life;
+            && life.Ready && !life.Ended && !ReferenceEquals(active, life))
+        {
+            active = life;
+            RetryPendingAudio();
+        }
     }
 }

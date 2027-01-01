@@ -47,10 +47,11 @@ public sealed class UniversalSqueakerMod : Mod
     internal static bool SuggestAssignment => Instance?.windows.SuggestAssignment == true;
     internal static string EntryLabel(bool mainMenu = false)
     {
-        string label = (mainMenu && SuggestAssignment ? "US.Panel.EntryAssign" : "US.UI.Entry").Translate();
+        string label = (!mainMenu ? "US.UI.Entry"
+            : SuggestAssignment ? "US.Panel.EntryAssign" : "US.SettingsCategory").Translate();
         if (Instance?.product is not { IsReady: true } current) return label;
         string status = UI.FieldText.OutputLabel(current.EntryStatus);
-        return status == "" ? label : label + (mainMenu ? " · " : "\n") + status;
+        return status == "" ? label : label + "\n" + status;
     }
 
     internal static string EntryHint

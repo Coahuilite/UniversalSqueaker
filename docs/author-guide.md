@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [中文](author-guide-zh.md) · [Player guide](player-guide.md)
 
-**Unreleased Framework 0.8.7 development candidate for RimWorld 1.7.** This guide covers Bootstrap protocol 1. For a published build, use the documentation from its release tag.
+**Framework 0.8.8 for RimWorld 1.7.** This guide covers Bootstrap protocol 1. For a published build, use the documentation from its release tag.
 
 The [Pocket Chirps example](examples/ResourcePack/) gives human pawns sounds for selection, movement and drafting. It uses RimWorld recordings and a local sound definition. Give your mod and its definitions unique IDs before distributing your own version.
 

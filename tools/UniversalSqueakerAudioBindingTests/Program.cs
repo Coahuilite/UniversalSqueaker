@@ -5,6 +5,9 @@ using System.Reflection;
 using System.Xml;
 using HarmonyLib;
 using UniversalSqueaker;
+using UniversalSqueaker.Authoring;
+using UniversalSqueaker.Kernel;
+using UniversalSqueaker.Responses;
 using Verse;
 using Verse.Sound;
 
@@ -145,6 +148,7 @@ internal static partial class Program
             if (args.Length != 0) throw new ArgumentException("Unknown adapter mode: " + string.Join(",", args));
             InitializationOrder();
             NativePools();
+            DelayedPools();
             CompleteBinding();
             FinalObjectBindingIndependentOfOriginalXml();
             CallerConsumption();
@@ -181,20 +185,101 @@ internal static partial class Program
         var silence = new ResolvedGrain_Silence();
         Check(UsNativeAudioPool.Read(new SubSoundDef(new List<ResolvedGrain> { clip, silence }, 2))?.Count == 2,
             "complete native clip/silence pool accepted");
-        Check(UsNativeAudioPool.Read(new SubSoundDef(new List<ResolvedGrain> { clip }, 0)) == null,
-            "half-populated pool without completion rejected");
+        Check(UsNativeAudioPool.Read(new SubSoundDef(new List<ResolvedGrain> { clip }, 0), out string reason) == null
+            && reason == "pool-not-completed", "half-populated pool without completion rejected");
+        var log = SqueakProductionProtocol.Failure(SqueakProductionEvent.AudioBindingRejected,
+            new SqueakLogData(sound: "Late", reason: "UnsafeNativePool", detail: "sub-0-" + reason), "dev", "test");
+        Check(log.Contains("reason=UnsafeNativePool detail=sub-0-pool-not-completed"),
+            "binding detail survives log redaction alongside the stable reason");
         Check(UsNativeAudioPool.Read(new SubSoundDef(new List<ResolvedGrain> { clip }, 2)) == null,
             "completion count mismatch rejected");
         Check(UsNativeAudioPool.Read(new SubSoundDef(new List<ResolvedGrain> { new ResolvedGrain() }, 1)) == null,
             "unknown native grain rejected");
-        Check(UsNativeAudioPool.Read(new SubSoundDef(new List<ResolvedGrain> { new ResolvedGrain_Clip { clip = null } }, 1)) == null,
-            "bad clip beside other resources cannot prove safety");
+        Check(UsNativeAudioPool.Read(new SubSoundDef(new List<ResolvedGrain> { clip, new ResolvedGrain_Clip { clip = null } }, 2),
+            out string bad) == null && bad == "grain-1-missing-clip",
+            "a missing clip rejects the whole pool and identifies the offending grain");
         foreach (UnityEngine.AudioDataLoadState state in Enum.GetValues(typeof(UnityEngine.AudioDataLoadState)))
         {
             var loading = new ResolvedGrain_Clip { clip = new UnityEngine.AudioClip { loadState = state } };
             Check((UsNativeAudioPool.Read(new SubSoundDef(new List<ResolvedGrain> { loading }, 1)) != null)
                 == (state == UnityEngine.AudioDataLoadState.Loaded), "clip data readiness " + state);
         }
+    }
+
+    private static void DelayedPools()
+    {
+        var provider = new ModContentPack { PackageId = "test.audio" };
+        var table = DefDatabase<SoundDef>.AllDefsListForReading;
+        SoundDef AddPool(string name, int completed)
+        {
+            var sound = new SoundDef { defName = name, modContentPack = provider };
+            sound.subSounds.Add(new SubSoundDef(new List<ResolvedGrain> { new ResolvedGrain_Clip() }, completed));
+            table.Add(sound);
+            return sound;
+        }
+        var late = AddPool("Late", 0);
+        var stable = AddPool("Ready", 1);
+        var changed = AddPool("Changed", 0);
+        var foreign = AddPool("Foreign", 0);
+        var bad = AddPool("Bad", 1);
+        bad.subSounds.Add(new SubSoundDef(new List<ResolvedGrain> { new ResolvedGrain_Clip { clip = null } }, 1));
+        var browse = AddPool("Browse", 0);
+        UsAudioBindings.Publish();
+        Check(UsAudioBindings.KeyForName("Ready") == "Ready" && UsAudioBindings.KeyFor(browse) == null,
+            "ready key binds, browsing does not request a binding");
+        var definitions = new DefinitionCatalog(0, 0, true);
+        var inputs = new NativePackInputs(definitions);
+        var pack = new VoicePackDeclaration { Subject = "Fixture" };
+        pack.Entries.Add(new VoiceEntry { Key = "young", Action = CoreActions.Work, Age = AgeBucket.Child, Sound = "Late" });
+        var domain = new BehaviorDomain("Pawn", "", "Fixture");
+        Check(inputs.RegisterPack("entry.author", "Pack", pack, domain, "entry.author:Pack")
+            && !inputs.RegisterPack("entry.author", "Pack", pack, domain, "entry.author:Pack"),
+            "silent pack admitted once, structural duplicate rejected");
+        inputs.PublishDiagnostics();
+        definitions.Publish();
+        var context = new SelectionContext(AudioDomains.RaceOnly("Fixture"), CoreActions.Work, AgeBucket.Child, true);
+        AudioCandidate? Select() => new AudioCatalog(inputs.Inputs.Entries).Select(context,
+            SqueakKernelAdapter.GateFor(null, null, null), new NoRolls());
+        Check(Select() == null && definitions.IssueRecords.Any(i => i.Reason == "PackAudioUnavailable"),
+            "admission alone cannot authorize playback");
+        foreach (var sound in new[] { late, changed, foreign, bad })
+            Check(UsAudioBindings.KeyForName(sound.defName) == null, "rejected before recovery: " + sound.defName);
+        Check(!UsAudioBindings.RetryPending(), "no publication while pools are unsafe");
+        late.subSounds[0] = browse.subSounds[0] = foreign.subSounds[0] = stable.subSounds[0];
+        foreign.modContentPack = new ModContentPack { PackageId = "test.other" };
+        table.Remove(changed);
+        var replacement = AddPool("Changed", 1);
+        Check(UsAudioBindings.RetryPending() && ReferenceEquals(UsAudioBindings.Resolve("Late"), late),
+            "original requested object recovers once its pool is complete");
+        Check(inputs.RebuildAudioInputs(), "the affected product republishes its audio");
+        Check(Select() is { AudioId: "Late", PackKey: "entry.author:Pack" }
+            && inputs.Inputs.Packs.Length == 1 && definitions.IssueRecords.Single().Reason == "PackRejected",
+            "recovered audio reaches selector, preserving admission and unrelated diagnostics");
+        Check(!UsAudioBindings.RetryPending() && ReferenceEquals(UsAudioBindings.Resolve("Ready"), stable),
+            "repeated recovery is a no-op for healthy bindings");
+        var healthy = inputs.Inputs;
+        Check(!inputs.RebuildAudioInputs() && ReferenceEquals(inputs.Inputs, healthy),
+            "recovery in another product keeps this healthy product's snapshot");
+        foreach (string name in new[] { "Foreign", "Changed", "Bad", "Browse" })
+            Check(UsAudioBindings.Resolve(name) == null, "recovery cannot redirect or broaden eligibility: " + name);
+        table.Remove(late);
+        var reloaded = AddPool("Late", 0);
+        UsAudioBindings.Rebind();
+        Check(inputs.RebuildAudioInputs(reload: true), "language reload replaces the prior generation");
+        Check(ReferenceEquals(UsAudioBindings.Resolve("Changed"), replacement)
+            && UsAudioBindings.Resolve("Foreign") == null && UsAudioBindings.Resolve("Browse") == null,
+            "reload may replace a previously rejected object only from the original provider");
+        Check(UsAudioBindings.Resolve("Late") == null && Select() == null,
+            "an incomplete reloaded pool cannot retain the prior playable candidate");
+        reloaded.subSounds[0] = stable.subSounds[0];
+        Check(UsAudioBindings.RetryPending() && ReferenceEquals(UsAudioBindings.Resolve("Late"), reloaded),
+            "after reload only the replacement object can recover");
+        inputs.RebuildAudioInputs();
+        Check(Select()?.AudioId == "Late" && definitions.IssueRecords.Single().Reason == "PackRejected",
+            "recovered candidate returns without stale diagnostics after reload");
+        UsAudioBindings.Publish();
+        Check(!UsAudioBindings.RetryPending() && UsAudioBindings.Resolve("Late") == null, "new publication discards old requests");
+        table.RemoveAll(x => x.modContentPack == provider || x == foreign);
     }
 
     private static void CompleteBinding()

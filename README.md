@@ -6,7 +6,7 @@
 
 With a matching voice pack, Universal Squeaker (US) lets pawns, items, buildings and world objects respond to you. Click a colonist to hear a greeting, a stack of steel for a clink or a settlement for a bell.
 
-**This branch covers the unreleased US 0.8.6 development candidate with Framework 0.8.7.** Before switching from 0.8.2, [back up your settings and check the upgrade steps](docs/player-guide.md#install-us-for-rimworld-17).
+**This branch targets US 0.8.8 and Framework 0.8.8.** Before switching from 0.8.2, [back up your settings and check the upgrade steps](docs/player-guide.md#install-us-for-rimworld-17).
 
 **[Try it now](#hear-your-first-response)** · **[Make a voice pack](#make-a-voice-pack)** · **[How it works](#how-it-works)** · [Report an issue](https://github.com/Coahuilite/UniversalSqueaker/issues)
 
@@ -16,7 +16,7 @@ With a matching voice pack, Universal Squeaker (US) lets pawns, items, buildings
 
 1. Copy the entire [Pocket Chirps example](docs/examples/ResourcePack/) folder into RimWorld’s `Mods/` as `ResourcePack/`. It uses sounds from the base game.
 2. Enable [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → Universal Squeaker → **Pocket Chirps**, in that order.
-3. Open **US Voices** from the main menu or Options. Search for **Pocket Chirps**, check that the target is **Human** and click **Assign**.
+3. Open **Universal Squeaker** on the main menu or **US Voices** in Options. Search for **Pocket Chirps**, check that the target is **Human** and click **Assign**.
 4. Select an awake, player-controlled human colonist who isn’t downed. Try another right away. Each pawn has its own selection cooldown.
 
 **No sound?** Check **US Voices → Output → Enable** and the volume. Then open **Why no sound?** and refresh the records for this game. [Player guide](docs/player-guide.md)

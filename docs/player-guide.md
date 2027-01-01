@@ -4,7 +4,7 @@
 
 ## Install US for RimWorld 1.7
 
-This guide covers the **development candidate**. For the published 0.8.2 package, see the [0.8.2 player guide](https://github.com/Coahuilite/UniversalSqueaker/blob/v0.8.2/docs/player-guide.md).
+This guide covers the [version on this branch](../About/About.xml). For version 0.8.2, see the [0.8.2 player guide](https://github.com/Coahuilite/UniversalSqueaker/blob/v0.8.2/docs/player-guide.md).
 
 **Upgrading?** Quit RimWorld, back up your settings and replace the entire Mod folder, keeping its name. Update any mods that embed the previous generation of US at the same time. Old DLLs left in place can prevent startup. [Check how your settings carry over](#upgrade-or-restore-settings).
 
@@ -15,7 +15,7 @@ For a manual install, extract the player package `UniversalSqueaker.zip` into `M
 **A fresh install is silent.** Playback starts enabled, with no packs assigned. Official US includes no recordings or assignable packs. It plays regular sounds from assigned packs only. If none match, US stays silent. The old playback modes, pack backup sounds and fallback tables have been retired, including the built-in Ratkin sounds.
 
 1. For official management, load **[Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → Universal Squeaker → a compatible voice pack**. Enable the pack’s dependencies, such as its race mod. Embedded mods also need Harmony.
-2. Open **US Voices** from the main menu or Options, or select **Universal Squeaker** in Mod Settings. If you see **Packs to assign**, click it.
+2. Open **Universal Squeaker** on the main menu, **US Voices** in Options, or **Universal Squeaker** in Mod Settings. **Packs to assign** can reappear after you close the window. If you deliberately unassign the last pack for a target, US stops prompting for it.
 3. In **Voice packs**, browse by target or pack, or search by name, Def, author or source. Check the target and click **Assign** beside the pack. **Unassign** removes the choice. With **Assigned** on, the row stays visible until you change the search or filters.
 4. Choose a pack with a selection sound. Click an awake, player-controlled pawn that isn't downed. The default 0.3-second cooldown applies to that pawn. You can select another one immediately. RimWorld's own selection click is separate.
 
@@ -48,6 +48,8 @@ The embedded framework adds no US window by itself. If your build includes the o
 - If only some sounds from an older pack have disappeared, update the pack. Its regular sounds can still work. A pack that supplied only backup sounds needs an update or a replacement.
 
 ## Check versions and report an issue
+
+**A pack is assigned but still silent.** US checks again when you start or load a game if a sound was unavailable at startup. Keep your assignment. If the sound is still missing, include the game version, the first `audio.binding.rejected` entry and any audio loading errors just above it in your report. Remove personal paths before sharing.
 
 After changing languages in the main menu, reopen **US Voices**. If you see `HostInactive` or another mod cannot save its voice settings, keep the new language, exit the game completely and restart. Keep your settings. If the problem persists, check the versions of all mods providing the sound service.
 

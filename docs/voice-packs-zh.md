@@ -1,6 +1,6 @@
 # 为 US 0.8.x 制作声音包与嵌入框架
 
-**适用于 RimWorld 1.7、Bootstrap 协议 1 和未发布的 Framework 0.8.7 开发候选。** 已发布的旧宿主与开发候选有不同的加载契约。使用旧版时请查对应发行标签，升级前阅读[宿主迁移说明](#把框架嵌入自己的模组)。第一次制作声音包，可先看[创作与技术指南](author-guide-zh.md)。
+**适用于 RimWorld 1.7、Bootstrap 协议 1 和Framework 0.8.8。** 旧版宿主的加载契约可能不同。使用旧版时请查对应发行标签，升级前阅读[宿主迁移说明](#把框架嵌入自己的模组)。第一次制作声音包，可先看[创作与技术指南](author-guide-zh.md)。
 
 | 想做什么 | 从哪里开始 |
 | --- | --- |
@@ -237,7 +237,7 @@ Framework 0.8.4 新增 `defaultVolume`。在 `declaration` 中与 `subject` 并�
 
 **怎样核对。** [完整示例](examples/QuietPatrol/Defs/QuietPatrol.xml)还把闲置 `Call` 的基础概率设为零。动作有声并胜出后，概率未中也结束本次机会，不改投其他动作或包。在**为什么没响？ → 查看详情**中核对当时的动作、来源和判定原因。一次派发无法证明概率分布或实际听感。
 
-**旧版兼容。** 旧服务会拒绝含新属性的行为来源，仍可单独加载合法声音包。兼容基线 0.8.5 能在保存时保留快照里的可选值，但降级期间可能忽略它们，连 `chance="0"` 也可能恢复出声。需要持续关闭时请用玩家动作开关。详见[版本与快照](framework-sdk-zh.md#同代版本与扩展)。
+**旧版兼容。** 旧服务会拒绝含新属性的行为来源，仍可单独加载合法声音包。兼容基线 0.8.5 能在保存时保留快照里的可选值，但降级期间可能忽略它们，连 `chance="0"` 也可能恢复出声。需要持续关闭时请用玩家动作开关。详见[版本与快照](framework-sdk-zh.md#能力与版本扩展)。
 
 ### 改条件、继承和调制
 
@@ -315,7 +315,7 @@ Framework 0.8.4 新增 `defaultVolume`。在 `declaration` 中与 `subject` 并�
 
 **迁移旧宿主。** 退出游戏，备份 Config。所有实际启用的旧宿主都要清理旧 `UniversalSqueaker.Hosting.dll`、`UniversalSqueaker.Authoring.dll`、旧 `UsKernel/` 镜像和清单，按新契约重新编译入口。保留原模组 ID、文件夹名、设置路径和内容标识。不要把新旧框架叠装。如果还有无法升级的旧宿主，先停用冲突宿主，或恢复完整旧组合。[历史双宿主记录](archive/0.8/evidence.md#sr-与-worker-双宿主)只适用于旧组合。
 
-**同代更新。** 保持 Bootstrap 的原生类型和程序集身份稳定。升级兼容的 Framework 时，原样替换镜像和已签候选记录，保留本宿主自己的需求。依赖新增能力或 XML 语义时提高 `min`。构建时间只用于同版重制品排序，无法表达接口要求。开发包只在信任相同开发公钥的环境中使用。
+**同代更新。** 保持 Bootstrap 的原生类型和程序集身份稳定。升级兼容的 Framework 时，从同一交付包原样替换镜像和候选记录，核对镜像的 SHA-256，保留本宿主自己的需求。依赖新增能力或 XML 语义时提高 `min`。构建时间只用于同版重制品排序，无法表达接口要求。开发包和正式包使用同一套加载规则。
 
 **仅提供语音内容的宿主**可以在官方 US 启用时只挂载内容。以下 `LoadFolders.xml` 片段适用于这样的布局。宿主 DLL、框架和清单都在 `1.7/`，全部语音声明与资源都在 `1.7/Content/`，根目录没有宿主入口。
 
@@ -378,7 +378,7 @@ Worker/
 
 声明、通知、Def、组件和提供者接口随 Bootstrap 交付。只引用 `1.7/Assemblies/UniversalSqueaker.Bootstrap.dll`，不要引用私有 Framework、官方管理端或另建共享 SDK 程序集。普通 XML 包无需清单或 DLL。C# 登记、通知上报、提供者回调和能力调用都要求模组已通过接入。即使只消费其他包提供的镜像，也要提交自己的需求并检查 `IsAccepted`。
 
-宿主使用薄 SDK [UsClient](../Source/UniversalSqueaker.SDK/UsClient.cs) 调用能力。直接查询时，从原接入程序集调用 `binding.Resolve(id, major)`，当前主版本为 `1`，未知或不支持的能力返回 `null`。先核对委托类型，再调用。详细标识见[能力与独立管理](framework-sdk-zh.md#能力与独立管理)。
+宿主使用薄 SDK [UsClient](../Source/UniversalSqueaker.SDK/UsClient.cs) 调用能力。直接查询时，从原接入程序集调用 `binding.Resolve(id, major)`，当前主版本为 `1`，未知或不支持的能力返回 `null`。先核对委托类型，再调用。详细标识见[能力与版本扩展](framework-sdk-zh.md#能力与版本扩展)。
 
 在声音包收录后，于游戏主线程调用 `client.PackVolume("WorkerVoice")`，对应能力 `us.audio.packVolume` 主版本 `1`。它只读本模组声明的包默认音量，Worker 委托后也可读。结果不含单条 `volume` 覆盖或玩家设置。缺少能力、尚未收录或查不到自有包时，结果可能为 `null`，应显示不可用，保留 `0` 的真实含义。
 

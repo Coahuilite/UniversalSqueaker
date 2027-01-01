@@ -9,6 +9,8 @@ namespace UniversalSqueaker;
 internal static class UsAudioBindings
 {
     private static readonly Dictionary<string, SoundDef> objects = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, SoundDef> pending = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, string?> owners = new(StringComparer.Ordinal);
     private static readonly HashSet<SoundDef> reported = new();
     private static bool ready;
 
@@ -19,36 +21,34 @@ internal static class UsAudioBindings
 
     internal static void Publish()
     {
-        objects.Clear();
-        reported.Clear();
+        owners.Clear();
+        ResetObjects();
         ready = true;
     }
 
-#if US_SPLIT_KERNEL
-    private static Dictionary<string, string?>? owners;
+    private static void ResetObjects()
+    {
+        objects.Clear();
+        pending.Clear();
+        reported.Clear();
+    }
 
-    // A language switch disposes the old clips. Resolve only previously
-    // admitted keys, retaining the supplying package and native availability gate.
+    // Only a language reload may replace a requested object. Lookup still checks
+    // its original provider, including requests that never became playable.
     internal static void Rebind()
     {
-        if (owners == null)
-        {
-            owners = new(StringComparer.Ordinal);
-            foreach (var (name, sound) in objects) owners.Add(name, sound.modContentPack?.PackageId);
-        }
         SqueakSoundAvailabilityCache.Clear();
-        Publish();
-        foreach (var (name, package) in owners)
+        ResetObjects();
+        foreach (string name in owners.Keys)
         {
-            if (Lookup(name) is not { } next || next.modContentPack?.PackageId != package)
+            if (Lookup(name) is not { } next)
             {
                 SqueakLog.AudioBindingRejected(name, "ReloadSourceUnavailable");
                 continue;
             }
-            if (AvailableKey(next, reportRejection: true) != null) objects.Add(name, next);
+            Bind(next);
         }
     }
-#endif
 
     private static SoundDef? Lookup(string name)
     {
@@ -56,6 +56,8 @@ internal static class UsAudioBindings
         var sound = DefDatabase<SoundDef>.GetNamedSilentFail(name);
         // A later table publication must not redirect an existing pack or active sound.
         if (objects.TryGetValue(name, out var bound) && !ReferenceEquals(bound, sound)) return null;
+        if (pending.TryGetValue(name, out var original) && !ReferenceEquals(original, sound)) return null;
+        if (owners.TryGetValue(name, out var package) && sound?.modContentPack?.PackageId != package) return null;
         return sound?.defName == name ? sound : null;
     }
 
@@ -67,18 +69,47 @@ internal static class UsAudioBindings
 
     private static string? AvailableKey(SoundDef sound, bool reportRejection)
     {
-        if (SqueakSoundAvailabilityCache.Resolve(sound).State == SqueakSoundAvailabilityState.Available)
+        var availability = SqueakSoundAvailabilityCache.Resolve(sound);
+        if (availability.State == SqueakSoundAvailabilityState.Available)
             return sound.defName;
         if (reportRejection && reported.Add(sound))
-            SqueakLog.AudioBindingRejected(sound.defName, "UnsafeNativePool");
+            SqueakLog.AudioBindingRejected(sound.defName, "UnsafeNativePool", availability.Diagnostic);
         return null;
     }
 
     internal static string? KeyForName(string name)
     {
-        if (Lookup(name) is not { } sound || AvailableKey(sound, reportRejection: true) == null) return null;
+        if (Lookup(name) is not { } sound) return null;
+        owners.TryAdd(name, sound.modContentPack?.PackageId);
+        return Bind(sound);
+    }
+
+    private static string? Bind(SoundDef sound)
+    {
+        string name = sound.defName;
+        if (AvailableKey(sound, reportRejection: true) == null)
+        {
+            objects.Remove(name);
+            pending[name] = sound;
+            return null;
+        }
+        pending.Remove(name);
         objects[name] = sound;
         return name;
+    }
+
+    // Only at main-thread lifecycle boundaries. Never scan the database or retry in playback.
+    internal static bool RetryPending()
+    {
+        if (pending.Count == 0) return false;
+        bool changed = false;
+        foreach (var name in new List<string>(pending.Keys))
+        {
+            if (Lookup(name) is not { } sound) continue;
+            SqueakSoundAvailabilityCache.ForgetRejection(sound);
+            if (Bind(sound) != null) changed = true;
+        }
+        return changed;
     }
 
     internal static SoundDef? Resolve(string key)

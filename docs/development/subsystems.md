@@ -41,9 +41,15 @@
 
 主菜单切换语言时，[KernelComposition](../../Source/UniversalSqueaker.Kernel/KernelComposition.cs)在原生程序集重载后暂停写权，等音频就绪，由原引导器核对同一安装。[原生资源重绑](../../Source/UniversalSqueaker.Kernel/RuntimeDomain.cs)沿用既有运行域、配置和声明，重新定位目标与声音。官方产品重建显示目录，嵌入宿主沿用各自原生 `ModSettings` 与绑定。查 [主菜单切换语言](../framework-sdk-zh.md#主菜单切换语言)。不要重新选举、重装补丁或重读默认设置。
 
+#### 已分配的声音包没有声音
+
+先看 `audio.binding.rejected` 的 `sound` 和 `detail`。一条拒绝只对应一个声音定义。包仍可分配，当前动作和年龄段却可能没有可播放的录音。排查首次拒绝时应同时检查更早的原生加载错误。
+
+[UsAudioBindings](../../Source/UniversalSqueaker/Runtime/UsAudioBindings.cs) 在启动收尾、开局或读档就绪时复查已请求但未通过检查的原生对象。只有同一对象、同一提供方的完整音频池通过检查，才能恢复绑定。语言重载时允许从原提供方重新取得同名对象。[NativePackInputs](../../Source/UniversalSqueaker.Kernel/NativePackInputs.cs) 从已接纳的声明重建候选，保留既有分配。打开设置时，[OfficialProduct](../../Source/UniversalSqueaker.RimWorld.Entry/Management/OfficialProduct.cs) 读取当前可用状态。实机复核见 [LESSONS](../../LESSONS.md#rimworld-17-runtime-and-native-adapters)。
+
 ### 作者接入
 
-先按作者想改的内容查示例。下表对应当前开发候选。
+先按作者想改的内容查示例。示例与本分支代码配套。
 
 | 想改什么 | 从这里开始 | 查实现 |
 | --- | --- | --- |
@@ -73,7 +79,7 @@
 
 - [UniversalSqueakerMod](../../Source/UniversalSqueaker.RimWorld.Entry/UniversalSqueakerMod.cs)作为平等产品接入服务。[OfficialProduct](../../Source/UniversalSqueaker.RimWorld.Entry/Management/OfficialProduct.cs)通过原版 `LoadedModManager.ReadModSettings` 恢复 v2 `GameSettings`，由薄 [GameSettingsPersistence](../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs)封装 `LoadedModManager.WriteModSettings`（`SafeSaver.Save`），并保留 `Scribe.mode == Inactive` 避让与高版本只读拒绝保护。
 - [SettingsWindowOwner](../../Source/UniversalSqueaker.RimWorld.Entry/SettingsWindowOwner.cs)协调原版 [SettingsWindow](../../Source/UniversalSqueaker.RimWorld.Entry/SettingsWindow.cs)与可选 [OptionalSettingsPage](../../Source/UniversalSqueaker.RimWorld.Entry/OptionalSettingsPage.cs)。修改即时生效，按短防抖或关窗落盘。[SettingsSurface](../../Source/UniversalSqueaker.RimWorld.Entry/SettingsSurface.cs)是官方内部编辑接口；第三方若需替代管理端，应作为独立平等宿主经 Bootstrap + SDK 接入，而非反射接管官方窗口。
-- [Icespar 适配器](../../Source/UniversalSqueaker.UI.Icespar/)单独开发。它只能使用官方产品的会话，不拥有另一份文件或运行域。仅以原版 UI 作为当前候选入口。
+- [Icespar 适配器](../../Source/UniversalSqueaker.UI.Icespar/)单独开发。它只能使用官方产品的会话，不拥有另一份文件或运行域。默认发行包提供原版 UI。
 
 ## 开发约束
 

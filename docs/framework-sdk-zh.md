@@ -1,6 +1,6 @@
 # Universal Squeaker 嵌入宿主指南
 
-**本文对应 Framework 0.8.7（US 0.8.7）。** 适用于 RimWorld 1.7、.NET 10 和 Bootstrap 协议 1。独立宿主随自己的 Mod 分发引导器和候选镜像，用 RimWorld 原生 `ModSettings` 管理自己的偏好，或按需委托给官方 Universal Squeaker。玩家无需另装官方 Mod。游戏仍需加载 Harmony。
+**本文对应 Framework 0.8.8（US 0.8.8）。** 适用于 RimWorld 1.7、.NET 10 和 Bootstrap 协议 1。独立宿主随自己的 Mod 分发引导器和候选镜像，用 RimWorld 原生 `ModSettings` 管理自己的偏好，或按需委托给官方 Universal Squeaker。玩家无需另装官方 Mod。游戏仍需加载 Harmony。
 
 > **架构原则（死活分层）：** `UniversalSqueaker.Bootstrap.dll` 与随包源码 `SDK/` 是**死层**（一旦编入外部宿主便不可热更），只保留最薄接口与协议 DTO，不含文件 IO 或后台重试泵；胜选的 `UniversalSqueaker.Framework.dll` 是全进程唯一**活层**。
 

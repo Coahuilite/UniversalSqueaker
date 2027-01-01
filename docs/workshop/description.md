@@ -7,8 +7,17 @@ Yet US doesn’t stop at clicks—hands off the mouse, colonists can still respo
 
 **Universal Squeaker (US)** is a sound framework for RimWorld 1.7 built directly on **Thing** and **WorldObject**—anything defined on a map or the planet can answer through a voice pack.
 
-- **No bundled audio or packs** — Quiet by default; install and assign a compatible voice pack.
 - **Requirements** — RimWorld 1.7 only · Requires [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) · [Find related mods](https://steamcommunity.com/workshop/browse/?appid=294100&searchtext=Universal+Squeaker) · Preferences stay outside your saves.
+
+## Get started in three steps
+
+**Lost sound after enabling US?** US includes no recordings. When US takes over a pack that worked on its own, you still need to assign it in US.
+
+1. Enable [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → Universal Squeaker → a compatible voice pack. Enable any required race mods too.
+1. Open **Universal Squeaker** on the main menu or **US Voices** in Options. In **Voice packs**, search for the target or pack name.
+1. Check the target and pack name, then click **Assign** in that row. Try a supported action in game. For a selection sound, click an awake colonist of the matching race who is under your control and isn’t downed.
+
+**Review is optional.** Assigning a pack selects its audio. If it offers tuning, click **Review** to see the target and affected actions. Changing the behaviour source also affects other packs on that target.
 
 ![Thing, WorldObject & Actions](https://raw.githubusercontent.com/Coahuilite/UniversalSqueaker/main/docs/workshop/images/en-02.png)
 
@@ -20,20 +29,13 @@ Yet US doesn’t stop at clicks—hands off the mouse, colonists can still respo
 
 ![Get Started](https://raw.githubusercontent.com/Coahuilite/UniversalSqueaker/main/docs/workshop/images/en-03.png)
 
-## Get started in three steps
-
-1. Load [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077) → Universal Squeaker → voice pack, along with any race dependencies.
-1. Open **US Voices** from the main menu or Options and search under **Voice packs**.
-1. Verify the target on the left and click **Assign**. In game, try an action covered by the pack—such as selecting or drafting an awake colonist, or clicking a matching item.
-
-**Suggested author timing:** Assigning a pack selects audio only. If a pack offers tuning, click **Review** to inspect target, base chance and shared cooldown before confirming (applies across packs on that target).\
 *Sample packs shown above are for UI reference; Ratkin and Kiiro require packs made for their races.*
 
 ![Mixing & Diagnostics](https://raw.githubusercontent.com/Coahuilite/UniversalSqueaker/main/docs/workshop/images/en-04.png)
 
 ## Mixing & diagnostics
 
-- **Volume & pacing** — Adjust master volume at the top, lower **Response frequency** or sound falloff in **Output**, or mute single triggers under **Actions → Relevant actions**.
+- **Volume and frequency** — Set volume at the top. In **Output**, adjust **Response frequency** and how far sounds travel. Use **Actions → Relevant actions** to turn off specific sounds.
 - **No sound?** — Confirm assignment, playback toggle and volume; then open **Why no sound?**, click **Refresh** and search by name to read the exact decision.
 - **Upgrading** — Back up settings and replace older installs cleanly (including embedded hosts). Old modes, backup sounds and the built-in Ratkin table are retired. See the [upgrade guide](https://github.com/Coahuilite/UniversalSqueaker/blob/main/docs/player-guide.md#upgrade-or-restore-settings).
 - **Autonomous hosts** — Mods embedding US independently keep their own controls in their own settings.

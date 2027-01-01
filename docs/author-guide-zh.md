@@ -2,7 +2,7 @@
 
 [首页](../README.zh-CN.md) · [English](author-guide.md) · [玩家指南](player-guide-zh.md)
 
-**本文适用于 RimWorld 1.7、Bootstrap 协议 1 和未发布的 Framework 0.8.7 开发候选。** 使用已发布版本时，请查看对应发行标签中的文档。
+**本文适用于 RimWorld 1.7、Bootstrap 协议 1 和Framework 0.8.8。** 使用已发布版本时，请查看对应发行标签中的文档。
 
 从[短鸣示例](examples/ResourcePack/)开始。它用游戏录音和包内声音定义，给人类角色的选中、移动和征召动作配音。复制示例后，请为自己的模组和定义换用唯一标识。
 
