@@ -68,16 +68,15 @@ public static class SqueakSoundAvailabilityCache
         if (cache.TryGetValue(sound, out SqueakSoundAvailability? cached)) return cached;
 
         List<SqueakResolvedClip> clips = new();
-        bool failed = false;
-        string failure = "";
+        string? failure = null;
         int subSoundIndex = -1;
         foreach (SubSoundDef? subSound in sound.subSounds ?? new List<SubSoundDef>())
         {
             subSoundIndex++;
             try
             {
-                var pool = UsNativeAudioPool.Read(subSound);
-                if (pool == null) { failed = true; failure = "native-pool-incomplete-or-unsafe"; continue; }
+                var pool = UsNativeAudioPool.Read(subSound, out string reason);
+                if (pool == null) { failure ??= $"sub-{subSoundIndex}-{reason}"; continue; }
                 for (int index = 0; index < pool.Count; index++)
                 {
                     var grain = pool[index];
@@ -86,15 +85,22 @@ public static class SqueakSoundAvailabilityCache
                         clips.Add(new SqueakResolvedClip(subSound!, clip, subSoundIndex, index, grain.GetType().Name, "", ""));
                 }
             }
-            catch (Exception error) { failed = true; failure = error.GetType().Name; }
+            catch (Exception error) { failure ??= $"sub-{subSoundIndex}-{error.GetType().Name}"; }
         }
+        bool failed = failure != null;
         SqueakSoundAvailabilityState state = failed ? SqueakSoundAvailabilityState.Failed
             : clips.Count > 0 ? SqueakSoundAvailabilityState.Available : SqueakSoundAvailabilityState.Empty;
-        string diagnostic = failed ? "unsafe:" + failure : clips.Count > 0 ? "native-pool-ready" : "silence-or-no-result";
+        string diagnostic = failure ?? (clips.Count > 0 ? "native-pool-ready" : "silence-or-no-result");
         SqueakSoundAvailability result = new(state, GetContext(sound), clips.AsReadOnly(), diagnostic);
         cache[sound] = result;
         System.Threading.Interlocked.Increment(ref projectionRevision);
         return result;
+    }
+
+    internal static void ForgetRejection(SoundDef sound)
+    {
+        if (cache.TryGetValue(sound, out var previous) && previous.State != SqueakSoundAvailabilityState.Available)
+            cache.Remove(sound);
     }
 
     public static void Clear()

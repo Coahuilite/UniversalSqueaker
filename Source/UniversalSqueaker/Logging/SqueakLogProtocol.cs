@@ -463,6 +463,8 @@ internal static class SqueakProductionProtocol
         Add(text, "sound", data.Sound); Add(text, "count", data.Count);
         Add(text, "reason", evt == SqueakProductionEvent.AuthoringRejected ? freeAuthoring ? "UnstructuredIssue" : data.Reason
             : data.Reason == null ? null : Reason(evt, data));
+        if (evt == SqueakProductionEvent.AudioBindingRejected && data.Detail != null)
+            Add(text, "detail", SqueakLogText.SanitizeExceptionMessage(data.Detail));
         if (evt == SqueakProductionEvent.AuthoringRejected)
         {
             Add(text, "action", freeAuthoring ? null : data.Action);

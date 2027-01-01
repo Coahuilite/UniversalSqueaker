@@ -15,16 +15,25 @@ internal static class UsNativeAudioPool
 {
     internal static bool HasClip(AudioClip? clip) => NativePool.HasClip(clip);
 
-    internal static IReadOnlyList<ResolvedGrain>? Read(SubSoundDef? subSound)
+    internal static IReadOnlyList<ResolvedGrain>? Read(SubSoundDef? subSound) => Read(subSound, out _);
+
+    internal static IReadOnlyList<ResolvedGrain>? Read(SubSoundDef? subSound, out string failure)
     {
-        if (subSound == null || NativePool.Grains(subSound) is not { Count: > 0 } grains) return null;
+        if (subSound == null) { failure = "missing-sub-sound"; return null; }
+        if (NativePool.Grains(subSound) is not { Count: > 0 } grains) { failure = "empty-pool"; return null; }
         int count = NativePool.CompletedCount(subSound);
-        if (count <= 0 || grains.Distinct().Count() != count) return null;
-        foreach (var grain in grains)
+        if (count <= 0) { failure = "pool-not-completed"; return null; }
+        int distinct = grains.Distinct().Count();
+        if (distinct != count) { failure = $"count-mismatch-{count}-{distinct}"; return null; }
+        for (int i = 0; i < grains.Count; i++)
         {
-            if (grain is ResolvedGrain_Clip clip ? !NativePool.Ready(clip.clip) : !NativePool.IsSilence(grain))
-                return null;
+            if (grains[i] is ResolvedGrain_Clip clip)
+            {
+                if (!NativePool.Ready(clip.clip)) { failure = $"clip-not-ready-{i}"; return null; }
+            }
+            else if (!NativePool.IsSilence(grains[i])) { failure = $"unsupported-grain-{i}"; return null; }
         }
+        failure = "";
         return grains;
     }
 }

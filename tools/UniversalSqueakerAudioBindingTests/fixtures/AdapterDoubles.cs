@@ -197,6 +197,7 @@ namespace UniversalSqueaker
     public sealed class FixtureAvailability
     {
         public SqueakSoundAvailabilityState State;
+        public string Diagnostic = "";
     }
     public static class SqueakSoundAvailabilityCache
     {
@@ -210,15 +211,20 @@ namespace UniversalSqueaker
         public static SqueakSoundPlayability GetProductionPlayability(Verse.SoundDef sound, Verse.Pawn? pawn) => SqueakSoundPlayability.Playable;
         public static SqueakSoundPlayability GetNativePlayability(Verse.SoundDef sound, Verse.Map? map, Verse.TargetInfo? target) => SqueakSoundPlayability.Playable;
         public static int ResolveCalls;
+        private static readonly Dictionary<Verse.SoundDef, FixtureAvailability> rejected = new();
+        public static void ForgetRejection(Verse.SoundDef sound) => rejected.Remove(sound);
         public static FixtureAvailability Resolve(Verse.SoundDef sound)
         {
             ResolveCalls++;
+            if (rejected.TryGetValue(sound, out var cached)) return cached;
             bool ready = sound.subSounds.Count > 0;
+            string detail = "";
             foreach (var subSound in sound.subSounds)
             {
-                ready &= UsNativeAudioPool.Read(subSound) != null;
+                ready &= UsNativeAudioPool.Read(subSound, out detail) != null;
             }
-            return new FixtureAvailability { State = ready ? SqueakSoundAvailabilityState.Available : SqueakSoundAvailabilityState.Failed };
+            if (ready) return new FixtureAvailability { State = SqueakSoundAvailabilityState.Available };
+            return rejected[sound] = new FixtureAvailability { State = SqueakSoundAvailabilityState.Failed, Diagnostic = detail };
         }
     }
 }

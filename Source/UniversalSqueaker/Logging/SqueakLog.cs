@@ -161,7 +161,9 @@ public static class SqueakLog
         => Production(SqueakProductionEvent.AuthoringRejected,
             new(target: target, reason: reason, source: source, action: action, detail: issue, authoringFieldsKnown: true, authoringClaim: claim));
     public static void AudioObservationFailed(string stage, Exception error) => Production(SqueakProductionEvent.AudioObservationFailed, new(source: stage, exception: error));
-    public static void AudioBindingRejected(string sound, string reason) => Production(SqueakProductionEvent.AudioBindingRejected, new(sound: sound, reason: reason));
+    public static void AudioBindingRejected(string sound, string reason) => AudioBindingRejected(sound, reason, null);
+    internal static void AudioBindingRejected(string sound, string reason, string? detail) =>
+        Production(SqueakProductionEvent.AudioBindingRejected, new(sound: sound, reason: reason, detail: detail));
     public static void OutputVolumeInvalid() => Production(SqueakProductionEvent.OutputVolumeInvalid, default);
     public static void CapabilityUnavailable(string capability, string fact, string reason) => Production(SqueakProductionEvent.CapabilityUnavailable, new(source: capability, target: fact, reason: reason));
     // Only native observers with fixed, code-owned target names use this entry. Free caller

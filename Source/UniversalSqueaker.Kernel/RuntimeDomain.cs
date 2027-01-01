@@ -13,7 +13,8 @@ internal sealed partial class RuntimeDomain
 {
     internal string Id { get; }
     internal DefinitionCatalog Catalog { get; } = new(720, 216, fullDevCandidate: true);
-    internal AudioInputBuilder Inputs { get; }
+    internal NativePackInputs NativePacks { get; }
+    internal AudioInputBuilder Inputs => NativePacks.Inputs;
     internal BehaviorSourceDirectory BehaviorSources => Catalog.BehaviorSources;
     internal Kernel.AudioCatalog Audio { get; private set; } = Kernel.AudioCatalog.Empty;
     internal long AudioRevision { get; private set; }
@@ -31,7 +32,7 @@ internal sealed partial class RuntimeDomain
     internal RuntimeDomain(string id)
     {
         Id = id;
-        Inputs = new AudioInputBuilder(Catalog);
+        NativePacks = new NativePackInputs(Catalog);
     }
 
     internal void Publish(BehaviorConfiguration next, FloatRange distance)
@@ -70,13 +71,18 @@ internal sealed partial class RuntimeDomain
         sourceDomains.Add(source.Domain);
     }
 
+    internal void RebuildAudioInputs()
+    {
+        NativePacks.RebuildAudioInputs();
+        description = null;
+    }
+
     internal void Complete()
     {
         targets = Inputs.Packs.Select(p => p.Domain).Distinct().ToArray();
         foreach (var p in Inputs.Packs) selections.Add(p.SelectionKey);
         BindTargets();
-        Catalog.Issues.AddRange(Inputs.Issues);
-        Catalog.IssueRecords.AddRange(Inputs.IssueRecords);
+        NativePacks.PublishDiagnostics();
         Catalog.Publish();
         RefreshAudio();
     }
@@ -126,8 +132,22 @@ public static partial class SqueakerRuntime
         if (sessions.Count != 0) throw new InvalidOperationException("ActiveResponseSessions");
         UsAudioBindings.Rebind();
         foreach (var domain in Domains) domain.BindTargets();
+        RebuildNativeAudio(reload: true);
+    }
+
+    internal static void RetryPendingAudio()
+    {
+        if (!UnityData.IsInMainThread || !UsAudioBindings.RetryPending()) return;
+        RebuildNativeAudio(reload: false);
+        SqueakXenotypeCatalog.Refresh();
+        GameRuntime.PublishDefinitions();
+    }
+
+    private static void RebuildNativeAudio(bool reload)
+    {
+        foreach (var domain in Domains) domain.RebuildAudioInputs();
         var admitted = Domains.SelectMany(r => r.Inputs.Packs).ToArray();
-        IndexNativeObjects(admitted);
+        if (reload) IndexNativeObjects(admitted);
         VoicePackDirectory.RefreshWithAdmissions(Domains.SelectMany(r => r.Inputs.Entries).ToArray(), admitted);
         RefreshAudio();
     }

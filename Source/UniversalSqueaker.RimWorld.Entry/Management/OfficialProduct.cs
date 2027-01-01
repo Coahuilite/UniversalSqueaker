@@ -144,6 +144,7 @@ internal sealed partial class OfficialProduct
         viewReady = false;
         try
         {
+            if (reloading) RefreshAudioAvailability();
             VoicePackDirectory.Refresh(Catalog!.Packs);
             RaceDefinitionCatalog.CollectAndPublish();
             SqueakXenotypeCatalog.Refresh();
@@ -190,9 +191,32 @@ internal sealed partial class OfficialProduct
         if (writer?.WindowWritable == true) writer.Flush(true);
     }
 
-    internal IUsRuntimeSettings OpenSettings(Guid session) => IsReady && writer is { } local
-        ? new SettingsSession(session, local.LocalSettings, local)
-        : throw new InvalidOperationException("ManagementUnavailable");
+    // The initial catalog can predate native audio recovery. Update only availability
+    // on the existing rows, without recreating the writer or resubmitting settings.
+    private void RefreshAudioAvailability()
+    {
+        if (Catalog is not { } catalog) return;
+        try
+        {
+            Client.OnCatalog(current =>
+            {
+                foreach (var pack in current.Packs)
+                    if (catalog.FindPack(pack.Key) is { } known) known.HasAudio = pack.HasAudio;
+                foreach (var row in VoicePackDirectory.Directory)
+                    if (row.TryGetPackKey(out string key) && catalog.FindPack(key) is { } known)
+                        row.HasBoundSounds = known.HasAudio;
+            });
+        }
+        catch (Exception error) when (SqueakLog.IsOrdinary(error))
+        { SqueakLog.NativeEntryUnavailable("AudioCatalogRefreshFailed:" + error.GetType().Name); }
+    }
+
+    internal IUsRuntimeSettings OpenSettings(Guid session)
+    {
+        if (!IsReady || writer is not { } local) throw new InvalidOperationException("ManagementUnavailable");
+        RefreshAudioAvailability();
+        return new SettingsSession(session, local.LocalSettings, local);
+    }
 }
 
 internal static class GameRuntime
