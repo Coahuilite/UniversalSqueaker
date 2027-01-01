@@ -33,16 +33,15 @@ internal static class UsAudioBindings
         reported.Clear();
     }
 
-#if US_SPLIT_KERNEL
-    // A language switch disposes the old clips. Resolve only previously
-    // admitted keys, retaining the supplying package and native availability gate.
+    // Only a language reload may replace a requested object. Lookup still checks
+    // its original provider, including requests that never became playable.
     internal static void Rebind()
     {
         SqueakSoundAvailabilityCache.Clear();
         ResetObjects();
-        foreach (var (name, package) in owners)
+        foreach (string name in owners.Keys)
         {
-            if (Lookup(name) is not { } next || next.modContentPack?.PackageId != package)
+            if (Lookup(name) is not { } next)
             {
                 SqueakLog.AudioBindingRejected(name, "ReloadSourceUnavailable");
                 continue;
@@ -50,7 +49,6 @@ internal static class UsAudioBindings
             Bind(next);
         }
     }
-#endif
 
     private static SoundDef? Lookup(string name)
     {
@@ -91,6 +89,7 @@ internal static class UsAudioBindings
         string name = sound.defName;
         if (AvailableKey(sound, reportRejection: true) == null)
         {
+            objects.Remove(name);
             pending[name] = sound;
             return null;
         }

@@ -29,7 +29,7 @@ internal static class UsNativeAudioPool
         {
             if (grains[i] is ResolvedGrain_Clip clip)
             {
-                if (!NativePool.Ready(clip.clip)) { failure = $"clip-not-ready-{i}"; return null; }
+                if (NativePool.ClipFailure(clip.clip) is { } reason) { failure = $"grain-{i}-{reason}"; return null; }
             }
             else if (!NativePool.IsSilence(grains[i])) { failure = $"unsupported-grain-{i}"; return null; }
         }

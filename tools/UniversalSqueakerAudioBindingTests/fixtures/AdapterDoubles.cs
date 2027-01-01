@@ -212,6 +212,7 @@ namespace UniversalSqueaker
         public static SqueakSoundPlayability GetNativePlayability(Verse.SoundDef sound, Verse.Map? map, Verse.TargetInfo? target) => SqueakSoundPlayability.Playable;
         public static int ResolveCalls;
         private static readonly Dictionary<Verse.SoundDef, FixtureAvailability> rejected = new();
+        public static void Clear() => rejected.Clear();
         public static void ForgetRejection(Verse.SoundDef sound) => rejected.Remove(sound);
         public static FixtureAvailability Resolve(Verse.SoundDef sound)
         {

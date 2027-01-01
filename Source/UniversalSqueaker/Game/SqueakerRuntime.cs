@@ -1039,7 +1039,7 @@ public static partial class SqueakerRuntime
     {
         if (!UnityData.IsInMainThread) throw new InvalidOperationException("AudioOwnerThreadRequired");
 #if US_SPLIT_KERNEL
-        foreach (var runtime in Domains) runtime.RefreshAudio();
+        // Each changed domain has already published its own audio revision.
         if (DomainFor(KernelComposition.PackageId) is { } shared)
         {
             Audio = shared.Audio;

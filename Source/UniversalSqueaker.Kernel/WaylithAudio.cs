@@ -25,8 +25,14 @@ internal static class WaylithAudio
 
     internal static bool IsSilence(ResolvedGrain grain) => grain?.GetType() == typeof(ResolvedGrain_Silence);
     internal static bool HasClip(AudioClip? clip) => clip is not null && Sound(clip) is not null;
-    internal static bool Ready(AudioClip? clip) =>
-        clip is not null && Sound(clip) is { LengthFrames: > 0, Channels: > 0, Frequency: > 0 };
+    internal static string? ClipFailure(AudioClip? clip)
+    {
+        if (clip is null) return "missing-clip";
+        if (Sound(clip) is not { } sound) return "missing-handle";
+        if (sound.LengthFrames <= 0) return "empty-frames";
+        if (sound.Channels <= 0) return "invalid-channels";
+        return sound.Frequency > 0 ? null : "invalid-frequency";
+    }
 
     // A device can disappear after catalog publication. Don't cache this in a SoundDef's availability.
     internal static bool HasOutput => AudioBackend.Current is { IsInitialized: true };
