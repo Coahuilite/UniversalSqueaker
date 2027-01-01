@@ -2,25 +2,13 @@
 
 ## 0.8.8 audio recovery patch
 
-- [x] Preserve original assignments and rebuild playback candidates after native pool recovery. See [live checks](LESSONS.md#rimworld-17-runtime-and-native-adapters).
-- [x] Verify automatic recovery at game entry and reopen settings in an isolated RimWorld 1.7 run with null audio.
-- [ ] If an assigned pack stays silent, check the first rejection detail and preceding loader errors. The initial trigger on the affected installation remains unknown.
+- [ ] If an assigned pack stays silent, check the first rejection detail and preceding loader errors. The original cause on the affected installation remains unknown. See the [player guide](docs/player-guide.md#check-versions-and-report-an-issue) and [controlled test results](docs/archive/0.8/evidence.md#088-音效恢复).
+- [ ] Verify audible playback on a real output device when available. The isolated game tests used null audio.
+- [ ] Follow the [release runbook](docs/release-runbook-zh.md#github-发布与-steam-人工上传) for publication. Check Workshop visibility and dependencies. Keep the item ID in a separate upload copy and leave the verified delivery untouched.
 
-## 0.8.7 shipped & post-release wrap-up
+## After the patch
 
-**Shipped baseline:** `US v0.8.7` (`main` `6259253` / PR #15, built from `0.8.x` `3c25fd8`) shipped on GitHub (`UniversalSqueaker.zip`, `UniversalSqueaker.Framework.zip`, `SHA256SUMS.txt`) and Steam Workshop alongside `Squeaky Ratkin v1.0.1` (`Coahuilite/SqueakyRatkin#47`, closing `#46`) and `Meowing Kiiro 0.1` (`coahuilite.meowingkiiro`). `UsFrameworkVersion` remains `0.8.7` and `UniversalSqueaker.Bootstrap.dll` (`1.0.0.0`, `6e88a1ca...`) remains byte-identical.
-
-**Verification recorded:** 26/26 offline gates across 6 domains (including Gate 38 IL + `.NET 10` Tier-1 PGO counterfactual + ZIP container metadata/gap privacy audit fix `9c7c2ab`), native `--release --zip` + Gate 37, isolated RW Harness RimWorld 1.7 UI/dual-order checks (`--audio null`), and post-release live RimWorld 1.7 confirmation from Steam Workshop players.
-
-- [x] **Phase 1 — `.NET 10` Tier-1 PGO caller-identity fix & Gate 38 Shift-Left lock:** routed all 9 `UsClient` lookups through `[MethodImpl(MethodImplOptions.NoInlining)]` `UsClient.Resolve`, guarded Harmony notification wrappers/examples, locked frozen `Bootstrap 1.0.0.0` SHA-256 (`6e88a1ca...`), and added Gate 38 IL + dynamic PGO counterfactual + `AmbiguousImages` tests.
-- [x] **Phase 2 — Unified `build=release` packaging & observability alignment:** collapsed `build=steam`/`build=github` into single `build=release`, aligned `Entry` `US_RELEASE` logging + Gate 4 variant, fixed `release.mjs replay` checksum lookup and container-level ZIP privacy auditing (`9c7c2ab`), and synced `build-and-debug.md` / `release-runbook-zh.md`.
-- [x] **Phases 3–6 — Synchronized companion launch (`SR v1.0.1` & `MK 0.1`):** shipped `SR v1.0.1` (US `v0.8.7` framework pin, Scheme B `Common/` audio slimming, unified `release` package, PR #47) and `MK 0.1` (`coahuilite.meowingkiiro`); live RimWorld 1.7 confirmed via RW Harness UI checks and Steam Workshop players.
-
-### Post-0.8.7 housekeeping
-
-- [x] Align the active documentation with the 0.8.8 branch and preserve historical version requirements.
-- [x] Fast-forward local `main` to `6259253` and synchronize `0.8.x` without changing its file tree.
-- [ ] **Steam Workshop hygiene (maintainer-side):** double-check Workshop visibility and dependency panels, and keep `PublishedFileId.txt` strictly inside isolated upload copies (`dist/release-0.8.7/Delivery/Steam/UniversalSqueaker/`), never in Git.
+- [ ] Review the per-action controls for event probability and periodic frequency separately from audio recovery. Keep existing assignments and scheduling semantics.
 
 ### Offline authoring project
 

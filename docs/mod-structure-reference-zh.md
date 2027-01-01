@@ -40,11 +40,11 @@ UniversalSqueaker.Framework/              嵌入包
 
 - **玩家**把整个 `UniversalSqueaker/` 放入 `Mods/`，或直接安装已内置框架的第三方模组。两种方式均需要 Harmony。普通 XML 声音包只需声明依赖，玩家无需另装嵌入包。
 - **嵌入宿主作者**保留自己的 About 和模组入口。将 `SDK/*.cs` 编进宿主程序集，US 依赖只静态引用 Bootstrap。把嵌入包里的 `1.7/` 合入本模组，向其中的 `UsFramework/Manifest.xml` 加入自己的 `Requirement`，保留原有 `Candidate` 和原镜像。若使用 `LoadFolders.xml`，确保游戏能加载这些目录。详见[宿主组装](framework-sdk-zh.md#组装宿主)和[可独立构建的 Companion](examples/Companion/)。
-- **从上一代引导方式升级**时，先退出游戏并备份设置。宿主作者应重编宿主并整套替换旧版程序集和清单。玩家应更新相关模组，整目录替换，保留安装目录名。不要将旧 DLL 留在根目录或版本目录中。同代宿主之间按各自声明的版本范围接入。详见[玩家设置恢复](player-guide-zh.md#升级与恢复设置)和[宿主升级](framework-sdk-zh.md#升级与故障定位)。
+- **从上一代引导方式升级**时，先退出游戏并备份设置。宿主作者应重编宿主并整套替换旧版程序集和清单。玩家应更新相关模组，整目录替换，保留安装目录名。不要将旧 DLL 留在根目录或版本目录中。同代宿主之间按各自声明的版本范围接入。详见[玩家设置恢复](player-guide-zh.md#升级与恢复设置)和[宿主故障定位](framework-sdk-zh.md#故障定位)。
 
 **同代宿主使用不同的版本下界。** 当前官方 US 和 Companion 都允许从 Framework 0.8.3 起的兼容版本。Worker 依赖 0.8.4 新增的 [`defaultVolume`](voice-packs-zh.md#设置整包的默认音量) 和 `UsClient.PackVolume`，所以声明 `min="0.8.4"`。三者都使用 Bootstrap 协议 1。具体范围见[宿主清单示例](framework-sdk-zh.md#组装宿主)。
 
-若产品依赖来源解释和同格式可选设置往返，请编入 0.8.5 或更新的兼容 SDK 并声明 `min="0.8.5"`。需要[按目标调整概率或共享冷却](voice-packs-zh.md#只改动作的概率和共享冷却)时声明 `min="0.8.6"`。较早服务仍能用旧语法和已知控件，具体边界见[同代版本与扩展](framework-sdk-zh.md#同代版本与扩展)。
+若产品依赖来源解释和同格式可选设置往返，请编入 0.8.5 或更新的兼容 SDK 并声明 `min="0.8.5"`。需要[按目标调整概率或共享冷却](voice-packs-zh.md#只改动作的概率和共享冷却)时声明 `min="0.8.6"`。较早服务仍能用旧语法和已知控件，具体边界见[能力与版本扩展](framework-sdk-zh.md#能力与版本扩展)。
 
 ## 官方管理端与声音来源
 

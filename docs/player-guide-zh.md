@@ -4,7 +4,7 @@
 
 ## 在 RimWorld 1.7 安装 US
 
-本指南适用于**当前开发候选版**。使用已发布的 0.8.2 时请看[对应版本的玩家指南](https://github.com/Coahuilite/UniversalSqueaker/blob/v0.8.2/docs/player-guide-zh.md)。
+本指南对应[本分支的模组版本](../About/About.xml)。使用 0.8.2 时请看[对应版本的玩家指南](https://github.com/Coahuilite/UniversalSqueaker/blob/v0.8.2/docs/player-guide-zh.md)。
 
 **从旧版升级时，请先退出游戏。** 备份设置，保留安装目录名，整目录替换本体。同时更新仍内置上一代 US 框架的模组。旧版 DLL 残留可能导致启动失败。[查看设置如何升级和恢复](#升级与恢复设置)。
 

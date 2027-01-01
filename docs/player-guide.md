@@ -4,7 +4,7 @@
 
 ## Install US for RimWorld 1.7
 
-This guide covers the **development candidate**. For the published 0.8.2 package, see the [0.8.2 player guide](https://github.com/Coahuilite/UniversalSqueaker/blob/v0.8.2/docs/player-guide.md).
+This guide covers the [version on this branch](../About/About.xml). For version 0.8.2, see the [0.8.2 player guide](https://github.com/Coahuilite/UniversalSqueaker/blob/v0.8.2/docs/player-guide.md).
 
 **Upgrading?** Quit RimWorld, back up your settings and replace the entire Mod folder, keeping its name. Update any mods that embed the previous generation of US at the same time. Old DLLs left in place can prevent startup. [Check how your settings carry over](#upgrade-or-restore-settings).
 

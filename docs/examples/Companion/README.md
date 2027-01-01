@@ -10,7 +10,7 @@ Use the .NET 10 SDK. Set `$payload` to the absolute path of the extracted `Unive
 dotnet build docs/examples/Companion/Companion.csproj -c Release "-p:UsPayload=$payload" "-p:RimWorld17Dir=$rw17" "-p:Harmony17ArtifactPath=$harmony"
 ```
 
-Omit the Harmony property to restore Lib.Harmony 2.4.2 from NuGet. Install the entire `docs/examples/Companion/bin/Release/Companion/` directory as a Mod. The project compiles the SDK into `Example.Companion.dll`, copies Bootstrap and the signed Framework image, and adds the following requirement to the output manifest alongside the original candidate.
+Omit the Harmony property to restore Lib.Harmony 2.4.2 from NuGet. Install the entire `docs/examples/Companion/bin/Release/Companion/` directory as a Mod. The project compiles the SDK into `Example.Companion.dll`, copies Bootstrap and the Framework image from the same archive, and adds the following requirement to the output manifest alongside the original candidate.
 
 ```xml
 <Requirement packageId="example.companion" target="RimWorld17" protocol="1" min="0.8.3" maxExclusive="1.0.0"/>

@@ -49,7 +49,7 @@
 
 ### 作者接入
 
-先按作者想改的内容查示例。下表对应当前开发候选。
+先按作者想改的内容查示例。示例与本分支代码配套。
 
 | 想改什么 | 从这里开始 | 查实现 |
 | --- | --- | --- |
@@ -79,7 +79,7 @@
 
 - [UniversalSqueakerMod](../../Source/UniversalSqueaker.RimWorld.Entry/UniversalSqueakerMod.cs)作为平等产品接入服务。[OfficialProduct](../../Source/UniversalSqueaker.RimWorld.Entry/Management/OfficialProduct.cs)通过原版 `LoadedModManager.ReadModSettings` 恢复 v2 `GameSettings`，由薄 [GameSettingsPersistence](../../Source/UniversalSqueaker/Game/GameSettingsPersistence.cs)封装 `LoadedModManager.WriteModSettings`（`SafeSaver.Save`），并保留 `Scribe.mode == Inactive` 避让与高版本只读拒绝保护。
 - [SettingsWindowOwner](../../Source/UniversalSqueaker.RimWorld.Entry/SettingsWindowOwner.cs)协调原版 [SettingsWindow](../../Source/UniversalSqueaker.RimWorld.Entry/SettingsWindow.cs)与可选 [OptionalSettingsPage](../../Source/UniversalSqueaker.RimWorld.Entry/OptionalSettingsPage.cs)。修改即时生效，按短防抖或关窗落盘。[SettingsSurface](../../Source/UniversalSqueaker.RimWorld.Entry/SettingsSurface.cs)是官方内部编辑接口；第三方若需替代管理端，应作为独立平等宿主经 Bootstrap + SDK 接入，而非反射接管官方窗口。
-- [Icespar 适配器](../../Source/UniversalSqueaker.UI.Icespar/)单独开发。它只能使用官方产品的会话，不拥有另一份文件或运行域。仅以原版 UI 作为当前候选入口。
+- [Icespar 适配器](../../Source/UniversalSqueaker.UI.Icespar/)单独开发。它只能使用官方产品的会话，不拥有另一份文件或运行域。默认发行包提供原版 UI。
 
 ## 开发约束
 
