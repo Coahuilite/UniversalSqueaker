@@ -1,5 +1,11 @@
 # TODO
 
+## 0.8.8 audio recovery patch
+
+- [x] Preserve original assignments and rebuild playback candidates after native pool recovery. See [live checks](LESSONS.md#rimworld-17-runtime-and-native-adapters).
+- [x] Verify automatic recovery at game entry and reopen settings in an isolated RimWorld 1.7 run with null audio.
+- [ ] If an assigned pack stays silent, check the first rejection detail and preceding loader errors. The initial trigger on the affected installation remains unknown.
+
 ## 0.8.7 shipped & post-release wrap-up
 
 **Shipped baseline:** `US v0.8.7` (`main` `6259253` / PR #15, built from `0.8.x` `3c25fd8`) shipped on GitHub (`UniversalSqueaker.zip`, `UniversalSqueaker.Framework.zip`, `SHA256SUMS.txt`) and Steam Workshop alongside `Squeaky Ratkin v1.0.1` (`Coahuilite/SqueakyRatkin#47`, closing `#46`) and `Meowing Kiiro 0.1` (`coahuilite.meowingkiiro`). `UsFrameworkVersion` remains `0.8.7` and `UniversalSqueaker.Bootstrap.dll` (`1.0.0.0`, `6e88a1ca...`) remains byte-identical.
@@ -12,8 +18,8 @@
 
 ### Post-0.8.7 housekeeping
 
-- [ ] **Sync stale "开发候选" / `0.8.6` doc headers to published `0.8.7`:** update [docs/README.md](docs/README.md), [docs/author-guide-zh.md](docs/author-guide-zh.md), [docs/voice-packs-zh.md](docs/voice-packs-zh.md), [docs/mod-structure-reference-zh.md](docs/mod-structure-reference-zh.md), [docs/player-guide-zh.md](docs/player-guide-zh.md), [docs/development/subsystems.md](docs/development/subsystems.md), and [docs/specification.md](docs/specification.md).
-- [ ] **Git & local workspace hygiene:** fast-forward local `main` to `origin/main` (`6259253`) and re-sync `0.8.x` before starting the next cycle; close idle local agent panes when unneeded.
+- [x] Align the active documentation with the 0.8.8 branch and preserve historical version requirements.
+- [x] Fast-forward local `main` to `6259253` and synchronize `0.8.x` without changing its file tree.
 - [ ] **Steam Workshop hygiene (maintainer-side):** double-check Workshop visibility and dependency panels, and keep `PublishedFileId.txt` strictly inside isolated upload copies (`dist/release-0.8.7/Delivery/Steam/UniversalSqueaker/`), never in Git.
 
 ### Offline authoring project

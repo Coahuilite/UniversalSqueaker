@@ -5,8 +5,8 @@ Thin index of active baselines, authoritative documents and historical Git ancho
 ## Active baseline
 
 - **Target:** RimWorld 1.7 / `.NET 10` / Harmony (`UsBootstrapProtocol = 1`).
-- **Current branch (`0.8.x`):** US `0.8.7` / Framework `0.8.7` slim baseline—live/dead layer split, transparent `SHA-256` candidate verification, `.NET 10` PGO `UsClient.Resolve` `NoInlining` lock, unified `build=release` packaging, container-level ZIP privacy audit, native `ModSettings` v2, `Enable`/`Disable` playback, per-domain isolation, P1 target-action tuning and 6-domain parallel verification (`26` offline + Gate `37` native).
-- **Published releases:** `v0.8.7` (current Latest, RimWorld 1.7), `v0.8.6`, [0.8.1](docs/archive/0.8/evidence.md#081-正式交付) (first public stable), `v0.8.2` (last pre-slim release with legacy Hosting/Authoring/Kernel, 4-mode fallback and VF1 profiles), `0.8.0-rc2` (prerelease).
+- **Current branch (`0.8.x`):** US `0.8.8` / Framework `0.8.8` with native audio recovery—live/dead layer split, transparent `SHA-256` candidate verification, `.NET 10` PGO `UsClient.Resolve` `NoInlining` lock, unified `build=release` packaging, container-level ZIP privacy audit, native `ModSettings` v2, `Enable`/`Disable` playback, per-domain isolation, P1 target-action tuning and 6-domain parallel verification (`26` offline + Gate `37` native).
+- **Published releases:** `v0.8.7` (RimWorld 1.7), `v0.8.6`, [0.8.1](docs/archive/0.8/evidence.md#081-正式交付) (first public stable), `v0.8.2` (last pre-slim release with legacy Hosting/Authoring/Kernel, 4-mode fallback and VF1 profiles), `0.8.0-rc2` (prerelease).
 
 ## Authoritative entries
 

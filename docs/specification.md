@@ -2,7 +2,7 @@
 
 ## Purpose
 
-本规格定义 **Universal Squeaker 0.8.x**（当前基线 `US 0.8.6` / `Framework 0.8.7`，Bootstrap 协议 `1`，RimWorld 1.7 / `.NET 10` / Harmony）的对外行为契约，合并了已完成实施并定型的死活分层、透明 `SHA-256` 完整性校验、原生 `ModSettings` v2、多运行域隔离、开关双态与 P1 作者调参基线。
+本规格定义 **Universal Squeaker 0.8.x**（当前基线 `US 0.8.8` / `Framework 0.8.8`，Bootstrap 协议 `1`，RimWorld 1.7 / `.NET 10` / Harmony）的对外行为契约，合并了已完成实施并定型的死活分层、透明 `SHA-256` 完整性校验、原生 `ModSettings` v2、多运行域隔离、开关双态与 P1 作者调参基线。
 
 实现入口见[子系统导航](development/subsystems.md)与[实现地图](development/specification/implementation.md)，构建与六域验证见[构建说明](build-and-debug.md)，版本运行记录见[历史证据索引](archive/README.md)。已退役的 0.8.2 旧基线（Hosting/Authoring/Kernel 三件套、四模式回退、VF1 表与 v1 设置）归档在标签 [`v0.8.2`](https://github.com/Coahuilite/UniversalSqueaker/blob/v0.8.2/docs/specification.md)。
 

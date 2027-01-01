@@ -1,11 +1,11 @@
 # Universal Squeaker 仓库与安装包结构
 
-本文描述 RimWorld **1.7 / net10.0** 的开发候选版，尚未发布。[About.xml](../About/About.xml) 声明官方身份 `coahuilite.universalsqueaker` 和 Harmony 依赖。产品、框架和引导器各有版本，参见[工程属性](../Directory.Build.props)和[打包器](../scripts/pack-dev.mjs)。
+本文描述 RimWorld **1.7 / net10.0** 的 0.8.8 分支。[About.xml](../About/About.xml) 声明官方身份 `coahuilite.universalsqueaker` 和 Harmony 依赖。产品、框架和引导器各有版本，参见[工程属性](../Directory.Build.props)和[打包器](../scripts/pack-dev.mjs)。
 
-| 组件 | 当前候选 | 用途 |
+| 组件 | 分支版本 | 用途 |
 | --- | --- | --- |
-| 官方 Universal Squeaker | 0.8.6 | 玩家安装的模组，提供设置、诊断和官方入口 |
-| Framework 与 SDK | 0.8.7 | Framework 提供多个兼容模组可共用的声音服务，嵌入宿主将 SDK 源码编入自己的程序集 |
+| 官方 Universal Squeaker | 0.8.8 | 玩家安装的模组，提供设置、诊断和官方入口 |
+| Framework 与 SDK | 0.8.8 | Framework 提供多个兼容模组可共用的声音服务，嵌入宿主将 SDK 源码编入自己的程序集 |
 | Bootstrap | 程序集 `1.0.0.0`，协议 1 | 供游戏发现原生类型，核对各宿主需求并加载选中的服务 |
 
 ## 安装包由脚本构造
