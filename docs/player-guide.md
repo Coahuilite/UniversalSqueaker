@@ -49,6 +49,8 @@ The embedded framework adds no US window by itself. If your build includes the o
 
 ## Check versions and report an issue
 
+**A pack is assigned but still silent.** US checks again when you start or load a game if a sound was unavailable at startup. Keep your assignment. If the sound is still missing, include the game version, the first `audio.binding.rejected` entry and any audio loading errors just above it in your report. Remove personal paths before sharing.
+
 After changing languages in the main menu, reopen **US Voices**. If you see `HostInactive` or another mod cannot save its voice settings, keep the new language, exit the game completely and restart. Keep your settings. If the problem persists, check the versions of all mods providing the sound service.
 
 A startup notice saying **active for compatible mods** lists the mods that cannot use US. Other compatible mods can still work. If you see **US did not start**, the shared service is unavailable. Update the affected mods as complete packages and restart. Check for old copies if the warning persists. Changing load order or moving individual DLLs between mods won't fix incompatible versions.

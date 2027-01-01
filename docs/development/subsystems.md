@@ -41,6 +41,12 @@
 
 主菜单切换语言时，[KernelComposition](../../Source/UniversalSqueaker.Kernel/KernelComposition.cs)在原生程序集重载后暂停写权，等音频就绪，由原引导器核对同一安装。[原生资源重绑](../../Source/UniversalSqueaker.Kernel/RuntimeDomain.cs)沿用既有运行域、配置和声明，重新定位目标与声音。官方产品重建显示目录，嵌入宿主沿用各自原生 `ModSettings` 与绑定。查 [主菜单切换语言](../framework-sdk-zh.md#主菜单切换语言)。不要重新选举、重装补丁或重读默认设置。
 
+#### 已分配的声音包没有声音
+
+先看 `audio.binding.rejected` 的 `sound` 和 `detail`。一条拒绝只对应一个声音定义。包仍可分配，当前动作和年龄段却可能没有可播放的录音。排查首次拒绝时应同时检查更早的原生加载错误。
+
+[UsAudioBindings](../../Source/UniversalSqueaker/Runtime/UsAudioBindings.cs) 在启动收尾、开局或读档就绪时复查已请求但未通过检查的原生对象。只有同一对象、同一提供方的完整音频池通过检查，才能恢复绑定。语言重载时允许从原提供方重新取得同名对象。[NativePackInputs](../../Source/UniversalSqueaker.Kernel/NativePackInputs.cs) 从已接纳的声明重建候选，保留既有分配。打开设置时，[OfficialProduct](../../Source/UniversalSqueaker.RimWorld.Entry/Management/OfficialProduct.cs) 读取当前可用状态。实机复核见 [LESSONS](../../LESSONS.md#rimworld-17-runtime-and-native-adapters)。
+
 ### 作者接入
 
 先按作者想改的内容查示例。下表对应当前开发候选。
